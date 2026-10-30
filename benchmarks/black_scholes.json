@@ -1617,6 +1617,118 @@
         "formalization_status": "full",
         "formalization_scope": "Full formal proof, MathFin/BlackScholes/Heston.lean. The 2D exponential-affine family, the Heston generator with the correlated cross term, the rho-shifted Riccati closed forms (Moebius denominator, admissible strip 0 < u < 1 forcing gamma > |k - rho xi u|), and the calendar-time PDE verification. The expectation form of the transform is stated with the expectation-invariance as an explicit gate hypothesis (hestonTransform_expectation_gated) — the library has no 2D correlated Ito-drift engine to discharge it. Axioms-clean."
       }
+    },
+    {
+      "id": "mf-bs-tal-bsvgarman-zero-vol",
+      "name": "Garman Normal Form at Zero Volatility Is the Kink Midpoint",
+      "domain": "mathematical_finance",
+      "description": "The exact sigma = 0 substitution in the Garman normal form bsVGarman A K DF sigma T: Lean's division-by-zero convention collapses d1 = d2 = 0, so Phi(d1) = Phi(d2) = 1/2 at EVERY moneyness and the price evaluates to the midpoint (A - K*DF)/2 with no side conditions on the parameters. This is QuantLib's BlackCalculator ATM convention N(d1) = 1/2 applied unconditionally: it agrees with the discounted intrinsic max (A - K*DF) 0 only at the kink A = K*DF itself; off the kink the intrinsic is the right limit as sigma ↓ 0 (mf-bs-tal-tendsto-bsvgarman-zero-vol), not the exact substitution.",
+      "code": {
+        "lean": "import MathFin.BlackScholes.TemperedAsianDeterministicLimit\n\nopen Filter Topology\nopen MathFin\n\n/-- **The exact `σ = 0` substitution in the Garman normal form is the kink\nmidpoint**: Lean's division-by-zero convention collapses `d₁ = d₂ = 0`, so\n`Φ(d₁) = Φ(d₂) = 1/2` at every moneyness and the price is `(A − K·DF)/2`. -/\ntheorem tal_bsVGarman_zero_vol_thm (A K DF T : ℝ) :\n    bsVGarman A K DF 0 T = (A - K * DF) / 2 :=\n  bsVGarman_zero_vol A K DF T\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "QuantLib `BlackCalculator` kink convention N(d1) = 1/2, the convention QuantLib PR #2954 reconciled the zero-variance branch against; FMGD case study (formal model-guided development), study-mathlib paper_quant_dev",
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof, delegation restatement of bsVGarman_zero_vol (B2.5) in MathFin/BlackScholes/TemperedAsianDeterministicLimit.lean. Pure degenerate algebra: gbsd1 = gbsd2 = 0 by div_zero, then Phi_zero and ring. The kink/midpoint convention is disclosed, not altered — bsVGarman is consumed unchanged. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-bs-tal-tweffvol-zero-of-eq-moments",
+      "name": "Degenerate Moments Force Zero TW Effective Volatility",
+      "domain": "mathematical_finance",
+      "description": "If the second moment equals the square of the first, EA2 = EA^2, then the Turnbull-Wakeman moment-matched effective volatility twEffVol EA EA2 T is exactly 0, for every T (the T cancels: the argument of the square root is log 1 / T). At EA = 0 the junk-value conventions 0/0 = 0 and log 0 = 0 give the same answer, so no side condition is needed. The variance-free statement: a degenerate second moment makes the moment-matched volatility vanish.",
+      "code": {
+        "lean": "import MathFin.BlackScholes.TemperedAsianDeterministicLimit\n\nopen Filter Topology\nopen MathFin\n\n/-- **Degenerate moments force zero effective volatility**: `EA2 = EA²` makes\nthe Turnbull–Wakeman moment-matched volatility vanish; the junk-value\nconventions cover `EA = 0`, so no side condition is needed. -/\ntheorem tal_twEffVol_zero_of_eq_moments_thm (EA EA2 T : ℝ) (heq : EA2 = EA ^ 2) :\n    twEffVol EA EA2 T = 0 :=\n  twEffVol_zero_of_eq_moments EA EA2 T heq\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "S. M. Turnbull and L. M. Wakeman, A quick algorithm for pricing European average options, Journal of Financial and Quantitative Analysis 26(3) (1991) 377-389; QuantLib PR #2954 (the zero-variance branch must be the continuous extension of the engine's main pricing branch); FMGD case study (formal model-guided development), study-mathlib paper_quant_dev",
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof, delegation restatement of twEffVol_zero_of_eq_moments (B2.5) in MathFin/BlackScholes/TemperedAsianDeterministicLimit.lean. Degenerate algebra via Real.log_eq_zero (both junk-value cases covered), no limit machinery. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-bs-tal-twprice-eq-of-eq-moments",
+      "name": "Degenerate-Moment TW Price Is the Midpoint, Not the Intrinsic",
+      "domain": "mathematical_finance",
+      "description": "At exactly matched degenerate moments (EA2 = EA^2) the Turnbull-Wakeman lognormal ansatz price evaluates, through the matched volatility 0 and bsVGarman's own zero-vol behavior, to the midpoint (DF*EA - K*DF)/2: Phi(d1) = Phi(d2) = 1/2 at all moneyness, no side conditions. Disclosed convention: this kink/midpoint value equals the discounted deterministic payoff DF * max (EA - K) 0 only at the kink EA = K; off the kink the deterministic payoff is the right limit as EA2 ↓ EA^2 (mf-bs-tal-tendsto-twprice) — the consistency requirement QuantLib PR #2954 imposed on the C++ engine's zero-variance branch.",
+      "code": {
+        "lean": "import MathFin.BlackScholes.TemperedAsianDeterministicLimit\n\nopen Filter Topology\nopen MathFin\n\n/-- **The degenerate-moment Turnbull–Wakeman price is the midpoint, not the\nintrinsic**: at `EA2 = EA²` the ansatz evaluates to `(DF·EA − K·DF)/2`; it\nequals the discounted deterministic payoff only at the kink `EA = K` — off the\nkink the payoff is the right limit as `EA2 ↓ EA²`. -/\ntheorem tal_twLognormalAnsatzPrice_eq_of_eq_moments_thm (EA EA2 K DF T : ℝ)\n    (heq : EA2 = EA ^ 2) :\n    twLognormalAnsatzPrice EA EA2 K DF T = (DF * EA - K * DF) / 2 :=\n  twLognormalAnsatzPrice_eq_of_eq_moments EA EA2 K DF T heq\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "S. M. Turnbull and L. M. Wakeman, A quick algorithm for pricing European average options, Journal of Financial and Quantitative Analysis 26(3) (1991) 377-389; QuantLib PR #2954 (the zero-variance branch must be the continuous extension of the engine's main pricing branch); FMGD case study (formal model-guided development), study-mathlib paper_quant_dev",
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof, delegation restatement of twLognormalAnsatzPrice_eq_of_eq_moments (B2.5) in MathFin/BlackScholes/TemperedAsianDeterministicLimit.lean, composing twEffVol_zero_of_eq_moments with bsVGarman_zero_vol. The exact-substitution vs right-limit distinction (midpoint at all moneyness vs intrinsic everywhere) is the module's disclosed two-regime doctrine. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-bs-tal-tendsto-bsvgarman-zero-vol",
+      "name": "Sigma-Down-to-Zero Limit of the Garman Normal Form Is the Discounted Intrinsic",
+      "domain": "mathematical_finance",
+      "description": "The genuine right limit sigma ↓ 0+ of the Garman normal form bsVGarman A K DF sigma T is max (A - K*DF) 0 at every moneyness (A, K, DF, T > 0): in the money (K*DF < A) the log-moneyness term dominates and both d1, d2 diverge to +infinity, so the price tends to A - K*DF; out of the money both dive to -infinity and the price tends to 0; at the kink d1 = sigma*sqrt(T)/2 → 0 and d2 = -sigma*sqrt(T)/2 → 0, so the price tends to the midpoint (A - K*DF)/2 = 0, which IS the intrinsic there. The QuantLib #2954 consistency limit on the closed form itself: the degenerate-state output that makes the price the continuous extension of its own main branch — contrast the exact sigma = 0 substitution, which gives the midpoint at all moneyness.",
+      "code": {
+        "lean": "import MathFin.BlackScholes.TemperedAsianDeterministicLimit\n\nopen Filter Topology\nopen MathFin\n\n/-- **The `σ ↓ 0⁺` limit of the Garman normal form is the discounted intrinsic\n`max (A − K·DF) 0`** — in the money the discounted forward intrinsic, out of\nthe money zero, and at the kink the midpoint limit agrees with the intrinsic.\nThis is the QuantLib #2954 consistency limit on the closed form itself. -/\ntheorem tal_tendsto_bsVGarman_zero_vol_thm (A K DF T : ℝ) (hA : 0 < A) (hK : 0 < K)\n    (hDF : 0 < DF) (hT : 0 < T) :\n    Tendsto (fun σ => bsVGarman A K DF σ T) (𝓝[>] (0:ℝ)) (𝓝 (max (A - K * DF) 0)) :=\n  tendsto_bsVGarman_zero_vol A K DF T hA hK hDF hT\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "S. M. Turnbull and L. M. Wakeman, A quick algorithm for pricing European average options, Journal of Financial and Quantitative Analysis 26(3) (1991) 377-389; QuantLib PR #2954 (the zero-variance branch must be the continuous extension of the engine's main pricing branch); FMGD case study (formal model-guided development), study-mathlib paper_quant_dev",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof, delegation restatement of tendsto_bsVGarman_zero_vol (B2.5) in MathFin/BlackScholes/TemperedAsianDeterministicLimit.lean. Three-regime trichotomy (lt_trichotomy): atBot/atTop divergence of d1, d2 via the log-moneyness term plus tendsto_Phi_atBot/atTop, and the kink regime via the sigma*sqrt(T)/2 collapse; limit algebra only. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-bs-tal-tendsto-phi-d1-at-the-money",
+      "name": "ATM Kink Greek Convention: Phi(d1) Tends to 1/2 as Sigma Downs to Zero",
+      "domain": "mathematical_finance",
+      "description": "At the money (EA = K, so the forward DF*EA equals the discounted strike K*DF, with K, DF, T > 0), d1 = sigma*sqrt(T)/2 → 0 and Phi(d1) → Phi(0) = 1/2 as sigma ↓ 0+. In the TW chain rule the matched-sigma delta is DF * Phi(d1) * dEA/dS, so the consistent kink delta is DF * (dEA/dS) * 1/2 — exactly the 0.5 QuantLib's BlackCalculator hard-codes at the ATM kink, and what the exact sigma = 0 substitution computes (mf-bs-tal-bsvgarman-zero-vol). Only the Phi(d1) factor is formalized; the chain-rule derivative itself is outside the limit-algebra scope.",
+      "code": {
+        "lean": "import MathFin.BlackScholes.TemperedAsianDeterministicLimit\n\nopen Filter Topology\nopen MathFin\n\n/-- **The at-the-money kink greek convention as a limit**: at `EA = K` the\nforward equals the discounted strike, `d₁ → 0` and `Φ(d₁) → 1/2` as\n`σ ↓ 0⁺` — the `N(d₁) = 1/2` midpoint QuantLib's `BlackCalculator` hard-codes\nat the ATM kink. -/\ntheorem tal_tendsto_Phi_gbsd1_at_the_money_thm (EA K DF T : ℝ) (hEAK : EA = K)\n    (hK : 0 < K) (hDF : 0 < DF) (hT : 0 < T) :\n    Tendsto (fun σ => Phi (gbsd1 (DF * EA) K DF σ T)) (𝓝[>] (0:ℝ)) (𝓝 (1 / 2)) :=\n  tendsto_Phi_gbsd1_at_the_money EA K DF T hEAK hK hDF hT\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "QuantLib `BlackCalculator` kink convention N(d1) = 1/2, the convention QuantLib PR #2954 reconciled the zero-variance branch against; FMGD case study (formal model-guided development), study-mathlib paper_quant_dev",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof, delegation restatement of tendsto_Phi_gbsd1_at_the_money (B2.5) in MathFin/BlackScholes/TemperedAsianDeterministicLimit.lean. Composition of continuity of Phi with the private kink lemma d1 = sigma*sqrt(T)/2 → 0. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-bs-tal-tendsto-tweffvol",
+      "name": "TW Effective Volatility Vanishes as the Second Moment Degenerates",
+      "domain": "mathematical_finance",
+      "description": "As EA2 ↓ (EA^2)+ from the admissible side (EA2 > EA^2, with EA ≠ 0 and T > 0), the Turnbull-Wakeman matched effective volatility twEffVol EA EA2 T → 0+: the argument of the square root is log (EA2 / EA^2) / T → 0 through positive values (positivity of EA^2 keeps the log's argument above 1 along the approach), so the limit is taken inside the admissible cone rather than through junk values. The sigma-side bridge that turns any future moment-level convergence E[A^2] → E[A]^2 into a price statement via mf-bs-tal-tendsto-twprice.",
+      "code": {
+        "lean": "import MathFin.BlackScholes.TemperedAsianDeterministicLimit\n\nopen Filter Topology\nopen MathFin\n\n/-- **The matched effective volatility vanishes as the second moment\ndegenerates**: `EA2 ↓ (EA²)⁺` from the admissible side drives\n`twEffVol EA EA2 T → 0⁺` through the admissible cone, bridging any future\nmoment-level convergence `E[A²] → E[A]²` to a price statement. -/\ntheorem tal_tendsto_twEffVol_thm (EA T : ℝ) (hEA : EA ≠ 0) (hT : 0 < T) :\n    Tendsto (fun EA2 => twEffVol EA EA2 T) (𝓝[>] (EA ^ 2)) (𝓝[>] (0:ℝ)) :=\n  tendsto_twEffVol EA T hEA hT\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "S. M. Turnbull and L. M. Wakeman, A quick algorithm for pricing European average options, Journal of Financial and Quantitative Analysis 26(3) (1991) 377-389; QuantLib PR #2954 (the zero-variance branch must be the continuous extension of the engine's main pricing branch); FMGD case study (formal model-guided development), study-mathlib paper_quant_dev",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof, delegation restatement of tendsto_twEffVol (B2.5) in MathFin/BlackScholes/TemperedAsianDeterministicLimit.lean. Continuity chain (id, log at 1, sqrt at 0) plus eventual positivity for the one-sided filter target nhdsWithin 0 (greaterThan). Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-bs-tal-tendsto-twprice",
+      "name": "QuantLib #2954 Consistency Limit: TW Price Tends to the Discounted Deterministic Payoff",
+      "domain": "mathematical_finance",
+      "description": "The B2.5 flagship: as the second moment degenerates to the square of the first, EA2 ↓ (EA^2)+ (with EA, K, DF, T > 0), the Turnbull-Wakeman moment-matched price twLognormalAnsatzPrice EA EA2 K DF T converges to the discounted deterministic payoff DF * max (EA - K) 0. Composition of the moment-degeneration limit on the matched volatility (mf-bs-tal-tendsto-tweffvol) with the sigma ↓ 0 limit of the Garman form (mf-bs-tal-tendsto-bsvgarman-zero-vol). This is the formal version of the obligation the FMGD framework derives for degenerate states — the engine's zero-variance output must be the continuous extension of its main pricing branch, the consistency requirement QuantLib PR #2954 imposed; the moment degeneration is taken as the hypothesis-side limit (the law-level lambda ↓ 0 collapse of the tempered family needs new probability and is disclosed out of scope).",
+      "code": {
+        "lean": "import MathFin.BlackScholes.TemperedAsianDeterministicLimit\n\nopen Filter Topology\nopen MathFin\n\n/-- **The QuantLib #2954 consistency limit on the Turnbull–Wakeman engine**: as\nthe second moment degenerates, `EA2 ↓ (EA²)⁺`, the moment-matched price\nconverges to the discounted deterministic payoff `DF · max (EA − K) 0` — the\nzero-variance output must be the continuous extension of the engine's main\npricing branch. -/\ntheorem tal_tendsto_twLognormalAnsatzPrice_thm (EA K DF T : ℝ) (hEA : 0 < EA)\n    (hK : 0 < K) (hDF : 0 < DF) (hT : 0 < T) :\n    Tendsto (fun EA2 => twLognormalAnsatzPrice EA EA2 K DF T) (𝓝[>] (EA ^ 2))\n      (𝓝 (DF * max (EA - K) 0)) :=\n  tendsto_twLognormalAnsatzPrice EA K DF T hEA hK hDF hT\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "S. M. Turnbull and L. M. Wakeman, A quick algorithm for pricing European average options, Journal of Financial and Quantitative Analysis 26(3) (1991) 377-389; QuantLib PR #2954 (the zero-variance branch must be the continuous extension of the engine's main pricing branch); FMGD case study (formal model-guided development), study-mathlib paper_quant_dev",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof, delegation restatement of tendsto_twLognormalAnsatzPrice (B2.5) in MathFin/BlackScholes/TemperedAsianDeterministicLimit.lean: Tendsto.comp of tendsto_twEffVol with tendsto_bsVGarman_zero_vol, plus the max-pullout DF * max (EA - K) 0 = max (DF*EA - K*DF) 0. Limit algebra only; the law-level degeneration (lambda ↓ 0, uniform integrability of e^(theta*X_lambda)) is explicitly out of scope. Axioms-clean."
+      }
     }
   ]
 }

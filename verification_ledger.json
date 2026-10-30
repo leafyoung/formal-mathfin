@@ -1221,6 +1221,55 @@
       "input_hash": "b8ccae7b83cd2d351129df92345bf67b4d5ed26b8f4b27ca5e8ddf6b2eb24bc8",
       "verified_at_commit": "45a7c59"
     },
+    "mf-bs-tal-bsvgarman-zero-vol": {
+      "benchmark_file": "black_scholes.json",
+      "date": "2026-10-30",
+      "elapsed_s": 3.2,
+      "input_hash": "6be02f25e734de44a820fa35fbf42a2fc932f97a137edac20b48eb8df1b85991",
+      "verified_at_commit": "c3ac33a"
+    },
+    "mf-bs-tal-tendsto-bsvgarman-zero-vol": {
+      "benchmark_file": "black_scholes.json",
+      "date": "2026-10-30",
+      "elapsed_s": 3.3,
+      "input_hash": "81ed016e08052ca6734de6bb314ac375130d11e5dc14783dfd7ef89e930394dc",
+      "verified_at_commit": "c3ac33a"
+    },
+    "mf-bs-tal-tendsto-phi-d1-at-the-money": {
+      "benchmark_file": "black_scholes.json",
+      "date": "2026-10-30",
+      "elapsed_s": 3.2,
+      "input_hash": "25775a9af913bf69a8b66802fbbb5a189190655217ff5b8156516aa6312200d7",
+      "verified_at_commit": "c3ac33a"
+    },
+    "mf-bs-tal-tendsto-tweffvol": {
+      "benchmark_file": "black_scholes.json",
+      "date": "2026-10-30",
+      "elapsed_s": 3.2,
+      "input_hash": "345eeabd2c7ff01f917850fd870900114b2dd00f26f432af6757d8d12d986355",
+      "verified_at_commit": "c3ac33a"
+    },
+    "mf-bs-tal-tendsto-twprice": {
+      "benchmark_file": "black_scholes.json",
+      "date": "2026-10-30",
+      "elapsed_s": 3.1,
+      "input_hash": "9915b19466866a12f73e86e85e5261eb9d0344d451115a0312ba2457d7a6baf3",
+      "verified_at_commit": "c3ac33a"
+    },
+    "mf-bs-tal-tweffvol-zero-of-eq-moments": {
+      "benchmark_file": "black_scholes.json",
+      "date": "2026-10-30",
+      "elapsed_s": 3.2,
+      "input_hash": "f540b7f41edcbed7f34e3dbb572af2418471b08f9f3172a0e0883b7bebbea15b",
+      "verified_at_commit": "c3ac33a"
+    },
+    "mf-bs-tal-twprice-eq-of-eq-moments": {
+      "benchmark_file": "black_scholes.json",
+      "date": "2026-10-30",
+      "elapsed_s": 3.2,
+      "input_hash": "eeb3260c7b607431345a6aca82dbd27266c3069cd4eff23087c8bc9a679490e0",
+      "verified_at_commit": "c3ac33a"
+    },
     "mf-bs-vanna": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-10-27",
