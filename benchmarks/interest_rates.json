@@ -937,6 +937,38 @@
         "formalization_status": "full",
         "formalization_scope": "Full formal proof. Re-export of MathFin.levelPaymentBalance_eq_annuityValue (MathFin/FixedIncome/LoanAmortization.lean): induction on n, unfolding levelPaymentBalance directly against the one-period annuity identity annuityValue_succ_mul_exp_sub, A_{m+1}·e^{rΔt} − A = A_m, for annuityValue (MathFin/FixedIncome/CouponBonds.lean). SCOPE: constant rate, continuously-compounded discounting matched to the period rate."
       }
+    },
+    {
+      "id": "mf-ois-prorata-accrual-not-causal",
+      "name": "OIS Pro-Rata Accrual Is Not Causal",
+      "domain": "mathematical_finance",
+      "description": "For an overnight-indexed coupon compounding fixings over value-date periods, the naive practice of pro-rating the whole-coupon compounded amount linearly by elapsed time is not causal: two fixing paths that agree on every period realized so far (through the current accrual date) but differ only in a later, not-yet-realized fixing produce different pro-rata accrued amounts, even though the true (clipped) compounded accrual factor agrees on both paths. (Context: this module was dispatched to formalize a telescoping bug assumed present in QuantLib PR#1238's overnight-compounding code; no such bug exists in the final formula, so instead it formalizes this independently-found causality defect of linear pro-ration plus a bias-direction bound, below.)",
+      "code": {
+        "lean": "import MathFin.FixedIncome.OvernightCompoundingPartialPeriod\n\nopen MathFin\n\n/-- **Pro-rata OIS accrual is not causal.** -/\ntheorem ois_prorata_accrual_not_causal :\n    clippedCompoundFactor (fun _ => 0) (fun _ => 1) 0 1 =\n        clippedCompoundFactor (fun i => if i = 0 then 0 else 1) (fun _ => 1) 0 1 ∧\n      proRataAccrual (fun _ => 0) (fun _ => 1) 2 1 2 ≠\n        proRataAccrual (fun i => if i = 0 then 0 else 1) (fun _ => 1) 2 1 2 :=\n  proRataAccrual_not_causal\n"
+      },
+      "metadata": {
+        "chapter": 14,
+        "reference": "Overnight-indexed coupon compounding and accrual to a date inside the fixing period (ISDA 2021 Interest Rate Derivatives Definitions, Compounding/Overnight Averaging provisions; cf. QuantLib OvernightIndexedCoupon accrual logic, PR#1238 context)",
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Re-export of MathFin.proRataAccrual_not_causal (MathFin/FixedIncome/OvernightCompoundingPartialPeriod.lean): an explicit two-path counterexample over clippedCompoundFactor/proRataAccrual showing the clipped (true) accrual factor is congruent on paths agreeing up to the accrual date while the linear pro-rata accrual is not. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-ois-clipped-accrual-below-prorata-flat",
+      "name": "Clipped OIS Accrual Understates the Pro-Rata Accrual (Flat Fixing)",
+      "domain": "mathematical_finance",
+      "description": "For a flat positive overnight fixing a compounded over equal-length periods of year fraction δ, at the end of any intermediate period k of an m-period coupon (0 < k < m), the true compounded accrual (1+aδ)^k − 1 is strictly below the linear pro-rata accrual ((1+aδ)^m − 1)·k/m: linear pro-ration systematically overstates OIS accrued interest before period end, even on a flat curve with no causality issue at play.",
+      "code": {
+        "lean": "import MathFin.FixedIncome.OvernightCompoundingPartialPeriod\n\nopen MathFin\n\n/-- **Clipped (true) OIS accrual is strictly below the pro-rata accrual, for a flat fixing.** -/\ntheorem ois_clipped_accrual_lt_prorata_flat {a δ : ℝ} (ha : 0 < a) (hδ : 0 < δ) {k m : ℕ}\n    (hk : 0 < k) (hkm : k < m) :\n    compoundFactor (fun _ => a) (fun _ => δ) k - 1 <\n      proRataAccrual (fun _ => a) (fun _ => δ) m (k * δ) (m * δ) :=\n  clippedAccrual_lt_proRataAccrual_flat ha hδ hk hkm\n"
+      },
+      "metadata": {
+        "chapter": 14,
+        "reference": "Overnight-indexed coupon compounding and accrual to a date inside the fixing period (ISDA 2021 Interest Rate Derivatives Definitions, Compounding/Overnight Averaging provisions; cf. QuantLib OvernightIndexedCoupon accrual logic, PR#1238 context)",
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Re-export of MathFin.clippedAccrual_lt_proRataAccrual_flat (MathFin/FixedIncome/OvernightCompoundingPartialPeriod.lean): a geometric-sum-average monotonicity lemma (private geom_sum_div_lt_succ) feeding an nlinarith closing step. SCOPE: flat (constant) fixing and equal period year fractions only. Axioms-clean."
+      }
     }
   ]
 }
