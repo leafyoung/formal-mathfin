@@ -535,6 +535,8 @@ import MathFin.BlackScholes.PowerCall
 import MathFin.BlackScholes.GarmanNormalForm
 -- Basket option pricing via moment-matching to a single lognormal (approximation)
 import MathFin.BlackScholes.BasketMomentMatching
+-- Levy's arithmetic-Asian moment match: the variance as a covariance integral, zero-vol limit
+import MathFin.BlackScholes.ArithmeticAsianLevyVariance
 import MathFin.BlackScholes.ExchangeOption
 -- Two-asset closed forms (Stulz rainbow, Heynen–Kat barrier) on the bivariate normal CDF
 import MathFin.BlackScholes.StulzTwoAssetRainbow
