@@ -368,6 +368,38 @@
         "formalization_status": "full",
         "formalization_scope": "Full formal proof. Re-export of MathFin.normalizedSpread_hasLaw_std (MathFin/BlackScholes/MargrabeGrounding.lean): Gaussianity of a linear image of the pair, variance 1 from margrabe_effective_variance. SCOPE: the law of the normalized spread only; Margrabe's price as the discounted expected exchange payoff is not part of this entry."
       }
+    },
+    {
+      "id": "mf-levy-asian-variance-zero-vol",
+      "name": "Levy Arithmetic-Asian Variance Vanishes at Zero Volatility",
+      "description": "Levy's moment-matched arithmetic-Asian pricer approximates the average's second moment by the covariance integral 2*int_0^1 int_0^t e^{x(s+t)}(e^{ws}-1) ds dt (QuantLib PR#2926's fix for the catastrophic cancellation in the old closed form 2/(x+w)*(phi(2x+w)-phi(x))). This integral is strictly positive for every positive total variance w and every carry x, and tends to 0 through positive values as w decreases to 0, matching the degenerate (zero-volatility) limit where the average collapses to its mean.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.BlackScholes.ArithmeticAsianLevyVariance\n\nopen MathFin.LevyAsian Filter\nopen scoped Topology\n\ntheorem levy_asian_variance_zero_vol_thm (x : ℝ) :\n    Tendsto (levyVariance x) (𝓝[>] 0) (𝓝[>] 0) :=\n  MathFin.LevyAsian.tendsto_levyVariance_zero_vol x\n"
+      },
+      "metadata": {
+        "chapter": 26,
+        "reference": "E. Levy, Pricing European average rate currency options, Journal of International Money and Finance 11(5), 1992, 474-491",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. levyVariance is the covariance integral QuantLib PR#2926 substitutes for the catastrophically-cancelling closed form; levyVariance_pos gives strict positivity for w > 0 at every carry, levyVariance_le gives a carry-uniform bound 2*e^{2|x|}*(e^w-1), and tendsto_levyVariance_zero_vol combines them with the squeeze theorem to get the w -> 0+ limit through positive values. Lives in MathFin/BlackScholes/ArithmeticAsianLevyVariance.lean, namespace MathFin.LevyAsian. The moment formulas themselves (E[A] = phi(x), the closed-form E[A^2] of the GBM average) are Levy's and taken as the engine's definitions, not derived from a stochastic model here. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-levy-asian-logvariance-zero-vol",
+      "name": "Levy Arithmetic-Asian Matched Log-Variance Vanishes at Zero Volatility",
+      "description": "The matched lognormal's log-variance V = log(1 + Var[A]/E[A]^2), computed from Levy's covariance-integral second moment, tends to 0 through positive values as the total variance w decreases to 0, at every carry x -- the moment-side statement that the matched lognormal degenerates to the point mass at E[A] as volatility vanishes, resolving the 0/0 singularity of the pre-PR#2926 closed form at that limit.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.BlackScholes.ArithmeticAsianLevyVariance\n\nopen MathFin.LevyAsian Filter\nopen scoped Topology\n\ntheorem levy_asian_logvariance_zero_vol_thm (x : ℝ) :\n    Tendsto (levyLogVariance x) (𝓝[>] 0) (𝓝[>] 0) :=\n  MathFin.LevyAsian.tendsto_levyLogVariance_zero_vol x\n"
+      },
+      "metadata": {
+        "chapter": 26,
+        "reference": "E. Levy, Pricing European average rate currency options, Journal of International Money and Finance 11(5), 1992, 474-491",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. levyLogVariance x w = log(1 + levyVariance x w / levyPhi x ^ 2) is the engine's matched log-variance (log1p of the variance-to-mean-squared ratio); tendsto_levyLogVariance_zero_vol composes tendsto_levyVariance_zero_vol with continuity of division and Real.log at 1 to get the w -> 0+ limit through positive values. Lives in MathFin/BlackScholes/ArithmeticAsianLevyVariance.lean, namespace MathFin.LevyAsian. The price-level statement (matched price -> discounted deterministic payoff) is not in this entry. Axioms-clean."
+      }
     }
   ]
 }
