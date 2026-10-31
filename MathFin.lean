@@ -129,6 +129,8 @@ import MathFin.Foundations.Bisection
 import MathFin.Foundations.Quantile
 import MathFin.Foundations.NormalQuantile
 import MathFin.Foundations.NormalTail
+-- The noncentral chi-square law as the Gaussian–Gamma pushforward (Z + √λ)² + G: mean, CDF
+import MathFin.Foundations.NoncentralChiSquared
 -- The Student-t law: density in closed form, the ν = 1 Cauchy anchor, the tail first moment
 import MathFin.Foundations.StudentT
 -- QRM foundations: quantile convergence, copulas and Sklar's theorem, Hoeffding's covariance
