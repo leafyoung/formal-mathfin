@@ -1185,6 +1185,38 @@
         "formalization_status": "full",
         "formalization_scope": "Full formal proof: at ν = 1 the kernel is (1 + x²)⁻¹ and its integral is π (Mathlib's integral_univ_inv_one_add_sq), so the two densities agree pointwise. Lives in MathFin/Foundations/StudentT.lean. Axioms-clean."
       }
+    },
+    {
+      "id": "mf-ncchisq-mean",
+      "name": "Mean of the Noncentral Chi-Square Law",
+      "domain": "mathematical_finance",
+      "description": "The noncentral chi-square law chi'^2_k(lambda), built in MathFin from scratch as the pushforward of N(0,1) tensor Gamma((k-1)/2, 1/2) along (z,g) -> (z + sqrt(lambda))^2 + g, has mean k + lambda for k > 1 and lambda >= 0. This is foundational distributional machinery -- a prerequisite for the CEV model's beta -> 1 limit (R5-CEV) -- and is not yet wired to the CEV pricing formula itself.",
+      "code": {
+        "lean": "import MathFin.Foundations.NoncentralChiSquared\n\nopen MeasureTheory ProbabilityTheory\nopen MathFin MathFin.NoncentralChiSquared\n\ntheorem integral_id_ncChiSqMeasure_thm {k lam : ℝ} (hk : 1 < k) (hlam : 0 ≤ lam) :\n    ∫ x, x ∂ncChiSqMeasure k lam = k + lam :=\n  MathFin.NoncentralChiSquared.integral_id_ncChiSqMeasure hk hlam\n"
+      },
+      "metadata": {
+        "chapter": 29,
+        "reference": "Johnson, Kotz and Balakrishnan, Continuous Univariate Distributions, Vol. 2, 2nd ed. (1995), ch. 29 (Noncentral Chi-Square Distribution)",
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof on the from-scratch Gaussian-Gamma pushforward representation (JKB ch. 29): chi'^2_k(lambda) is defined as the law of (Z + sqrt(lambda))^2 + G for independent Z ~ N(0,1) and G ~ Gamma((k-1)/2, rate 1/2). The mean follows from the Gamma mean E[G] = a/r (integral_id_gammaMeasure, itself new Gamma-moment machinery not in Mathlib) and the shifted-Gaussian second moment E[(Z+c)^2] = 1 + c^2. Foundational distributional machinery, a prerequisite for the CEV model's beta -> 1 limit (R5-CEV); not yet wired to the CEV pricing formula itself, and the equivalence with the textbook Poisson-mixture definition is not covered. Lives in MathFin/Foundations/NoncentralChiSquared.lean. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-ncchisq-probability-measure",
+      "name": "Noncentral Chi-Square Law Is a Probability Measure",
+      "domain": "mathematical_finance",
+      "description": "The noncentral chi-square law chi'^2_k(lambda), built in MathFin from scratch as the pushforward of N(0,1) tensor Gamma((k-1)/2, 1/2) along (z,g) -> (z + sqrt(lambda))^2 + g, is a probability measure for k > 1 and any lambda. This is foundational distributional machinery -- a prerequisite for the CEV model's beta -> 1 limit (R5-CEV) -- and is not yet wired to the CEV pricing formula itself.",
+      "code": {
+        "lean": "import MathFin.Foundations.NoncentralChiSquared\n\nopen MeasureTheory\nopen MathFin MathFin.NoncentralChiSquared\n\ntheorem isProbabilityMeasure_ncChiSqMeasure_thm {k : ℝ} (hk : 1 < k) (lam : ℝ) :\n    IsProbabilityMeasure (ncChiSqMeasure k lam) :=\n  MathFin.NoncentralChiSquared.isProbabilityMeasure_ncChiSqMeasure hk lam\n"
+      },
+      "metadata": {
+        "chapter": 29,
+        "reference": "Johnson, Kotz and Balakrishnan, Continuous Univariate Distributions, Vol. 2, 2nd ed. (1995), ch. 29 (Noncentral Chi-Square Distribution)",
+        "difficulty": "basic",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof on the from-scratch Gaussian-Gamma pushforward representation (JKB ch. 29): chi'^2_k(lambda) is the law of (Z + sqrt(lambda))^2 + G for independent Z ~ N(0,1) and G ~ Gamma((k-1)/2, rate 1/2), a measurable pushforward of a product of two probability measures (the Gamma leg is a probability measure for (k-1)/2 > 0, i.e. k > 1). Foundational distributional machinery, a prerequisite for the CEV model's beta -> 1 limit (R5-CEV); not yet wired to the CEV pricing formula itself, and the equivalence with the textbook Poisson-mixture definition is not covered. Lives in MathFin/Foundations/NoncentralChiSquared.lean. Axioms-clean."
+      }
     }
   ]
 }
