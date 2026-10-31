@@ -862,3 +862,5 @@ import MathFin.FixedIncome.FxForwardParity
 import MathFin.FixedIncome.LoanAmortization
 -- Key-rate partials sum to the parallel-shift derivative; on a flat curve, to dP/dy
 import MathFin.FixedIncome.KeyRateDuration
+-- Overnight compounding clipped at an accrual date inside a fixing period (telescoping forecast)
+import MathFin.FixedIncome.OvernightCompoundingPartialPeriod
