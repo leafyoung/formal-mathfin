@@ -433,6 +433,22 @@
         "formalization_status": "full",
         "formalization_scope": "Full formal proof. existsUnique_isEMM_horizonSpot in MathFin/Binomial/MultiPeriodFTAP.lean: existence is isEMM_horizonSpot; uniqueness is IsEMM.eq_horizonMeasure. Node by node, on the atom A of F_t of paths agreeing with x on the first t flips, the martingale property in set-integral form gives the integral over A of S_{t+1} - S_t equal to zero; there the increment is S_t(x)(e^{-r}u - 1) or S_t(x)(e^{-r}d - 1) according to flip t, which with Q(A) = Q(A and up) + Q(A and down) forces Q(A and up) = crrUpProb * Q(A) (IsEMM.real_atom_flip, using S_0 > 0 and d > 0 for S_t(x) > 0). Induction on the prefix length gives each atom the product probability (IsEMM.real_horizonAtom), and at t = T the atoms are the paths. Single risky asset, finite horizon T, finite sample space, standing hypotheses S_0 > 0 and BinomialNoArb. The uniqueness proof uses only the probability and martingale fields of IsEMM, not the equivalence with the real-world law. Uniqueness of the EMM is what the second fundamental theorem equates with completeness; replication of contingent claims is not stated in this entry. Axioms-clean."
       }
+    },
+    {
+      "id": "mf-trinomial-lattice-variance-lower-bound",
+      "name": "Trinomial Lattice Variance Lower Bound (an Impossibility Result, not a Limit)",
+      "domain": "mathematical_finance",
+      "description": "Not a limit theorem: an algebraic impossibility bound. For any finitely supported law with non-negative weights on a one-step trinomial (or wider) recombining lattice c + dx*Z with mean c + e, the variance about the mean is at least e*(dx - e). When the node spacing dx is coarse relative to the target one-step standard deviation -- so that the mean offset e from the nearest lattice point and dx satisfy e*(dx - e) exceeding the target variance v2 -- this lower bound exceeds v2, so no non-negative weighting on that lattice (not just the classical three-branch formula) can match the target variance: negative weights are forced by the lattice geometry itself, on a misaligned grid, not by a defect specific to QuantLib's three-branch moment-matching formula.",
+      "code": {
+        "lean": "import MathFin.Binomial.TrinomialMomentMatching\n\nopen MathFin\n\n/-- Any non-negative finitely-supported law on the lattice `c + dx*Z` with mean `c + e` has\nvariance at least `e*(dx - e)`; consequently no such law can match a variance below that bound. -/\ntheorem trinomial_lattice_impossibility_thm {c dx e : ℝ} (s : Finset ℤ) (w : ℤ → ℝ)\n    (hw : ∀ n ∈ s, 0 ≤ w n) (hsum : ∑ n ∈ s, w n = 1)\n    (hmean : ∑ n ∈ s, w n * (c + dx * n) = c + e) :\n    e * (dx - e) ≤ ∑ n ∈ s, w n * (c + dx * n - (c + e)) ^ 2 :=\n  MathFin.lattice_variance_lower_bound s w hw hsum hmean\n\n/-- Packaged as impossibility: if the target variance `v2` is below the bound, no non-negative\nscheme on the lattice matches it. -/\ntheorem trinomial_not_exists_nonneg_scheme_thm {c dx e v2 : ℝ} (hv : v2 < e * (dx - e)) :\n    ¬ ∃ (s : Finset ℤ) (w : ℤ → ℝ), (∀ n ∈ s, 0 ≤ w n) ∧ ∑ n ∈ s, w n = 1 ∧\n      ∑ n ∈ s, w n * (c + dx * n) = c + e ∧\n      ∑ n ∈ s, w n * (c + dx * n - (c + e)) ^ 2 = v2 :=\n  MathFin.not_exists_nonneg_lattice_scheme hv\n"
+      },
+      "metadata": {
+        "chapter": 21,
+        "reference": "QuantLib PR#2615, trinomial moment-matching scheme (ql/methods/lattices/trinomialtree.cpp), on a coarse/misaligned grid where the classical weights go negative; Boyle (1986), Option valuation using a three-jump process, Financial Analysts' Journal (for the trinomial-tree construction this bound constrains)",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of an algebraic feasibility bound, not a limit. lattice_variance_lower_bound in MathFin/Binomial/TrinomialMomentMatching.lean: for weights w >= 0 on finitely many lattice points c + dx*n summing to one with mean c + e, the variance about the mean is at least e*(dx - e), proved from n*(n-1) >= 0 for every integer n (no lattice point lies strictly between c and c + dx). not_exists_nonneg_lattice_scheme packages the contrapositive as impossibility of a non-negative scheme matching a smaller variance, on any finite support and any number of branches, not just three. Nothing is claimed about tree prices built from such weights. Axioms-clean."
+      }
     }
   ]
 }
