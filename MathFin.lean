@@ -513,6 +513,8 @@ import MathFin.BlackScholes.GreekSigns
 import MathFin.Binomial.PathReflection
 -- Barrier-option counting: reflection card identity + maximal-distribution (running-max law)
 import MathFin.Binomial.BarrierReflection
+-- Trinomial one-step moment matching for a general spacing, and the lattice variance bound
+import MathFin.Binomial.TrinomialMomentMatching
 -- Phase 19: Snell envelope characterization of americanPrice
 import MathFin.Binomial.SnellEnvelope
 -- Phase 43: Binomial up-probability as two-state FTAP EMM
