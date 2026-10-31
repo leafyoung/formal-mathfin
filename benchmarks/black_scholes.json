@@ -1617,6 +1617,38 @@
         "formalization_status": "full",
         "formalization_scope": "Full formal proof, MathFin/BlackScholes/Heston.lean. The 2D exponential-affine family, the Heston generator with the correlated cross term, the rho-shifted Riccati closed forms (Moebius denominator, admissible strip 0 < u < 1 forcing gamma > |k - rho xi u|), and the calendar-time PDE verification. The expectation form of the transform (that the profile is E[e^{u log S_T}]) is not proved: it needs the Heston process and a 2D correlated Ito formula, which the library does not have. Axioms-clean."
       }
+    },
+    {
+      "id": "mf-bjerksund-stensland-unit-beta-trigger-limit",
+      "name": "Bjerksund-Stensland Trigger Price at the Degenerate Beta = 1 Locus",
+      "description": "The Bjerksund-Stensland (1993) American-call quadratic-approximation flat trigger price I = B0 + (Binfinity - B0)(1 - e^h), built from the perpetual exponent beta (the larger root of sigma^2/2 beta^2 + (b - sigma^2/2) beta - r = 0, cost of carry b = r - q) and the perpetual trigger Binfinity = beta/(beta-1) X, has an inf*0 indeterminate at beta = 1, which occurs exactly on the locus q = 0, r >= -sigma^2/2. As the dividend yield q tends to 0 from above, with -sigma^2/2 <= r <= 0, the trigger tends to X(1 + rT + 2 sigma sqrt(T)); naively substituting beta = 1 (Lean's x/0 = 0 convention) instead gives X e^{rT + 2 sigma sqrt(T)}, a different value whenever rT + 2 sigma sqrt(T) != 0.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.BlackScholes.BjerksundStenslandUnitBeta\n\nopen MathFin Filter Topology\n\ntheorem bjerksund_stensland_trigger_zero_dividend_limit_thm {r σ T X : ℝ} (hσ : 0 < σ)\n    (hX : 0 < X) (hr0 : -(σ ^ 2 / 2) ≤ r) (hr : r ≤ 0) :\n    Tendsto (fun q ↦ bsTrigger (bsB0 r (r - q) X) (bsBInf (bsBeta r (r - q) σ) X)\n        ((r - q) * T + 2 * σ * √T))\n      (𝓝[>] 0) (𝓝 (X + (r * T + 2 * σ * √T) * X)) :=\n  MathFin.tendsto_bsTrigger_zero_dividend hσ hX hr0 hr\n\ntheorem bjerksund_stensland_unit_beta_substitution_differs_thm {X c : ℝ} (hX : X ≠ 0)\n    (hc : c ≠ 0) : MathFin.bsTrigger X (MathFin.bsBInf 1 X) c ≠ X + c * X :=\n  MathFin.bsTrigger_at_unit_beta_ne hX hc\n"
+      },
+      "metadata": {
+        "chapter": 11,
+        "reference": "P. Bjerksund and G. Stensland, Closed-form approximation of American options, Scandinavian Journal of Management 9 (Supplement 1) (1993), S87-S99; P. Bjerksund and G. Stensland, Closed form valuation of American options, Discussion Paper 2002/09, Norwegian School of Economics (NHH), 2002",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof on the closed-form functions bsBeta, bsBInf, bsB0, bsTrigger transcribed from QuantLib's bjerksundstenslandengine.cpp. The quantitative inf*0 resolution (abs_mul_one_sub_exp_neg_div_sub_le, an explicit a^2/|y| error bound) drives the limit tendsto_bsTrigger_zero_dividend as q -> 0+, requiring r <= 0 to keep the zero-maturity trigger B0 bounded (for r > 0, B0 = (r/q)X diverges and the limit fails, per tendsto_bsTriggerExponent_pos_rate, not wrapped here). The naive beta = 1 substitution value bsTrigger_at_unit_beta is also proved to differ from the true limit. Nothing is proved about the American option value itself, the approximation's phi function, the first-passage law behind it, or the put case (the put-call transform P(S,X,r,q) = C(X,S,q,r) is not formalized). The Greek limits (dI/dq, dI/dr, dI/dsigma) at beta = 1 are not covered. Lives in MathFin/BlackScholes/BjerksundStenslandUnitBeta.lean. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-bjerksund-stensland-beta-eq-one-iff",
+      "name": "Bjerksund-Stensland Perpetual Exponent Equals One Iff Zero Dividend and Bounded Rate",
+      "description": "The Bjerksund-Stensland perpetual exponent beta = (1/2 - b/sigma^2) + sqrt((b/sigma^2 - 1/2)^2 + 2r/sigma^2), cost of carry b = r - q, equals exactly 1 (the degenerate case where the engine's I = B0 + (Binfinity - B0)(1 - e^h) formula hits an inf*0 indeterminate through Binfinity = beta/(beta-1) X) exactly when the dividend yield q = 0 and the interest rate r >= -sigma^2/2, given a nonnegative radicand. For q > 0, beta is strictly greater than 1.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.BlackScholes.BjerksundStenslandUnitBeta\n\nopen MathFin\n\ntheorem bjerksund_stensland_beta_eq_one_iff_thm {r q σ : ℝ} (hσ : 0 < σ)\n    (hR : 0 ≤ ((r - q) / σ ^ 2 - 1 / 2) ^ 2 + 2 * r / σ ^ 2) :\n    bsBeta r (r - q) σ = 1 ↔ q = 0 ∧ -(σ ^ 2 / 2) ≤ r :=\n  MathFin.bsBeta_eq_one_iff hσ hR\n\ntheorem bjerksund_stensland_one_lt_beta_thm {r q σ : ℝ} (hσ : 0 < σ) (hq : 0 < q) :\n    1 < MathFin.bsBeta r (r - q) σ :=\n  MathFin.one_lt_bsBeta hσ hq\n"
+      },
+      "metadata": {
+        "chapter": 11,
+        "reference": "P. Bjerksund and G. Stensland, Closed-form approximation of American options, Scandinavian Journal of Management 9 (Supplement 1) (1993), S87-S99; P. Bjerksund and G. Stensland, Closed form valuation of American options, Discussion Paper 2002/09, Norwegian School of Economics (NHH), 2002",
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof on the closed-form perpetual exponent bsBeta transcribed from QuantLib's bjerksundstenslandengine.cpp. bsBeta_eq_one_iff needs the radicand hypothesis the formula's floored-sqrt convention would otherwise violate: without it the iff is false, since Lean's sqrt of a negative argument is 0, which also gives beta = 1 at q < 0, r = q - sigma^2/2, a different, spurious degenerate case. one_lt_bsBeta shows the dividend-positive side is one-sided (beta -> 1+ as q -> 0+, never beta < 1). Nothing is proved about the trigger price I, the American option value, or the put case. Lives in MathFin/BlackScholes/BjerksundStenslandUnitBeta.lean. Axioms-clean."
+      }
     }
   ]
 }
