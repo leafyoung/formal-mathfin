@@ -227,6 +227,38 @@
       }
     },
     {
+      "id": "mf-lookback-floating-zero-carry-limit",
+      "name": "Floating-Strike Lookback Price Tends to Its Zero-Carry Closed Form",
+      "description": "The transcribed Goldman-Sosin-Gatto floating-strike continuous-lookback closed form (cost-of-carry b = r - q in the rate slot) carries a term sigma^2/(2b) * (...) undefined at b = 0. As b -> 0 from either side (q > r is allowed), the transcribed price tends to QuantLib's zero-carry closed form, obtained from one HasDerivAt argument on the removable-singularity numerator rather than posited separately. The general closed form itself is transcribed, not derived, from the discounted expected payoff.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.BlackScholes.LookbackZeroCarryLimit\n\nopen Filter Topology MathFin\n\ntheorem lookback_floating_zero_carry_limit_thm {η : ℝ} (hη : η = 1 ∨ η = -1) {S m σ T : ℝ}\n    (r : ℝ) (hS : 0 < S) (hm : 0 < m) (hσ : 0 < σ) (hT : 0 < T) :\n    Tendsto (fun b => MathFin.lookbackFloatingPrice η S m r (r - b) σ T) (𝓝[≠] 0)\n      (𝓝 (MathFin.lookbackFloatingPriceZeroCarry η S m r σ T)) :=\n  MathFin.tendsto_lookbackFloatingPrice_zeroCarry hη r hS hm hσ hT\n"
+      },
+      "metadata": {
+        "chapter": 14,
+        "reference": "M. B. Goldman, H. B. Sosin and M. A. Gatto, Path dependent options: buy at the low, sell at the high, Journal of Finance 34(5) (1979) 1111–1127",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Re-export of MathFin.tendsto_lookbackFloatingPrice_zeroCarry (MathFin/BlackScholes/LookbackZeroCarryLimit.lean): the transcribed general closed form's carry term is a 0/0 ratio whose numerator has an explicit derivative at zero carry (hasDerivAt_lookbackCarryNumer), giving the two-sided limit as b = r - q -> 0 to QuantLib's zero-carry floating-strike engine formula. SCOPE: the general closed form is transcribed, not derived from the discounted expected payoff (the reflection-principle joint law of a drifted Brownian motion and its running extremum is not in the library); only the b -> 0 limit of the transcribed formula is proved, not that this limit is itself the zero-carry price. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-lookback-fixed-zero-carry-limit",
+      "name": "Fixed-Strike Lookback Price Tends to Its Zero-Carry Closed Form",
+      "description": "The transcribed Conze-Viswanathan fixed-strike continuous-lookback closed form, case-split on whether the strike has been passed by the running extremum, carries the same sigma^2/(2b) * (...) singular term as the floating-strike formula. As the carry b = r - q -> 0 from either side, the transcribed price tends to QuantLib's zero-carry fixed-strike closed form in both cases of the split.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.BlackScholes.LookbackZeroCarryLimit\n\nopen Filter Topology MathFin\n\ntheorem lookback_fixed_zero_carry_limit_thm {η : ℝ} (hη : η = 1 ∨ η = -1) {S m K σ T : ℝ}\n    (r : ℝ) (hS : 0 < S) (hm : 0 < m) (hK : 0 < K) (hσ : 0 < σ) (hT : 0 < T) :\n    Tendsto (fun b => MathFin.lookbackFixedPrice η S m K r (r - b) σ T) (𝓝[≠] 0)\n      (𝓝 (MathFin.lookbackFixedPriceZeroCarry η S m K r σ T)) :=\n  MathFin.tendsto_lookbackFixedPrice_zeroCarry hη r hS hm hK hσ hT\n"
+      },
+      "metadata": {
+        "chapter": 14,
+        "reference": "B. Conze and Viswanathan, Path dependent options: the case of lookback options, Journal of Finance 46(5) (1991) 1893–1907",
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Re-export of MathFin.tendsto_lookbackFixedPrice_zeroCarry (MathFin/BlackScholes/LookbackZeroCarryLimit.lean): case-splits on the strike/extremum comparison and applies tendsto_lookbackFixedCore_zeroCarry (the same removable-singularity derivative argument as the floating-strike limit) to each branch, with a constant added on the already-passed-the-strike branch. SCOPE: the general closed form is transcribed, not derived from the discounted expected payoff; only the b -> 0 limit of the transcribed formula is proved, not that this limit is the zero-carry price. Axioms-clean."
+      }
+    },
+    {
       "id": "mf-basket-moment-match-single-asset",
       "name": "Basket Moment Matching Is Exact for One Asset",
       "domain": "mathematical_finance",
