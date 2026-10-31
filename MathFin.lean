@@ -478,6 +478,7 @@ import MathFin.BlackScholes.BarrierParity
 import MathFin.BlackScholes.PowerOption
 import MathFin.BlackScholes.BreedenLitzenberger
 import MathFin.BlackScholes.BisectionIV
+import MathFin.BlackScholes.BjerksundStenslandUnitBeta
 -- Structural / principle modules:
 import MathFin.BlackScholes.StrikeConvexity
 import MathFin.BlackScholes.SpotConvexity
