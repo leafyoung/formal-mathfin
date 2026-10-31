@@ -371,6 +371,38 @@
       }
     },
     {
+      "id": "mf-black-vega-atm-zero-vol",
+      "name": "Black-76 At-the-Money Vega at Zero Volatility",
+      "description": "At the money (K = F) the Black-76 call price is e^{-rT}·F·(2Φ(σ√T/2) − 1) for every σ, equal to the zero-volatility value 0 at σ = 0. Its right derivative in σ at σ = 0 is e^{-rT}·F·ϕ(0)·√T, which is positive, and the vega for σ > 0 tends to the same value as σ ↓ 0. Off the money the zero-volatility vega is 0; at the money it is not.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.BlackScholes.ZeroVolVega\n\nopen MathFin ProbabilityTheory Filter Set\nopen scoped Topology\n\ntheorem black_vega_atm_zero_vol_thm {F T : ℝ} (hF : 0 < F) (hT : 0 < T) (r : ℝ) :\n    HasDerivWithinAt (fun s => MathFin.blackV F s r F T)\n        (Real.exp (-(r * T)) * F * gaussianPDFReal 0 1 0 * Real.sqrt T) (Ici 0) 0 ∧\n      Tendsto (deriv fun s => MathFin.blackV F s r F T) (𝓝[>] 0)\n        (𝓝 (Real.exp (-(r * T)) * F * gaussianPDFReal 0 1 0 * Real.sqrt T)) :=\n  ⟨MathFin.hasDerivWithinAt_blackV_sigma_atm_zero hF hT r,\n    MathFin.tendsto_deriv_blackV_sigma_atm_zero hF hT r⟩\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "Black (1976), The pricing of commodity contracts, J. Financial Economics 3(1–2), 167–179: the Black-76 formula, here at the money in the limit σ ↓ 0",
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof on the closed-form price blackV. At K = F, d₁ = σ√T/2 holds for every σ (bsd1_atm), so the price is e^{-rT}·F·(2Φ(σ√T/2) − 1) (blackV_atm) and is differentiable in σ at every σ (hasDerivAt_blackV_sigma_atm); the right derivative at 0 and the limit of the vega as σ ↓ 0 follow. The value at σ = 0 is the zero-volatility payoff 0 (blackV_atm_zero_vol). The off-the-money zero-volatility vega is not stated. Lives in MathFin/BlackScholes/ZeroVolVega.lean. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-bachelier-vega-atm-zero-vol",
+      "name": "Bachelier At-the-Money Vega at Zero Volatility",
+      "description": "At the money (K = S) the Bachelier call price is σ·√T·ϕ(0) for every σ, linear in σ, so its vega is the constant √T·ϕ(0) at every σ, including the zero-volatility point σ = 0.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.BlackScholes.ZeroVolVega\n\nopen MathFin ProbabilityTheory\n\ntheorem bachelier_vega_atm_zero_vol_thm (K T σ : ℝ) :\n    HasDerivAt (fun s => MathFin.bachelierV K s T K)\n      (Real.sqrt T * gaussianPDFReal 0 1 0) σ :=\n  MathFin.hasDerivAt_bachelierV_sigma_atm K T σ\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "Bachelier (1900), Théorie de la spéculation, Annales scientifiques de l'École Normale Supérieure 17, 21–86: the arithmetic-Brownian call price, here at the money",
+        "difficulty": "basic",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof on the closed-form price bachelierV. At K = S the Bachelier d is 0 for every σ, so the price is σ·√T·ϕ(0) (bachelierV_atm), and its σ-derivative is √T·ϕ(0) everywhere. Lives in MathFin/BlackScholes/ZeroVolVega.lean. Axioms-clean."
+      }
+    },
+    {
       "id": "mf-cash-digital-delta",
       "name": "Cash-or-Nothing Digital Delta",
       "description": "Cash digital delta: ∂V_cash/∂S = e^{-rτ} · ϕ(d₂) / (S σ √τ). Direct chain rule on Φ(d₂(S)).",

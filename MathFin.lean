@@ -491,6 +491,9 @@ import MathFin.BlackScholes.NewtonConvergence
 -- Futures
 import MathFin.Futures.Black76
 import MathFin.Futures.Black76Greeks
+-- At the money the Black-76 and Bachelier vegas extend to zero volatility, where they are
+-- e^{-rT}·F·ϕ(0)·√T and √T·ϕ(0), not 0
+import MathFin.BlackScholes.ZeroVolVega
 import MathFin.Futures.SchwartzOneFactor
 -- Phase 13 additions:
 
