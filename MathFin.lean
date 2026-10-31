@@ -862,3 +862,5 @@ import MathFin.FixedIncome.FxForwardParity
 import MathFin.FixedIncome.LoanAmortization
 -- Key-rate partials sum to the parallel-shift derivative; on a flat curve, to dP/dy
 import MathFin.FixedIncome.KeyRateDuration
+-- Modified Bessel K0 as the removable-singularity limit of the non-integer-order formula
+import MathFin.SpecialFunctions.BesselKIntegerOrder
