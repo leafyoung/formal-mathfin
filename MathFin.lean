@@ -474,6 +474,7 @@ import MathFin.BlackScholes.Dupire
 -- closed forms, the pricing PDE, and the gated real-moment expectation
 import MathFin.BlackScholes.Heston
 import MathFin.BlackScholes.Lookback
+import MathFin.BlackScholes.LookbackZeroCarryLimit
 import MathFin.BlackScholes.BarrierParity
 import MathFin.BlackScholes.PowerOption
 import MathFin.BlackScholes.BreedenLitzenberger
