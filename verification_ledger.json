@@ -6589,6 +6589,13 @@
       "elapsed_s": 2.8,
       "input_hash": "ae02964d9a241a2ef4e4347da7a48d853591569c09d7cb451f7543021ecdc520",
       "verified_at_commit": "e8b31ae"
+    },
+    "mf-gamma-swap-replication": {
+      "benchmark_file": "jumps_and_variance_swaps.json",
+      "date": "2026-11-29",
+      "elapsed_s": 3.3,
+      "input_hash": "4f3627e5697811ad4b9667ab680b2e902c12bd75abbb4a2d4f90f5ceec1184a9",
+      "verified_at_commit": "54de331"
     }
   }
 }
