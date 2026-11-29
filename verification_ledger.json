@@ -2376,13 +2376,6 @@
       "input_hash": "899da267ee18d9af443243e17aea5715e9ffd86bb8292f6c9b5e44c320fcef02",
       "verified_at_commit": "f7773e9"
     },
-    "mf-mc-greeks-euler-step": {
-      "benchmark_file": "black_scholes.json",
-      "date": "2026-11-29",
-      "elapsed_s": 2.6,
-      "input_hash": "2b0d1cdd79764b4441a53185f7497c5d21521195a8f147e0667e63afcdeeaf40",
-      "verified_at_commit": "7497a3b"
-    },
     "mf-mean-variance-kkt-mean-sd-tradeoff": {
       "benchmark_file": "portfolio_and_performance.json",
       "date": "2026-11-16",
