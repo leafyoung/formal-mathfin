@@ -1816,13 +1816,6 @@
       "input_hash": "f5d600d9ed5ca4f42da500c3fe69b17040dd2c3dce8041eb7b5c8d8848cadbc6",
       "verified_at_commit": "f7773e9"
     },
-    "mf-gamma-swap-replication": {
-      "benchmark_file": "jumps_and_variance_swaps.json",
-      "date": "2026-11-29",
-      "elapsed_s": 3.3,
-      "input_hash": "4f3627e5697811ad4b9667ab680b2e902c12bd75abbb4a2d4f90f5ceec1184a9",
-      "verified_at_commit": "54de331"
-    },
     "mf-gaussian-cvar-affine": {
       "benchmark_file": "risk_measures.json",
       "date": "2026-11-16",
