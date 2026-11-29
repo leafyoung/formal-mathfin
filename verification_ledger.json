@@ -2012,13 +2012,6 @@
       "input_hash": "1de65f27b9aabb68268fc1f4d2fe1c58d4bb626294b753b56181844738b49cdb",
       "verified_at_commit": "e8b31ae"
     },
-    "mf-implied-correlation-dispersion": {
-      "benchmark_file": "portfolio_and_performance.json",
-      "date": "2026-11-27",
-      "elapsed_s": 4.1,
-      "input_hash": "6534e5bf3cbcd4a54b4774d3bf51b835768594481d8572e77b0cf524f87fb5be",
-      "verified_at_commit": "006b63e"
-    },
     "mf-implied-vol-existence": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-11-29",
