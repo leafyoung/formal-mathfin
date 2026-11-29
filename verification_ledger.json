@@ -3433,6 +3433,13 @@
       "input_hash": "1de65f27b9aabb68268fc1f4d2fe1c58d4bb626294b753b56181844738b49cdb",
       "verified_at_commit": "e8b31ae"
     },
+    "mf-implied-correlation-dispersion": {
+      "benchmark_file": "portfolio_and_performance.json",
+      "date": "2026-11-29",
+      "elapsed_s": 4.4,
+      "input_hash": "48152e8c64755261e47add20049314bf03c4326260301bdd54433b4dbe6c1572",
+      "verified_at_commit": "806e08c"
+    },
     "mf-implied-vol-exists-above-reference": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-11-28",
