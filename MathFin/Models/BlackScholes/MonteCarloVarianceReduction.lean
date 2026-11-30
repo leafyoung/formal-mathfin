@@ -253,4 +253,118 @@ theorem cv_variance_optimal_one_minus_rho_sq (hf : MemLp (fun ω ↦ f (Z 0 ω))
 
 end ControlVariate
 
+/-! ### Antithetic payoffs -/
+
+/-- The antithetic pair average of a payoff: `(h z + h (−z))/2`, one draw serving
+both halves of the pair. -/
+noncomputable def antitheticPayoff (h : ℝ → ℝ) (z : ℝ) : ℝ :=
+  (h z + h (-z)) / 2
+
+/-- The antithetic estimator: the sample mean of antithetic payoffs over `n`
+draws. -/
+noncomputable def antitheticEstimator (h : ℝ → ℝ) {Ω : Type*} (Z : ℕ → Ω → ℝ) (n : ℕ)
+    (ω : Ω) : ℝ :=
+  (∑ i ∈ Finset.range n, antitheticPayoff h (Z i ω)) / (n : ℝ)
+
+section Antithetic
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
+  {Z Z' : Ω → ℝ} {g : ℝ → ℝ}
+
+omit [IsProbabilityMeasure μ] in
+/-- The standard normal is invariant under negation: `−Z` is standard normal
+whenever `Z` is. -/
+private lemma hasLaw_neg (hlaw : HasLaw Z (gaussianReal 0 1) μ) :
+    HasLaw (fun ω ↦ -Z ω) (gaussianReal 0 1) μ := by
+  have h := gaussianReal_neg hlaw
+  rw [show (-0 : ℝ) = 0 from by norm_num] at h
+  exact h
+
+omit [IsProbabilityMeasure μ] in
+/-- A measurable function of the reflected draw is distributed like the function
+of the draw itself. -/
+private lemma identDistrib_neg_comp (hg : Measurable g)
+    (hlaw : HasLaw Z (gaussianReal 0 1) μ) :
+    IdentDistrib (fun ω ↦ g (-Z ω)) (fun ω ↦ g (Z ω)) μ μ :=
+  HasLaw.identDistrib
+    (HasLaw.comp (Y := g)
+      (⟨hg.aemeasurable, rfl⟩ : HasLaw g ((gaussianReal 0 1).map g) (gaussianReal 0 1))
+      (hasLaw_neg hlaw))
+    (HasLaw.comp (Y := g)
+      (⟨hg.aemeasurable, rfl⟩ : HasLaw g ((gaussianReal 0 1).map g) (gaussianReal 0 1))
+      hlaw)
+
+omit [IsProbabilityMeasure μ] in
+/-- **The antithetic pair has the crude mean**: the reflected draw has the same
+law, so averaging a pair has the mean of one half alone. -/
+theorem antithetic_mean_eq (hg : Measurable g)
+    (hlaw : HasLaw Z (gaussianReal 0 1) μ)
+    (hint : Integrable (fun ω ↦ g (Z ω)) μ) :
+    ∫ ω, antitheticPayoff g (Z ω) ∂μ = ∫ ω, g (Z ω) ∂μ := by
+  have hid := identDistrib_neg_comp hg hlaw
+  have hintneg := hid.symm.integrable_snd hint
+  unfold antitheticPayoff
+  rw [show (fun ω ↦ (g (Z ω) + g (-Z ω)) / 2)
+        = fun ω ↦ (1 / 2) * (g (Z ω) + g (-Z ω)) from by funext ω; ring,
+    integral_const_mul, integral_add hint hintneg, hid.integral_eq]
+  ring
+
+/-- **Variance of the antithetic payoff** (Owen §8.2, his eq. 8.3 without the
+`1/n` and with the covariance spelled out): half the crude variance plus half the
+reflection covariance,
+
+  `Var[(g∘Z + g∘(−Z))/2] = Var[g∘Z]/2 + cov[g∘Z, g∘(−Z)]/2`. -/
+theorem antithetic_variance (hg : Measurable g) (hlaw : HasLaw Z (gaussianReal 0 1) μ)
+    (hm : MemLp (fun ω ↦ g (Z ω)) 2 μ) :
+    Var[fun ω ↦ antitheticPayoff g (Z ω); μ]
+      = Var[fun ω ↦ g (Z ω); μ] / 2
+        + cov[fun ω ↦ g (Z ω), fun ω ↦ g (-Z ω); μ] / 2 := by
+  have hmneg : MemLp (fun ω ↦ g (-Z ω)) 2 μ :=
+    (identDistrib_neg_comp hg hlaw).symm.memLp_snd hm
+  unfold antitheticPayoff
+  rw [show (fun ω ↦ (g (Z ω) + g (-Z ω)) / 2)
+        = fun ω ↦ (1 / 2) * (g (Z ω) + g (-Z ω)) from by funext ω; ring,
+    variance_const_mul (1 / 2), variance_fun_add hm hmneg,
+    (identDistrib_neg_comp hg hlaw).variance_eq]
+  field_simp
+  ring
+
+end Antithetic
+
+/-! ### The antithetic estimator over an ensemble -/
+
+section AntitheticEnsemble
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
+variable {Z : ℕ → Ω → ℝ}
+
+omit [IsProbabilityMeasure μ] in
+
+/-- **Antithetic consistency**: the sample mean of antithetic payoffs converges
+almost surely to the crude mean. The two halves of each pair share their draw, so
+the sampled values are not independent; the pair averages over distinct draws are,
+and Etemadi's strong law applies to them. -/
+theorem antithetic_consistency (hg : Measurable g)
+    (hlaw : ∀ i : ℕ, HasLaw (Z i) (gaussianReal 0 1) μ)
+    (hindep : _root_.Pairwise ((· ⟂ᵢ[μ] ·) on Z))
+    (hint : Integrable (fun ω ↦ g (Z 0 ω)) μ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n ↦ antitheticEstimator g Z n ω) atTop
+      (𝓝 (∫ ω, g (Z 0 ω) ∂μ)) := by
+  have hmeas : Measurable (antitheticPayoff g) := by
+    unfold antitheticPayoff
+    fun_prop
+  have hintneg := (identDistrib_neg_comp hg (hlaw 0)).symm.integrable_snd hint
+  have hintpair : Integrable (fun ω ↦ antitheticPayoff g (Z 0 ω)) μ := by
+    unfold antitheticPayoff
+    exact hint.add hintneg |>.div_const 2
+  have hslln := strong_law_ae_real
+    (X := fun i ↦ fun ω ↦ antitheticPayoff g (Z i ω))
+    hintpair (fun i j hij ↦ (hindep hij).comp hmeas hmeas)
+    (fun i ↦ identDistrib_comp_gaussian hmeas hlaw i)
+  filter_upwards [hslln] with ω hω
+  rw [← antithetic_mean_eq hg (hlaw 0) hint]
+  exact hω.congr fun _ ↦ rfl
+
+end AntitheticEnsemble
+
 end MathFin.MonteCarlo
