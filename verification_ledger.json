@@ -878,13 +878,6 @@
       "input_hash": "73aea6c652c5fd9f37966052018d43e3ff9c7a0b17a6e6087a5a0fb628638203",
       "verified_at_commit": "f7773e9"
     },
-    "mf-bisection-straddle": {
-      "benchmark_file": "black_scholes.json",
-      "date": "2026-11-29",
-      "elapsed_s": 2.3,
-      "input_hash": "5f1f3c70d275e8b18f51971be99f09b5b5d82851105a4446fb43de4a1b6eff57",
-      "verified_at_commit": "a4105aa"
-    },
     "mf-black-litterman-1d-mean": {
       "benchmark_file": "portfolio_and_performance.json",
       "date": "2026-11-16",
@@ -1038,13 +1031,6 @@
       "elapsed_s": 2.8,
       "input_hash": "66c59760315007e5a587a895b9ea744b53739326cd9abccac1029347ce815e76",
       "verified_at_commit": "e8b31ae"
-    },
-    "mf-bsV-sigma-zero-limit": {
-      "benchmark_file": "black_scholes.json",
-      "date": "2026-11-29",
-      "elapsed_s": 3.3,
-      "input_hash": "7da2ad4f02573c80c7dbc18d9af0423669bf745a761b3d54390de8b3a0311c82",
-      "verified_at_commit": "a4105aa"
     },
     "mf-buhlmann-credibility-best-affine-predictor": {
       "benchmark_file": "actuarial.json",
@@ -2215,12 +2201,12 @@
       "input_hash": "48152e8c64755261e47add20049314bf03c4326260301bdd54433b4dbe6c1572",
       "verified_at_commit": "806e08c"
     },
-    "mf-implied-vol-existence": {
+    "mf-implied-vol-safeguarded-newton": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-11-29",
-      "elapsed_s": 2.3,
-      "input_hash": "be82f07a353f4a0b074aca3b49fafb22976ace7a5e9f96a646bd9ef5acd40f38",
-      "verified_at_commit": "a4105aa"
+      "elapsed_s": 3.1,
+      "input_hash": "b20eaab2712d79f4467ab5073f0abecef780ac57b22d493a5cd0878d718e080f",
+      "verified_at_commit": "9036f46"
     },
     "mf-inflation-hw-reconstitution-normaliser": {
       "benchmark_file": "interest_rates.json",
