@@ -152,7 +152,8 @@ theorem quoteConstA_one_strictAntiOn_kappa (hγ : 0 < γ) :
   have hg : 0 < 1 / (γ * 1) := by positivity
   exact mul_lt_mul_of_pos_left hlog hg
 
-/-- **Pointwise maximiser of the exponential-intensity Hamiltonian** (GLFT 2013, Thm. 1; derived
+/-- **Pointwise maximiser of the exponential-intensity Hamiltonian** (cf. the proof of GLFT 2013,
+Thm. 1; derived
 in the companion spec, section 2): for `A, γ, κ > 0`, the gain
 `(A/γ) e^{−κδ} (1 − e^{−γ(δ + p)})` attains its sup at `δ* = −p + log (1 + γ/κ)/γ`.
 -/
