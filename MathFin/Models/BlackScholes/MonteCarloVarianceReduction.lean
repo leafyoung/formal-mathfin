@@ -6,6 +6,7 @@ Authors: Yang Ye
 module
 
 public import MathFin.Models.BlackScholes.MonteCarloPricer
+public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.StrongLaw
@@ -329,6 +330,115 @@ theorem antithetic_variance (hg : Measurable g) (hlaw : HasLaw Z (gaussianReal 0
   field_simp
   ring
 
+/-- **Monotone payoffs antithetically anti-correlate**: for monotone `g` and two
+independent standard-normal draws `Z, Z'` on the same space, the reflection
+covariance is nonpositive. Symmetrizing against the second draw gives
+`cov = ½·𝔼[(g∘Z − g∘Z')·(g∘(−Z) − g∘(−Z'))]`, and the integrand is nonpositive
+pointwise: the first factor moves with the draw and the second against it. -/
+theorem covariance_monotone_nonpos (hmono : Monotone g) (hg : Measurable g)
+    (hlaw : HasLaw Z (gaussianReal 0 1) μ) (hlaw' : HasLaw Z' (gaussianReal 0 1) μ)
+    (hindep : IndepFun Z Z' μ)
+    (hm : MemLp (fun ω ↦ g (Z ω)) 2 μ) :
+    cov[fun ω ↦ g (Z ω), fun ω ↦ g (-Z ω); μ] ≤ 0 := by
+  have hidZZ' : IdentDistrib Z Z' μ μ := HasLaw.identDistrib hlaw hlaw'
+  have hid : IdentDistrib (fun ω ↦ g (Z ω)) (fun ω ↦ g (Z' ω)) μ μ := hidZZ'.comp hg
+  have hidneg : IdentDistrib (fun ω ↦ g (-Z ω)) (fun ω ↦ g (Z ω)) μ μ :=
+    identDistrib_neg_comp hg hlaw
+  have hidneg' : IdentDistrib (fun ω ↦ g (-Z' ω)) (fun ω ↦ g (Z ω)) μ μ :=
+    (identDistrib_neg_comp hg hlaw').trans hid.symm
+  have hmneg : MemLp (fun ω ↦ g (-Z ω)) 2 μ := hidneg.symm.memLp_snd hm
+  have hmneg' : MemLp (fun ω ↦ g (-Z' ω)) 2 μ := hidneg'.symm.memLp_snd hm
+  have hprod : Integrable (fun ω ↦ g (Z ω) * g (-Z ω)) μ := hm.integrable_mul hmneg
+  have hc1 : Integrable (fun ω ↦ g (Z' ω) * g (-Z' ω)) μ :=
+    (hid.memLp_snd hm).integrable_mul hmneg'
+  have hc2 : Integrable (fun ω ↦ g (Z ω) * g (-Z' ω)) μ := hm.integrable_mul hmneg'
+  have hc3 : Integrable (fun ω ↦ g (Z' ω) * g (-Z ω)) μ :=
+    (hid.memLp_snd hm).integrable_mul hmneg
+  have hindep1 : (fun ω ↦ g (Z ω)) ⟂ᵢ[μ] (fun ω ↦ g (-Z' ω)) :=
+    hindep.comp hg (hg.comp measurable_id.neg)
+  have hindep2 : (fun ω ↦ g (Z' ω)) ⟂ᵢ[μ] (fun ω ↦ g (-Z ω)) :=
+    hindep.symm.comp hg (hg.comp measurable_id.neg)
+  have hdiag : ∫ ω, g (Z' ω) * g (-Z' ω) ∂μ = ∫ ω, g (Z ω) * g (-Z ω) ∂μ := by
+    have hdpair : IdentDistrib (fun ω ↦ g (Z' ω) * g (-Z' ω))
+        (fun ω ↦ g (Z ω) * g (-Z ω)) μ μ :=
+      hidZZ'.symm.comp (show Measurable (fun z : ℝ ↦ g z * g (-z)) by fun_prop)
+    exact hdpair.integral_eq
+  have hcross : ∫ ω, g (Z ω) * g (-Z' ω) ∂μ
+      = (∫ ω, g (Z ω) ∂μ) * (∫ ω, g (Z ω) ∂μ) := by
+    have h := hindep1.integral_mul_eq_mul_integral hm.aestronglyMeasurable
+      hmneg'.aestronglyMeasurable
+    rw [hidneg'.integral_eq] at h
+    exact h
+  have hcross2 : ∫ ω, g (Z' ω) * g (-Z ω) ∂μ
+      = (∫ ω, g (Z ω) ∂μ) * (∫ ω, g (Z ω) ∂μ) := by
+    have h := hindep2.integral_mul_eq_mul_integral (hid.memLp_snd hm).aestronglyMeasurable
+      hmneg.aestronglyMeasurable
+    rw [← hid.integral_eq, hidneg.integral_eq] at h
+    exact h
+  have hsym : ∀ ω : Ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω))
+      = (g (Z ω) * g (-Z ω) + g (Z' ω) * g (-Z' ω))
+        - (g (Z ω) * g (-Z' ω) + g (Z' ω) * g (-Z ω)) := fun ω ↦ by ring
+  have hintpair : Integrable
+      (fun ω ↦ (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω))) μ := by
+    have hA : MemLp (fun ω ↦ g (Z ω) - g (Z' ω)) 2 μ := hm.sub (hid.memLp_snd hm)
+    have hB : MemLp (fun ω ↦ g (-Z ω) - g (-Z' ω)) 2 μ := hmneg.sub hmneg'
+    exact hA.integrable_mul hB
+  have hkey : cov[fun ω ↦ g (Z ω), fun ω ↦ g (-Z ω); μ]
+      = (1 / 2) * ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ := by
+    rw [covariance_eq_sub hm hmneg]
+    show ∫ ω, g (Z ω) * g (-Z ω) ∂μ - (∫ ω, g (Z ω) ∂μ) * (∫ ω, g (-Z ω) ∂μ)
+        = (1 / 2) * ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ
+    have hexpand : ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ
+        = 2 * (∫ ω, g (Z ω) * g (-Z ω) ∂μ
+          - (∫ ω, g (Z ω) ∂μ) * (∫ ω, g (-Z ω) ∂μ)) := by
+      have hI1 : Integrable
+          (fun ω ↦ g (Z ω) * g (-Z ω) + g (Z' ω) * g (-Z' ω)) μ := hprod.add hc1
+      have hI2 : Integrable
+          (fun ω ↦ g (Z ω) * g (-Z' ω) + g (Z' ω) * g (-Z ω)) μ := hc2.add hc3
+      have step1 : ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ
+          = ∫ ω, (g (Z ω) * g (-Z ω) + g (Z' ω) * g (-Z' ω)
+              - (g (Z ω) * g (-Z' ω) + g (Z' ω) * g (-Z ω))) ∂μ :=
+        integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ by ring)
+      have step2 : ∫ ω, (g (Z ω) * g (-Z ω) + g (Z' ω) * g (-Z' ω)
+              - (g (Z ω) * g (-Z' ω) + g (Z' ω) * g (-Z ω))) ∂μ
+          = ∫ ω, g (Z ω) * g (-Z ω) ∂μ + ∫ ω, g (Z' ω) * g (-Z' ω) ∂μ
+            - (∫ ω, g (Z ω) * g (-Z' ω) ∂μ + ∫ ω, g (Z' ω) * g (-Z ω) ∂μ) := by
+        rw [integral_sub hI1 hI2, integral_add hprod hc1, integral_add hc2 hc3]
+      rw [step1, step2, hcross, hcross2, hdiag, hidneg.integral_eq]
+      ring
+    rw [hexpand]
+    ring
+  have hpt : ∀ ω : Ω,
+      (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ≤ 0 := by
+    intro ω
+    rcases le_total (Z' ω) (Z ω) with hle | hle
+    · have e2 : -Z ω ≤ -Z' ω := by linarith
+      exact mul_nonpos_of_nonneg_of_nonpos (by linarith [hmono hle])
+        (by linarith [hmono e2])
+    · have e2 : -Z' ω ≤ -Z ω := by linarith
+      rw [mul_comm]
+      exact mul_nonpos_of_nonneg_of_nonpos (by linarith [hmono e2])
+        (by linarith [hmono hle])
+  have hinteg_nonpos : ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ ≤ 0 := by
+    have hneg : 0 ≤ ∫ ω, -((g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω))) ∂μ :=
+      integral_nonneg fun ω ↦ neg_nonneg.2 (hpt ω)
+    rw [integral_neg] at hneg
+    linarith
+  rw [hkey]
+  linarith
+
+/-- Antitone payoffs anti-correlate with their reflections: the antitone case of
+`covariance_monotone_nonpos`, by negating the payoff. -/
+theorem covariance_antitone_nonpos (hanti : Antitone g) (hg : Measurable g)
+    (hlaw : HasLaw Z (gaussianReal 0 1) μ) (hlaw' : HasLaw Z' (gaussianReal 0 1) μ)
+    (hindep : IndepFun Z Z' μ)
+    (hm : MemLp (fun ω ↦ g (Z ω)) 2 μ) :
+    cov[fun ω ↦ g (Z ω), fun ω ↦ g (-Z ω); μ] ≤ 0 := by
+  have hmono : Monotone (fun z : ℝ ↦ -g z) := fun a b hab ↦ by linarith [hanti hab]
+  have h := covariance_monotone_nonpos hmono (by fun_prop) hlaw hlaw' hindep hm.neg
+  rw [covariance_fun_neg_left, covariance_fun_neg_right] at h
+  linarith
+
 end Antithetic
 
 /-! ### The antithetic estimator over an ensemble -/
@@ -365,6 +475,173 @@ theorem antithetic_consistency (hg : Measurable g)
   rw [← antithetic_mean_eq hg (hlaw 0) hint]
   exact hω.congr fun _ ↦ rfl
 
+/-- **Variance reduction for monotone payoffs**: a monotone payoff's antithetic
+variance is at most half the crude variance. -/
+theorem antithetic_variance_le (hmono : Monotone g) (hg : Measurable g)
+    (hlaw : ∀ i : ℕ, HasLaw (Z i) (gaussianReal 0 1) μ)
+    (hindep : iIndepFun Z μ)
+    (hm : MemLp (fun ω ↦ g (Z 0 ω)) 2 μ) :
+    Var[fun ω ↦ antitheticPayoff g (Z 0 ω); μ]
+      ≤ Var[fun ω ↦ g (Z 0 ω); μ] / 2 := by
+  rw [antithetic_variance hg (hlaw 0) hm]
+  have hcov := covariance_monotone_nonpos hmono hg (hlaw 0) (hlaw 1)
+    (hindep.indepFun (by omega)) hm
+  linarith
+
+/-- **Variance reduction for antitone payoffs**: the antitone form. A European
+put's discounted payoff is antitone in its standard-normal draw, so this is the
+case the Black-Scholes put lives in. -/
+theorem antithetic_variance_le_antitone (hanti : Antitone g) (hg : Measurable g)
+    (hlaw : ∀ i : ℕ, HasLaw (Z i) (gaussianReal 0 1) μ)
+    (hindep : iIndepFun Z μ)
+    (hm : MemLp (fun ω ↦ g (Z 0 ω)) 2 μ) :
+    Var[fun ω ↦ antitheticPayoff g (Z 0 ω); μ]
+      ≤ Var[fun ω ↦ g (Z 0 ω); μ] / 2 := by
+  rw [antithetic_variance hg (hlaw 0) hm]
+  have hcov := covariance_antitone_nonpos hanti hg (hlaw 0) (hlaw 1)
+    (hindep.indepFun (by omega)) hm
+  linarith
+
 end AntitheticEnsemble
+
+/-! ### The Black-Scholes put: the payoffs the scheme is used on -/
+
+section BlackScholes
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
+variable {Z : ℕ → Ω → ℝ} {S_0 K r σ T : ℝ}
+
+omit [IsProbabilityMeasure μ] in
+/-- The discounted terminal is measurable as a function of the draw. -/
+private lemma measurable_discountedTerminal :
+    Measurable (fun z : ℝ ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z) := by
+  unfold bsTerminal
+  fun_prop
+
+omit [IsProbabilityMeasure μ] in
+/-- The discounted put payoff is antitone in the draw: the terminal is increasing
+in the draw (for `σ√T ≥ 0` on a nonnegative spot), so `K − S_T` and its positive
+part decrease. -/
+private lemma antitone_payoff (r : ℝ) {S_0 K σ T : ℝ} (hS_0 : 0 ≤ S_0) (hσ : 0 ≤ σ)
+    (_hT : 0 ≤ T) : Antitone (payoff S_0 K r σ T) := by
+  intro a b hab
+  have hν : 0 ≤ σ * Real.sqrt T := mul_nonneg hσ (Real.sqrt_nonneg T)
+  have hterm : bsTerminal S_0 r σ T a ≤ bsTerminal S_0 r σ T b := by
+    unfold bsTerminal
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hS_0
+    exact add_le_add_right (mul_le_mul_of_nonneg_left hab hν) ((r - σ ^ 2 / 2) * T)
+  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
+  exact max_le_max (by linarith) le_rfl
+
+omit [IsProbabilityMeasure μ] in
+/-- The discounted terminal is identically distributed across the ensemble. -/
+private lemma identDistrib_discountedTerminal
+    (hlaw : ∀ i : ℕ, HasLaw (Z i) (gaussianReal 0 1) μ) (i : ℕ) :
+    IdentDistrib
+      (fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z i ω))
+      (fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω)) μ μ :=
+  identDistrib_comp_gaussian measurable_discountedTerminal hlaw i
+
+/-- **The control-variate estimator for the put converges to the put price**: with
+the discounted terminal as control (`𝔼[e^{−rT}·S_T] = S₀`, the discounted forward,
+by `integral_discountedTerminal_eq`), the adjusted sample mean converges almost
+surely to `bsP K r σ S₀ T`. The crude payoff part is `consistency_iid` itself; the
+control contributes its known mean and subtracts out. -/
+theorem bs_cv_consistency (h : BSCallHyp μ S_0 K r σ T (Z 0))
+    (hlaw : ∀ i : ℕ, HasLaw (Z i) (gaussianReal 0 1) μ)
+    (hindep : iIndepFun Z μ) (β : ℝ) :
+    ∀ᵐ ω ∂μ, Tendsto
+      (fun n ↦ cvEstimator β S_0 (payoff S_0 K r σ T)
+        (fun z ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z) Z n ω)
+      atTop (𝓝 (bsP K r σ S_0 T)) := by
+  have hint : Integrable
+      (fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω)) μ :=
+    integrable_discountedTerminal h
+  have hctrl := strong_law_ae_real
+    (X := fun i ↦ fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z i ω))
+    hint
+    (fun i j hij ↦ (hindep.indepFun hij).comp measurable_discountedTerminal
+      measurable_discountedTerminal)
+    (fun i ↦ identDistrib_discountedTerminal hlaw i)
+  have hpayoff := consistency_iid h hlaw hindep
+  have hsplit : ∀ (n : ℕ), 0 < n → ∀ (ω : Ω),
+      cvEstimator β S_0 (payoff S_0 K r σ T)
+        (fun z ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z) Z n ω
+      = estimator S_0 K r σ T Z n ω - β *
+          ((∑ i ∈ Finset.range n,
+              Real.exp (-r * T) * bsTerminal S_0 r σ T (Z i ω)) / (n : ℝ) - S_0) := by
+    intro n hn ω
+    simp only [cvEstimator, estimator, cvAdjustedPayoff]
+    have hn0 : (n : ℝ) ≠ 0 := by
+      simpa using hn.ne'
+    rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+      Finset.sum_const, nsmul_eq_mul, Finset.card_range]
+    field_simp
+    ring
+  filter_upwards [hpayoff, hctrl] with ω hpay hctr
+  rw [integral_discountedTerminal_eq h] at hctr
+  have htend := hpay.sub ((hctr.sub_const S_0).const_mul β)
+  have hlim : K * Real.exp (-r * T) * Phi (-(bsd2 S_0 K r σ T))
+        - S_0 * Phi (-(bsd1 S_0 K r σ T)) - β * (S_0 - S_0)
+      = bsP K r σ S_0 T := by
+    simp [bsP, sub_self, sub_zero]
+  rw [hlim] at htend
+  exact htend.congr'
+    (Filter.eventually_atTop.2 ⟨1, fun m hm ↦ (hsplit m (by omega) ω).symm⟩)
+
+/-- **The antithetic estimator for the put converges to the put price**: the pair
+average has the crude mean (the reflected draw has the same law), and Etemadi's
+strong law applies to the i.i.d. pair averages. -/
+theorem bs_antithetic_consistency (h : BSCallHyp μ S_0 K r σ T (Z 0))
+    (hlaw : ∀ i : ℕ, HasLaw (Z i) (gaussianReal 0 1) μ)
+    (hindep : iIndepFun Z μ) :
+    ∀ᵐ ω ∂μ, Tendsto
+      (fun n ↦ antitheticEstimator (payoff S_0 K r σ T) Z n ω) atTop
+      (𝓝 (bsP K r σ S_0 T)) := by
+  have hpayoffmeas : Measurable (payoff S_0 K r σ T) := by
+    unfold payoff bsTerminal
+    fun_prop
+  have hcons := antithetic_consistency hpayoffmeas hlaw
+    (fun i j hij ↦ hindep.indepFun hij) (integrable_payoff h)
+  have hmean : ∫ ω, payoff S_0 K r σ T (Z 0 ω) ∂μ = bsP K r σ S_0 T := by
+    simpa only [bsP, neg_mul] using mean_eq_bsPut (Z := Z 0) h
+  filter_upwards [hcons] with ω hω
+  rw [← hmean]
+  exact hω
+
+/-- **Antithetic variance reduction for the put**: the discounted put payoff is
+antitone in the draw (`antitone_payoff`), so its antithetic variance is at most
+half the crude variance. -/
+theorem bs_antithetic_variance_le (h : BSCallHyp μ S_0 K r σ T (Z 0))
+    (hlaw : ∀ i : ℕ, HasLaw (Z i) (gaussianReal 0 1) μ)
+    (hindep : iIndepFun Z μ) :
+    Var[fun ω ↦ antitheticPayoff (payoff S_0 K r σ T) (Z 0 ω); μ]
+      ≤ Var[fun ω ↦ payoff S_0 K r σ T (Z 0 ω); μ] / 2 := by
+  obtain ⟨hS_0, hK, hσ, hT, hZ⟩ := h
+  exact antithetic_variance_le_antitone (antitone_payoff r hS_0.le hσ.le hT.le)
+    (by unfold payoff bsTerminal; fun_prop) hlaw hindep
+    (memLp2_payoff ⟨hS_0, hK, hσ, hT, hlaw 0⟩)
+
+/-- **Control-variate consistency for the put, on the canonical ensemble**: no
+ensemble hypotheses, `S₀, K, σ, T > 0` only. -/
+theorem bs_cv_consistency_canonical (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ)
+    (hT : 0 < T) (β : ℝ) :
+    ∀ᵐ ω ∂canonicalEnsemble, Tendsto
+      (fun n ↦ cvEstimator β S_0 (payoff S_0 K r σ T)
+        (fun z ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z) (fun i ω ↦ ω i) n ω)
+      atTop (𝓝 (bsP K r σ S_0 T)) :=
+  bs_cv_consistency ⟨hS_0, hK, hσ, hT, hasLaw_canonical 0⟩ hasLaw_canonical
+    iIndepFun_canonical β
+
+/-- **Antithetic consistency for the put, on the canonical ensemble.** -/
+theorem bs_antithetic_consistency_canonical (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ)
+    (hT : 0 < T) :
+    ∀ᵐ ω ∂canonicalEnsemble, Tendsto
+      (fun n ↦ antitheticEstimator (payoff S_0 K r σ T) (fun i ω ↦ ω i) n ω) atTop
+      (𝓝 (bsP K r σ S_0 T)) :=
+  bs_antithetic_consistency ⟨hS_0, hK, hσ, hT, hasLaw_canonical 0⟩ hasLaw_canonical
+    iIndepFun_canonical
+
+end BlackScholes
 
 end MathFin.MonteCarlo
