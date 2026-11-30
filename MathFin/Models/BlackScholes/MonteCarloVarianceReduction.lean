@@ -386,8 +386,8 @@ theorem covariance_monotone_nonpos (hmono : Monotone g) (hg : Measurable g)
   have hkey : cov[fun ω ↦ g (Z ω), fun ω ↦ g (-Z ω); μ]
       = (1 / 2) * ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ := by
     rw [covariance_eq_sub hm hmneg]
-    show ∫ ω, g (Z ω) * g (-Z ω) ∂μ - (∫ ω, g (Z ω) ∂μ) * (∫ ω, g (-Z ω) ∂μ)
-        = (1 / 2) * ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ
+    change ∫ ω, g (Z ω) * g (-Z ω) ∂μ - (∫ ω, g (Z ω) ∂μ) * (∫ ω, g (-Z ω) ∂μ)
+      = (1 / 2) * ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ
     have hexpand : ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ
         = 2 * (∫ ω, g (Z ω) * g (-Z ω) ∂μ
           - (∫ ω, g (Z ω) ∂μ) * (∫ ω, g (-Z ω) ∂μ)) := by
@@ -446,10 +446,9 @@ end Antithetic
 section AntitheticEnsemble
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-variable {Z : ℕ → Ω → ℝ}
+variable {Z : ℕ → Ω → ℝ} {g : ℝ → ℝ}
 
 omit [IsProbabilityMeasure μ] in
-
 /-- **Antithetic consistency**: the sample mean of antithetic payoffs converges
 almost surely to the crude mean. The two halves of each pair share their draw, so
 the sampled values are not independent; the pair averages over distinct draws are,
