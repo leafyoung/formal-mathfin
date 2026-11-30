@@ -641,6 +641,219 @@ theorem bs_antithetic_consistency_canonical (hS_0 : 0 < S_0) (hK : 0 < K) (hσ :
   bs_antithetic_consistency ⟨hS_0, hK, hσ, hT, hasLaw_canonical 0⟩ hasLaw_canonical
     iIndepFun_canonical
 
+/-! ### The variance-positivity instances for the put and the terminal -/
+
+/-- The discounted terminal is in `L²`. -/
+private lemma memLp2_terminal (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
+    MemLp (fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω)) 2 μ := by
+  have hmeas : AEStronglyMeasurable
+      (fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω)) μ :=
+    aestronglyMeasurable_comp_of_hasLaw (g := fun z ↦ Real.exp (-r * T) *
+      bsTerminal S_0 r σ T z) h.Z_law (by unfold bsTerminal; fun_prop)
+  have hdom : Integrable
+      (fun ω ↦ (Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω)) ^ 2) μ := by
+    have h0 := (integrable_sq_terminal h).const_mul (Real.exp (-r * T) ^ 2)
+    refine (integrable_congr (Filter.Eventually.of_forall ?_)).mp h0
+    intro ω
+    exact (mul_pow (Real.exp (-r * T)) (bsTerminal S_0 r σ T (Z 0 ω)) 2).symm
+  rw [memLp_two_iff_integrable_sq_norm hmeas]
+  refine (integrable_congr (Filter.Eventually.of_forall fun ω ↦ ?_)).mp hdom
+  have hpos : 0 ≤ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω) :=
+    mul_nonneg (Real.exp_pos _).le
+      (mul_nonneg h.S_0_pos.le (Real.exp_pos _).le)
+  rw [Real.norm_eq_abs, abs_of_nonneg hpos]
+
+omit [IsProbabilityMeasure μ] in
+/-- Both tails of a standard normal draw carry positive mass. -/
+private lemma gaussian_tails_pos {W : Ω → ℝ} (hlaw : HasLaw W (gaussianReal 0 1) μ)
+    (a b : ℝ) :
+    0 < μ {ω | W ω < a} ∧ 0 < μ {ω | b < W ω} := by
+  constructor
+  · have hIic : (gaussianReal 0 1) (Set.Iic (a - 1))
+        = ENNReal.ofReal (Phi (a - 1)) := by
+      rw [Phi_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
+    have hpos : 0 < ENNReal.ofReal (Phi (a - 1)) := ENNReal.ofReal_pos.2 (Phi_pos _)
+    calc 0 < ENNReal.ofReal (Phi (a - 1)) := hpos
+      _ = (gaussianReal 0 1) (Set.Iic (a - 1)) := hIic.symm
+      _ ≤ (gaussianReal 0 1) (Set.Iio a) :=
+            measure_mono (by
+              intro x hx
+              simp only [Set.mem_Iio, Set.mem_Iic] at hx ⊢
+              linarith)
+      _ = μ {ω | W ω < a} := (hlaw.measure_eq measurableSet_Iio).symm
+  · have hIoi : ENNReal.ofReal (Phi (-b)) = (gaussianReal 0 1) (Set.Ioi b) := by
+      rw [← gaussianReal_Ioi_toReal, ENNReal.ofReal_toReal (measure_ne_top _ _)]
+    have hpos : 0 < ENNReal.ofReal (Phi (-b)) := ENNReal.ofReal_pos.2 (Phi_pos _)
+    calc 0 < ENNReal.ofReal (Phi (-b)) := hpos
+      _ = (gaussianReal 0 1) (Set.Ioi b) := hIoi
+      _ = μ {ω | b < W ω} := (hlaw.measure_eq measurableSet_Ioi).symm
+
+omit [IsProbabilityMeasure μ] in
+/-- A positive-measure event cannot sit inside a null one. -/
+private lemma exists_not_of_tail {P Q : Ω → Prop} (hpos : 0 < μ {ω | P ω})
+    (hnull : μ {ω | Q ω} = 0) : ∃ ω, P ω ∧ ¬Q ω := by
+  refine Classical.byContradiction fun hno ↦ hpos.ne ?_
+  have hle : μ {ω | P ω} ≤ μ {ω | Q ω} :=
+    measure_mono (by
+      intro ω hω
+      by_cases hQ : Q ω
+      · exact hQ
+      · exact absurd (⟨ω, hω, hQ⟩ : ∃ ω', P ω' ∧ ¬Q ω') hno)
+  rw [hnull] at hle
+  exact (le_antisymm (b := (0 : ℝ≥0∞)) hle zero_le).symm
+
+omit [IsProbabilityMeasure μ] in
+/-- The discounted terminal is increasing in the draw. -/
+private lemma monotone_discountedTerminal {S_0 σ T r : ℝ} (hS_0 : 0 ≤ S_0) (hσ : 0 ≤ σ)
+    (_hT : 0 ≤ T) :
+    Monotone (fun z ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z) := by
+  intro a b hab
+  have hν : 0 ≤ σ * Real.sqrt T := mul_nonneg hσ (Real.sqrt_nonneg T)
+  show Real.exp (-r * T) * (S_0 * Real.exp ((r - σ ^ 2 / 2) * T + σ * Real.sqrt T * a))
+      ≤ Real.exp (-r * T) * (S_0 * Real.exp ((r - σ ^ 2 / 2) * T + σ * Real.sqrt T * b))
+  exact mul_le_mul_of_nonneg_left
+    (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
+      (add_le_add_right (mul_le_mul_of_nonneg_left hab hν) ((r - σ ^ 2 / 2) * T)))
+      hS_0)
+    (Real.exp_pos _).le
+
+omit [IsProbabilityMeasure μ] in
+/-- The discounted terminal is strictly increasing where the draw moves a full
+unit. -/
+private lemma discountedTerminal_lt_one {S_0 σ T r : ℝ} (hS_0 : 0 < S_0) (hσ : 0 < σ)
+    (hT : 0 < T) :
+    Real.exp (-r * T) * bsTerminal S_0 r σ T 0
+      < Real.exp (-r * T) * bsTerminal S_0 r σ T 1 := by
+  have hν : 0 < σ * Real.sqrt T := mul_pos hσ (Real.sqrt_pos.mpr hT)
+  show Real.exp (-r * T) * (S_0 * Real.exp ((r - σ ^ 2 / 2) * T + σ * Real.sqrt T * 0))
+      < Real.exp (-r * T) * (S_0 * Real.exp ((r - σ ^ 2 / 2) * T + σ * Real.sqrt T * 1))
+  refine mul_lt_mul_of_pos_left
+    (mul_lt_mul_of_pos_left (Real.exp_lt_exp.2 ?_) hS_0) (Real.exp_pos _)
+  linarith
+
+/-- **The discounted terminal is not degenerate**: its variance under the
+standard-normal draw is positive, so the optimal control-variate coefficient for
+it is well defined. -/
+theorem bs_terminal_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
+    0 < Var[fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω); μ] := by
+  obtain ⟨hS_0, hK, hσ, hT, hZ⟩ := id h
+  have hne : Var[fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω); μ] ≠ 0 := by
+    intro h0
+    set f : ℝ → ℝ := fun z ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z with hf
+    set c := μ[fun ω ↦ f (Z 0 ω)] with hc
+    have hae : (fun ω ↦ f (Z 0 ω)) =ᵐ[μ] fun _ ↦ c :=
+      ae_eq_integral_of_variance_eq_zero (memLp2_terminal h) h0
+    have hnull : μ {ω | f (Z 0 ω) ≠ c} = 0 := by
+      rw [← ae_iff]
+      exact hae
+    obtain ⟨hp1, hp2⟩ := gaussian_tails_pos (W := Z 0) h.Z_law 0 1
+    obtain ⟨ω₁, hω₁, hc1⟩ := exists_not_of_tail
+      (P := fun ω ↦ Z 0 ω < 0) (Q := fun ω ↦ f (Z 0 ω) ≠ c) hp1 hnull
+    obtain ⟨ω₂, hω₂, hc2⟩ := exists_not_of_tail
+      (P := fun ω ↦ 1 < Z 0 ω) (Q := fun ω ↦ f (Z 0 ω) ≠ c) hp2 hnull
+    have hmono : Monotone (fun z ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z) :=
+      monotone_discountedTerminal h.S_0_pos.le h.σ_pos.le h.T_pos.le
+    have e1 : f (Z 0 ω₁) ≤ f 0 := hmono (le_of_lt hω₁)
+    have e2 : f 1 ≤ f (Z 0 ω₂) := hmono (le_of_lt hω₂)
+    rw [not_not.mp hc1] at e1
+    rw [not_not.mp hc2] at e2
+    linarith [discountedTerminal_lt_one (r := r) h.S_0_pos h.σ_pos h.T_pos]
+  exact lt_iff_le_and_ne.2
+    ⟨variance_nonneg _ _, Ne.symm hne⟩
+
+/-- **The put payoff is not degenerate**: its variance under the standard-normal
+draw is positive. The strike-defining points: the draw where the terminal is
+`K/2` (payoff `e^{-rT}·K/2`) and the draw where it is `2K` (payoff zero). -/
+theorem bs_payoff_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
+    0 < Var[fun ω ↦ payoff S_0 K r σ T (Z 0 ω); μ] := by
+  obtain ⟨hS_0, hK, hσ, hT, hZ⟩ := h
+  have hν0 : 0 < σ * Real.sqrt T := mul_pos hσ (Real.sqrt_pos.mpr hT)
+  set a : ℝ := (Real.log (K / (2 * S_0)) - (r - σ ^ 2 / 2) * T) / (σ * Real.sqrt T)
+    with ha
+  set b : ℝ := (Real.log (K / S_0) - (r - σ ^ 2 / 2) * T) / (σ * Real.sqrt T)
+    with hb
+  have hab : a < b := by
+    unfold a b
+    rw [div_lt_div_iff_of_pos_right hν0]
+    have hnum : K / (2 * S_0) < K / S_0 := by
+      rw [← mul_div_mul_left K S_0 two_ne_zero,
+        div_lt_div_iff_of_pos_right (by linarith : (0 : ℝ) < 2 * S_0)]
+      linarith
+    linarith [Real.log_lt_log (by positivity) hnum]
+  have hexpa : Real.exp ((r - σ ^ 2 / 2) * T
+        + (Real.log (K / (2 * S_0)) - (r - σ ^ 2 / 2) * T))
+      = Real.exp (Real.log (K / (2 * S_0))) := by
+    congr 1
+    ring
+  have hSa : bsTerminal S_0 r σ T a = K / 2 := by
+    unfold bsTerminal a
+    rw [mul_div_cancel₀ _ hν0.ne', hexpa, Real.exp_log (by positivity)]
+    field_simp
+  have hexpb : Real.exp ((r - σ ^ 2 / 2) * T
+        + (Real.log (K / S_0) - (r - σ ^ 2 / 2) * T))
+      = Real.exp (Real.log (K / S_0)) := by
+    congr 1
+    ring
+  have hSb : bsTerminal S_0 r σ T b = K := by
+    unfold bsTerminal b
+    rw [mul_div_cancel₀ _ hν0.ne', hexpb, Real.exp_log (by positivity)]
+    field_simp
+  have hK2 : (2 : ℝ) * (K / 2) = K := by ring
+  have hpayoffa : payoff S_0 K r σ T a = Real.exp (-r * T) * (K / 2) := by
+    unfold payoff
+    rw [hSa, max_eq_left (by linarith [hK2])]
+    ring
+  have hpayoffb : payoff S_0 K r σ T b = 0 := by
+    unfold payoff
+    rw [hSb, max_eq_right (by linarith), mul_zero]
+  have hne : Var[fun ω ↦ payoff S_0 K r σ T (Z 0 ω); μ] ≠ 0 := by
+    intro h0
+    have hmem : MemLp (fun ω ↦ payoff S_0 K r σ T (Z 0 ω)) 2 μ :=
+      memLp2_payoff ⟨hS_0, hK, hσ, hT, hZ⟩
+    have hae : (fun ω ↦ payoff S_0 K r σ T (Z 0 ω)) =ᵐ[μ]
+        fun _ ↦ μ[fun ω ↦ payoff S_0 K r σ T (Z 0 ω)] :=
+      ae_eq_integral_of_variance_eq_zero hmem h0
+    have hnull : μ {ω | payoff S_0 K r σ T (Z 0 ω)
+        ≠ μ[fun ω ↦ payoff S_0 K r σ T (Z 0 ω)]} = 0 := by
+      rw [← ae_iff]
+      exact hae
+    obtain ⟨hp1, hp2⟩ := gaussian_tails_pos (W := Z 0) hZ a b
+    obtain ⟨ω₁, hω₁, hc1⟩ := exists_not_of_tail
+      (P := fun ω ↦ Z 0 ω < a)
+      (Q := fun ω ↦ payoff S_0 K r σ T (Z 0 ω)
+        ≠ μ[fun ω ↦ payoff S_0 K r σ T (Z 0 ω)]) hp1 hnull
+    obtain ⟨ω₂, hω₂, hc2⟩ := exists_not_of_tail
+      (P := fun ω ↦ b < Z 0 ω)
+      (Q := fun ω ↦ payoff S_0 K r σ T (Z 0 ω)
+        ≠ μ[fun ω ↦ payoff S_0 K r σ T (Z 0 ω)]) hp2 hnull
+    have hanti : Antitone (payoff S_0 K r σ T) :=
+      antitone_payoff r hS_0.le hσ.le hT.le
+    have e1 : payoff S_0 K r σ T a ≤ payoff S_0 K r σ T (Z 0 ω₁) :=
+      hanti (le_of_lt hω₁)
+    have e2 : payoff S_0 K r σ T (Z 0 ω₂) ≤ payoff S_0 K r σ T b :=
+      hanti (le_of_lt hω₂)
+    rw [hpayoffa] at e1
+    rw [hpayoffb] at e2
+    rw [not_not.mp hc1] at e1
+    rw [not_not.mp hc2] at e2
+    have hv : 0 < Real.exp (-r * T) * (K / 2) :=
+      mul_pos (Real.exp_pos _) (by positivity)
+    linarith
+  exact lt_iff_le_and_ne.2
+    ⟨variance_nonneg _ _, Ne.symm hne⟩
+
+/-- **The variance theorems' hypotheses hold for the put with the discounted
+terminal as control**: both payoffs are in `L²` and both variances are positive,
+so `cv_variance_min` and `cv_variance_optimal_one_minus_rho_sq` apply to this
+pair as they stand. -/
+theorem bs_cv_variance_hypothese (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
+    MemLp (fun ω ↦ payoff S_0 K r σ T (Z 0 ω)) 2 μ
+      ∧ MemLp (fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω)) 2 μ
+      ∧ 0 < Var[fun ω ↦ payoff S_0 K r σ T (Z 0 ω); μ]
+      ∧ 0 < Var[fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω); μ] :=
+  ⟨memLp2_payoff h, memLp2_terminal h, bs_payoff_variance_pos h,
+    bs_terminal_variance_pos h⟩
+
 end BlackScholes
 
 end MathFin.MonteCarlo
