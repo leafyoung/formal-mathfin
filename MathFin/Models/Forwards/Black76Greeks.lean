@@ -176,8 +176,7 @@ lemma hasDerivAt_blackV_T {K σ : ℝ} (hK : 0 < K) (hσ : 0 < σ) (r : ℝ)
 
 /-- The `d₁` argument is invariant under reading the spot through the cost-of-carry forward:
 `d₁(S e^{(r−q)T}, K, 0, σ, T) = d₁(S, K, r−q, σ, T)`. -/
-private lemma bsd1_mul_exp {S K r q σ : ℝ} (hK : 0 < K)
-    (hS : 0 < S) :
+private lemma bsd1_mul_exp {S K r q σ : ℝ} (hK : 0 < K) {T : ℝ} (hS : 0 < S) :
     bsd1 (S * Real.exp ((r - q) * T)) K 0 σ T = bsd1 S K (r - q) σ T := by
   have hlog : Real.log (S * Real.exp ((r - q) * T) / K)
       = Real.log (S / K) + (r - q) * T := by
@@ -189,8 +188,7 @@ private lemma bsd1_mul_exp {S K r q σ : ℝ} (hK : 0 < K)
   ring
 
 /-- The same invariance for the `d₂` argument. -/
-private lemma bsd2_mul_exp {S K r q σ : ℝ} (hK : 0 < K)
-    (hS : 0 < S) :
+private lemma bsd2_mul_exp {S K r q σ : ℝ} (hK : 0 < K) {T : ℝ} (hS : 0 < S) :
     bsd2 (S * Real.exp ((r - q) * T)) K 0 σ T = bsd2 S K (r - q) σ T := by
   rw [bsd2, bsd2, bsd1_mul_exp hK hS]
 

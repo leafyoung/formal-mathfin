@@ -3378,3 +3378,49 @@ and `uncovered_interest_parity` from the risk-neutral expectation. -/
 /-- info: 'MathFin.Heston.hestonA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.Heston.hestonA
+
+/-! ### Black-Scholes calculus remainders: the dividend-put Greeks, the forward's PDE, the spot and maturity limits, and the futures carry factor (2026-11-30) -/
+
+/-- info: 'MathFin.hasDerivAt_bsPDiv_S' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.hasDerivAt_bsPDiv_S
+
+/-- info: 'MathFin.hasDerivAt_deriv_bsPDiv_S' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.hasDerivAt_deriv_bsPDiv_S
+
+/-- info: 'MathFin.hasDerivAt_bsPDiv_sigma' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.hasDerivAt_bsPDiv_sigma
+
+/-- info: 'MathFin.hasDerivAt_bsPDiv_r' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.hasDerivAt_bsPDiv_r
+
+/-- info: 'MathFin.hasDerivAt_bsPDiv_tau' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.hasDerivAt_bsPDiv_tau
+
+/-- info: 'MathFin.forward_pde_holds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.forward_pde_holds
+
+/-- info: 'MathFin.tendsto_bsV_S_atTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.tendsto_bsV_S_atTop
+
+/-- info: 'MathFin.tendsto_bsV_S_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.tendsto_bsV_S_zero
+
+/-- info: 'MathFin.tendsto_bsV_tau_atTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.tendsto_bsV_tau_atTop
+
+/-- info: 'MathFin.blackV_eq_bsVDiv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.blackV_eq_bsVDiv
+
+/-- info: 'MathFin.hasDerivAt_blackV_spot' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.hasDerivAt_blackV_spot

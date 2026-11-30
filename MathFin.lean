@@ -466,6 +466,9 @@ public import MathFin.Models.BlackScholes.AsianGeometric
 -- Geometric-average Asian: n-date driver law + closed-form price via effective-BS reduction
 public import MathFin.Models.BlackScholes.AsianGeometricN
 public import MathFin.Models.BlackScholes.ImpliedVolatility
+-- Spot and maturity limits of the Black-Scholes call: deep in the money, deep out of
+-- the money, the perpetual limit
+public import MathFin.Models.BlackScholes.PriceLimits
 -- SABR (Hagan-Kumar-Lesniewski-Woodward 2002) lognormal implied-vol asymptotic
 -- approximation: eq. 2.17 -> eq. 2.18 as K -> f, backbone law, ATM Black-76 price
 public import MathFin.Models.StochVol.SABRImpliedVol
