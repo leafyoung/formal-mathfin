@@ -6,6 +6,7 @@ Authors: Raphael Coelho
 module
 
 public import MathFin.Models.BlackScholes.PDE
+public import MathFin.Models.BlackScholes.DividendsGreeks
 public import MathFin.Models.BlackScholes.HigherGreeks
 
 /-!
@@ -34,12 +35,19 @@ Greeks evaluated at `r = 0` and post-multiplied by the discount factor `e^{-rT}`
 * `hasDerivAt_blackV_sigma`: vega, `∂_σ V_B = e^{−rT} F ϕ(d₁) √T`.
 * `hasDerivAt_blackV_r`: rho, `∂_r V_B = −T · V_B`.
 * `hasDerivAt_blackV_T`: the `T`-derivative of `V_B`, `−r V_B + e^{−rT} σ F ϕ(d₁) / (2√T)`.
+* `blackV_eq_bsVDiv`: at the cost-of-carry forward `F = S e^{(r−q)T}` the futures call prices
+  exactly as the dividend-adjusted spot call — European futures and spot options are equivalent
+  when the futures matures with the option.
+* `hasDerivAt_blackV_spot`: the futures option's spot sensitivity is `e^{(r−q)T}` times its
+  futures delta — the delta of a futures position on a yield-`q` asset is `e^{(r−q)T}` times the
+  delta of the spot position.
 
 These hold for `K, σ, F, T > 0` (rho for all reals).
 
 ## References
 
-* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], 17.6
+* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], 17.6; ch. 18 (the
+  futures/spot equivalence at a common maturity); ch. 19 (the carry factor in delta hedging)
 
 ## Tags
 
@@ -163,5 +171,61 @@ lemma hasDerivAt_blackV_T {K σ : ℝ} (hK : 0 < K) (hσ : 0 < σ) (r : ℝ)
   convert h using 1
   simp
   ring
+
+/-! ### The futures option against the spot option -/
+
+/-- The `d₁` argument is invariant under reading the spot through the cost-of-carry forward:
+`d₁(S e^{(r−q)T}, K, 0, σ, T) = d₁(S, K, r−q, σ, T)`. -/
+private lemma bsd1_mul_exp {S K r q σ : ℝ} (hK : 0 < K)
+    (hS : 0 < S) :
+    bsd1 (S * Real.exp ((r - q) * T)) K 0 σ T = bsd1 S K (r - q) σ T := by
+  have hlog : Real.log (S * Real.exp ((r - q) * T) / K)
+      = Real.log (S / K) + (r - q) * T := by
+    rw [Real.log_div (mul_ne_zero hS.ne' (Real.exp_ne_zero _)) hK.ne',
+      Real.log_mul hS.ne' (Real.exp_ne_zero _), Real.log_exp,
+      Real.log_div (by positivity) hK.ne']
+    ring
+  rw [bsd1, bsd1, hlog]
+  ring
+
+/-- The same invariance for the `d₂` argument. -/
+private lemma bsd2_mul_exp {S K r q σ : ℝ} (hK : 0 < K)
+    (hS : 0 < S) :
+    bsd2 (S * Real.exp ((r - q) * T)) K 0 σ T = bsd2 S K (r - q) σ T := by
+  rw [bsd2, bsd2, bsd1_mul_exp hK hS]
+
+/-- **European futures and spot options are equivalent at a common maturity**: the Black-76
+futures call at the cost-of-carry forward `F = S e^{(r−q)T}` prices exactly as the
+dividend-adjusted spot call `bsVDiv K r q σ S T`. -/
+theorem blackV_eq_bsVDiv {K r q σ : ℝ} (hK : 0 < K)
+    {S T : ℝ} (hS : 0 < S) :
+    blackV K σ r (S * Real.exp ((r - q) * T)) T = bsVDiv K r q σ S T := by
+  have he1 : Real.exp (-(r * T)) * Real.exp ((r - q) * T) = Real.exp (-(q * T)) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have he2 : Real.exp (-(q * T)) * Real.exp (-((r - q) * T)) = Real.exp (-(r * T)) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have he0 : Real.exp (-(0 * T)) = 1 := by
+    rw [zero_mul, neg_zero, Real.exp_zero]
+  rw [blackV, bsVDiv, bsV, bsV, bsd1_mul_exp hK hS, bsd2_mul_exp hK hS, he0]
+  linear_combination
+    S * Phi (bsd1 S K (r - q) σ T) * he1 + K * Phi (bsd2 S K (r - q) σ T) * he2
+
+/-- **The futures option's spot sensitivity is `e^{(r−q)T}` times its futures delta**:
+differentiating the Black-76 price along the cost-of-carry forward `F = S e^{(r−q)T}` composes
+the futures delta `hasDerivAt_blackV_F` with the carry factor — the delta of a futures position
+on a yield-`q` asset is `e^{(r−q)T}` times the delta of the corresponding spot position. -/
+theorem hasDerivAt_blackV_spot {K r q σ : ℝ} (hK : 0 < K) (hσ : 0 < σ)
+    {S T : ℝ} (hS : 0 < S) (hT : 0 < T) :
+    HasDerivAt (fun s ↦ blackV K σ r (s * Real.exp ((r - q) * T)) T)
+      (Real.exp ((r - q) * T) *
+        (Real.exp (-(r * T)) * Phi (bsd1 (S * Real.exp ((r - q) * T)) K 0 σ T))) S := by
+  have hFs : HasDerivAt (fun s : ℝ ↦ s * Real.exp ((r - q) * T))
+      (Real.exp ((r - q) * T)) S := by
+    simpa using (hasDerivAt_id S).mul_const (Real.exp ((r - q) * T))
+  convert (hasDerivAt_blackV_F hK hσ r (F := S * Real.exp ((r - q) * T))
+    (mul_pos hS (Real.exp_pos _)) hT).comp S hFs using 1
+  · funext s
+    simp only [Function.comp_apply, mul_comm]
+  · ring
 
 end MathFin
