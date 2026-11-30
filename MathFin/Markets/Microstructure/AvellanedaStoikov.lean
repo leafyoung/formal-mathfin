@@ -9,14 +9,16 @@ public import MathFin.Markets.Microstructure.MarketMakingRiccati
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 
 /-!
-# Avellaneda–Stoikov quotes: inventory shift, limits and the pointwise maximiser
+# Avellaneda–Stoikov quotes: inventory shift, limits and the intensity-sup maximiser
 
 Avellaneda and Stoikov (*High-frequency trading in a limit order book*, Quantitative Finance
 8(3), 2008) quote, for a mid `s` following `dS = σ dW`, fill intensities `A e^{-κδ}` and CARA
 risk aversion `γ`, around the reservation price `r = s − q γ σ² τ` (their eq. (29), `τ = T − t`)
 with spread `γ σ² τ + (2/γ) log (1 + γ/κ)` (their eq. (30)). These are the first-order
-short-horizon expansion of the exact inventory-bounded quotes of Guéant, Lehalle and
-Fernandez-Tapia (*Dealing with the inventory risk*, Math. Financ. Econ. 7, 2013, footnote 8).
+short-horizon expansion of the exact inventory-bounded quotes for interior
+inventories of Guéant, Lehalle and
+Fernandez-Tapia (*Dealing with the inventory risk*, Math. Financ. Econ. 7, 2013, footnote 8;
+next to the inventory bounds the expansion gains a boundary term).
 
 We state the closed forms on the library's quote constant `quoteConstA γ 1 κ` and prove:
 
@@ -27,10 +29,12 @@ We state the closed forms on the library's quote constant `quoteConstA γ 1 κ` 
 * `asSpread_pos`, `quoteConstA_one_pos`: the spread is positive.
 * `tendsto_quoteConstA_one_zero`, `tendsto_asSpread_gamma_zero`: as `γ → 0⁺` the spread tends to
   `2/κ`.
-* `quoteConstA_one_strictAntiOn_kappa`: the spread is strictly decreasing in `κ`.
-* `expIntensityGain_le`: the pointwise maximiser `δ* = −p + log (1 + γ/κ) / γ` of the
-  exponential-intensity Hamiltonian, so the quote map `MarketMakingRiccati` takes as given is
-  derived from the intensity sup.
+* `quoteConstA_one_strictAntiOn_kappa`: the constant `c`, hence the spread at fixed `γ σ² τ`,
+  is strictly decreasing in `κ`.
+* `expIntensityGain_le`: `δ* = −p + log (1 + γ/κ) / γ` attains the sup of the
+  exponential-intensity gain; `expIntensityQuote_neg_eq` identifies it with
+  `MarketMakingRiccati`'s quote map `expIntensityQuote c (−p)` (that file's `p` has the opposite
+  sign convention). Uniqueness of the maximiser is not proved here.
 
 ## Scope
 
@@ -80,7 +84,7 @@ theorem asReservation_succ (s : ℝ) :
 theorem asBid_neg : asBid γ σ κ τ (-q) = asAsk γ σ κ τ q := by
   unfold asBid asAsk; ring
 
-/-- At the horizon both distances equal the constant `c`. -/
+/-- At the horizon the bid distance equals the constant `c` (the ask follows by `asBid_neg`). -/
 theorem asBid_tau_zero : asBid γ σ κ 0 q = quoteConstA γ 1 κ := by
   simp [asBid]
 
@@ -132,12 +136,13 @@ theorem tendsto_asSpread_gamma_zero (σ κ τ q : ℝ) :
   simp only [funext fun γ ↦ (asBid_add_asAsk (γ := γ) (σ := σ) (κ := κ) (τ := τ) (q := q))]
   convert this using 2; ring
 
-/-- **The spread is strictly decreasing in `κ`** (for fixed `γ > 0`). -/
+/-- **The quote constant `c` is strictly decreasing in `κ`** (for fixed `γ > 0`); by
+`asBid_add_asAsk` so is the spread at fixed `γ σ² τ`. -/
 theorem quoteConstA_one_strictAntiOn_kappa (hγ : 0 < γ) :
     StrictAntiOn (fun κ ↦ quoteConstA γ 1 κ) (Ioi 0) := by
   intro κ₁ h₁ κ₂ h₂ hlt
   simp only [mem_Ioi] at h₁ h₂
-  show 1 / (γ * 1) * Real.log (1 + γ * 1 / κ₂) < 1 / (γ * 1) * Real.log (1 + γ * 1 / κ₁)
+  change 1 / (γ * 1) * Real.log (1 + γ * 1 / κ₂) < 1 / (γ * 1) * Real.log (1 + γ * 1 / κ₁)
   have hd : γ * 1 / κ₂ < γ * 1 / κ₁ := by
     rw [mul_one]; exact div_lt_div_of_pos_left hγ h₁ hlt
   have hpos : 0 < 1 + γ * 1 / κ₂ := by
@@ -149,9 +154,9 @@ theorem quoteConstA_one_strictAntiOn_kappa (hγ : 0 < γ) :
 
 /-- **Pointwise maximiser of the exponential-intensity Hamiltonian** (GLFT 2013, Thm. 1; derived
 in the companion spec, section 2): for `A, γ, κ > 0`, the gain
-`(A/γ) e^{−κδ} (1 − e^{−γ(δ + p)})` is maximised at `δ* = −p + log (1 + γ/κ)/γ`.
+`(A/γ) e^{−κδ} (1 − e^{−γ(δ + p)})` attains its sup at `δ* = −p + log (1 + γ/κ)/γ`.
 -/
-theorem expIntensityGain_le (A p δ : ℝ) (hA : 0 < A) (hγ : 0 < γ) (hκ : 0 < κ) :
+theorem expIntensityGain_le (A p δ : ℝ) (hA : 0 ≤ A) (hγ : 0 < γ) (hκ : 0 < κ) :
     A / γ * Real.exp (-κ * δ) * (1 - Real.exp (-γ * (δ + p))) ≤
       A / γ * Real.exp (-κ * (-p + quoteConstA γ 1 κ)) *
         (1 - Real.exp (-γ * (-p + quoteConstA γ 1 κ + p))) := by
@@ -164,7 +169,7 @@ theorem expIntensityGain_le (A p δ : ℝ) (hA : 0 < A) (hγ : 0 < γ) (hκ : 0 
     field_simp
   have hq : (1 : ℝ) - κ / (κ + γ) = γ / (κ + γ) := by field_simp; ring
   rw [show -γ * (-p + c + p) = -γ * c by ring, hystar, hq, mul_assoc, mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ (div_pos hA hγ).le
+  refine mul_le_mul_of_nonneg_left ?_ (div_nonneg hA hγ.le)
   set y := Real.exp (-γ * (δ + p)) with hy
   have hy0 : 0 < y := Real.exp_pos _
   by_cases h : 1 - y ≤ 0
@@ -187,5 +192,9 @@ theorem expIntensityGain_le (A p δ : ℝ) (hA : 0 < A) (hγ : 0 < γ) (hκ : 0 
   rw [e1] at h1'
   rw [h3]
   linarith
+
+/-- The maximiser of `expIntensityGain_le` is `MarketMakingRiccati`'s quote map at `−p`. -/
+theorem expIntensityQuote_neg_eq (p : ℝ) :
+    expIntensityQuote (quoteConstA γ 1 κ) (-p) = -p + quoteConstA γ 1 κ := rfl
 
 end MathFin
