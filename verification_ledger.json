@@ -2579,6 +2579,13 @@
       "input_hash": "790a16d85eceab19679a9254e402164bfa81eeb15d6e3f70a2d37e72da14d608",
       "verified_at_commit": "08f81d2"
     },
+    "mf-correlated-asset-trees": {
+      "benchmark_file": "binomial.json",
+      "date": "2026-11-30",
+      "elapsed_s": 4.9,
+      "input_hash": "2bbf06c034901e66a45cda03140e18d5056c63524238616ad9e80eccd2200b6c",
+      "verified_at_commit": "3cafc4c"
+    },
     "mf-coupon-bond-strict-anti": {
       "benchmark_file": "interest_rates.json",
       "date": "2026-11-19",
