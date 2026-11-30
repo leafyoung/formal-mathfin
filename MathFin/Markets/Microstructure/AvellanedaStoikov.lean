@@ -14,9 +14,9 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 Avellaneda and Stoikov (*High-frequency trading in a limit order book*, Quantitative Finance
 8(3), 2008) quote, for a mid `s` following `dS = σ dW`, fill intensities `A e^{-κδ}` and CARA
 risk aversion `γ`, around the reservation price `r = s − q γ σ² τ` (their eq. (29), `τ = T − t`)
-with spread `γ σ² τ + (2/γ) log (1 + γ/κ)` (their eq. (30)). These are the first-order
-short-horizon expansion of the exact inventory-bounded quotes for interior
-inventories of Guéant, Lehalle and
+with spread `γ σ² τ + (2/γ) log (1 + γ/κ)` (their eq. (30)). These are, for interior
+inventories, the first-order short-horizon expansion of the exact inventory-bounded quotes of
+Guéant, Lehalle and
 Fernandez-Tapia (*Dealing with the inventory risk*, Math. Financ. Econ. 7, 2013, footnote 8;
 next to the inventory bounds the expansion gains a boundary term).
 
