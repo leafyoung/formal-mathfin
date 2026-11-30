@@ -186,6 +186,71 @@ theorem cv_consistency (hf : Measurable f) (hh : Measurable h)
   rw [← integral_cvAdjustedPayoff_eq hfint hhint hθ]
   exact hω.congr fun _ ↦ rfl
 
+/-- The full-independence specialization. -/
+theorem cv_consistency_iid (hf : Measurable f) (hh : Measurable h)
+    (hlaw : ∀ i : ℕ, HasLaw (Z i) (gaussianReal 0 1) μ) (hindep : iIndepFun Z μ)
+    (hfint : Integrable (fun ω ↦ f (Z 0 ω)) μ)
+    (hhint : Integrable (fun ω ↦ h (Z 0 ω)) μ)
+    (hθ : ∫ ω, h (Z 0 ω) ∂μ = θ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n ↦ cvEstimator β θ f h Z n ω) atTop
+      (𝓝 (∫ ω, f (Z 0 ω) ∂μ)) := by
+  refine cv_consistency hf hh hlaw ?_ hfint hhint hθ
+  intro i j hij
+  exact hindep.indepFun hij
+
+/-! ### The variance of the adjusted payoff -/
+
+/-- **Variance of the control-variate payoff** (Owen §8.9, his variance of the
+regression estimator without the `1/n`): for payoffs in `L²`,
+
+  `Var[f − β·h + βθ] = Var[f] − 2β·cov[f, h] + β²·Var[h]`. -/
+theorem cv_variance (hf : MemLp (fun ω ↦ f (Z 0 ω)) 2 μ)
+    (hh : MemLp (fun ω ↦ h (Z 0 ω)) 2 μ) :
+    Var[fun ω ↦ cvAdjustedPayoff β θ f h (Z 0 ω); μ]
+      = Var[fun ω ↦ f (Z 0 ω); μ]
+        - 2 * β * cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ]
+        + β ^ 2 * Var[fun ω ↦ h (Z 0 ω); μ] := by
+  unfold cvAdjustedPayoff
+  have hmeas : AEStronglyMeasurable
+      (fun ω ↦ f (Z 0 ω) - β * h (Z 0 ω)) μ := (hf.sub (hh.const_mul β)).aestronglyMeasurable
+  rw [variance_add_const hmeas (β * θ), variance_fun_sub hf (hh.const_mul β),
+    covariance_const_mul_right, variance_const_mul]
+  ring
+
+/-- **The variance at the optimal coefficient** (Owen §8.9): at the regression
+coefficient `β* = cov[f∘Z, h∘Z]/Var[h∘Z]` (defined wherever `Var[h∘Z] > 0`), the
+variance drops to `Var[f] − cov[f∘Z, h∘Z]²/Var[h∘Z]`. -/
+theorem cv_variance_min (hf : MemLp (fun ω ↦ f (Z 0 ω)) 2 μ)
+    (hh : MemLp (fun ω ↦ h (Z 0 ω)) 2 μ)
+    (hVh : 0 < Var[fun ω ↦ h (Z 0 ω); μ]) :
+    Var[fun ω ↦
+        cvAdjustedPayoff
+          (cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ] / Var[fun ω ↦ h (Z 0 ω); μ])
+          θ f h (Z 0 ω); μ]
+      = Var[fun ω ↦ f (Z 0 ω); μ]
+        - cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ] ^ 2
+          / Var[fun ω ↦ h (Z 0 ω); μ] := by
+  rw [cv_variance hf hh]
+  field_simp
+  ring
+
+/-- **The variance at the optimal coefficient, correlation form** (Owen §8.9, his
+`Var(µ̂_βopt) = σ²(1 − ρ²)` without the `1/n`): `Var[f∘Z]·(1 − ρ²)`, where the
+squared correlation is spelled `ρ² = cov[f∘Z, h∘Z]²/(Var[f∘Z]·Var[h∘Z])` (Mathlib
+has no correlation object; the ratio is the squared correlation). -/
+theorem cv_variance_optimal_one_minus_rho_sq (hf : MemLp (fun ω ↦ f (Z 0 ω)) 2 μ)
+    (hh : MemLp (fun ω ↦ h (Z 0 ω)) 2 μ)
+    (hVf : 0 < Var[fun ω ↦ f (Z 0 ω); μ]) (hVh : 0 < Var[fun ω ↦ h (Z 0 ω); μ]) :
+    Var[fun ω ↦
+        cvAdjustedPayoff
+          (cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ] / Var[fun ω ↦ h (Z 0 ω); μ])
+          θ f h (Z 0 ω); μ]
+      = Var[fun ω ↦ f (Z 0 ω); μ]
+        * (1 - cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ] ^ 2
+          / (Var[fun ω ↦ f (Z 0 ω); μ] * Var[fun ω ↦ h (Z 0 ω); μ])) := by
+  rw [cv_variance_min hf hh hVh]
+  field_simp
+
 end ControlVariate
 
 end MathFin.MonteCarlo
