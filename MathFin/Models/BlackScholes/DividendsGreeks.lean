@@ -36,6 +36,13 @@ and derive the Greeks via existing call Greeks at effective drift `r − q`.
 * `hasDerivAt_bsPDiv_q`, `bsPDiv_psi_nonneg` — put psi `∂_q P_q = S τ e^{-qτ} Φ(−d₁')`, and
   that formula is `≥ 0` for `S, τ ≥ 0`; `monotone_bsPDiv_q` — so, for `K, σ, τ, S > 0`, the put
   price is non-decreasing in `q`.
+* `hasDerivAt_bsPDiv_S`, `hasDerivAt_deriv_bsPDiv_S`, `hasDerivAt_bsPDiv_sigma`,
+  `hasDerivAt_bsPDiv_r`, `hasDerivAt_bsPDiv_tau` — the remaining dividend-put Greeks, each by
+  differentiating parity: put delta `∂_S P_q = −e^{-qτ} Φ(−d₁')`, put gamma
+  `∂²_S P_q = e^{-qτ} ϕ(d₁')/(S σ √τ)` (the call gamma — the parity correction is linear in
+  `S`), put vega `∂_σ P_q = e^{-qτ} S ϕ(d₁') √τ`, put rho `∂_r P_q = −τ K e^{-rτ} Φ(−d₂')`, and
+  put theta `∂_τ P_q = e^{-qτ} σ S ϕ(d₁')/(2√τ) + q S e^{-qτ} Φ(−d₁') − r K e^{-rτ} Φ(−d₂')`
+  (`∂_τ` form; the calendar theta of the printed Greek table is its negative).
 
 ## References
 
@@ -272,5 +279,136 @@ theorem monotone_bsPDiv_q {K r σ τ : ℝ} (hK : 0 < K) (hσ : 0 < σ) (hτ : 0
     Monotone fun q ↦ bsPDiv K r q σ S τ :=
   monotone_of_hasDerivAt_nonneg (fun q ↦ hasDerivAt_bsPDiv_q hK hσ hτ hS q)
     fun q ↦ bsPDiv_psi_nonneg hS.le hτ.le K r q σ
+
+/-! ### The dividend-put Greeks
+
+Each is `hasDerivAt_bsPDiv_q`'s route again: parity (`bsPDiv_eq_bsVDiv`) differentiates the
+put into the already-proved dividend-call Greek plus the derivative of the parity correction
+`−S e^{−qτ} + K e^{−rτ}`, closed by `Phi_add_Phi_neg` where the correction leaves a `1 − Φ`. -/
+
+/-- **Put delta**: `∂_S P_q = −e^{−qτ} Φ(−d₁')`, via parity and `hasDerivAt_bsVDiv_S`. -/
+lemma hasDerivAt_bsPDiv_S {K r q σ : ℝ} (hK : 0 < K) (hσ : 0 < σ)
+    {S τ : ℝ} (hS : 0 < S) (hτ : 0 < τ) :
+    HasDerivAt (fun s ↦ bsPDiv K r q σ s τ)
+      (-(Real.exp (-(q * τ)) * Phi (-bsd1 S K (r - q) σ τ))) S := by
+  have h_eq : (fun s : ℝ ↦ bsPDiv K r q σ s τ) = fun s ↦
+      bsVDiv K r q σ s τ - s * Real.exp (-(q * τ)) + K * Real.exp (-(r * τ)) :=
+    funext fun s ↦ bsPDiv_eq_bsVDiv K r q σ s τ
+  rw [h_eq]
+  have h_smul : HasDerivAt (fun s : ℝ ↦ s * Real.exp (-(q * τ)))
+      (Real.exp (-(q * τ))) S := by
+    simpa using (hasDerivAt_id S).mul_const (Real.exp (-(q * τ)))
+  have h := ((hasDerivAt_bsVDiv_S (r := r) (q := q) hK hσ hS hτ).sub
+    h_smul).add_const (K * Real.exp (-(r * τ)))
+  convert h using 1
+  rw [Phi_neg]
+  ring
+
+/-- The put delta formula's `S`-derivative: `d/dS [−e^{−qτ} Φ(−d₁'(S))] =
+e^{−qτ} ϕ(d₁')/(S σ √τ)` — the parity correction is linear in `S`, so the put gamma is the
+call gamma. -/
+private lemma hasDerivAt_bsPDiv_SS {K r q σ : ℝ} (hK : 0 < K) (hσ : 0 < σ)
+    {S τ : ℝ} (hS : 0 < S) (hτ : 0 < τ) :
+    HasDerivAt (fun s ↦ -(Real.exp (-(q * τ)) * Phi (-bsd1 s K (r - q) σ τ)))
+      (Real.exp (-(q * τ)) * gaussianPDFReal 0 1 (bsd1 S K (r - q) σ τ)
+        / (S * σ * Real.sqrt τ)) S := by
+  have h_inner : HasDerivAt (fun s : ℝ ↦ -bsd1 s K (r - q) σ τ)
+      (-(1 / (S * σ * Real.sqrt τ))) S :=
+    (hasDerivAt_bsd1_S (r := r - q) hK hσ hτ hS).neg
+  have h_Phi := ((hasDerivAt_Phi (-(bsd1 S K (r - q) σ τ))).comp S h_inner)
+  have h_pos := h_Phi.const_mul (Real.exp (-(q * τ)))
+  convert h_pos.neg using 1
+  · rfl
+  · rw [gaussianPDFReal_zero_one_neg]
+    ring
+
+/-- **Put gamma**: `∂²_S P_q = e^{−qτ} ϕ(d₁')/(S σ √τ)`, for the price itself: the delta
+`−e^{−qτ} Φ(−d₁')` is `∂P_q/∂S` on all of `S > 0` (`hasDerivAt_bsPDiv_S`), and its derivative
+is the gamma formula (`hasDerivAt_bsPDiv_SS`). -/
+theorem hasDerivAt_deriv_bsPDiv_S {K r q σ : ℝ} (hK : 0 < K) (hσ : 0 < σ)
+    {S τ : ℝ} (hS : 0 < S) (hτ : 0 < τ) :
+    HasDerivAt (deriv fun s ↦ bsPDiv K r q σ s τ)
+      (Real.exp (-(q * τ)) * gaussianPDFReal 0 1 (bsd1 S K (r - q) σ τ)
+        / (S * σ * Real.sqrt τ)) S :=
+  hasDerivAt_deriv_of_eventually
+    ((eventually_gt_nhds hS).mono fun _ hs ↦ hasDerivAt_bsPDiv_S hK hσ hs hτ)
+    (hasDerivAt_bsPDiv_SS hK hσ hS hτ)
+
+/-- **Put vega**: `∂_σ P_q = e^{−qτ} S ϕ(d₁') √τ` — the call vega: neither parity correction
+involves `σ`. -/
+lemma hasDerivAt_bsPDiv_sigma {K r q : ℝ} (hK : 0 < K)
+    {S σ τ : ℝ} (hS : 0 < S) (hσ : 0 < σ) (hτ : 0 < τ) :
+    HasDerivAt (fun s ↦ bsPDiv K r q s S τ)
+      (Real.exp (-(q * τ)) * S * gaussianPDFReal 0 1 (bsd1 S K (r - q) σ τ) * Real.sqrt τ) σ := by
+  have h_eq : (fun s : ℝ ↦ bsPDiv K r q s S τ) = fun s ↦
+      bsVDiv K r q s S τ - S * Real.exp (-(q * τ)) + K * Real.exp (-(r * τ)) :=
+    funext fun s ↦ bsPDiv_eq_bsVDiv K r q s S τ
+  rw [h_eq]
+  exact ((hasDerivAt_bsVDiv_sigma (r := r) (q := q) hK hS hσ hτ).sub_const
+    (S * Real.exp (-(q * τ)))).add_const (K * Real.exp (-(r * τ)))
+
+/-- **Put rho**: `∂_r P_q = −τ K e^{−rτ} Φ(−d₂')`, via parity and `hasDerivAt_bsVDiv_r`. -/
+lemma hasDerivAt_bsPDiv_r {K q σ τ : ℝ} (hK : 0 < K) (hσ : 0 < σ) (hτ : 0 < τ)
+    {S : ℝ} (hS : 0 < S) (r : ℝ) :
+    HasDerivAt (fun r' ↦ bsPDiv K r' q σ S τ)
+      (-(τ * K * Real.exp (-(r * τ)) * Phi (-bsd2 S K (r - q) σ τ))) r := by
+  have h_eq : (fun r' : ℝ ↦ bsPDiv K r' q σ S τ) = fun r' ↦
+      bsVDiv K r' q σ S τ - S * Real.exp (-(q * τ)) + K * Real.exp (-(r' * τ)) :=
+    funext fun r' ↦ bsPDiv_eq_bsVDiv K r' q σ S τ
+  rw [h_eq]
+  have h_neg : HasDerivAt (fun r' : ℝ ↦ -(r' * τ)) (-τ) r := by
+    have h := (hasDerivAt_id r).mul_const τ
+    convert h.neg using 1 <;> first | rfl | ring
+  have h_keq := h_neg.exp.const_mul K
+  have h := ((hasDerivAt_bsVDiv_r (q := q) hK hσ hτ hS r).sub_const
+    (S * Real.exp (-(q * τ)))).add h_keq
+  convert h using 1
+  rw [Phi_neg]
+  ring
+
+/-- **Put theta** (`∂_τ` form; the calendar theta of the printed Greek table is its
+negative, as `hasDerivAt_bsV_t` is for the call):
+`∂_τ P_q = e^{−qτ} σ S ϕ(d₁')/(2√τ) + q S e^{−qτ} Φ(−d₁') − r K e^{−rτ} Φ(−d₂')`, via parity
+and `hasDerivAt_bsVDiv_tau`. -/
+lemma hasDerivAt_bsPDiv_tau {K r q σ : ℝ} (hK : 0 < K) (hσ : 0 < σ)
+    {S τ : ℝ} (hS : 0 < S) (hτ : 0 < τ) :
+    HasDerivAt (fun t ↦ bsPDiv K r q σ S t)
+      (Real.exp (-(q * τ)) * (σ * S * gaussianPDFReal 0 1 (bsd1 S K (r - q) σ τ)
+          / (2 * Real.sqrt τ))
+        + q * S * Real.exp (-(q * τ)) * Phi (-bsd1 S K (r - q) σ τ)
+        - r * K * Real.exp (-(r * τ)) * Phi (-bsd2 S K (r - q) σ τ)) τ := by
+  have h_eq : (fun t : ℝ ↦ bsPDiv K r q σ S t) = fun t ↦
+      bsVDiv K r q σ S t - S * Real.exp (-(q * t)) + K * Real.exp (-(r * t)) :=
+    funext fun t ↦ bsPDiv_eq_bsVDiv K r q σ S t
+  rw [h_eq]
+  have h_negq : HasDerivAt (fun t : ℝ ↦ -(t * q)) (-q) τ := by
+    have h := ((hasDerivAt_id τ).mul_const q).neg
+    convert h using 1 <;> first | rfl | ring
+  have h_seq := h_negq.exp.const_mul S
+  have h_negr : HasDerivAt (fun t : ℝ ↦ -(t * r)) (-r) τ := by
+    have h := ((hasDerivAt_id τ).mul_const r).neg
+    convert h using 1 <;> first | rfl | ring
+  have h_keq := h_negr.exp.const_mul K
+  have h := ((hasDerivAt_bsVDiv_tau (r := r) (q := q) hK hσ hS hτ).sub h_seq).add h_keq
+  have hfun : (fun t : ℝ ↦ bsVDiv K r q σ S t - S * Real.exp (-(t * q)) + K * Real.exp (-(t * r)))
+      = (fun t : ℝ ↦ bsVDiv K r q σ S t - S * Real.exp (-(q * t)) + K * Real.exp (-(r * t))) := by
+    funext t
+    simp only [mul_comm]
+  have hexp : Real.exp (-(q * τ)) * Real.exp (q * τ - τ * r) = Real.exp (-(τ * r)) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have hv : (-(q * bsVDiv K r q σ S τ) +
+        Real.exp (-(q * τ)) *
+          (σ * S * gaussianPDFReal 0 1 (bsd1 S K (r - q) σ τ) / (2 * Real.sqrt τ)
+            + (r - q) * K * Real.exp (-((r - q) * τ)) * Phi (bsd2 S K (r - q) σ τ)) -
+      S * (Real.exp (-(τ * q)) * -q) + K * (Real.exp (-(τ * r)) * -r))
+      = (Real.exp (-(q * τ)) * (σ * S * gaussianPDFReal 0 1 (bsd1 S K (r - q) σ τ)
+          / (2 * Real.sqrt τ))
+        + q * S * Real.exp (-(q * τ)) * Phi (-bsd1 S K (r - q) σ τ)
+        - r * K * Real.exp (-(r * τ)) * Phi (-bsd2 S K (r - q) σ τ)) := by
+    simp only [bsVDiv, bsV, Phi_neg]
+    ring_nf
+    rw [← hexp]
+    ring
+  exact hfun ▸ hv ▸ h
 
 end MathFin

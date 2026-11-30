@@ -1,0 +1,244 @@
+/-
+Copyright (c) 2026 Yang Ye. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Yang Ye
+-/
+module
+
+public import MathFin.Models.BlackScholes.PDE
+public import MathFin.Probability.Gaussian.NormalTail
+
+/-!
+# Limiting values of the Black–Scholes call price
+
+The spot and maturity limits of the call closed form `bsV`, completing the `σ → ∞` limit
+`tendsto_bsV_sigma_atTop` of `MathFin/Models/BlackScholes/ImpliedVolatility.lean`: as the spot
+`S → ∞` the call tends to its forward-adjusted intrinsic value `S − K e^{−rτ}`; as `S → 0⁺` it
+tends to `0`; and as the maturity `τ → ∞` with `r > 0` it tends to the spot `S`. Each limit
+composes the tails of the standard normal distribution function with the `d₁`, `d₂` arguments.
+The deep-in-the-money rate comes from the Mills bound `-x Φ(x) ≤ φ(x)` transported by the
+Black–Scholes identity `S φ(d₁) = K e^{−rτ} φ(d₂)`, the same transport the Black-form tail
+condition uses (`blackForm_tendsto_zero_iff_dpl_tendsto_atBot`).
+
+## Main results
+
+* `tendsto_bsV_S_atTop` — `bsV K r σ S τ − (S − K e^{−rτ}) → 0` as `S → ∞`.
+* `tendsto_bsV_S_zero` — `bsV K r σ S τ → 0` as `S → 0⁺`.
+* `tendsto_bsV_tau_atTop` — `bsV K r σ S τ → S` as `τ → ∞`, for `r > 0`.
+
+## References
+
+* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], ch. 15, eqs. (15.20)–(15.21)
+  (the price formulas; the properties-of-the-formula discussion gives the spot limits and poses
+  the maturity limit)
+* [D. Roper, *Arbitrage free implied volatility surfaces*][Roper2010], Theorem 2.1 (the Mills
+  transport the deep-in-the-money rate uses)
+
+## Tags
+
+price limits, Black–Scholes call, deep in the money, deep out of the money, perpetual option,
+standard normal tail, MSC 91G20, JEL G13
+-/
+
+@[expose] public section
+
+namespace MathFin
+
+open Filter Topology ProbabilityTheory MeasureTheory Real
+
+/-! ### The `d₁` argument in the spot
+
+The log term `log (S / K)` dominates the fixed constant, so `(log (S/K) + c)/(σ√τ)` follows
+the log to `+∞` as `S → ∞` and to `−∞` as `S → 0⁺`, for every fixed constant `c`. -/
+
+/-- The shifted log-spot ratio tends to `+∞` as the spot tends to `+∞`. -/
+private lemma tendsto_frac_S_atTop (c : ℝ) {K σ : ℝ} (hK : 0 < K) (hσ : 0 < σ)
+    {τ : ℝ} (hτ : 0 < τ) :
+    Tendsto (fun S : ℝ ↦ (Real.log (S / K) + c) / (σ * Real.sqrt τ)) atTop atTop := by
+  have hστ : 0 < σ * Real.sqrt τ := mul_pos hσ (Real.sqrt_pos.mpr hτ)
+  have hcoef : 0 < Real.exp (c - |c|) / K := div_pos (Real.exp_pos _) hK
+  have hmap : Tendsto (fun S : ℝ ↦ Real.exp (c - |c|) / K * S) atTop atTop :=
+    (tendsto_const_mul_atTop_of_pos hcoef).mpr tendsto_id
+  have hlb : ∀ᶠ S in atTop,
+      Real.log (Real.exp (c - |c|) / K * S) / (σ * Real.sqrt τ)
+        ≤ (Real.log (S / K) + c) / (σ * Real.sqrt τ) := by
+    refine (eventually_gt_atTop 0).mono fun S hS ↦ ?_
+    have hlog : Real.log (Real.exp (c - |c|) / K * S) = Real.log (S / K) + (c - |c|) := by
+      rw [Real.log_mul (by positivity) hS.ne', Real.log_div (Real.exp_ne_zero _) hK.ne',
+        Real.log_exp, Real.log_div (by positivity) hK.ne']
+      ring
+    rw [hlog, div_le_div_iff_of_pos_right hστ]
+    exact add_le_add_right (sub_le_self _ (abs_nonneg _)) _
+  exact Filter.tendsto_atTop_mono' atTop hlb
+    (Filter.Tendsto.atTop_div_const hστ (Real.tendsto_log_atTop.comp hmap))
+
+/-- The shifted log-spot ratio tends to `−∞` as the spot tends to `0⁺`. -/
+private lemma tendsto_frac_S_atBot (c : ℝ) {K σ : ℝ} (hK : 0 < K) (hσ : 0 < σ)
+    {τ : ℝ} (hτ : 0 < τ) :
+    Tendsto (fun S : ℝ ↦ (Real.log (S / K) + c) / (σ * Real.sqrt τ)) (𝓝[>] 0) atBot := by
+  have hστ : 0 < σ * Real.sqrt τ := mul_pos hσ (Real.sqrt_pos.mpr hτ)
+  have hpos : ∀ᶠ S in 𝓝[>] (0 : ℝ), 0 < S :=
+    eventually_mem_nhdsWithin.mono fun S hS ↦ Set.mem_Ioi.mp hS
+  have hmap : Tendsto (fun S : ℝ ↦ Real.exp |c| / K * S) (𝓝[>] (0 : ℝ)) (𝓝[>] (0 : ℝ)) := by
+    have h := ((continuous_const.mul continuous_id).tendsto 0).mono_left nhdsWithin_le_nhds
+    exact tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ h
+      (hpos.mono fun S hS ↦ by rw [Set.mem_Ioi]; positivity) |>.congr'
+        (Eventually.of_forall fun S ↦ rfl)
+  have hub : ∀ᶠ S in 𝓝[>] 0,
+      (Real.log (S / K) + c) / (σ * Real.sqrt τ)
+        ≤ Real.log (Real.exp |c| / K * S) / (σ * Real.sqrt τ) := by
+    refine hpos.mono fun S hS ↦ ?_
+    have hlog : Real.log (Real.exp |c| / K * S) = Real.log (S / K) + |c| := by
+      rw [Real.log_mul (by positivity) hS.ne', Real.log_div (Real.exp_ne_zero _) hK.ne',
+        Real.log_exp]
+      ring
+    rw [div_le_div_iff_of_pos_right hστ, hlog]
+    exact mul_le_mul_of_nonneg_right (add_le_add_right (le_abs_self c) _) hστ.le
+  have hU : Tendsto (fun S : ℝ ↦
+      -(Real.log (Real.exp |c| / K * S) / (σ * Real.sqrt τ))) (𝓝[>] 0) atTop :=
+    tendsto_neg_atBot_atTop.comp
+      ((Real.tendsto_log_nhdsGT_zero.comp hmap).atBot_div_const hστ)
+  have hneg : Tendsto (fun S : ℝ ↦
+      -(Real.log (S / K) + c) / (σ * Real.sqrt τ)) (𝓝[>] 0) atTop := by
+    refine Filter.tendsto_atTop_mono' (𝓝[>] 0) ?_ hU
+    exact hub.mono fun S h ↦ neg_le_neg h
+  exact (tendsto_neg_atTop_atBot.comp hneg).congr'
+    (Eventually.of_forall fun S ↦ neg_neg _)
+
+/-! ### The spot and maturity limits -/
+
+/-- **Deep in the money**: the call tends to its forward-adjusted intrinsic value
+`S − K e^{−rτ}` as the spot tends to `+∞`. The rate on the out-of-the-money leg is the Mills
+bound transported by the Black–Scholes identity `S φ(d₁) = K e^{−rτ} φ(d₂)`. -/
+theorem tendsto_bsV_S_atTop {K r σ : ℝ} (hK : 0 < K) (hσ : 0 < σ)
+    {τ : ℝ} (hτ : 0 < τ) :
+    Tendsto (fun S : ℝ ↦ bsV K r σ S τ - (S - K * Real.exp (-(r * τ)))) atTop (𝓝 0) := by
+  have hd1 : Tendsto (fun S : ℝ ↦ bsd1 S K r σ τ) atTop atTop :=
+    (tendsto_frac_S_atTop ((r + σ ^ 2 / 2) * τ) hK hσ hτ).congr'
+      (Eventually.of_forall fun S ↦ rfl)
+  have hd2 : Tendsto (fun S : ℝ ↦ bsd2 S K r σ τ) atTop atTop := by
+    refine (tendsto_frac_S_atTop ((r - σ ^ 2 / 2) * τ) hK hσ hτ).congr' ?_
+    filter_upwards with S
+    have hfun : bsd2 S K r σ τ
+        = (Real.log (S / K) + (r - σ ^ 2 / 2) * τ) / (σ * Real.sqrt τ) := by
+      rw [bsd2, bsd1]
+      field_simp
+      rw [Real.sq_sqrt hτ.le]
+      ring
+    rw [hfun]
+  have hdcmp : (fun S : ℝ ↦ bsV K r σ S τ - (S - K * Real.exp (-(r * τ))))
+      = fun S ↦ -(S * Phi (-bsd1 S K r σ τ))
+        + K * Real.exp (-(r * τ)) * Phi (-bsd2 S K r σ τ) := by
+    funext S
+    rw [bsV, Phi_neg, Phi_neg]
+    ring
+  rw [hdcmp]
+  have hbound : ∀ᶠ S in atTop,
+      S * Phi (-bsd1 S K r σ τ) ≤ K * Real.exp (-(r * τ)) * (bsd1 S K r σ τ)⁻¹ := by
+    refine ((eventually_gt_atTop 0).and (hd1.eventually_gt_atTop 0)).mono fun S h ↦ ?_
+    obtain ⟨hS, hpos⟩ := h
+    have hm := neg_mul_Phi_le_gaussianPDFReal (-bsd1 S K r σ τ)
+    rw [neg_neg, gaussianPDFReal_zero_one_neg] at hm
+    have hid := bs_identity (S := S) (K := K) (r := r) (σ := σ) (τ := τ) hS hK hσ hτ
+    have hΦd : Phi (-bsd1 S K r σ τ)
+        ≤ gaussianPDFReal 0 1 (bsd1 S K r σ τ) / bsd1 S K r σ τ :=
+      (le_div_iff₀ hpos).2 (by rw [mul_comm]; exact hm)
+    rw [div_eq_mul_inv] at hΦd
+    calc S * Phi (-bsd1 S K r σ τ)
+        ≤ S * (gaussianPDFReal 0 1 (bsd1 S K r σ τ) * (bsd1 S K r σ τ)⁻¹) :=
+          mul_le_mul_of_nonneg_left hΦd hS.le
+      _ = S * gaussianPDFReal 0 1 (bsd1 S K r σ τ) * (bsd1 S K r σ τ)⁻¹ :=
+          (mul_assoc _ _ _).symm
+      _ = K * Real.exp (-(r * τ)) * gaussianPDFReal 0 1 (bsd2 S K r σ τ)
+            * (bsd1 S K r σ τ)⁻¹ := by rw [hid]
+      _ ≤ K * Real.exp (-(r * τ)) * 1 * (bsd1 S K r σ τ)⁻¹ :=
+          mul_le_mul_of_nonneg_left
+            (mul_le_mul_of_nonneg_right (gaussianPDFReal_zero_one_le_one _)
+              (inv_nonneg.2 hpos.le)) (mul_nonneg hK.le (Real.exp_pos _).le)
+      _ = K * Real.exp (-(r * τ)) * (bsd1 S K r σ τ)⁻¹ := by rw [mul_one]
+  have hg : Tendsto (fun S : ℝ ↦ K * Real.exp (-(r * τ)) * (bsd1 S K r σ τ)⁻¹) atTop (𝓝 0) := by
+    simpa using (Filter.Tendsto.inv_tendsto_atTop hd1).const_mul (K * Real.exp (-(r * τ)))
+  have h1 : Tendsto (fun S : ℝ ↦ S * Phi (-bsd1 S K r σ τ)) atTop (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hg ?_ hbound
+    exact (eventually_ge_atTop 0).mono fun S hS ↦ mul_nonneg hS (Phi_nonneg _)
+  have h2 : Tendsto (fun S : ℝ ↦ K * Real.exp (-(r * τ)) * Phi (-bsd2 S K r σ τ)) atTop (𝓝 0) :=
+    by
+      simpa using (tendsto_Phi_atBot.comp (tendsto_neg_atTop_atBot.comp hd2)).const_mul
+        (K * Real.exp (-(r * τ)))
+  have hfinal : Tendsto (fun S : ℝ ↦ -(S * Phi (-bsd1 S K r σ τ))
+      + K * Real.exp (-(r * τ)) * Phi (-bsd2 S K r σ τ)) atTop (𝓝 0) :=
+    by simpa using h1.neg.add h2
+  exact hfinal
+
+/-- **Deep out of the money**: the call tends to `0` as the spot tends to `0⁺`. -/
+theorem tendsto_bsV_S_zero {K r σ : ℝ} (hK : 0 < K) (hσ : 0 < σ)
+    {τ : ℝ} (hτ : 0 < τ) : Tendsto (fun S : ℝ ↦ bsV K r σ S τ) (𝓝[>] 0) (𝓝 0) := by
+  have hd1 : Tendsto (fun S : ℝ ↦ bsd1 S K r σ τ) (𝓝[>] 0) atBot :=
+    (tendsto_frac_S_atBot ((r + σ ^ 2 / 2) * τ) hK hσ hτ).congr'
+      (Eventually.of_forall fun S ↦ rfl)
+  have hd2 : Tendsto (fun S : ℝ ↦ bsd2 S K r σ τ) (𝓝[>] 0) atBot := by
+    refine (tendsto_frac_S_atBot ((r - σ ^ 2 / 2) * τ) hK hσ hτ).congr' ?_
+    filter_upwards with S
+    have hfun : bsd2 S K r σ τ
+        = (Real.log (S / K) + (r - σ ^ 2 / 2) * τ) / (σ * Real.sqrt τ) := by
+      rw [bsd2, bsd1]
+      field_simp
+      rw [Real.sq_sqrt hτ.le]
+      ring
+    rw [hfun]
+  have hfun : (fun S : ℝ ↦ bsV K r σ S τ)
+      = fun S ↦ S * Phi (bsd1 S K r σ τ) - K * Real.exp (-(r * τ)) * Phi (bsd2 S K r σ τ) :=
+    funext fun S ↦ rfl
+  have hterm1 : Tendsto (fun S : ℝ ↦ S * Phi (bsd1 S K r σ τ)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    simpa using (tendsto_id.mono_left nhdsWithin_le_nhds).mul (tendsto_Phi_atBot.comp hd1)
+  have hterm2 : Tendsto (fun S : ℝ ↦ K * Real.exp (-(r * τ)) * Phi (bsd2 S K r σ τ))
+      (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    simpa using (tendsto_Phi_atBot.comp hd2).const_mul (K * Real.exp (-(r * τ)))
+  rw [hfun]
+  exact hterm1.sub hterm2
+
+/-- **The perpetual limit**: as the maturity tends to `+∞` with `r > 0`, the call tends to the
+spot `S`: the discount `K e^{−rτ}` dies and `Φ(d₁)` tends to `1`. -/
+theorem tendsto_bsV_tau_atTop {K σ : ℝ} (hK : 0 < K) {r : ℝ} (hr : 0 < r) (hσ : 0 < σ)
+    {S : ℝ} (hS : 0 < S) : Tendsto (fun τ : ℝ ↦ bsV K r σ S τ) atTop (𝓝 S) := by
+  have ha : 0 < r + σ ^ 2 / 2 := by positivity
+  have hd1 : Tendsto (fun τ : ℝ ↦ bsd1 S K r σ τ) atTop atTop := by
+    have hlb : ∀ᶠ τ in atTop,
+        ((r + σ ^ 2 / 2) / 2 / σ) * Real.sqrt τ ≤ bsd1 S K r σ τ := by
+      refine (eventually_ge_atTop (max 1 (2 * |Real.log (S / K)| / (r + σ ^ 2 / 2)))).mono
+        fun τ hτ ↦ ?_
+      have h1 : (1 : ℝ) ≤ τ := le_trans (le_max_left _ _) hτ
+      have hτpos : 0 ≤ τ := le_trans (by norm_num) h1
+      have hM : 0 < σ * Real.sqrt τ :=
+        mul_pos hσ (Real.sqrt_pos.mpr (lt_of_lt_of_le (by norm_num) h1))
+      have hlog : |Real.log (S / K)| ≤ ((r + σ ^ 2 / 2) / 2) * τ := by
+        have h2 : 2 * |Real.log (S / K)| / (r + σ ^ 2 / 2) ≤ τ := (le_max_right _ _).trans hτ
+        rw [div_le_iff₀ ha] at h2
+        linarith [abs_nonneg (Real.log (S / K))]
+      rw [bsd1, le_div_iff₀ hM]
+      calc ((r + σ ^ 2 / 2) / 2 / σ) * Real.sqrt τ * (σ * Real.sqrt τ)
+          = (r + σ ^ 2 / 2) / 2 * τ := by
+            rw [Real.mul_self_sqrt hτpos]
+            field_simp
+        _ ≤ Real.log (S / K) + (r + σ ^ 2 / 2) * τ := by linarith
+    exact Filter.tendsto_atTop_mono' atTop hlb
+      ((tendsto_const_mul_atTop_of_pos (by positivity)).mpr Real.tendsto_sqrt_atTop)
+  have hPhi := (tendsto_Phi_atTop.comp hd1).const_mul S
+  have hexp0 : Tendsto (fun τ : ℝ ↦ K * Real.exp (-(r * τ))) atTop (𝓝 0) := by
+    simpa using (Real.tendsto_exp_atBot.comp
+      (tendsto_neg_atTop_atBot.comp ((tendsto_const_mul_atTop_of_pos hr).mpr
+        tendsto_id))).const_mul K
+  have hterm : Tendsto (fun τ : ℝ ↦ K * Real.exp (-(r * τ)) * Phi (bsd2 S K r σ τ)) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp0
+      (Eventually.of_forall fun τ ↦
+        mul_nonneg (mul_nonneg hK.le (Real.exp_pos _).le) (Phi_nonneg _))
+      (Eventually.of_forall fun τ ↦ by
+        simpa [mul_one] using mul_le_mul_of_nonneg_left (Phi_le_one _)
+          (mul_nonneg hK.le (Real.exp_pos _).le))
+  have hfun : (fun τ : ℝ ↦ bsV K r σ S τ)
+      = fun τ ↦ S * Phi (bsd1 S K r σ τ) - K * Real.exp (-(r * τ)) * Phi (bsd2 S K r σ τ) :=
+    funext fun τ ↦ rfl
+  rw [hfun]
+  simpa using hPhi.sub hterm
+
+end MathFin
