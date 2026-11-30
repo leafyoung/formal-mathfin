@@ -106,7 +106,7 @@ automation:
   spend_usd: 0 (Mistral Labs beta)
   notes: "scout, not author: the pipeline opens the PR; a human reviews and merges, so no machine proof enters the library unreviewed"
 fidelity:
-  divergences: 26 reduced-core (a faithful but reduced formal core of the informal statement) and 18 library-wrappers (a thin restatement consuming a Mathlib/BrownianMotion lemma); 0 placeholders. The reduced-core entries are the honest divergences — each is itemised in docs/coverage.md.
+  divergences: 27 reduced-core (a faithful but reduced formal core of the informal statement) and 18 library-wrappers (a thin restatement consuming a Mathlib/BrownianMotion lemma); 0 placeholders. The reduced-core entries are the honest divergences — each is itemised in docs/coverage.md.
 review:
   status: continuous — an 8-lens values-review panel runs at each proof-content change (docs/values-review.md); cadence machine-enforced by test_values_review_is_current
   reviewers:
@@ -196,9 +196,9 @@ alignment:
       status: full 70 · wrapper 0 · reduced 5 · placeholder 0
       note: per-statement map in docs/coverage.md
     - source: "Several works: each entry's `reference` names its source (textbooks, papers and regulatory texts in mathematical finance)"
-      lean: 84 statements
+      lean: 85 statements
       module: benchmarks/jumps_and_variance_swaps.json
-      status: full 84 · wrapper 0 · reduced 0 · placeholder 0
+      status: full 84 · wrapper 0 · reduced 1 · placeholder 0
       note: per-statement map in docs/coverage.md
     - source: "Several works: each entry's `reference` names its source (textbooks, papers and regulatory texts in mathematical finance)"
       lean: 13 statements
