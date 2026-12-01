@@ -166,8 +166,9 @@ period to the next payment date `T`: receiving `N` times the index's total retur
 `I_T / I_0 − 1` and paying the floating rate `δL` set at reset is worth zero when the index's
 forward claim is worth the current index level `I_0` (a total-return index carries no carry),
 the index level is nonzero, and the rate satisfies the par-floater identity
-`(1 + δL) · P = 1` at the bond price `P`. The payment bundles the equity leg `N · (I_T / I_0 − 1)` with the floating coupon `δL · N`:
-the package is a forward purchase of `N / I_0` index units financed at the floating rate. -/
+`(1 + δL) · P = 1` at the bond price `P`. The payment bundles the equity leg
+`N · (I_T / I_0 − 1)` with the floating coupon `δL · N`: the package is a forward purchase of
+`N / I_0` index units financed at the floating rate. -/
 theorem market_equitySwap_zero_at_reset {Ω : Type*} [MeasurableSpace Ω] [Fintype Ω]
     [MeasurableSingletonClass Ω] (M : Market Unit Ω) (Q : Measure Ω) [IsFiniteMeasure Q]
     (T : ℝ≥0) {I₀ N δL : ℝ} (h_idx : M.price Q (.pay T (.obs () T)) = I₀)
