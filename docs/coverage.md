@@ -112,7 +112,7 @@ rate and the enclosure. The rename: `impliedVol_bracket_exists` is now
 its corpus entry `mf-impliedvol-bracket` is retitled "Unique Root in a Bracket for a Continuous
 Strictly Increasing Function" and moves with it, and no alias is left. The blueprint node
 `thm:implied-vol-newton` ("Bracketed iteration with a Newton proposal: enclosure and bisection
-rate") is delivered (frontier entry removed, `MathFin.impliedVol_safeguardedNewton_converges`
+rate") is delivered (`MathFin.impliedVol_safeguardedNewton_converges`
 tagged).
 
 | Benchmark ID | Mathematical conclusion | Lean module and declaration | Faithfulness |
@@ -283,7 +283,7 @@ restates `exists_impliedVol_of_lt`, the market corollary `impliedVol_eq_model_vo
 range hypothesis: the model volatility is the only positive volatility pricing to the call) and
 `impliedVol_eq_zero_iff_not_mem_Ioo`; the limit entry restates the market corollary
 `tendsto_marketCallPrice_sigma_zero`. A safeguarded Newton iteration and the rename of the
-generic bracket lemma moved to a follow-up issue (#661), delivered in the section above.
+generic bracket lemma moved to a follow-up issue (#661), delivered in the bracketed-Newton section above (2026-11-29).
 
 | Benchmark ID | Mathematical conclusion | Lean module and declaration | Faithfulness |
 |---|---|---|---|
@@ -361,6 +361,7 @@ intercepts of an affine pair are forced is not proved); other consequences of Ky
 as the posterior variance Sigma_1 = Sigma_0/2 and the insider's expected profit sigma_v*sigma_u/2.
 
 Blueprint node thm:kyle-equilibrium is delivered by kyleEquilibrium_exists (its frontier entry is removed); the converse direction, uniqueness, stays the frontier node thm:kyle-equilibrium-unique.
+
 ### The 2026-11-25 merge
 
 Eleven contributed pull requests (#558, #577–#586) landed together. The corpus goes from 906 to
