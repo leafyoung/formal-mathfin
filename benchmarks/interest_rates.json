@@ -1790,6 +1790,30 @@
         "formalization_status": "reduced_core",
         "formalization_scope": "Proves the damping-time integral by splitting at max(tau0, 0) and the power-rule substitution, and composes it with the Black call formula. Conditional on the lognormal law of the compounded rate with variance sigma^2 Theta, which is a hypothesis. Not derived: the Ito isometry for the damped diffusion, and that the compounded rate is a martingale under the accrual-end forward measure. Constant volatility."
       }
+    },
+    {
+      "id": "mf-currency-equity-swaps",
+      "name": "Currency and Equity Swaps at Inception",
+      "domain": "mathematical_finance",
+      "description": "In a finite-state market pricing the domestic bond at zcb r_d 0 (T i) and the forward claim on the foreign unit at S * zcb r_f 0 (T i) at every payment date, the schedule of forwards paying the spot less the covered-interest-parity forward fxForward S r_d r_f (T i) at each T i is worth zero.",
+      "code": {
+        "lean": "import MathFin.Models.Forwards.CurrencyEquitySwaps\n\nopen MathFin\n\n/-- Currency and equity swaps at inception: the schedule of covered-interest-parity forwards\nis worth zero in a market pricing both bonds at their curves. -/\ntheorem mf_currency_equity_swaps {Ω : Type*} [MeasurableSpace Ω] [Fintype Ω]\n    [MeasurableSingletonClass Ω] (M : Market Unit Ω) (Q : Measure Ω) [IsFiniteMeasure Q]\n    (S r_d r_f : ℝ) (T : ℕ → ℝ≥0) (n : ℕ)\n    (h_dom : ∀ i ∈ Finset.range n, M.price Q (.pay (T i) (.const 1)) = zcb r_d 0 (T i))\n    (h_for : ∀ i ∈ Finset.range n, M.price Q (.pay (T i) (.obs () (T i))) = S * zcb r_f 0 (T i)) :\n    M.price Q (Contracts.payFlows T\n      (fun i ↦ Contracts.Payoff.sub (Contracts.Payoff.obs () (T i))\n        (Contracts.Payoff.const (fxForward S r_d r_f (T i)))) n) = 0 :=\n  MathFin.market_currencySwapForwards_price_zero M Q S r_d r_f T n h_dom h_for\n"
+      },
+      "metadata": {
+        "chapter": 7,
+        "reference": "Fixed-for-fixed currency swap valued by forward rates and as the difference of two bonds (Hull, Options, Futures, and Other Derivatives, ch. 7); equity swap worth zero immediately after a payment (Hull, ch. 34, equity swaps); the two-currency notional-exchange structure (Bagaria, Notes on Fixed Income Derivative Pricing, Def. 7.27)",
+        "citations": [
+          {
+            "key": "Hull"
+          },
+          {
+            "key": "BagariaFIDP"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Re-export of MathFin.market_currencySwapForwards_price_zero (MathFin/Models/Forwards/CurrencyEquitySwaps.lean): Contract.value_payFlows linearity, then market_covered_interest_parity at each payment date. Sibling results in the same module: currencySwapValue_eq_zero_iff and currencySwapValue_zcb_eq_zero_iff (the swap worth S * B_f - S * B_d on unit foreign principal and domestic principal at spot is worth zero iff the two domestic values agree; at par coupons on both curves it is worth zero for every spot), currencySwapForwardRoute_eq_bondRoute (converting each foreign payment at the covered-interest-parity forward for its date and discounting domestically equals discounting on the foreign curve and converting at spot), and market_equitySwap_zero_at_reset (receiving N times the index's total return and paying the floating rate set at reset is worth zero when the index's forward claim prices at the current index level and (1 + dL) * P = 1 at the bond price P). SCOPE: finite state space, deterministic zcb curves, coupon schedule with the principal at T n; the cross-currency basis is not modeled."
+      }
     }
   ]
 }

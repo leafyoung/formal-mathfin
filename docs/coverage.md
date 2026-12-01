@@ -26,6 +26,31 @@ Report `reduced_core` and `placeholder` separately. **Spec-with-axiomatized-conc
 
 ## Current Audit
 
+### Currency and equity swaps at inception (2026-12-02)
+
+One `full` entry in `benchmarks/interest_rates.json` (`mf-currency-equity-swaps`). The corpus
+goes from 935 to 936 entries: 892 full (from 891), 18 library wrappers, 26 reduced cores.
+
+- **`mf-currency-equity-swaps`** (MathFin/Models/Forwards/CurrencyEquitySwaps.lean): the entry's
+  theorem is `market_currencySwapForwards_price_zero` — in a finite-state market pricing the
+  domestic bond at `zcb r_d 0 (T i)` and the forward claim on the foreign unit at
+  `S · zcb r_f 0 (T i)` at every payment date, the schedule of forwards paying the spot less the
+  covered-interest-parity forward `fxForward S r_d r_f (T i)` is worth zero
+  (`market_covered_interest_parity` at each date, `Contract.value_payFlows` linearity). The
+  module also proves the value identity and Hull's two routes: the fixed-for-fixed swap on unit
+  foreign principal and domestic principal at spot is worth
+  `S · B_f − S · B_d` (`currencySwapValue`) and worth zero exactly when the two domestic values
+  agree (`currencySwapValue_eq_zero_iff`, the `zcb` instance
+  `currencySwapValue_zcb_eq_zero_iff`); converting each foreign payment at the parity forward
+  and discounting domestically equals discounting on the foreign curve and converting at spot
+  (`currencySwapForwardRoute_eq_bondRoute`); and the total-return equity swap against the
+  floating rate set at reset is worth zero when the index's forward claim prices at spot and the
+  par-floater identity `(1 + δL) · P = 1` holds (`market_equitySwap_zero_at_reset`). Cited:
+  Hull ch. 7 (Examples 7.2/7.3, reproduced by the numbers check at Hull's own parameters),
+  Hull ch. 34 §34.4, Bagaria Def. 7.27. Disclosed out of scope: deterministic curves, finite
+  state space, coupon schedules with the principal at `T n`; the cross-currency basis is not
+  modeled. Axioms-clean, `full`.
+
 ### The 2026-11-25 merge
 
 Eleven contributed pull requests (#558, #577–#586) landed together. The corpus goes from 906 to
