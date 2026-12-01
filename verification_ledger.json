@@ -2736,9 +2736,9 @@
     "mf-currency-equity-swaps": {
       "benchmark_file": "interest_rates.json",
       "date": "2026-12-01",
-      "elapsed_s": 3.6,
-      "input_hash": "8a8fd8184833c82201b44d17af1bea0dc52e2930084edb5482782cb11da6e458",
-      "verified_at_commit": "9c9ec62"
+      "elapsed_s": 3.2,
+      "input_hash": "7b8b10cf8e5012f80c39ddb34f423eee47873955c5dd1c4e54e7aece50cddaba",
+      "verified_at_commit": "3d4ef6b"
     },
     "mf-cva-gaussian-exposure": {
       "benchmark_file": "credit.json",
