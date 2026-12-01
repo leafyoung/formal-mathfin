@@ -5078,6 +5078,13 @@
       "input_hash": "ab9589f5902734c4230838a3b9d32910deb273e728bfa80a9e5e87c8df3807df",
       "verified_at_commit": "5a0ae0b"
     },
+    "mf-student-t-copula": {
+      "benchmark_file": "credit.json",
+      "date": "2026-12-01",
+      "elapsed_s": 3.7,
+      "input_hash": "4357d485aed5482fc37ea4740a9f46ccfeb8eb663c071a41eb00863d908568e9",
+      "verified_at_commit": "231fcd1"
+    },
     "mf-stulz-call-max-zero-strike": {
       "benchmark_file": "exotic_options.json",
       "date": "2026-12-01",
