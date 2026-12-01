@@ -775,6 +775,7 @@ public import MathFin.Models.Rates.GSRBond
 public import MathFin.Models.Rates.Jamshidian
 public import MathFin.Models.Credit.DefaultTime
 public import MathFin.Models.Credit.DefaultTimeMesh
+public import MathFin.Models.Credit.Recovery
 -- Continuous-time American put option exercise-boundary geometry
 public import MathFin.Models.BlackScholes.American.Stopping.PhysicalBoundaryConvexity
 public import MathFin.Models.BlackScholes.American.Stopping.PlanePartial

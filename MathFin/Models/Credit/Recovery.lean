@@ -43,6 +43,8 @@ the value of the contract's maturity-paid recovery leg.
   discount factor at `r + λ·L`.
 * `value_treasuryRecoveryBond` — the treasury-recovery bond's contract value.
 * `value_treasuryRecoveryAtDefault` — the at-default timing has the same value.
+* `value_treasuryRecoveryBond_coxDefaultTime` — the value under the Cox default time, off the
+  hazard curve.
 
 ## References
 
@@ -186,5 +188,27 @@ theorem value_treasuryRecoveryAtDefault (hτ : Measurable τ)
     · simp [Set.indicator, defaultIndicator, h]
   rw [← integral_defaultIndicator (Q := Q) hτ hS, ← integral_const_mul]
   exact integral_congr_ae (ae_of_all Q hpoint)
+
+section CoxInstance
+
+open MathFin.Cox ProbabilityTheory
+
+variable {h : ℝ → ℝ}
+
+/-- **The treasury recovery bond under the Cox default time**: against the default time built
+from a unit-exponential clock by inverting the cumulative hazard of a continuous positive
+intensity `h`, the survival function is `hazardSurvival h`, so the treasury recovery bond is
+worth `D(T)·(R + (1 − R)·hazardSurvival h T)` — the convention's value read off the hazard
+curve. -/
+theorem value_treasuryRecoveryBond_coxDefaultTime (hh : Continuous h) (hpos : ∀ s, 0 < h s)
+    (hdiv : Filter.Tendsto (cumHazard h) Filter.atTop Filter.atTop) {ξ : Ω → ℝ}
+    (hξmeas : Measurable ξ) (hξlaw : Measure.map ξ Q = expMeasure 1) (D : ℝ≥0 → ℝ)
+    (T : ℝ≥0) (R : ℝ) :
+    (treasuryRecoveryBond T R).value Q (fun t _ ↦ D t) (defaultIndicator (coxDefaultTime h ξ))
+      = D T * (R + (1 - R) * hazardSurvival h T) :=
+  value_treasuryRecoveryBond (measurable_coxDefaultTime hh hpos hξmeas)
+    (measureReal_coxDefaultTime_le hh hpos hdiv hξmeas hξlaw) D T R
+
+end CoxInstance
 
 end MathFin.Contracts
