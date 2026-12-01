@@ -361,4 +361,83 @@ private lemma integrable_studentTPairPDF (hρ : |ρ| < 1) (hν : 0 < ν) :
       (ae_of_all _ fun p ↦ (studentTPairPDF_pos hρ hν p).le)).2
       (by rw [lintegral_studentTPairPDF hρ hν]; exact ENNReal.one_lt_top)⟩
 
+/-- Every vertical slice of the joint density is integrable, by the symmetry of the kernel. -/
+private lemma integrable_slice_fst_studentTPairPDF (hρ : |ρ| < 1) (hν : 0 < ν) (y : ℝ) :
+    Integrable (fun x : ℝ ↦ studentTPairPDF ρ ν (x, y)) := by
+  have hsym : ∀ x y : ℝ, studentTPairPDF ρ ν (x, y) = studentTPairPDF ρ ν (y, x) := by
+    intro x y
+    rw [show studentTPairPDF ρ ν (x, y)
+          = studentTPairKernel ρ ν (x, y) / (2 * π * √(1 - ρ ^ 2)) from rfl,
+      show studentTPairPDF ρ ν (y, x)
+          = studentTPairKernel ρ ν (y, x) / (2 * π * √(1 - ρ ^ 2)) from rfl]
+    unfold studentTPairKernel
+    dsimp only
+    congr 2
+    ring
+  exact (integrable_slice_studentTPairPDF hρ hν y).congr (ae_of_all _ fun x ↦ hsym y x)
+
+/-- The symmetric form of the marginal identity: integrating the joint density over the first
+coordinate gives the Student-t density at the second coordinate. -/
+private lemma setIntegral_fst_studentTPairPDF (hρ : |ρ| < 1) (hν : 0 < ν) (y : ℝ) :
+    ∫ x, studentTPairPDF ρ ν (x, y) = studentTPDFReal ν y := by
+  have hsym : ∀ x y : ℝ, studentTPairPDF ρ ν (x, y) = studentTPairPDF ρ ν (y, x) := by
+    intro x y
+    rw [show studentTPairPDF ρ ν (x, y)
+          = studentTPairKernel ρ ν (x, y) / (2 * π * √(1 - ρ ^ 2)) from rfl,
+      show studentTPairPDF ρ ν (y, x)
+          = studentTPairKernel ρ ν (y, x) / (2 * π * √(1 - ρ ^ 2)) from rfl]
+    unfold studentTPairKernel
+    dsimp only
+    congr 2
+    ring
+  rw [← integral_congr_ae (ae_of_all _ fun x ↦ (hsym y x))]
+  exact setIntegral_snd_studentTPairPDF hρ hν y
+
+/-- **The margins of the bivariate Student-t law are the Student-t laws**: pushing
+`studentTPair ρ ν` forward along either coordinate gives `t_ν`. -/
+private theorem studentTPair_map_fst (hρ : |ρ| < 1) (hν : 0 < ν) :
+    (studentTPair ρ ν).map Prod.fst = studentT ν := by
+  refine Measure.ext fun s hs ↦ ?_
+  rw [studentTPair,
+    show (volume : Measure (ℝ × ℝ)) = volume.prod volume from Measure.volume_eq_prod ℝ ℝ,
+    Measure.map_apply (f := Prod.fst) measurable_fst hs, ← Set.prod_univ,
+    withDensity_apply _ (hs.prod MeasurableSet.univ),
+    setLIntegral_prod (fun p ↦ ENNReal.ofReal (studentTPairPDF ρ ν p))
+      (((measurable_studentTPairPDF ρ ν).ennreal_ofReal).aemeasurable.restrict),
+    Measure.restrict_univ]
+  refine Eq.trans
+    (b := ∫⁻ x in s, ENNReal.ofReal (studentTPDFReal ν x))
+    (setLIntegral_congr_fun hs (fun x _ ↦ ?_)) ?_
+  · rw [← ofReal_integral_eq_lintegral_ofReal
+      (integrable_slice_studentTPairPDF hρ hν x)
+      (ae_of_all _ fun y ↦ (studentTPairPDF_pos hρ hν (x, y)).le)]
+    exact congrArg ENNReal.ofReal (setIntegral_snd_studentTPairPDF hρ hν x)
+  · rw [studentT, withDensity_apply _ hs]
+    simp only [studentTPDF]
+
+private theorem studentTPair_map_snd (hρ : |ρ| < 1) (hν : 0 < ν) :
+    (studentTPair ρ ν).map Prod.snd = studentT ν := by
+  refine Measure.ext fun s hs ↦ ?_
+  rw [studentTPair,
+    show (volume : Measure (ℝ × ℝ)) = volume.prod volume from Measure.volume_eq_prod ℝ ℝ,
+    Measure.map_apply (f := Prod.snd) measurable_snd hs, ← Set.univ_prod,
+    withDensity_apply _ (MeasurableSet.univ.prod hs),
+    setLIntegral_prod_symm (fun p ↦ ENNReal.ofReal (studentTPairPDF ρ ν p))
+      (((measurable_studentTPairPDF ρ ν).ennreal_ofReal).aemeasurable.restrict),
+    Measure.restrict_univ]
+  refine Eq.trans
+    (b := ∫⁻ x in s, ENNReal.ofReal (studentTPDFReal ν x))
+    (setLIntegral_congr_fun hs (fun x _ ↦ ?_)) ?_
+  · rw [← ofReal_integral_eq_lintegral_ofReal
+      (integrable_slice_fst_studentTPairPDF hρ hν x)
+      (ae_of_all _ fun x' ↦ (studentTPairPDF_pos hρ hν (x', x)).le)]
+    exact congrArg ENNReal.ofReal (setIntegral_fst_studentTPairPDF hρ hν x)
+  · rw [studentT, withDensity_apply _ hs]
+    simp only [studentTPDF]
+
+/-- The Student-t law has a continuous cdf: it has a density, hence no atoms. -/
+private lemma continuous_cdf_studentT (hν : 0 < ν) : Continuous (cdf (studentT ν)) :=
+  have := isProbabilityMeasure_studentT hν
+  continuous_cdf
+
 end MathFin
