@@ -69,6 +69,7 @@ MSC 62H05, MSC 91G70, JEL G32
 namespace MathFin
 
 open MeasureTheory ProbabilityTheory Real Set Filter
+open scoped ENNReal Topology
 
 variable {ρ ν : ℝ}
 
@@ -246,3 +247,118 @@ private lemma setIntegral_snd_studentTPairPDF (hρ : |ρ| < 1) (hν : 0 < ν) (x
           mul_assoc (√ν * A ^ (-(ν + 1) / 2))
             (studentTNormConst (ν + 1) / √(ν + 1)) (studentTNormConst ν), h2c]
         field_simp [sqrt_pos.2 hν]
+
+/-! ### The margins and the copula -/
+
+/-- Every horizontal slice of the joint density is integrable: with `δ = min 1 A` where
+`A = 1 + x²/ν`, `(A + w²/B)^(-s) ≤ δ^(-s) (1 + w²)^(-s)`, and the shifted Japanese bracket
+is integrable by translation. -/
+private lemma integrable_slice_studentTPairPDF (hρ : |ρ| < 1) (hν : 0 < ν) (x : ℝ) :
+    Integrable (fun y : ℝ ↦ studentTPairPDF ρ ν (x, y)) := by
+  have hBpos : 0 < ν * (1 - ρ ^ 2) := mul_pos hν (one_sub_sq_pos hρ)
+  have hApos : 0 < 1 + x ^ 2 / ν := by positivity
+  have hδpos : 0 < min (1 + x ^ 2 / ν) ((ν * (1 - ρ ^ 2))⁻¹) :=
+    lt_min hApos (inv_pos.2 hBpos)
+  have hcpos : 0 < 2 * π * √(1 - ρ ^ 2) :=
+    mul_pos (mul_pos two_pos Real.pi_pos) (Real.sqrt_pos.2 (one_sub_sq_pos hρ))
+  have hc : 2 * π * √(1 - ρ ^ 2) ≠ 0 := hcpos.ne'
+  set δ := min (1 + x ^ 2 / ν) ((ν * (1 - ρ ^ 2))⁻¹) with hδdef
+  set s := (ν + 2) / 2 with hsdef
+  have hs0 : -s ≤ 0 := by
+    rw [hsdef]; linarith
+  have hbase : ∀ w : ℝ, δ * (1 + w ^ 2) ≤ 1 + x ^ 2 / ν + w ^ 2 / (ν * (1 - ρ ^ 2)) := by
+    intro w
+    have h1 : δ ≤ 1 + x ^ 2 / ν := min_le_left _ _
+    have h2 : δ ≤ (ν * (1 - ρ ^ 2))⁻¹ := min_le_right _ _
+    have h3 : δ * w ^ 2 ≤ w ^ 2 / (ν * (1 - ρ ^ 2)) := by
+      calc δ * w ^ 2 ≤ (ν * (1 - ρ ^ 2))⁻¹ * w ^ 2 := mul_le_mul_of_nonneg_right h2 (sq_nonneg w)
+        _ = w ^ 2 / (ν * (1 - ρ ^ 2)) := inv_mul_eq_div _ _
+    linarith
+  have hpow : ∀ w : ℝ, (1 + x ^ 2 / ν + w ^ 2 / (ν * (1 - ρ ^ 2))) ^ (-s)
+      ≤ δ ^ (-s) * (1 + w ^ 2) ^ (-s) := by
+    intro w
+    have hδ2 : 0 ≤ δ := hδpos.le
+    have hs_pos : 0 ≤ s := by
+      rw [hsdef]; linarith
+    have hXpos : 0 < 1 + x ^ 2 / ν + w ^ 2 / (ν * (1 - ρ ^ 2)) :=
+      lt_of_lt_of_le (mul_pos hδpos (by positivity)) (hbase w)
+    have hδ'pos : 0 < δ * (1 + w ^ 2) := mul_pos hδpos (by positivity)
+    have hXsp : 0 < (1 + x ^ 2 / ν + w ^ 2 / (ν * (1 - ρ ^ 2))) ^ s :=
+      Real.rpow_pos_of_pos hXpos s
+    have hδ'sp : 0 < (δ * (1 + w ^ 2)) ^ s := Real.rpow_pos_of_pos hδ'pos s
+    have hdsle : (δ * (1 + w ^ 2)) ^ s
+        ≤ (1 + x ^ 2 / ν + w ^ 2 / (ν * (1 - ρ ^ 2))) ^ s :=
+      Real.rpow_le_rpow (mul_nonneg hδpos.le (by positivity)) (hbase w) hs_pos
+    calc (1 + x ^ 2 / ν + w ^ 2 / (ν * (1 - ρ ^ 2))) ^ (-s)
+        ≤ (δ * (1 + w ^ 2)) ^ (-s) := by
+          rw [Real.rpow_neg hXpos.le, Real.rpow_neg hδ'pos.le]
+          exact (inv_le_inv₀ hXsp hδ'sp).2 hdsle
+      _ = δ ^ (-s) * (1 + w ^ 2) ^ (-s) := Real.mul_rpow hδ2 (by positivity)
+  have hdom : (fun y : ℝ ↦ ‖studentTPairPDF ρ ν (x, y)‖) ≤ᵐ[volume] fun y : ℝ ↦
+      δ ^ (-s) / (2 * π * √(1 - ρ ^ 2)) * ((1 + (y - ρ * x) ^ 2) ^ (-s)) := by
+    filter_upwards with y
+    rw [Real.norm_eq_abs, abs_of_nonneg (studentTPairPDF_pos hρ hν (x, y)).le]
+    unfold studentTPairPDF studentTPairKernel
+    dsimp only
+    rw [show (1 + ((x, y).1 ^ 2 - 2 * ρ * (x, y).1 * (x, y).2 + (x, y).2 ^ 2)
+          / (ν * (1 - ρ ^ 2)))
+        = 1 + x ^ 2 / ν + (y - ρ * x) ^ 2 / (ν * (1 - ρ ^ 2)) from by
+      have hν' : (ν : ℝ) ≠ 0 := hν.ne'
+      have h1 : (1:ℝ) - ρ ^ 2 ≠ 0 := (one_sub_sq_pos hρ).ne'
+      field_simp [hν', h1]
+      ring,
+      mul_comm (δ ^ (-s) / (2 * π * √(1 - ρ ^ 2))) ((1 + (y - ρ * x) ^ 2) ^ (-s)),
+      ← mul_div_assoc ((1 + (y - ρ * x) ^ 2) ^ (-s)) (δ ^ (-s)) (2 * π * √(1 - ρ ^ 2)),
+      div_le_div_iff_of_pos_right hcpos,
+      show (-(ν + 2) / 2 : ℝ) = -s from by rw [hsdef]; ring]
+    exact le_trans (hpow (y - ρ * x)) (le_of_eq (mul_comm _ _))
+  have hmeas : AEStronglyMeasurable (fun y : ℝ ↦ studentTPairPDF ρ ν (x, y)) volume :=
+    ((measurable_studentTPairPDF ρ ν).comp
+      (by fun_prop : Measurable fun y : ℝ ↦ (x, y))).aestronglyMeasurable
+  have hkey := integrable_rpow_neg_one_add_norm_sq (E := ℝ) (μ := volume) (r := ν + 2)
+    (by simp; linarith)
+  have hshifted := hkey.comp_add_left (-(ρ * x))
+  have hcongr := hshifted.congr (ae_of_all _ fun y ↦ (show
+      ((fun t : ℝ ↦ (1 + ‖-(ρ * x) + t‖ ^ 2) ^ (-(ν + 2) / 2)) y)
+        = ((1 + (y - ρ * x) ^ 2) ^ (-s)) from by
+    dsimp only
+    rw [show ‖-(ρ * x) + y‖ = |y - ρ * x| from by
+      rw [show (-(ρ * x) + y : ℝ) = y - ρ * x from by ring, Real.norm_eq_abs],
+      show |y - ρ * x| ^ 2 = (y - ρ * x) ^ 2 from sq_abs (y - ρ * x)]
+    rw [show (-(ν + 2) / 2 : ℝ) = -s from by rw [hsdef]; ring]))
+  exact (hcongr.const_mul (δ ^ (-s) / (2 * π * √(1 - ρ ^ 2)))).mono' hmeas hdom
+
+/-- The joint density integrates to one: Tonelli, the slice integrability and the marginal
+identity give `∫∫ f = ∫ g_ν = 1`. -/
+private lemma lintegral_studentTPairPDF (hρ : |ρ| < 1) (hν : 0 < ν) :
+    ∫⁻ p, ENNReal.ofReal (studentTPairPDF ρ ν p) = 1 := by
+  rw [show (volume : Measure (ℝ × ℝ)) = volume.prod volume from Measure.volume_eq_prod ℝ ℝ,
+    lintegral_prod (fun p ↦ ENNReal.ofReal (studentTPairPDF ρ ν p))
+    (((measurable_studentTPairPDF ρ ν).ennreal_ofReal).aemeasurable)]
+  refine Eq.trans (b := ∫⁻ x, ENNReal.ofReal (studentTPDFReal ν x))
+    (lintegral_congr_ae (ae_of_all _ fun x : ℝ ↦ ?_)) ?_
+  · dsimp only
+    rw [← ofReal_integral_eq_lintegral_ofReal
+      (integrable_slice_studentTPairPDF hρ hν x)
+      (ae_of_all _ fun y ↦ (studentTPairPDF_pos hρ hν (x, y)).le)]
+    exact congrArg ENNReal.ofReal (setIntegral_snd_studentTPairPDF hρ hν x)
+  · rw [← ofReal_integral_eq_lintegral_ofReal (integrable_studentTPDFReal hν)
+      (ae_of_all _ fun x ↦ (studentTPDFReal_pos hν x).le), integral_studentTPDFReal hν,
+      ENNReal.ofReal_one]
+
+/-- `studentTPair ρ ν` is a probability measure for `|ρ| < 1` and `ν > 0`. -/
+private lemma isProbabilityMeasure_studentTPair (hρ : |ρ| < 1) (hν : 0 < ν) :
+    IsProbabilityMeasure (studentTPair ρ ν) :=
+  ⟨by
+    rw [studentTPair, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
+    exact lintegral_studentTPairPDF hρ hν⟩
+
+/-- The joint density is integrable, hence so is the law a finite measure. -/
+private lemma integrable_studentTPairPDF (hρ : |ρ| < 1) (hν : 0 < ν) :
+    Integrable (studentTPairPDF ρ ν) :=
+  ⟨(measurable_studentTPairPDF ρ ν).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal
+      (ae_of_all _ fun p ↦ (studentTPairPDF_pos hρ hν p).le)).2
+      (by rw [lintegral_studentTPairPDF hρ hν]; exact ENNReal.one_lt_top)⟩
+
+end MathFin
