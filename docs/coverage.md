@@ -45,8 +45,9 @@ goes from 935 to 936 entries: 892 full (from 891), 18 library wrappers, 26 reduc
   and discounting domestically equals discounting on the foreign curve and converting at spot
   (`currencySwapForwardRoute_eq_bondRoute`); at par coupons on both curves the swap is worth
   zero for every spot (`currencySwapValue_par_eq_zero`); and the total-return equity swap against the
-  floating rate set at reset is worth zero when the index's forward claim prices at spot and the
-  par-floater identity `(1 + δL) · P = 1` holds (`market_equitySwap_zero_at_reset`). Cited:
+  floating rate set at reset is worth zero when the index's forward claim prices at spot, the
+  index level is nonzero, and the par-floater identity `(1 + δL) · P = 1` holds
+  (`market_equitySwap_zero_at_reset`). Cited:
   Hull ch. 7 (the forward-rate and bond routes, Examples 7.2 and 7.3),
   Hull ch. 34 §34.4, Bagaria Def. 7.27. Disclosed out of scope: deterministic curves, finite
   state space, coupon schedules with the principal at `T n`, one daycount and one schedule

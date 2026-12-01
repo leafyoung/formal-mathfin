@@ -32,8 +32,9 @@ of forwards struck at those parity rates is worth zero
 An equity swap exchanges the total return on an index for a fixed or floating rate. When the
 equity leg pays the total return, the swap is worth zero at a reset: receiving the index's
 total return on notional `N` and paying the floating rate set at reset is worth zero when the
-index's forward claim is worth the current index level (a total-return index carries no carry)
-and the rate satisfies the par-floater identity (`market_equitySwap_zero_at_reset`).
+index's forward claim is worth the current index level (a total-return index carries no carry),
+the index level is nonzero, and the rate satisfies the par-floater identity
+(`market_equitySwap_zero_at_reset`).
 
 ## Main definitions
 
@@ -163,9 +164,9 @@ theorem market_currencySwapForwards_price_zero {Ω : Type*} [MeasurableSpace Ω]
 /-- **An equity swap whose equity leg pays the total return is worth zero at reset.** One
 period to the next payment date `T`: receiving `N` times the index's total return
 `I_T / I_0 − 1` and paying the floating rate `δL` set at reset is worth zero when the index's
-forward claim is worth the current index level `I_0` (a total-return index carries no carry)
-and the rate satisfies the par-floater identity `(1 + δL) · P = 1` at the bond price
-`P`. The payment bundles the equity leg `N · (I_T / I_0 − 1)` with the floating coupon `δL · N`:
+forward claim is worth the current index level `I_0` (a total-return index carries no carry),
+the index level is nonzero, and the rate satisfies the par-floater identity
+`(1 + δL) · P = 1` at the bond price `P`. The payment bundles the equity leg `N · (I_T / I_0 − 1)` with the floating coupon `δL · N`:
 the package is a forward purchase of `N / I_0` index units financed at the floating rate. -/
 theorem market_equitySwap_zero_at_reset {Ω : Type*} [MeasurableSpace Ω] [Fintype Ω]
     [MeasurableSingletonClass Ω] (M : Market Unit Ω) (Q : Measure Ω) [IsFiniteMeasure Q]
