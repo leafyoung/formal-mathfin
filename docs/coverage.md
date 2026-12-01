@@ -53,7 +53,8 @@ full, 18 library wrappers, 26 reduced cores.
   (`value_treasuryRecoveryBond`); under the Cox default time the value reads off the hazard
   curve, `D(T)·(R + (1 − R)·hazardSurvival h T)` (`value_treasuryRecoveryBond_coxDefaultTime`).
   The convention pays the recovery at the default time; the discounted at-default payment
-  `D(τ)·R·D(T)/D(τ)` is `R·D(T)·1{τ ≤ T}` pointwise, so the at-default timing has the value
+  `D(τ⁺)·R·D(T)/D(τ⁺)` is `R·D(T)·1{τ ≤ T}` pointwise (with `D` read at `τ` made nonnegative),
+  so the at-default timing has the value
   `R·D(T)·(1 − S(T))`, the contract's recovery leg (`value_treasuryRecoveryAtDefault`). Cited:
   Duffie & Singleton (1999), Jarrow & Turnbull (1995), verified against the open account in
   Berd (2009) §4.2 — the two primaries were not reachable in open access, and the entry

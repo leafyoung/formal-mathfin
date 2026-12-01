@@ -30,8 +30,8 @@ curve `D` and survival function `S` it is worth `D(T)·(R + (1 − R)·S(T))`
 (`value_treasuryRecoveryBond`), the convention's value `P(0,T)·(S(T) + R·(1 − S(T)))`. The
 convention pays the recovery at the default time, not at maturity; under deterministic
 discounting the two timings have the same value: the discounted at-default payment
-`D(τ)·R·D(T)/D(τ)` is `R·D(T)·1{τ ≤ T}` (`value_treasuryRecoveryAtDefault`), which is exactly
-the value of the contract's maturity-paid recovery leg.
+`D(τ⁺)·R·D(T)/D(τ⁺)` is `R·D(T)·1{τ ≤ T}` (`value_treasuryRecoveryAtDefault`, with `D` read at
+`τ` made nonnegative), which is exactly the value of the contract's maturity-paid recovery leg.
 
 ## Main definitions
 
@@ -170,11 +170,11 @@ theorem value_treasuryRecoveryBond (hτ : Measurable τ)
 omit [IsProbabilityMeasure Q] in
 /-- **Recovery of treasury, paid at the default time, has the same value.** The convention pays
 at default the fraction `R` of the risk-free present value of the remaining cash flows; for a
-zero-coupon bond and a discount curve `D` that is nonzero on `[0, T]`, that payment at the
-default time `τ` is `R·D(T)/D(τ)`, whose discounted value is `R·D(T)·1{τ ≤ T}` pointwise: the
-discounting and the treasury value cancel. Its value is `R·D(T)·(1 − S(T))`, the value of
-`treasuryRecoveryBond`'s recovery leg — so the contract's maturity-paid form and the convention's
-at-default form are worth the same. -/
+zero-coupon bond and a discount curve `D` (read at `τ` made nonnegative) that is nonzero on
+`[0, T]`, that payment at the default time `τ` is `R·D(T)/D(τ⁺)`, whose discounted value is
+`R·D(T)·1{τ ≤ T}` pointwise: the discounting and the treasury value cancel. Its value is
+`R·D(T)·(1 − S(T))`, the value of `treasuryRecoveryBond`'s recovery leg — so the contract's
+maturity-paid form and the convention's at-default form are worth the same. -/
 theorem value_treasuryRecoveryAtDefault (hτ : Measurable τ)
     (hS : ∀ u : ℝ≥0, Q.real {ω | τ ω ≤ u} = 1 - S u) (D : ℝ≥0 → ℝ) (T : ℝ≥0)
     (hD : ∀ t : ℝ≥0, t ≤ T → D t ≠ 0) (R : ℝ) :
