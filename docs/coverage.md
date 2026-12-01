@@ -35,6 +35,32 @@ request added. The backlog pass then split `mf-bgk-discrete-barrier-shift` into 
 scaling of `ptDownOutCall` (`mf-barrier-down-out-image-form`) and the BGK shift and limit (918
 entries, 29 reduced cores).
 
+### Recovery conventions: market value and treasury (2026-12-01)
+
+One `full` entry in `benchmarks/credit.json`. It adds one entry to the corpus: 936 entries, 892
+full, 18 library wrappers, 26 reduced cores.
+
+- **`mf-recovery-conventions`** (`MathFin/Models/Credit/Recovery.lean`): the two reduced-form
+  recovery conventions whose pricing statements were missing. Fractional recovery of market value
+  (Duffie–Singleton): the discount factor at the defaultable short rate `r + λ·L` — the hazard
+  survival at the summed hazard — splits into the risk-free discount `exp(−∫ r)` times the
+  survival at the loss-adjusted hazard `λ·L` (`hazardSurvival_lossHazard_split`), with the
+  constant-hazard instance `exp(−r·T)·survivalProbability (λ·L) 0 T`
+  (`hazardSurvival_const_lossHazard`). Fractional recovery of treasury (Jarrow–Turnbull) as a
+  contract value: `treasuryRecoveryBond` pays the recovered fraction `R` at maturity on default
+  and the principal on survival, and against a default time with survival function `S` and a
+  deterministic discount curve `D` is worth `D(T)·(R + (1 − R)·S(T))`
+  (`value_treasuryRecoveryBond`); under the Cox default time the value reads off the hazard
+  curve, `D(T)·(R + (1 − R)·hazardSurvival h T)` (`value_treasuryRecoveryBond_coxDefaultTime`).
+  The convention pays the recovery at the default time; the discounted at-default payment
+  `D(τ)·R·D(T)/D(τ)` is `R·D(T)·1{τ ≤ T}` pointwise, so the at-default timing has the value
+  `R·D(T)·(1 − S(T))`, the contract's recovery leg (`value_treasuryRecoveryAtDefault`). Cited:
+  Duffie & Singleton (1999), Jarrow & Turnbull (1995), verified against the open account in
+  Berd (2009) §4.2 — the two primaries were not reachable in open access, and the entry
+  discloses this. Not proved: stochastic rates, intensity or recovery (the closed forms are the
+  deterministic ones); recovery of par is the existing `Cox.protectionLeg` and is not restated.
+  Axioms-clean, `full`.
+
 ### The Ho–Lee bond price (2026-11-24)
 
 One `full` entry in `benchmarks/interest_rates.json`. It adds one

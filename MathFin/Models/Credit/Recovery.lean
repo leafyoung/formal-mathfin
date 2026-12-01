@@ -51,9 +51,14 @@ the value of the contract's maturity-paid recovery leg.
 * [D. Duffie and K. J. Singleton, *Modeling Term Structures of Defaultable
   Bonds*][DuffieSingleton1999]
 * [R. A. Jarrow and S. M. Turnbull, *Pricing Options on Financial Securities Subject to Default
-  Risk*][JarrowTurnbull1995]
-* [A. M. Berd, *A Guide to Modeling Credit Term Structures*][Berd2010], §4.2
+  Risk*][JarrowTurnbull]
+* [A. M. Berd, *A Guide to Modeling Credit Term Structures*][Berd2009], §4.2
 * [D. Lando, *Credit Risk Modeling*][Lando2004]
+
+The Duffie–Singleton and Jarrow–Turnbull papers were not reachable in open access from the
+formalization machine; the two conventions here follow the account of [Berd2009], §4.2, which
+names each convention's source paper, and the bibliographic data of both primaries is taken from
+that account's reference list.
 
 ## Tags
 
