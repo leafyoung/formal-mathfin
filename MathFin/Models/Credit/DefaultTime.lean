@@ -117,7 +117,9 @@ private theorem integrable_sub_defaultIndicator (hτ : Measurable τ) (u v : ℝ
   (integrable_defaultIndicator hτ u).sub (integrable_defaultIndicator hτ v)
 
 omit [IsProbabilityMeasure Q] in
-private theorem integral_defaultIndicator (hτ : Measurable τ)
+/-- **The default indicator's integral is the default probability**: against a default time `τ`
+with survival function `S` (`Q(τ ≤ u) = 1 − S u`), `𝔼[N u] = 1 − S u`. -/
+theorem integral_defaultIndicator (hτ : Measurable τ)
     (hS : ∀ u : ℝ≥0, Q.real {ω | τ ω ≤ u} = 1 - S u) (u : ℝ≥0) :
     ∫ ω, defaultIndicator τ () u ω ∂Q = 1 - S u := by
   rw [← hS u]
