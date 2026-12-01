@@ -83,15 +83,15 @@ noncomputable def swapFixedLegValue (κ δ : ℝ) (P : ℝ≥0 → ℝ) (T : ℕ
 /-- The **domestic value of a fixed-for-fixed currency swap** at spot `S` (domestic per unit of
 foreign): receive the foreign fixed leg at rate `κ_f` on unit foreign principal and pay the
 domestic fixed leg at rate `κ_d` on domestic principal `S` (the notionals exchanged at spot),
-`V = S · B_f − B_d`. -/
+`V = S · B_f − S · B_d`. -/
 noncomputable def currencySwapValue (S κ_f κ_d δ : ℝ) (Dd Df : ℝ≥0 → ℝ) (T : ℕ → ℝ≥0) (n : ℕ) :
-    ℝ := S * swapFixedLegValue κ_f δ Df T n - swapFixedLegValue κ_d δ Dd T n
+    ℝ := S * swapFixedLegValue κ_f δ Df T n - S * swapFixedLegValue κ_d δ Dd T n
 
 /-- **A fixed-for-fixed currency swap is worth zero exactly when the domestic fixed leg equals
 the domestic value of the foreign fixed leg.** -/
 theorem currencySwapValue_eq_zero_iff (S κ_f κ_d δ : ℝ) (Dd Df : ℝ≥0 → ℝ) (T : ℕ → ℝ≥0) (n : ℕ) :
     currencySwapValue S κ_f κ_d δ Dd Df T n = 0 ↔
-      swapFixedLegValue κ_d δ Dd T n = S * swapFixedLegValue κ_f δ Df T n := by
+      S * swapFixedLegValue κ_d δ Dd T n = S * swapFixedLegValue κ_f δ Df T n := by
   rw [currencySwapValue, sub_eq_zero, eq_comm]
 
 /-- The par identity of a fixed-for-fixed currency swap on the `zcb` curves: the swap on the
@@ -99,7 +99,7 @@ curves `zcb r_d 0`, `zcb r_f 0` is worth zero exactly when the domestic leg's co
 principal, in domestic currency, equal the foreign leg's converted at spot. -/
 theorem currencySwapValue_zcb_eq_zero_iff (S r_d r_f κ_f κ_d δ : ℝ) (T : ℕ → ℝ≥0) (n : ℕ) :
     currencySwapValue S κ_f κ_d δ (fun τ ↦ zcb r_d 0 τ) (fun τ ↦ zcb r_f 0 τ) T n = 0 ↔
-      κ_d * annuity δ (fun i ↦ zcb r_d 0 (T i)) (Finset.range n) + zcb r_d 0 (T n)
+      S * (κ_d * annuity δ (fun i ↦ zcb r_d 0 (T i)) (Finset.range n) + zcb r_d 0 (T n))
         = S * (κ_f * annuity δ (fun i ↦ zcb r_f 0 (T i)) (Finset.range n) + zcb r_f 0 (T n)) :=
   currencySwapValue_eq_zero_iff S κ_f κ_d δ _ _ T n
 
