@@ -35,6 +35,48 @@ request added. The backlog pass then split `mf-bgk-discrete-barrier-shift` into 
 scaling of `ptDownOutCall` (`mf-barrier-down-out-image-form`) and the BGK shift and limit (918
 entries, 29 reduced cores).
 
+### Monte Carlo variance reduction: control variates and antithetic payoffs (2026-11-30)
+
+One `full` entry in `benchmarks/black_scholes.json` (`mf-mc-variance-reduction`), delivered by
+`MathFin/Models/BlackScholes/MonteCarloVarianceReduction.lean`, a sibling of
+`MonteCarloPricer.lean` on the same standard-normal ensemble machinery. What is proved:
+
+- **Control variates.** the adjusted payoff `cvAdjustedPayoff β θ f h z = f z − β·h z + β·θ`
+  (the regression-estimator integrand) has the crude mean
+  (`integral_cvAdjustedPayoff_eq`), and its sample mean over a pairwise-independent
+  standard-normal ensemble converges a.s. to `𝔼[f ∘ Z 0]`
+  (`cv_consistency`, Etemadi; `cv_consistency_iid` for full independence), hence to the
+  Black–Scholes put with the discounted terminal as control, whose mean `S₀` is
+  `integral_discountedTerminal_eq` (`bs_cv_consistency`; canonical ensemble:
+  `bs_cv_consistency_canonical`). The per-draw variance is the quadratic
+  `Var[f] − 2β·cov[f, h] + β²·Var[h]` (`cv_variance`), minimized at the regression
+  coefficient `β* = cov/Var[h]`, where it is `Var[f] − cov²/Var[h]`
+  (`cv_variance_min`) and `Var[f]·(1 − ρ²)` with
+  `ρ² = cov²/(Var[f]·Var[h])` spelled out, Mathlib having no correlation object
+  (`cv_variance_optimal_one_minus_rho_sq`).
+- **Antithetic payoffs.** the pair average `antitheticPayoff h z = (h z + h(−z))/2` has the
+  crude mean (`antithetic_mean_eq`, by `gaussianReal_map_neg`-symmetry) and its sample mean
+  converges a.s. to it (`antithetic_consistency` — the pair averages over distinct draws are
+  i.i.d., so Etemadi applies; Black–Scholes instance `bs_antithetic_consistency`, canonical
+  `bs_antithetic_consistency_canonical`). The per-draw variance is
+  `Var[h∘Z]/2 + cov[h∘Z, h∘(−Z)]/2` (`antithetic_variance`), the reflection covariance is
+  nonpositive for monotone payoffs by symmetrization against a second independent draw
+  (`covariance_monotone_nonpos`; antitone corollary `covariance_antitone_nonpos`), so a monotone
+  payoff's antithetic variance is at most half the crude one (`antithetic_variance_le`,
+  `antithetic_variance_le_antitone`). The discounted put payoff is antitone in its draw
+  (`antitone_payoff`), and its variance and the terminal's are strictly positive
+  (`bs_payoff_variance_pos`, `bs_terminal_variance_pos`, via both Gaussian tails carrying
+  mass), so the optimal coefficient is well defined (`bs_cv_variance_hypothese` discharges
+  every hypothesis of the variance theorems for this pair).
+
+Cited: Owen, *Monte Carlo theory, methods and examples* (2018 draft) §8.2, §8.9 (the printed
+forms); Glasserman (2003) §4.1–4.2; Hull ch. 21 lists the techniques. Disclosed out of scope:
+the `1/n` sample-mean variance scaling is not taken (per-draw variances only); the antithetic
+reduction hypothesis is monotonicity, not convexity — convexity alone does not force
+`cov[f∘Z, f∘(−Z)] ≤ 0` (`f = z²` is a counterexample); no CLT for the dependent antithetic
+draws (the error bars of the reduced scheme are not established); no importance sampling,
+stratified sampling, moment matching or quasi-Monte Carlo. Axioms-clean, `full`.
+
 ### The Ho–Lee bond price (2026-11-24)
 
 One `full` entry in `benchmarks/interest_rates.json`. It adds one

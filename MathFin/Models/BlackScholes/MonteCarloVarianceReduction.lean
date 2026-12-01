@@ -5,6 +5,7 @@ Authors: Yang Ye
 -/
 module
 
+public import MathFin.Models.Binomial.Binomial
 public import MathFin.Models.BlackScholes.MonteCarloPricer
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Moments.Covariance
@@ -126,7 +127,7 @@ private lemma measurable_cvAdjustedPayoff (hf : Measurable f) (hh : Measurable h
 omit [IsProbabilityMeasure μ] in
 /-- Any measurable function of the draw is identically distributed across the
 ensemble: same law per draw, same sampled function. -/
-private lemma identDistrib_comp_gaussian (hg : Measurable g)
+theorem identDistrib_comp_gaussian (hg : Measurable g)
     (hlaw : ∀ i : ℕ, HasLaw (Z i) (gaussianReal 0 1) μ) (i : ℕ) :
     IdentDistrib (fun ω ↦ g (Z i ω)) (fun ω ↦ g (Z 0 ω)) μ μ :=
   HasLaw.identDistrib
@@ -275,7 +276,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilit
 omit [IsProbabilityMeasure μ] in
 /-- The standard normal is invariant under negation: `−Z` is standard normal
 whenever `Z` is. -/
-private lemma hasLaw_neg (hlaw : HasLaw Z (gaussianReal 0 1) μ) :
+theorem hasLaw_neg (hlaw : HasLaw Z (gaussianReal 0 1) μ) :
     HasLaw (fun ω ↦ -Z ω) (gaussianReal 0 1) μ := by
   have h := gaussianReal_neg hlaw
   rw [show (-0 : ℝ) = 0 from by norm_num] at h
@@ -284,7 +285,7 @@ private lemma hasLaw_neg (hlaw : HasLaw Z (gaussianReal 0 1) μ) :
 omit [IsProbabilityMeasure μ] in
 /-- A measurable function of the reflected draw is distributed like the function
 of the draw itself. -/
-private lemma identDistrib_neg_comp (hg : Measurable g)
+theorem identDistrib_neg_comp (hg : Measurable g)
     (hlaw : HasLaw Z (gaussianReal 0 1) μ) :
     IdentDistrib (fun ω ↦ g (-Z ω)) (fun ω ↦ g (Z ω)) μ μ :=
   HasLaw.identDistrib
@@ -665,7 +666,7 @@ private lemma memLp2_terminal (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
 
 omit [IsProbabilityMeasure μ] in
 /-- Both tails of a standard normal draw carry positive mass. -/
-private lemma gaussian_tails_pos {W : Ω → ℝ} (hlaw : HasLaw W (gaussianReal 0 1) μ)
+theorem gaussian_tails_pos {W : Ω → ℝ} (hlaw : HasLaw W (gaussianReal 0 1) μ)
     (a b : ℝ) :
     0 < μ {ω | W ω < a} ∧ 0 < μ {ω | b < W ω} := by
   constructor
@@ -687,20 +688,6 @@ private lemma gaussian_tails_pos {W : Ω → ℝ} (hlaw : HasLaw W (gaussianReal
     calc 0 < ENNReal.ofReal (Phi (-b)) := hpos
       _ = (gaussianReal 0 1) (Set.Ioi b) := hIoi
       _ = μ {ω | b < W ω} := (hlaw.measure_eq measurableSet_Ioi).symm
-
-omit [IsProbabilityMeasure μ] in
-/-- A positive-measure event cannot sit inside a null one. -/
-private lemma exists_not_of_tail {P Q : Ω → Prop} (hpos : 0 < μ {ω | P ω})
-    (hnull : μ {ω | Q ω} = 0) : ∃ ω, P ω ∧ ¬Q ω := by
-  refine Classical.byContradiction fun hno ↦ hpos.ne ?_
-  have hle : μ {ω | P ω} ≤ μ {ω | Q ω} :=
-    measure_mono (by
-      intro ω hω
-      by_cases hQ : Q ω
-      · exact hQ
-      · exact absurd (⟨ω, hω, hQ⟩ : ∃ ω', P ω' ∧ ¬Q ω') hno)
-  rw [hnull] at hle
-  exact (le_antisymm (b := (0 : ℝ≥0∞)) hle zero_le).symm
 
 omit [IsProbabilityMeasure μ] in
 /-- The discounted terminal is increasing in the draw. -/
@@ -746,17 +733,26 @@ theorem bs_terminal_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
     have hnull : μ {ω | f (Z 0 ω) ≠ c} = 0 := by
       rw [← ae_iff]
       exact hae
+    have hext : ∀ P : Ω → Prop, 0 < μ {ω | P ω} → ∃ ω, P ω ∧ f (Z 0 ω) = c := by
+      intro P hpos
+      refine Classical.byContradiction fun hno ↦ hpos.ne ?_
+      have hle : μ {ω | P ω} ≤ μ {ω | f (Z 0 ω) ≠ c} :=
+        measure_mono (by
+          intro ω hω
+          by_cases hQ : f (Z 0 ω) = c
+          · exact absurd (⟨ω, hω, hQ⟩ : ∃ ω', P ω' ∧ f (Z 0 ω') = c) hno
+          · exact hQ)
+      rw [hnull] at hle
+      exact (le_antisymm (b := (0 : ℝ≥0∞)) hle zero_le).symm
     obtain ⟨hp1, hp2⟩ := gaussian_tails_pos (W := Z 0) h.Z_law 0 1
-    obtain ⟨ω₁, hω₁, hc1⟩ := exists_not_of_tail
-      (P := fun ω ↦ Z 0 ω < 0) (Q := fun ω ↦ f (Z 0 ω) ≠ c) hp1 hnull
-    obtain ⟨ω₂, hω₂, hc2⟩ := exists_not_of_tail
-      (P := fun ω ↦ 1 < Z 0 ω) (Q := fun ω ↦ f (Z 0 ω) ≠ c) hp2 hnull
+    obtain ⟨ω₁, hω₁, hc1⟩ := hext (fun ω ↦ Z 0 ω < 0) hp1
+    obtain ⟨ω₂, hω₂, hc2⟩ := hext (fun ω ↦ 1 < Z 0 ω) hp2
     have hmono : Monotone (fun z ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z) :=
       monotone_discountedTerminal h.S_0_pos.le h.σ_pos.le h.T_pos.le
     have e1 : f (Z 0 ω₁) ≤ f 0 := hmono (le_of_lt hω₁)
     have e2 : f 1 ≤ f (Z 0 ω₂) := hmono (le_of_lt hω₂)
-    rw [not_not.mp hc1] at e1
-    rw [not_not.mp hc2] at e2
+    rw [hc1] at e1
+    rw [hc2] at e2
     linarith [discountedTerminal_lt_one (r := r) h.S_0_pos h.σ_pos h.T_pos]
   exact lt_iff_le_and_ne.2
     ⟨variance_nonneg _ _, Ne.symm hne⟩
@@ -817,15 +813,22 @@ theorem bs_payoff_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
         ≠ μ[fun ω ↦ payoff S_0 K r σ T (Z 0 ω)]} = 0 := by
       rw [← ae_iff]
       exact hae
+    set q : Ω → Prop := fun ω ↦ payoff S_0 K r σ T (Z 0 ω)
+        ≠ μ[fun ω ↦ payoff S_0 K r σ T (Z 0 ω)] with hq
+    have hext : ∀ P : Ω → Prop, 0 < μ {ω | P ω} → ∃ ω, P ω ∧ ¬q ω := by
+      intro P hpos
+      refine Classical.byContradiction fun hno ↦ hpos.ne ?_
+      have hle : μ {ω | P ω} ≤ μ {ω | q ω} :=
+        measure_mono (by
+          intro ω hω
+          by_cases hQ : q ω
+          · exact hQ
+          · exact absurd (⟨ω, hω, hQ⟩ : ∃ ω', P ω' ∧ ¬q ω') hno)
+      rw [hnull] at hle
+      exact (le_antisymm (b := (0 : ℝ≥0∞)) hle zero_le).symm
     obtain ⟨hp1, hp2⟩ := gaussian_tails_pos (W := Z 0) hZ a b
-    obtain ⟨ω₁, hω₁, hc1⟩ := exists_not_of_tail
-      (P := fun ω ↦ Z 0 ω < a)
-      (Q := fun ω ↦ payoff S_0 K r σ T (Z 0 ω)
-        ≠ μ[fun ω ↦ payoff S_0 K r σ T (Z 0 ω)]) hp1 hnull
-    obtain ⟨ω₂, hω₂, hc2⟩ := exists_not_of_tail
-      (P := fun ω ↦ b < Z 0 ω)
-      (Q := fun ω ↦ payoff S_0 K r σ T (Z 0 ω)
-        ≠ μ[fun ω ↦ payoff S_0 K r σ T (Z 0 ω)]) hp2 hnull
+    obtain ⟨ω₁, hω₁, hc1⟩ := hext (fun ω ↦ Z 0 ω < a) hp1
+    obtain ⟨ω₂, hω₂, hc2⟩ := hext (fun ω ↦ b < Z 0 ω) hp2
     have hanti : Antitone (payoff S_0 K r σ T) :=
       antitone_payoff r hS_0.le hσ.le hT.le
     have e1 : payoff S_0 K r σ T a ≤ payoff S_0 K r σ T (Z 0 ω₁) :=
@@ -853,6 +856,20 @@ theorem bs_cv_variance_hypothese (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
       ∧ 0 < Var[fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω); μ] :=
   ⟨memLp2_payoff h, memLp2_terminal h, bs_payoff_variance_pos h,
     bs_terminal_variance_pos h⟩
+
+/-- **The binomial limit is the put price**, parametrized over the tree: any
+binomial put-price sequence converging to the closed `Φ`-form converges to `bsP`
+(the CRR instance is `binomialPrice_put_tendsto_bs_closed` in
+`MathFin/Models/Binomial/CRRClosedForm.lean`, converging to the same closed form). -/
+theorem bs_cv_agrees_binomial_of_tendsto {S_0 K r σ T : ℝ} {u d rr : ℕ → ℝ}
+    (hconv : Tendsto (fun n : ℕ ↦ binomialPrice (u n) (d n) (rr n)
+        (fun x ↦ max (K - x) 0) n S_0) atTop
+      (𝓝 (K * Real.exp (-r * T) * Phi (-(bsd2 S_0 K r σ T))
+          - S_0 * Phi (-(bsd1 S_0 K r σ T))))) :
+    Tendsto (fun n : ℕ ↦ binomialPrice (u n) (d n) (rr n)
+        (fun x ↦ max (K - x) 0) n S_0) atTop
+      (𝓝 (bsP K r σ S_0 T)) := by
+  simpa only [bsP, neg_mul] using hconv
 
 end BlackScholes
 

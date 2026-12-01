@@ -3378,3 +3378,46 @@ and `uncovered_interest_parity` from the risk-neutral expectation. -/
 /-- info: 'MathFin.Heston.hestonA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.Heston.hestonA
+
+/-! ### Monte Carlo variance reduction: control variates and antithetic payoffs
+(2026-11-30) -/
+
+/-- info: 'MathFin.MonteCarlo.cv_consistency' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.MonteCarlo.cv_consistency
+
+/-- info: 'MathFin.MonteCarlo.cv_variance_min' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.MonteCarlo.cv_variance_min
+
+/-- info: 'MathFin.MonteCarlo.cv_variance_optimal_one_minus_rho_sq' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.MonteCarlo.cv_variance_optimal_one_minus_rho_sq
+
+/-- info: 'MathFin.MonteCarlo.antithetic_consistency' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.MonteCarlo.antithetic_consistency
+
+/-- info: 'MathFin.MonteCarlo.antithetic_variance_le' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.MonteCarlo.antithetic_variance_le
+
+/-- info: 'MathFin.MonteCarlo.bs_cv_consistency' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.MonteCarlo.bs_cv_consistency
+
+/-- info: 'MathFin.MonteCarlo.bs_antithetic_consistency' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.MonteCarlo.bs_antithetic_consistency
+
+/-- info: 'MathFin.MonteCarlo.bs_antithetic_variance_le' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.MonteCarlo.bs_antithetic_variance_le
