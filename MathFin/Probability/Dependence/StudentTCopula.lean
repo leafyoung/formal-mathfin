@@ -498,4 +498,111 @@ theorem studentTCopula_real_Iic (hρ : |ρ| < 1) (hν : 0 < ν) {u v : ℝ} (hu 
   ext p
   simp [Pi.le_def, Fin.forall_fin_two]
 
+/-! ### The conditional exceedance and positive tail dependence -/
+
+/-- Substitution over a tail: `∫ h(x − d) on Ioi a = ∫ h on Ioi (a − d)`. -/
+private lemma setIntegral_Ioi_comp_sub_vol (h : ℝ → ℝ) (a d : ℝ) :
+    ∫ x in Ioi a, h (x - d) = ∫ z in Ioi (a - d), h z := by
+  have hs : MeasurableSet (Ioi (a - d)) := measurableSet_Ioi
+  calc ∫ x in Ioi a, h (x - d)
+      = ∫ x : ℝ, (Ioi (a - d)).indicator h (x - d) := by
+        rw [← integral_indicator (f := fun x : ℝ ↦ h (x - d))
+          (show MeasurableSet (Ioi a) from measurableSet_Ioi)]
+        refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+        dsimp only
+        by_cases hx : x ∈ Ioi a
+        · have hx' : x - d ∈ Ioi (a - d) := by simpa [mem_Ioi] using hx
+          rw [Set.indicator_of_mem hx', Set.indicator_of_mem hx]
+        · have hx' : x - d ∉ Ioi (a - d) := by simpa [mem_Ioi] using hx
+          simp only [Set.indicator_apply, if_neg hx, if_neg hx']
+    _ = ∫ x : ℝ, (Ioi (a - d)).indicator h (x + -d) := by
+        refine integral_congr_ae (ae_of_all _ fun x ↦ ?_); congr 1
+    _ = ∫ z in Ioi (a - d), h z := by
+        conv_lhs => rw [show (fun x : ℝ ↦ (Ioi (a - d)).indicator h (x + -d))
+            = fun x ↦ (Ioi (a - d)).indicator h ((-d) + x) from by
+          funext x; congr 1; ring]
+        rw [integral_add_left_eq_self (f := (Ioi (a - d)).indicator h) (-d),
+          integral_indicator (f := h) (show MeasurableSet (Ioi (a - d)) from measurableSet_Ioi)]
+
+/-- **The conditional tail of the bivariate Student-t kernel**: integrating the kernel along a
+horizontal half-line gives the marginal kernel factor times the tail of the unscaled
+`(1 + u²)^(-(ν+2)/2)` kernel at the standardized argument `(x − ρy)/√((1−ρ²)(ν+y²))`
+(Embrechts–McNeil–Straumann §4.4; Bagaria ch. 18, Thm 18.4). -/
+private lemma setIntegral_Ioi_kernel (hρ : |ρ| < 1) (hν : 0 < ν) (x y : ℝ) :
+    ∫ s in Ioi x, studentTPairKernel ρ ν (s, y)
+      = √(ν * (1 - ρ ^ 2)) * (1 + y ^ 2 / ν) ^ (-(ν + 1) / 2)
+        * (∫ u in Ioi ((x - ρ * y) / √((1 - ρ ^ 2) * (ν + y ^ 2))),
+          (1 + u ^ 2) ^ (-(ν + 2) / 2)) := by
+  set A := 1 + y ^ 2 / ν with hAdef
+  have hApos : 0 < A := by
+    rw [hAdef]; positivity
+  have hBpos : 0 < ν * (1 - ρ ^ 2) := mul_pos hν (one_sub_sq_pos hρ)
+  have hBsq : 0 ≤ ν * (1 - ρ ^ 2) := hBpos.le
+  have hBnu : ν * (1 - ρ ^ 2) ≠ 0 := hBpos.ne'
+  have hsqrtB : 0 < √(ν * (1 - ρ ^ 2)) := sqrt_pos.2 hBpos
+  have hsqrtA : 0 < √A := sqrt_pos.2 hApos
+  have hmerge : A ^ (-(ν + 2) / 2) * √A = A ^ (-(ν + 1) / 2) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add hApos]
+    congr 1
+    ring
+  have hBA : ν * (1 - ρ ^ 2) * A = (1 - ρ ^ 2) * (ν + y ^ 2) := by
+    rw [hAdef]
+    field_simp
+  calc ∫ s in Ioi x, studentTPairKernel ρ ν (s, y)
+      = (∫ s in Ioi x, (A + ((s - ρ * y) / √(ν * (1 - ρ ^ 2))) ^ 2) ^ (-(ν + 2) / 2)) := by
+        refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
+        unfold studentTPairKernel
+        dsimp only
+        rw [hAdef,
+          show 1 + (s ^ 2 - 2 * ρ * s * y + y ^ 2) / (ν * (1 - ρ ^ 2))
+              = (1 + y ^ 2 / ν) + (s - ρ * y) ^ 2 / (ν * (1 - ρ ^ 2)) from by
+            have hν' : (ν : ℝ) ≠ 0 := hν.ne'
+            have h1 : (1:ℝ) - ρ ^ 2 ≠ 0 := (one_sub_sq_pos hρ).ne'
+            field_simp [hν', h1]
+            ring,
+          div_pow, sq_sqrt hBsq]
+    _ = √(ν * (1 - ρ ^ 2)) * A ^ (-(ν + 1) / 2)
+          * (∫ u in Ioi ((x - ρ * y) / √((1 - ρ ^ 2) * (ν + y ^ 2))),
+            (1 + u ^ 2) ^ (-(ν + 2) / 2)) := by
+      rw [setIntegral_Ioi_comp_sub_vol
+        (fun w : ℝ ↦ (A + (w / √(ν * (1 - ρ ^ 2))) ^ 2) ^ (-(ν + 2) / 2)) x (ρ * y)]
+      rw [show (fun s : ℝ ↦ (A + (s / √(ν * (1 - ρ ^ 2))) ^ 2) ^ (-(ν + 2) / 2))
+          = fun s ↦ (A + ((1 / √(ν * (1 - ρ ^ 2))) * s) ^ 2) ^ (-(ν + 2) / 2) from by
+        funext s
+        rw [div_eq_inv_mul, inv_eq_one_div]]
+      rw [integral_comp_mul_left_Ioi (fun z : ℝ ↦ (A + z ^ 2) ^ (-(ν + 2) / 2))
+        (x - ρ * y) (div_pos one_pos hsqrtB), smul_eq_mul]
+      rw [integral_congr_ae (ae_of_all _ fun z ↦ by
+        rw [show A + z ^ 2 = A * (1 + (z / √A) ^ 2) from by
+          rw [div_pow, sq_sqrt hApos.le]; field_simp,
+          Real.mul_rpow hApos.le (by positivity : 0 ≤ (1:ℝ) + (z / √A) ^ 2)])]
+      rw [integral_const_mul (A ^ (-(ν + 2) / 2))
+        (fun z : ℝ ↦ (1 + (z / √A) ^ 2) ^ (-(ν + 2) / 2)),
+        show (fun s : ℝ ↦ (1 + (s / √A) ^ 2) ^ (-(ν + 2) / 2))
+            = fun s ↦ (1 + ((1 / √A) * s) ^ 2) ^ (-(ν + 2) / 2) from by
+          funext s
+          rw [div_eq_inv_mul, inv_eq_one_div],
+        integral_comp_mul_left_Ioi (fun u : ℝ ↦ (1 + u ^ 2) ^ (-(ν + 2) / 2))
+          ((1 / √(ν * (1 - ρ ^ 2))) * (x - ρ * y)) (div_pos one_pos hsqrtA)]
+      rw [smul_eq_mul]
+      rw [show ((1 / √A) * ((1 / √(ν * (1 - ρ ^ 2))) * (x - ρ * y)) : ℝ)
+          = (x - ρ * y) / √((1 - ρ ^ 2) * (ν + y ^ 2)) from by
+        have hsqrt1 : (√(ν + y ^ 2) : ℝ) = √ν * √A := by
+          rw [← Real.sqrt_mul hν.le A, show (ν * A : ℝ) = ν + y ^ 2 from by
+            rw [hAdef]; field_simp]
+        have hsqrt2 : (√((1 - ρ ^ 2) * (ν + y ^ 2)) : ℝ) = √(1 - ρ ^ 2) * (√ν * √A) := by
+          rw [Real.sqrt_mul (one_sub_sq_pos hρ).le (ν + y ^ 2), hsqrt1]
+        have hsqrt3 : (√(ν * (1 - ρ ^ 2)) : ℝ) = √ν * √(1 - ρ ^ 2) :=
+          Real.sqrt_mul hν.le (1 - ρ ^ 2)
+        have hν' : (ν : ℝ) ≠ 0 := hν.ne'
+        have hA' : A ≠ 0 := hApos.ne'
+        rw [hsqrt2, hsqrt3]
+        field_simp [hBnu, hν', hA']]
+      rw [show ((1 / √(ν * (1 - ρ ^ 2)))⁻¹ : ℝ) = √(ν * (1 - ρ ^ 2)) from by
+        field_simp,
+        show ((1 / √A)⁻¹ : ℝ) = √A from by field_simp]
+      rw [← mul_assoc (A ^ (-(ν + 2) / 2)) √A (∫ u in Ioi
+        ((x - ρ * y) / √((1 - ρ ^ 2) * (ν + y ^ 2))), (1 + u ^ 2) ^ (-(ν + 2) / 2)), hmerge]
+      exact (mul_assoc (√(ν * (1 - ρ ^ 2))) (A ^ (-(ν + 1) / 2)) _).symm
+
 end MathFin
