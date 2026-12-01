@@ -49,8 +49,8 @@ goes from 935 to 936 entries: 892 full (from 891), 18 library wrappers, 26 reduc
   par-floater identity `(1 + δL) · P = 1` holds (`market_equitySwap_zero_at_reset`). Cited:
   Hull ch. 7 (the forward-rate and bond routes, Examples 7.2 and 7.3),
   Hull ch. 34 §34.4, Bagaria Def. 7.27. Disclosed out of scope: deterministic curves, finite
-  state space, coupon schedules with the principal at `T n`; the cross-currency basis is not
-  modeled. Axioms-clean, `full`.
+  state space, coupon schedules with the principal at `T n`, one daycount and one schedule
+  shared by both legs; the cross-currency basis is not modeled. Axioms-clean, `full`.
 
 ### The 2026-11-25 merge
 

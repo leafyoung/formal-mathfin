@@ -47,6 +47,8 @@ and the rate satisfies the par-floater identity (`market_equitySwap_zero_at_rese
 
 * `currencySwapValue_eq_zero_iff`, `currencySwapValue_zcb_eq_zero_iff`: the swap is worth zero
   exactly when the domestic fixed leg equals the domestic value of the foreign fixed leg.
+* `currencySwapValue_par_eq_zero`: at par coupons on both curves the swap is worth zero, for
+  every spot.
 * `currencySwapForwardRoute_eq_bondRoute`: the forward-rate route and the bond route agree.
 * `market_currencySwapForwards_price_zero`: a schedule of forwards struck at the
   covered-interest-parity rates is worth zero.
@@ -94,8 +96,8 @@ theorem currencySwapValue_eq_zero_iff (S κ_f κ_d δ : ℝ) (Dd Df : ℝ≥0 �
       S * swapFixedLegValue κ_d δ Dd T n = S * swapFixedLegValue κ_f δ Df T n := by
   rw [currencySwapValue, sub_eq_zero, eq_comm]
 
-/-- The par identity of a fixed-for-fixed currency swap on the `zcb` curves: the swap on the
-curves `zcb r_d 0`, `zcb r_f 0` is worth zero exactly when the domestic leg's coupons and
+/-- The zero-value condition for a fixed-for-fixed currency swap on the `zcb` curves: the swap
+on the curves `zcb r_d 0`, `zcb r_f 0` is worth zero exactly when the domestic leg's coupons and
 principal, in domestic currency, equal the foreign leg's converted at spot. -/
 theorem currencySwapValue_zcb_eq_zero_iff (S r_d r_f κ_f κ_d δ : ℝ) (T : ℕ → ℝ≥0) (n : ℕ) :
     currencySwapValue S κ_f κ_d δ (fun τ ↦ zcb r_d 0 τ) (fun τ ↦ zcb r_f 0 τ) T n = 0 ↔
