@@ -514,7 +514,7 @@ private lemma setIntegral_Ioi_comp_sub_vol (h : ℝ → ℝ) (a d : ℝ) :
         · have hx' : x - d ∈ Ioi (a - d) := by simpa [mem_Ioi] using hx
           rw [Set.indicator_of_mem hx', Set.indicator_of_mem hx]
         · have hx' : x - d ∉ Ioi (a - d) := by simpa [mem_Ioi] using hx
-          simp only [Set.indicator_apply, if_neg hx, if_neg hx']
+          simp [hx, hx']
     _ = ∫ x : ℝ, (Ioi (a - d)).indicator h (x + -d) := by
         refine integral_congr_ae (ae_of_all _ fun x ↦ ?_); congr 1
     _ = ∫ z in Ioi (a - d), h z := by
@@ -606,3 +606,4 @@ private lemma setIntegral_Ioi_kernel (hρ : |ρ| < 1) (hν : 0 < ν) (x y : ℝ)
       exact (mul_assoc (√(ν * (1 - ρ ^ 2))) (A ^ (-(ν + 1) / 2)) _).symm
 
 end MathFin
+
