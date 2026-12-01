@@ -2511,6 +2511,14 @@ bounded-coefficient process class. -/
 #guard_msgs in
 #print axioms MathFin.gaussianFactorCopula
 
+/-- info: 'MathFin.isCopula_studentTCopula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFin.isCopula_studentTCopula
+
+/-- info: 'MathFin.studentTCopula_real_Iic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFin.studentTCopula_real_Iic
+
 /-- info: 'MathFin.martingaleTransform_isMartingale' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms MathFin.martingaleTransform_isMartingale

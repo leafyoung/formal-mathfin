@@ -26,6 +26,21 @@ Report `reduced_core` and `placeholder` separately. **Spec-with-axiomatized-conc
 
 ## Current Audit
 
+### The Student-t copula (2026-12-01)
+
+Entry `mf-student-t-copula` in `benchmarks/credit.json`; module
+`MathFin/Probability/Dependence/StudentTCopula.lean`. Proved: the bivariate Student-t law
+`studentTPair ρ ν` (density proportional to `(1 + (x² − 2ρxy + y²)/(ν(1−ρ²)))^(-(ν+2)/2)`) with
+both margins the Student-t law `t_ν` (`studentTPair_map_fst`, `studentTPair_map_snd`), that its
+copula `studentTCopula ρ ν` is a copula by Sklar's theorem (`isCopula_studentTCopula`), the
+classical distribution function `C(u, v) = Θ₂(t_ν⁻¹(u), t_ν⁻¹(v))` on the unit square
+(`studentTCopula_real_Iic`), and the conditional-exceedance tail identity of the kernel along a
+horizontal half-line at the standardized argument `(x − ρy)/√((1−ρ²)(ν+y²))`
+(`setIntegral_Ioi_kernel`). Corpus count 935 → 936. Not proved: the coefficient of upper tail
+dependence itself — neither the classical closed form λ_u = 2 t̄_{ν+1}(√((ν+1)(1−ρ)/(1+ρ)))
+(Bagaria eq. 18.6) nor the strict positivity of λ_u; the conditional-exceedance identity above
+is the identity behind that coefficient, and the row stays open at the coefficient.
+
 ### The 2026-11-25 merge
 
 Eleven contributed pull requests (#558, #577–#586) landed together. The corpus goes from 906 to

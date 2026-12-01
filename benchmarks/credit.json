@@ -718,6 +718,36 @@
         "formalization_status": "full",
         "formalization_scope": "Full formal proof of condDefault_eq_oneFactorPD in MathFin/Risk/Credit/OneFactorMerton.lean: the default event is {sqrt(rho) M + sqrt(1 - rho) eps < -d2} (bsTerminal_lt_iff), -d2 = PhiInv(kmvPD), and the conditional freezing lemma condExp_comp_prodMk_of_indep integrates out eps. SCOPE: a single name, M assumed measurable (not only a.e. measurable), the identity is almost sure; no portfolio loss or tranche statement."
       }
+    },
+    {
+      "id": "mf-student-t-copula",
+      "name": "The Student-t Copula and Its Distribution Function",
+      "domain": "mathematical_finance",
+      "description": "For rho in (-1, 1) and nu > 0, the bivariate Student-t law studentTPair rho nu (density proportional to (1 + (x^2 - 2*rho*x*y + y^2)/(nu*(1 - rho^2)))^(-(nu+2)/2)) has both margins equal to the Student-t law t_nu, its copula studentTCopula rho nu is a copula by Sklar's theorem, and its distribution function on (0,1)^2 is the joint Student-t probability at the Student-t quantiles, C(u, v) = Theta_2(t_nu^-1(u), t_nu^-1(v)). The conditional exceedance identity shows the kernel integrated along a horizontal half-line is the marginal kernel factor times the tail of the standardized kernel at (x - rho*y)/sqrt((1 - rho^2)*(nu + y^2)), the identity behind the classical tail-dependence coefficient. The coefficient of upper tail dependence itself, lambda_u = 2*t_nu+1^-(-sqrt((nu+1)*(1-rho)/(1+rho))) (eq. 18.6), is not derived here, and the strict positivity of lambda_u is not proved.",
+      "code": {
+        "lean": "import MathFin.Probability.Dependence.StudentTCopula\n\nopen MeasureTheory ProbabilityTheory Set\nopen MathFin\n\ntheorem isCopula_studentTCopula_thm (hρ : |ρ| < 1) (hν : 0 < ν) :\n    IsCopula (studentTCopula ρ ν) :=\n  MathFin.isCopula_studentTCopula hρ hν\n\ntheorem studentTCopula_real_Iic_thm (hρ : |ρ| < 1) (hν : 0 < ν) {u v : ℝ} (hu : u ∈ Ioo 0 1)\n    (hv : v ∈ Ioo 0 1) :\n    (studentTCopula ρ ν).real (Iic ![u, v])\n      = (studentTPair ρ ν).real {p : ℝ × ℝ | p.1 ≤ quantile (studentT ν) u\n          ∧ p.2 ≤ quantile (studentT ν) v} :=\n  MathFin.studentTCopula_real_Iic hρ hν hu hv\n"
+      },
+      "metadata": {
+        "chapter": 18,
+        "reference": "Bagaria ch. 18, Thm 18.4 (eq. 18.6); Embrechts-McNeil-Straumann (2002) section 4.4",
+        "citations": [
+          {
+            "key": "BagariaFIDP",
+            "locator": "ch. 18, Thm 18.4"
+          },
+          {
+            "key": "EmbrechtsMcNeilStraumann2002",
+            "locator": "section 4.4"
+          },
+          {
+            "key": "McNeilFreyEmbrechts",
+            "locator": "Section 7.2"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "reduced_core",
+        "formalization_scope": "Reduced core. Proves the bivariate Student-t law with Student-t margins, that its copula is a copula (Sklar), the classical distribution function C(u, v) = Theta_2(t_nu^-1(u), t_nu^-1(v)), and the conditional-exceedance tail identity at the standardized argument sqrt(nu+1)(x - rho*y)/sqrt((1 - rho^2)*(nu + y^2)). Does NOT prove the coefficient of upper tail dependence itself: neither lambda_u = 2*t_nu+1^-(-sqrt((nu+1)(1-rho)/(1+rho))) (eq. 18.6) nor the strict positivity of lambda_u. Lives in MathFin/Probability/Dependence/StudentTCopula.lean. Axioms-clean."
+      }
     }
   ]
 }
