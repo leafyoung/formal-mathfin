@@ -17,7 +17,7 @@ public import MathFin.Pricing.Value
 A fixed-for-fixed currency swap exchanges a fixed rate in one currency for a fixed rate in
 another, with the notionals exchanged at spot (the structure of the cross-currency basis swap,
 without a basis spread). Its value at inception, in domestic currency, is the domestic value of
-the foreign fixed leg less the domestic fixed leg, `V = S · B_f − B_d`, so it is worth zero
+the foreign fixed leg less the domestic fixed leg, `V = S · B_f − S · B_d`, so it is worth zero
 exactly when the domestic fixed leg equals the domestic value of the foreign fixed leg
 (`currencySwapValue_eq_zero_iff`; on the `zcb` curves, `currencySwapValue_zcb_eq_zero_iff`).
 
@@ -30,7 +30,7 @@ of forwards struck at those parity rates is worth zero
 (`market_currencySwapForwards_price_zero`): `market_covered_interest_parity` at each date.
 
 An equity swap exchanges the total return on an index for a fixed or floating rate. When the
-equity leg pays the total return, the swap is worth zero at each reset: receiving the index's
+equity leg pays the total return, the swap is worth zero at a reset: receiving the index's
 total return on notional `N` and paying the floating rate set at reset is worth zero when the
 index's forward claim is worth the current index level (a total-return index carries no carry)
 and the rate satisfies the par-floater identity (`market_equitySwap_zero_at_reset`).
@@ -102,6 +102,14 @@ theorem currencySwapValue_zcb_eq_zero_iff (S r_d r_f κ_f κ_d δ : ℝ) (T : �
       S * (κ_d * annuity δ (fun i ↦ zcb r_d 0 (T i)) (Finset.range n) + zcb r_d 0 (T n))
         = S * (κ_f * annuity δ (fun i ↦ zcb r_f 0 (T i)) (Finset.range n) + zcb r_f 0 (T n)) :=
   currencySwapValue_eq_zero_iff S κ_f κ_d δ _ _ T n
+
+/-- **At par coupons on both curves the currency swap is worth zero, for every spot.** A leg
+paying its curve's par rate is worth its principal: both legs are worth `1`, so the value is
+`S · 1 − S · 1 = 0` regardless of `S`. -/
+theorem currencySwapValue_par_eq_zero (S κ_f κ_d δ : ℝ) (Dd Df : ℝ≥0 → ℝ) (T : ℕ → ℝ≥0) (n : ℕ)
+    (hf : swapFixedLegValue κ_f δ Df T n = 1) (hd : swapFixedLegValue κ_d δ Dd T n = 1) :
+    currencySwapValue S κ_f κ_d δ Dd Df T n = 0 := by
+  rw [currencySwapValue, hf, hd]; ring
 
 /-- **The two valuation routes of a currency swap agree.** Converting each foreign payment at
 the covered-interest-parity forward for its date and discounting on the domestic curve gives

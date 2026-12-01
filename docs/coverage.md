@@ -43,10 +43,11 @@ goes from 935 to 936 entries: 892 full (from 891), 18 library wrappers, 26 reduc
   agree (`currencySwapValue_eq_zero_iff`, the `zcb` instance
   `currencySwapValue_zcb_eq_zero_iff`); converting each foreign payment at the parity forward
   and discounting domestically equals discounting on the foreign curve and converting at spot
-  (`currencySwapForwardRoute_eq_bondRoute`); and the total-return equity swap against the
+  (`currencySwapForwardRoute_eq_bondRoute`); at par coupons on both curves the swap is worth
+  zero for every spot (`currencySwapValue_par_eq_zero`); and the total-return equity swap against the
   floating rate set at reset is worth zero when the index's forward claim prices at spot and the
   par-floater identity `(1 + δL) · P = 1` holds (`market_equitySwap_zero_at_reset`). Cited:
-  Hull ch. 7 (Examples 7.2/7.3, reproduced by the numbers check at Hull's own parameters),
+  Hull ch. 7 (the forward-rate and bond routes, Examples 7.2 and 7.3),
   Hull ch. 34 §34.4, Bagaria Def. 7.27. Disclosed out of scope: deterministic curves, finite
   state space, coupon schedules with the principal at `T n`; the cross-currency basis is not
   modeled. Axioms-clean, `full`.

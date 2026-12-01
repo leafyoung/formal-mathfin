@@ -3398,6 +3398,11 @@ Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.currencySwapValue_zcb_eq_zero_iff
 
+/-- info: 'MathFin.currencySwapValue_par_eq_zero' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.currencySwapValue_par_eq_zero
+
 /-- info: 'MathFin.currencySwapForwardRoute_eq_bondRoute' depends on axioms: [propext,
 Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
