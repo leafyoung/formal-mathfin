@@ -4773,9 +4773,9 @@
     "mf-recovery-conventions": {
       "benchmark_file": "credit.json",
       "date": "2026-12-01",
-      "elapsed_s": 2.7,
-      "input_hash": "105da2798a1e37532e7864b3cfc87580fbbe3997866190ec63494783336caead",
-      "verified_at_commit": "a097b4b"
+      "elapsed_s": 4.6,
+      "input_hash": "418a91e56cfba6105b44101216cd6e7212a4ba79481909460293128b0a0222cd",
+      "verified_at_commit": "39c95c7"
     },
     "mf-reflection-principle-counting": {
       "benchmark_file": "binomial.json",
