@@ -28,8 +28,8 @@ Report `reduced_core` and `placeholder` separately. **Spec-with-axiomatized-conc
 
 ### The continuous-funding limit (2026-11-30)
 
-One `full` entry in `benchmarks/credit.json`. Corpus 935 → 936 (891 full before, 892 after;
-909 → 910 delivery-ready).
+One `full` entry in `benchmarks/credit.json`. Corpus 945 → 946 on the merged tree (899 full
+before, 900 after; 917 → 918 delivery-ready).
 
 - **`mf-continuous-funding-limit`** (`MathFin/Models/Credit/Funding.lean`): the deterministic
   continuous-funding limit — a payoff stream funded continuously at deterministic rate `f`
