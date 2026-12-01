@@ -570,6 +570,7 @@ graph TD
   gaussianQuantile --> gaussianPortfolioVar
   hestonAffineIntercept --> hestonPde
   hestonTransform --> hestonPde
+  standardNormalCdf --> impliedVolNewton
   impliedVolExistence --> impliedVolNewton
   brownianMotion --> itoFormulaC2
   itoIntegralClm --> itoFormulaC2
