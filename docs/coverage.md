@@ -49,8 +49,8 @@ One `full` entry in `benchmarks/black_scholes.json` (`mf-mc-variance-reduction`)
   Black–Scholes put with the discounted terminal as control, whose mean `S₀` is
   `integral_discountedTerminal_eq` (`bs_cv_consistency`; canonical ensemble:
   `bs_cv_consistency_canonical`). The per-draw variance is the quadratic
-  `Var[f] − 2β·cov[f, h] + β²·Var[h]` (`cv_variance`), at the regression
-  coefficient `β* = cov/Var[h]` it is `Var[f] − cov²/Var[h]`
+  `Var[f] − 2β·cov[f, h] + β²·Var[h]` (`cv_variance`), minimized at the regression
+  coefficient `β* = cov/Var[h]` (`cv_variance_minimal`), where it is `Var[f] − cov²/Var[h]`
   (`cv_variance_min`) and `Var[f]·(1 − ρ²)` with
   `ρ² = cov²/(Var[f]·Var[h])` spelled out, Mathlib having no correlation object
   (`cv_variance_optimal_one_minus_rho_sq`).

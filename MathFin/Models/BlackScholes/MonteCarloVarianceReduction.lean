@@ -28,9 +28,10 @@ in the draw.
   (`cv_consistency`, `cv_consistency_iid`); the Black–Scholes put sampled with the
   discounted terminal as control therefore converges to `bsP` itself
   (`bs_cv_consistency`). Its per-draw variance is the quadratic
-  `Var[f] − 2β·cov[f, h] + β²·Var[h]` (`cv_variance`), at the regression
-  coefficient `β* = cov[f, h]/Var[h]` it is `Var[f]·(1 − ρ²)` with
-  `ρ² = cov[f, h]²/(Var[f]·Var[h])` (`cv_variance_min`, `cv_variance_optimal_one_minus_rho_sq`).
+  `Var[f] − 2β·cov[f, h] + β²·Var[h]` (`cv_variance`), minimized at the regression
+  coefficient `β* = cov[f, h]/Var[h]` (`cv_variance_minimal`), where it is
+  `Var[f]·(1 − ρ²)` with `ρ² = cov[f, h]²/(Var[f]·Var[h])`
+  (`cv_variance_min`, `cv_variance_optimal_one_minus_rho_sq`).
 * **Antithetic payoffs.** the per-draw average
   `antitheticPayoff h z = (h z + h (−z))/2` uses one draw for both halves of a pair, so
   the two halves are dependent; consistency survives because the pair averages over
@@ -76,6 +77,7 @@ antithetic reduction: convexity alone does not force `cov[f∘Z, f∘(−Z)] ≤
 * `cv_variance` — the per-draw variance `Var[f] − 2β·cov[f, h] + β²·Var[h]`;
 * `cv_variance_min`, `cv_variance_optimal_one_minus_rho_sq` — at the optimal regression
   coefficient the variance is `Var[f] − cov²/Var[h] = Var[f]·(1 − ρ²)`;
+  `cv_variance_minimal` — that coefficient minimizes the variance over all `β`;
 * `antithetic_mean_eq`, `antithetic_consistency` — the antithetic estimator has the same
   mean as the crude one and converges a.s. to it;
 * `identDistrib_neg_comp` — a measurable function of the reflected draw is
@@ -268,6 +270,48 @@ theorem cv_variance_optimal_one_minus_rho_sq (hf : MemLp (fun ω ↦ f (Z 0 ω))
   rw [cv_variance_min hf hh hVh]
   field_simp
 
+/-- **Minimality**: the regression coefficient minimizes the variance of the
+control-variate payoff over all coefficients — the quadratic's difference from
+its value at `β*` is `Var[h∘Z]·(β − β*)²`. -/
+theorem cv_variance_minimal (hf : MemLp (fun ω ↦ f (Z 0 ω)) 2 μ)
+    (hh : MemLp (fun ω ↦ h (Z 0 ω)) 2 μ)
+    (hVh : 0 < Var[fun ω ↦ h (Z 0 ω); μ]) (β : ℝ) :
+    Var[fun ω ↦ cvAdjustedPayoff β θ f h (Z 0 ω); μ]
+      ≥ Var[fun ω ↦
+          cvAdjustedPayoff
+            (cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ] / Var[fun ω ↦ h (Z 0 ω); μ])
+            θ f h (Z 0 ω); μ] := by
+  have hquad : Var[fun ω ↦ cvAdjustedPayoff β θ f h (Z 0 ω); μ]
+      = Var[fun ω ↦ f (Z 0 ω); μ]
+        - 2 * β * cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ]
+        + β ^ 2 * Var[fun ω ↦ h (Z 0 ω); μ] := cv_variance hf hh
+  have hmin : Var[fun ω ↦
+      cvAdjustedPayoff
+        (cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ] / Var[fun ω ↦ h (Z 0 ω); μ])
+        θ f h (Z 0 ω); μ]
+      = Var[fun ω ↦ f (Z 0 ω); μ]
+        - cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ] ^ 2
+          / Var[fun ω ↦ h (Z 0 ω); μ] := cv_variance_min hf hh hVh
+  rw [hquad, hmin]
+  have hV : 0 ≤ Var[fun ω ↦ h (Z 0 ω); μ] := variance_nonneg _ _
+  have hsq : 0 ≤ (β - cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ]
+        / Var[fun ω ↦ h (Z 0 ω); μ]) ^ 2 := sq_nonneg _
+  have hkey : Var[fun ω ↦ f (Z 0 ω); μ]
+        - 2 * β * cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ]
+          + β ^ 2 * Var[fun ω ↦ h (Z 0 ω); μ]
+        - (Var[fun ω ↦ f (Z 0 ω); μ]
+          - cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ] ^ 2
+            / Var[fun ω ↦ h (Z 0 ω); μ])
+      = Var[fun ω ↦ h (Z 0 ω); μ]
+        * (β - cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ]
+              / Var[fun ω ↦ h (Z 0 ω); μ]) ^ 2 := by
+    field_simp
+    ring
+  have hpos : 0 ≤ Var[fun ω ↦ h (Z 0 ω); μ]
+        * (β - cov[fun ω ↦ f (Z 0 ω), fun ω ↦ h (Z 0 ω); μ]
+              / Var[fun ω ↦ h (Z 0 ω); μ]) ^ 2 := mul_nonneg hV hsq
+  linarith [hkey, hpos]
+
 end ControlVariate
 
 /-! ### Antithetic payoffs -/
@@ -387,14 +431,6 @@ theorem covariance_monotone_nonpos (hmono : Monotone g) (hg : Measurable g)
       hmneg.aestronglyMeasurable
     rw [← hid.integral_eq, hidneg.integral_eq] at h
     exact h
-  have hsym : ∀ ω : Ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω))
-      = (g (Z ω) * g (-Z ω) + g (Z' ω) * g (-Z' ω))
-        - (g (Z ω) * g (-Z' ω) + g (Z' ω) * g (-Z ω)) := fun ω ↦ by ring
-  have hintpair : Integrable
-      (fun ω ↦ (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω))) μ := by
-    have hA : MemLp (fun ω ↦ g (Z ω) - g (Z' ω)) 2 μ := hm.sub (hid.memLp_snd hm)
-    have hB : MemLp (fun ω ↦ g (-Z ω) - g (-Z' ω)) 2 μ := hmneg.sub hmneg'
-    exact hA.integrable_mul hB
   have hkey : cov[fun ω ↦ g (Z ω), fun ω ↦ g (-Z ω); μ]
       = (1 / 2) * ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ := by
     rw [covariance_eq_sub hm hmneg]
@@ -533,8 +569,8 @@ omit [IsProbabilityMeasure μ] in
 /-- The discounted put payoff is antitone in the draw: the terminal is increasing
 in the draw (for `σ√T ≥ 0` on a nonnegative spot), so `K − S_T` and its positive
 part decrease. -/
-private lemma antitone_payoff (r : ℝ) {S_0 K σ T : ℝ} (hS_0 : 0 ≤ S_0) (hσ : 0 ≤ σ)
-    (_hT : 0 ≤ T) : Antitone (payoff S_0 K r σ T) := by
+private lemma antitone_payoff (r : ℝ) {S_0 K σ T : ℝ} (hS_0 : 0 ≤ S_0) (hσ : 0 ≤ σ) :
+    Antitone (payoff S_0 K r σ T) := by
   intro a b hab
   have hν : 0 ≤ σ * Real.sqrt T := mul_nonneg hσ (Real.sqrt_nonneg T)
   have hterm : bsTerminal S_0 r σ T a ≤ bsTerminal S_0 r σ T b := by
@@ -629,7 +665,7 @@ theorem bs_antithetic_variance_le (h : BSCallHyp μ S_0 K r σ T (Z 0))
     Var[fun ω ↦ antitheticPayoff (payoff S_0 K r σ T) (Z 0 ω); μ]
       ≤ Var[fun ω ↦ payoff S_0 K r σ T (Z 0 ω); μ] / 2 := by
   obtain ⟨hS_0, hK, hσ, hT, hZ⟩ := h
-  exact antithetic_variance_le_antitone (antitone_payoff r hS_0.le hσ.le hT.le)
+  exact antithetic_variance_le_antitone (antitone_payoff r hS_0.le hσ.le)
     (by unfold payoff bsTerminal; fun_prop) hlaw
     (fun i j hij ↦ hindep.indepFun hij)
     (memLp2_payoff ⟨hS_0, hK, hσ, hT, hlaw 0⟩)
@@ -703,8 +739,7 @@ theorem gaussian_tails_pos {W : Ω → ℝ} (hlaw : HasLaw W (gaussianReal 0 1) 
 
 omit [IsProbabilityMeasure μ] in
 /-- The discounted terminal is increasing in the draw. -/
-private lemma monotone_discountedTerminal {S_0 σ T r : ℝ} (hS_0 : 0 ≤ S_0) (hσ : 0 ≤ σ)
-    (_hT : 0 ≤ T) :
+private lemma monotone_discountedTerminal {S_0 σ T r : ℝ} (hS_0 : 0 ≤ S_0) (hσ : 0 ≤ σ) :
     Monotone (fun z ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z) := by
   intro a b hab
   have hν : 0 ≤ σ * Real.sqrt T := mul_nonneg hσ (Real.sqrt_nonneg T)
@@ -735,7 +770,6 @@ standard-normal draw is positive, so the optimal control-variate coefficient for
 it is well defined. -/
 theorem bs_terminal_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
     0 < Var[fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω); μ] := by
-  obtain ⟨hS_0, hK, hσ, hT, hZ⟩ := id h
   have hne : Var[fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω); μ] ≠ 0 := by
     intro h0
     set f : ℝ → ℝ := fun z ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z with hf
@@ -760,7 +794,7 @@ theorem bs_terminal_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
     obtain ⟨ω₁, hω₁, hc1⟩ := hext (fun ω ↦ Z 0 ω < 0) hp1
     obtain ⟨ω₂, hω₂, hc2⟩ := hext (fun ω ↦ 1 < Z 0 ω) hp2
     have hmono : Monotone (fun z ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z) :=
-      monotone_discountedTerminal h.S_0_pos.le h.σ_pos.le h.T_pos.le
+      monotone_discountedTerminal h.S_0_pos.le h.σ_pos.le
     have e1 : f (Z 0 ω₁) ≤ f 0 := hmono (le_of_lt hω₁)
     have e2 : f 1 ≤ f (Z 0 ω₂) := hmono (le_of_lt hω₂)
     rw [hc1] at e1
@@ -777,17 +811,7 @@ theorem bs_payoff_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
   obtain ⟨hS_0, hK, hσ, hT, hZ⟩ := h
   have hν0 : 0 < σ * Real.sqrt T := mul_pos hσ (Real.sqrt_pos.mpr hT)
   set a : ℝ := (Real.log (K / (2 * S_0)) - (r - σ ^ 2 / 2) * T) / (σ * Real.sqrt T)
-    with ha
   set b : ℝ := (Real.log (K / S_0) - (r - σ ^ 2 / 2) * T) / (σ * Real.sqrt T)
-    with hb
-  have hab : a < b := by
-    unfold a b
-    rw [div_lt_div_iff_of_pos_right hν0]
-    have hnum : K / (2 * S_0) < K / S_0 := by
-      rw [← mul_div_mul_left K S_0 two_ne_zero,
-        div_lt_div_iff_of_pos_right (by linarith : (0 : ℝ) < 2 * S_0)]
-      linarith
-    linarith [Real.log_lt_log (by positivity) hnum]
   have hexpa : Real.exp ((r - σ ^ 2 / 2) * T
         + (Real.log (K / (2 * S_0)) - (r - σ ^ 2 / 2) * T))
       = Real.exp (Real.log (K / (2 * S_0))) := by
@@ -826,7 +850,7 @@ theorem bs_payoff_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
       rw [← ae_iff]
       exact hae
     set q : Ω → Prop := fun ω ↦ payoff S_0 K r σ T (Z 0 ω)
-        ≠ μ[fun ω ↦ payoff S_0 K r σ T (Z 0 ω)] with hq
+        ≠ μ[fun ω ↦ payoff S_0 K r σ T (Z 0 ω)]
     have hext : ∀ P : Ω → Prop, 0 < μ {ω | P ω} → ∃ ω, P ω ∧ ¬q ω := by
       intro P hpos
       refine Classical.byContradiction fun hno ↦ hpos.ne ?_
@@ -842,7 +866,7 @@ theorem bs_payoff_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
     obtain ⟨ω₁, hω₁, hc1⟩ := hext (fun ω ↦ Z 0 ω < a) hp1
     obtain ⟨ω₂, hω₂, hc2⟩ := hext (fun ω ↦ b < Z 0 ω) hp2
     have hanti : Antitone (payoff S_0 K r σ T) :=
-      antitone_payoff r hS_0.le hσ.le hT.le
+      antitone_payoff r hS_0.le hσ.le
     have e1 : payoff S_0 K r σ T a ≤ payoff S_0 K r σ T (Z 0 ω₁) :=
       hanti (le_of_lt hω₁)
     have e2 : payoff S_0 K r σ T (Z 0 ω₂) ≤ payoff S_0 K r σ T b :=
