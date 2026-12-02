@@ -1347,7 +1347,7 @@
   "name":
   "MathFin.Contracts.BlackScholes.isPricingMeasure_constGirsanovMeasure",
   "module": "MathFin.Models.BlackScholes.Market",
-  "line": 147,
+  "line": 148,
   "leanOk": true,
   "latexEnv": "theorem",
   "label": "thm:black-scholes-market",
@@ -1663,29 +1663,6 @@
   "file":
   "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Choice/Utility/StatePriceDensity.lean"},
  {"uses":
-  ["def:continuous-doleans-exponential",
-   "def:market",
-   "def:gbm",
-   "def:brownian-motion",
-   "def:standard-normal-cdf",
-   "def:contract",
-   "def:pricing-functional",
-   "thm:physical-measure-pricing",
-   "thm:girsanov-brownian-characterisation",
-   "def:contract-value"],
-  "title": "The Black–Scholes price of a call in the Black–Scholes market",
-  "text":
-  "In the Black–Scholes market of a pre-Brownian motion $W$ with $S_0, K, \\sigma,\n  T > 0$, the European call struck at $K$ with maturity $T$ is worth $S_0\\Phi(d_1) -\n  Ke^{-rT}\\Phi(d_2)$ under the Girsanov pricing measure of the market price of risk\n  $\\theta = (m - r)/\\sigma$ at any horizon $H \\ge T$, whatever the physical drift $m$. The\n  computation is the lognormal expectation $e^{-rT}E_Q[(S_T - K)^+]$ (`bs_call_formula`);\n  the uniqueness of the pricing measure is `thm:bs-arbitrage-free-price`.",
-  "name":
-  "MathFin.Contracts.BlackScholes.price_europeanCall_constGirsanovMeasure",
-  "module": "MathFin.Models.BlackScholes.Market",
-  "line": 176,
-  "leanOk": true,
-  "latexEnv": "theorem",
-  "label": "thm:bs-call",
-  "file":
-  "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Models/BlackScholes/Market.lean"},
- {"uses":
   ["def:market",
    "def:pricing-measure",
    "thm:sdf-capm-hansen-jagannathan",
@@ -1703,6 +1680,29 @@
   "label": "thm:market-sdf-capm",
   "file":
   "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Choice/Portfolio/MarketSDF.lean"},
+ {"uses":
+  ["def:continuous-doleans-exponential",
+   "def:market",
+   "def:gbm",
+   "def:brownian-motion",
+   "def:standard-normal-cdf",
+   "def:contract",
+   "def:pricing-functional",
+   "thm:physical-measure-pricing",
+   "thm:girsanov-brownian-characterisation",
+   "def:contract-value"],
+  "title": "The Black–Scholes price of a call in the Black–Scholes market",
+  "text":
+  "In the Black–Scholes market of a pre-Brownian motion $W$ with $S_0, K, \\sigma,\n  T > 0$, the European call struck at $K$ with maturity $T$ is worth $S_0\\Phi(d_1) -\n  Ke^{-rT}\\Phi(d_2)$ under the Girsanov pricing measure of the market price of risk\n  $\\theta = (m - r)/\\sigma$ at any horizon $H \\ge T$, whatever the physical drift $m$. The\n  computation is the lognormal expectation $e^{-rT}E_Q[(S_T - K)^+]$ (`bs_call_formula`);\n  the uniqueness of the pricing measure is `thm:bs-arbitrage-free-price`.",
+  "name":
+  "MathFin.Contracts.BlackScholes.price_europeanCall_constGirsanovMeasure",
+  "module": "MathFin.Models.BlackScholes.Market",
+  "line": 177,
+  "leanOk": true,
+  "latexEnv": "theorem",
+  "label": "thm:bs-call",
+  "file":
+  "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Models/BlackScholes/Market.lean"},
  {"uses": ["def:market", "def:brownian-motion", "def:pricing-measure"],
   "title": "The Vasicek bond market",
   "text":
