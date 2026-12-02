@@ -87,8 +87,8 @@ the Lean statements of selected results below and describes the scope of each.
   E[Z_T] = 1 is proved. In the Brownian market only completeness ⇒ uniqueness of the pricing
   measure is proved, and the hedge of a general claim is not identified with a formula
   (Clark–Ocone, [#182](https://github.com/formal-applied-math/formal-mathfin/issues/182)).
-  Itô's formula in two dimensions is proved for processes driven by one Brownian motion; there is
-  no multi-dimensional Brownian motion yet.
+  The two-factor Itô formula covers a single driver with time-dependent tests. A separate formula
+  on a common filtration treats an independent Brownian pair with bounded spatial derivatives.
 - **Below the elaborator.** Axiom pins on every constant the corpus cites, a comparator check of
   the [Palomar](docs/palomar.md) statements, and a monthly `leanchecker` replay of every module.
   BrownianMotion has `sorry`s of its own; the pins show that no cited theorem depends on one.
@@ -149,6 +149,7 @@ from its tag; [`docs/README.md`](docs/README.md) indexes the rest of the documen
 
 Raphael Coelho maintains the library, with contributions from:
 
+- [Granville Gu](https://github.com/GgMacroFinance-dotcom): the Heston characteristic function and its stochastic integration foundations.
 - [Godstime Aburu](https://github.com/BboyGT): the issue-label taxonomy.
 - [Alfredo Garcia](https://github.com/oxarbitrage): Glosten–Milgrom adverse selection, a drift term
   in the Itô-process price and the CIR bond loadings.
@@ -182,7 +183,6 @@ Raphael Coelho maintains the library, with contributions from:
   the chain ladder with its exact rational evaluation.
 
 Each module's header names its authors.
-- [Granville Gu](https://github.com/GgMacroFinance-dotcom): the Heston characteristic function and its stochastic integration foundations.
 
 ## Citation and acknowledgements
 
