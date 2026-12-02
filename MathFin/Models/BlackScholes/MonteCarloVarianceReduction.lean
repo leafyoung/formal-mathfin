@@ -66,20 +66,34 @@ antithetic reduction: convexity alone does not force `cov[f∘Z, f∘(−Z)] ≤
 
 * `cv_consistency`, `cv_consistency_iid` — the control-variate estimator converges a.s.
   to `𝔼[f ∘ Z 0]` under pairwise independence (Etemadi) and full independence;
+* `integral_cvAdjustedPayoff_eq` — the adjusted payoff has the crude mean;
+* `identDistrib_comp_gaussian` — a measurable function of the draw is identically
+  distributed across the ensemble;
 * `bs_cv_consistency`, `bs_cv_consistency_canonical` — the put sampled with the
   discounted terminal as control converges to `bsP K r σ S₀ T`;
+* `bs_cv_variance_hypotheses` — every hypothesis of the variance theorems holds
+  for the put-terminal pair;
 * `cv_variance` — the per-draw variance `Var[f] − 2β·cov[f, h] + β²·Var[h]`;
 * `cv_variance_min`, `cv_variance_optimal_one_minus_rho_sq` — at the optimal regression
   coefficient the variance is `Var[f] − cov²/Var[h] = Var[f]·(1 − ρ²)`;
 * `antithetic_mean_eq`, `antithetic_consistency` — the antithetic estimator has the same
   mean as the crude one and converges a.s. to it;
+* `identDistrib_neg_comp` — a measurable function of the reflected draw is
+  distributed like the function of the draw itself;
 * `antithetic_variance` — the antithetic variance
   `Var[h∘Z]/2 + cov[h∘Z, h∘(−Z)]/2`;
 * `covariance_monotone_nonpos` — `cov[h∘Z, h∘(−Z)] ≤ 0` for monotone `h`, by
-  symmetrization against a second independent draw;
+  symmetrization against a second independent draw; `covariance_antitone_nonpos`
+  — the antitone form;
 * `antithetic_variance_le` — for monotone `h`, at most half the crude variance;
+  `antithetic_variance_le_antitone` — the antitone form;
+* `gaussian_tails_pos` — both tails of a standard-normal draw carry positive mass;
 * `bs_antithetic_consistency`, `bs_antithetic_consistency_canonical`,
-  `bs_antithetic_variance_le` — the Black–Scholes put instances.
+  `bs_antithetic_variance_le` — the Black–Scholes put instances;
+* `bs_payoff_variance_pos`, `bs_terminal_variance_pos` — the put payoff's and the
+  discounted terminal's variances are strictly positive;
+* `binomialPut_limit_eq_bsP_of_tendsto` — a binomial put-price limit to the closed
+  `Φ`-form is a limit to `bsP`.
 
 ## References
 
@@ -275,24 +289,21 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilit
   {Z Z' : Ω → ℝ} {g : ℝ → ℝ}
 
 omit [IsProbabilityMeasure μ] in
-/-- The standard normal is invariant under negation: `−Z` is standard normal
-whenever `Z` is. -/
-theorem hasLaw_neg (hlaw : HasLaw Z (gaussianReal 0 1) μ) :
-    HasLaw (fun ω ↦ -Z ω) (gaussianReal 0 1) μ := by
-  have h := gaussianReal_neg hlaw
-  rw [show (-0 : ℝ) = 0 from by norm_num] at h
-  exact h
-
 omit [IsProbabilityMeasure μ] in
 /-- A measurable function of the reflected draw is distributed like the function
-of the draw itself. -/
+of the draw itself: the standard normal is invariant under negation
+(`gaussianReal_neg` at `μ = 0`). -/
 theorem identDistrib_neg_comp (hg : Measurable g)
     (hlaw : HasLaw Z (gaussianReal 0 1) μ) :
-    IdentDistrib (fun ω ↦ g (-Z ω)) (fun ω ↦ g (Z ω)) μ μ :=
-  HasLaw.identDistrib
+    IdentDistrib (fun ω ↦ g (-Z ω)) (fun ω ↦ g (Z ω)) μ μ := by
+  have hneg : HasLaw (fun ω ↦ -Z ω) (gaussianReal 0 1) μ := by
+    have h := gaussianReal_neg hlaw
+    rw [show (-0 : ℝ) = 0 from by norm_num] at h
+    exact h
+  exact HasLaw.identDistrib
     (HasLaw.comp (Y := g)
       (⟨hg.aemeasurable, rfl⟩ : HasLaw g ((gaussianReal 0 1).map g) (gaussianReal 0 1))
-      (hasLaw_neg hlaw))
+      hneg)
     (HasLaw.comp (Y := g)
       (⟨hg.aemeasurable, rfl⟩ : HasLaw g ((gaussianReal 0 1).map g) (gaussianReal 0 1))
       hlaw)
@@ -866,7 +877,7 @@ binomial put-price sequence converging to the closed `Φ`-form converges to `bsP
 theorem binomialPut_limit_eq_bsP_of_tendsto {S_0 K r σ T : ℝ} {u d rr : ℕ → ℝ}
     (hconv : Tendsto (fun n : ℕ ↦ binomialPrice (u n) (d n) (rr n)
         (fun x ↦ max (K - x) 0) n S_0) atTop
-      (𝓝 (K * Real.exp (-r * T) * Phi (-(bsd2 S_0 K r σ T))
+      (𝓝 (K * Real.exp (-(r * T)) * Phi (-(bsd2 S_0 K r σ T))
           - S_0 * Phi (-(bsd1 S_0 K r σ T))))) :
     Tendsto (fun n : ℕ ↦ binomialPrice (u n) (d n) (rr n)
         (fun x ↦ max (K - x) 0) n S_0) atTop
