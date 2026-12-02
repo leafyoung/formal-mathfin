@@ -52,123 +52,6 @@ One `full` entry in `benchmarks/exotic_options.json`, next to the quanto-forward
   from an exchange-rate dynamics pair and the numéraire identity of the tilt (that the tilt is
   the foreign-to-domestic measure change) is not proved. Axioms-clean, `full`.
 
-### APT exact-factor pricing (2026-11-25)
-
-One `full` entry in `benchmarks/portfolio_and_performance.json`.
-
-- **`mf-apt-pricing`** (MathFin/Choice/Portfolio/ArbitragePricingTheory.lean): the exact-factor
-  no-arbitrage condition `ExactFactorNoArbitrage` and the premia decomposition (the
-  exact-factor relation of Ross 1976, introduction, eqs. (2)-(5), footnote 4; his Theorems I and
-  II are asymptotic)
-  `exists_premia_of_exactFactorNoArbitrage` (`a i = lam₀ + ∑ k ∈ t, lam k * β i k` on a finite
-  asset set from finite-dimensional duality), the pricing-measure bridge
-  `exactFactorNoArbitrage_of_pricingMeasure` (a `Market.IsPricingMeasure` with a deterministic
-  numéraire delivers the condition at the prices of the claims paying each asset), the packaged
-  `exists_premia_of_isPricingMeasure`, the intercept corollary `lam0_eq_of_zeroLoadingAsset`,
-  and the one-factor CAPM identification `factorPremium_eq_marketPremium` (over
-  `CAPM_from_market_equilibrium`): the factor premium is the market excess return and the
-  intercept is zero. What is not proved: the noisy and asymptotic APT with idiosyncratic
-  residuals, uniqueness of the premia in general (the one-factor CAPM identification above is
-  the exception — there the premia are unique), and the derivation of the tangency condition
-  from market clearing (assumed, as in CAPMEquilibrium).
-
-### Implied correlation and dispersion (2026-11-26)
-
-One `full` entry in `benchmarks/portfolio_and_performance.json`.
-
-- **`mf-implied-correlation-dispersion`** (MathFin/Choice/Portfolio/Dispersion.lean): the
-  dispersion identities of an index over its components, read off the equicorrelation quadratic
-  form `portfolioVarN` (`def:portfolio-variance`). Proved: the equicorrelated index variance
-  `(1 − ρ)·∑ wᵢ²σᵢ² + ρ·(∑ wᵢσᵢ)²` (`indexVar_equicorrelation`), the implied correlation
-  `ρ_imp = (V − ∑ wᵢ²σᵢ²)/((∑ wᵢσᵢ)² − ∑ wᵢ²σᵢ²)` with its defining equation
-  (`indexVar_impliedCorrelation`), uniqueness of the solve while the squared weighted-volatility
-  sum differs from the weighted variance sum (`impliedCorrelation_unique`), and the boundary
-  where the two agree: only the diagonal variance is attainable and every parameter fits it
-  (`exists_correlation_of_sq_sum_eq`). The Bossu proxy `V/(∑ wᵢσᵢ)²` and its exact
-  gap `(1 − ρ)·∑ wᵢ²σᵢ²/(∑ wᵢσᵢ)²` over the common correlation at a nonzero squared
-  weighted-volatility sum (`bossuProxy_eq_add_gap`), the proxy sitting between the correlation
-  and one at nonnegative weights and volatilities with `ρ ≤ 1` (`bossuProxy_between`), and the
-  variance-denominated variant `V/∑ wᵢσᵢ²` as a Jensen lower bound at nonnegative weights
-  summing to one, nonnegative volatilities and a nonnegative observed variance
-  (`jensenProxy_le_bossuProxy`). The dispersion P&L
-  identity `ρ·(∑ wᵢ²σᵢ² − (∑ wᵢσᵢ)²)` (`dispersionPnL_eq`), the flat-weight index variance
-  `((1 − ρ)·∑ σᵢ² + ρ·(∑ σᵢ)²)/d²` (`indexVar_equicorrelation_flat_weights`; at an empty index
-  both sides read `0`, the right side as the junk `0/0`, disclosed), and the
-  correlation swap's floating leg realising the common correlation at index weights whose
-  off-diagonal weight mass `(∑ wᵢ)² − ∑ wᵢ²` is nonzero
-  (`realisedCorrelation_equicorrelation`). Cited: Jacquier & Slaoui, arXiv:1004.0125 (2010),
-  §3.1–§3.2 (the implied correlation, its Bossu proxy, the correlation swap; the proxy originates in
-  Bossu, Global Derivatives, May 2006, their reference [1]; the static P&L
-  identity is §3.1's decomposition rearranged), with §5.1–§5.4 and Appendix D (the dynamic P&L
-  and the weighting schemes) out of scope. Scope: the static, deterministic identities only —
-  no stochastic process, expectation or pricing measure. Disclosed out of scope: the dynamic
-  P&L decompositions of the source's section 5 (the vega/volga/vanna volatility terms and the
-  implied-vs-fair-strike correlation spread under stochastic volatility), the
-  vega/gamma/theta-flat weighting strategies, and the realised correlation as a random
-  variable. Axioms-clean, `full`.
-
-For nondegenerate dispersion observations, `exists_admissible_impliedCorrelation_iff`
-gives the positive-semidefinite fit criterion. With at least two assets the solved
-parameter must lie between `−1/(d−1)` and one. `realisedCorrelation_eq_pairAverage`
-identifies the unit-diagonal variance ratio with the off-diagonal pair sum divided by its
-weight mass. When that mass is nonzero and the normalized weights are nonnegative, this gives
-a convex average.
-
-### Gamma swap replication and fair strike (2026-11-28)
-
-One `reduced_core` entry in `benchmarks/jumps_and_variance_swaps.json` (85 entries in that file). The complete strike range and nonzero-rate formula in the source are outside this entry. The
-finite-band proof includes both static replication and the Itô floating-leg identity.
-
-- **`mf-gamma-swap-replication`** (MathFin/Models/ModelFree/GammaSwap.lean): the gamma swap
-  (Jacquier–Slaoui arXiv:1004.0125, section 2) runs on the payoff
-  `phi(x) = x log(x/kappa) - x + kappa`, whose convexity `phi'' = 1/K` is the gamma swap's
-  strip weight — where the log payoff's Carr–Madan weight is `-1/K^2` (the variance swap's
-  strip), the gamma swap's is `1/K`. `gammaSwapPayoff_eq_strip` proves the payoff equals its
-  own `1/K`-weighted strip of OTM puts on `[L, kappa]` and calls on `[kappa, U]`, pathwise on
-  a positive compact strike range: `phi(kappa) = phi'(kappa) = 0`, so no cash or forward leg
-  remains. `Market.IsPricingMeasure.integral_eq_gammaSwap` lifts it to a market with unit
-  numeraire: under a pricing measure `Q` with `S_T` in the range almost surely, the expected
-  payoff is the market price of that strip (`Market.IsPricingMeasure.integral_eq_carrMadan`
-  instantiated at the payoff). `Market.gammaSwapFairStrike` is the normalized strip as
-  twice the strip per `kappa * T` — the source's printed
-  `K_Gamma = (2e^{2rT}/(T S_0))[integral P/K + integral C/K]` at the zero-rate,
-  numeraire-discounted instance where the factor collapses to `2` (reference level in the
-  `S_0` slot, compact range) — and `gammaSwapFairStrike_eq_integral` proves
-  `2 E_Q[phi(S_T)]/(kappa T)`. For a driftless Itô forward confined throughout the horizon
-  to the positive strike band, `gammaSwapFairStrike_eq_weightedVariance` equates that value
-  to the expected floating leg. Its absolute diffusion is bounded, adapted and continuous
-  along paths. The proof uses the existing Itô drift identity on a smooth localization of
-  the payoff, then Fubini to recover the expected path integral.
-
-  Disclosed out of scope: the unbounded strip, the nonzero-rate factor `e^{2rT}`, the
-  mark-to-market formula, the Greeks and the dynamic dispersion decomposition of the source's
-  §5 (they need the forward dynamics of `S` and a multi-asset index), and the static
-  dispersion decomposition of the source's §3.1. Axioms-clean, `reduced_core`.
-
-### Two-asset binomial tree with correlated moves (2026-11-29)
-
-Entry `mf-correlated-asset-trees` (benchmarks/binomial.json), module
-`MathFin/Models/Binomial/CorrelatedTree.lean`. The two-asset correlated tree, with the
-correlation carried by the joint one-step probabilities, is closed at `full`. The correlated
-Bernoulli pair `pairMass q1 q2 rho` has the stated algebraic row and column sums for any real parameters
-(`pairMass_marginal_row`, `pairMass_marginal_col`, `pairMass_sum`); for a free joint up mass the
-marginals determine the table (`pairMass_unique`). Its move indicators' covariance is `pairCov`
-(`pairMass_covariance`), and `rho` is the indicator correlation when `pairSd` is positive. A
-pair exists exactly when `pairCov` lies between the comonotone and countermonotone bounds
-(`pairMass_nonneg_iff`, the two-point-grid instance of the Frechet-Hoeffding sharp bounds,
-recalled as eq. (2) of Tankov, J. Appl. Probab. 48(2) (2011), arXiv:1004.4153); for unequal interior marginals every feasible indicator correlation is strictly below one
-(`rho_lt_one_of_pairMass_nonneg`). With a degenerate marginal the covariance scale is zero. On the step-pair paths `pairFlipMeasure`, each asset's own moves are
-the one-asset coin-flip law (`pairFlipMeasure_map_fst`, `pairFlipMeasure_map_snd`), each
-deflated spot is a pair-filtration martingale (`martingale_pair_discountedSpot1`,
-`martingale_pair_discountedSpot2`), the joint law with CRR marginals prices the two-asset
-market (`isPricingMeasure_pairFlipMeasure`), and an option on the joint moves is priced at the
-discounted sum over the `4^N` step-pair patterns (`integral_comp_pairFlips`,
-`price_twoAssetMarket_pay`), the one-step case being the discounted four-cell table
-(`twoAssetPrice_oneStep`). Not proved: the five-node Boyle lattice, correlation that varies
-across steps, monitoring off the grid, and incompleteness (that distinct `rho` give distinct
-prices, and the full set of pricing measures); the i.i.d. pricing measures proved here form a
-one-parameter family indexed by the feasible correlation.
-
 ### Deterministic funding and the risky annuity
 
 The full entry `mf-continuous-funding-limit` rolls a deterministic unit stream between funding
@@ -355,15 +238,14 @@ tagged).
 Entry `mf-correlated-asset-trees` (benchmarks/binomial.json), module
 `MathFin/Models/Binomial/CorrelatedTree.lean`. The two-asset correlated tree, with the
 correlation carried by the joint one-step probabilities, is closed at `full`. The correlated
-Bernoulli pair `pairMass q1 q2 rho` has Bernoulli marginals for any parameters
+Bernoulli pair `pairMass q1 q2 rho` has the stated algebraic row and column sums for any real parameters
 (`pairMass_marginal_row`, `pairMass_marginal_col`, `pairMass_sum`); for a free joint up mass the
 marginals determine the table (`pairMass_unique`). Its move indicators' covariance is `pairCov`
 (`pairMass_covariance`), and `rho` is the indicator correlation when `pairSd` is positive. A
 pair exists exactly when `pairCov` lies between the comonotone and countermonotone bounds
 (`pairMass_nonneg_iff`, the two-point-grid instance of the Frechet-Hoeffding sharp bounds,
-recalled as eq. (2) of Tankov, J. Appl. Probab. 48(2) (2011), arXiv:1004.4153); for `q1`
-different from `q2` the feasible `rho` range is a strict
-subinterval of `[-1, 1]`. On the step-pair paths `pairFlipMeasure`, each asset's own moves are
+recalled as eq. (2) of Tankov, J. Appl. Probab. 48(2) (2011), arXiv:1004.4153); for unequal interior marginals every feasible indicator correlation is strictly below one
+(`rho_lt_one_of_pairMass_nonneg`). With a degenerate marginal the covariance scale is zero. On the step-pair paths `pairFlipMeasure`, each asset's own moves are
 the one-asset coin-flip law (`pairFlipMeasure_map_fst`, `pairFlipMeasure_map_snd`), each
 deflated spot is a pair-filtration martingale (`martingale_pair_discountedSpot1`,
 `martingale_pair_discountedSpot2`), the joint law with CRR marginals prices the two-asset
@@ -378,7 +260,8 @@ one-parameter family indexed by the feasible correlation.
 
 ### Gamma swap replication and fair strike (2026-11-28)
 
-One `reduced_core` entry in `benchmarks/jumps_and_variance_swaps.json` (85 entries in that file). It is `reduced_core` because the Itô identification of the strip with the floating leg is not derived and no stochastic process appears; the three public theorems instantiate `carrMadan_spanning` / `integral_eq_carrMadan` at one payoff.
+One `reduced_core` entry in `benchmarks/jumps_and_variance_swaps.json` (85 entries in that file). The complete strike range and nonzero-rate formula in the source are outside this entry. The
+finite-band proof includes both static replication and the Itô floating-leg identity.
 
 - **`mf-gamma-swap-replication`** (MathFin/Models/ModelFree/GammaSwap.lean): the gamma swap
   (Jacquier–Slaoui arXiv:1004.0125, section 2) runs on the payoff
@@ -395,9 +278,11 @@ One `reduced_core` entry in `benchmarks/jumps_and_variance_swaps.json` (85 entri
   `K_Gamma = (2e^{2rT}/(T S_0))[integral P/K + integral C/K]` at the zero-rate,
   numeraire-discounted instance where the factor collapses to `2` (reference level in the
   `S_0` slot, compact range) — and `gammaSwapFairStrike_eq_integral` proves
-  `2 E_Q[phi(S_T)]/(kappa T)`, the level the source's floating leg reads at under
-  its zero-rate Itô dynamics at the at-the-money-forward instance `kappa = F_0` (that
-  Itô identification is the source's and is not proved here).
+  `2 E_Q[phi(S_T)]/(kappa T)`. For a driftless Itô forward confined throughout the horizon
+  to the positive strike band, `gammaSwapFairStrike_eq_weightedVariance` equates that value
+  to the expected floating leg. Its absolute diffusion is bounded, adapted and continuous
+  along paths. The proof uses the existing Itô drift identity on a smooth localization of
+  the payoff, then Fubini to recover the expected path integral.
 
   Disclosed out of scope: the unbounded strip, the nonzero-rate factor `e^{2rT}`, the
   mark-to-market formula, the Greeks and the dynamic dispersion decomposition of the source's
@@ -454,8 +339,8 @@ One `full` entry in `benchmarks/portfolio_and_performance.json`.
   `ρ_imp = (V − ∑ wᵢ²σᵢ²)/((∑ wᵢσᵢ)² − ∑ wᵢ²σᵢ²)` with its defining equation
   (`indexVar_impliedCorrelation`), uniqueness of the solve while the squared weighted-volatility
   sum differs from the weighted variance sum (`impliedCorrelation_unique`), and the boundary
-  where the two agree: every common correlation reproduces the same variance and the observation
-  identifies none (`indexVar_const_of_sq_sum_eq`). The Bossu proxy `V/(∑ wᵢσᵢ)²` and its exact
+  where the two agree: only the diagonal variance is attainable and every parameter fits it
+  (`exists_correlation_of_sq_sum_eq`). The Bossu proxy `V/(∑ wᵢσᵢ)²` and its exact
   gap `(1 − ρ)·∑ wᵢ²σᵢ²/(∑ wᵢσᵢ)²` over the common correlation at a nonzero squared
   weighted-volatility sum (`bossuProxy_eq_add_gap`), the proxy sitting between the correlation
   and one at nonnegative weights and volatilities with `ρ ≤ 1` (`bossuProxy_between`), and the
@@ -477,6 +362,13 @@ One `full` entry in `benchmarks/portfolio_and_performance.json`.
   implied-vs-fair-strike correlation spread under stochastic volatility), the
   vega/gamma/theta-flat weighting strategies, and the realised correlation as a random
   variable. Axioms-clean, `full`.
+
+For nondegenerate dispersion observations, `exists_admissible_impliedCorrelation_iff`
+gives the positive-semidefinite fit criterion. With at least two assets the solved
+parameter must lie between `−1/(d−1)` and one. `realisedCorrelation_eq_pairAverage`
+identifies the unit-diagonal variance ratio with the off-diagonal pair sum divided by its
+weight mass. When that mass is nonzero and the normalized weights are nonnegative, this gives
+a convex average.
 
 
 ### Implied volatility for every arbitrage-free price; the straddle form of bisection (2026-11-26)
