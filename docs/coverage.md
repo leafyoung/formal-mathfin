@@ -26,6 +26,29 @@ Report `reduced_core` and `placeholder` separately. **Spec-with-axiomatized-conc
 
 ## Current Audit
 
+### The aggregate claims' mean and variance (2026-12-02)
+
+One new entry, `mf-aggregate-claims` ("The Aggregate Claims' Mean and Variance"), with
+`formalization_status: full`, and the frontier node `thm:cramer-lundberg-claims` delivered
+(frontier entry removed, `MathFin.integral_compoundSum_of_poissonCount` tagged). For a Poisson(`λ·t`)
+claim count `N` independent of i.i.d. claim sizes whose moment generating function is finite
+near `0`, the aggregate claims `∑_{i<N} Xᵢ` have mean `λt·𝔼[X₀]`
+(`integral_compoundSum_of_poissonCount`) and variance `λt·𝔼[X₀²]` (`variance_compoundSum_of_poissonCount`) — the
+first two Lundberg moments of the Cramér–Lundberg aggregate-claims process
+(`MathFin/Insurance/AggregateClaims.lean`). Both are read off the compound-Poisson cumulant
+generating function `λ(M(θ) − 1)` at the origin (Mathlib's `deriv_cgf_zero` and
+`variance_tilted_mul` at `0`), the route of the jump-diffusion log-return moments; the
+compound-Poisson MGF is `compoundPoisson_mgf_of_indepFun`. The exponential-moment hypothesis is
+stronger than the moments need (`𝔼|X₀| < ∞` and `𝔼[X₀²] < ∞` suffice); the weaker forms are not
+formalized. Not proved: the compensated claims process `S_t − λμ₁t` as a martingale of the
+count's filtration, which needs the counting process's independent increments — the library's
+`PoissonCounting.map_count_eq_poissonMeasure` is the one-time marginal law only. Corpus 961 → **962** on the merged tree (**915 full before, 916 after**) + 18 wrappers
+= 934/962 delivery-ready, 28 reduced, 0 placeholders.
+
+| Benchmark ID | Mathematical conclusion | Lean module and declaration | Faithfulness |
+|---|---|---|---|
+| `mf-aggregate-claims` | mean `λt·𝔼[X₀]` and variance `λt·𝔼[X₀²]` of the aggregate claims of a Poisson(`λ·t`) count independent of i.i.d. claim sizes with a claim MGF finite near `0` (pinned: `integral_compoundSum_of_poissonCount`, `variance_compoundSum_of_poissonCount`) | `MathFin/Insurance/AggregateClaims.lean`, `MathFin.integral_compoundSum_of_poissonCount` and `MathFin.variance_compoundSum_of_poissonCount` | `full` |
+
 ### The quanto option on the quanto forward (2026-11-29)
 
 One `full` entry in `benchmarks/exotic_options.json`, next to the quanto-forward grounding.
@@ -2901,29 +2924,6 @@ support the formal statements, not independent mathematical peer review. No `C²
 boundary regularity, classical curvature, strict log-convexity, or `q > r`
 result is claimed by these entries. The dated baseline below records the
 prior corpus audit, not a verification of this addition.
-
-### The aggregate claims' mean and variance (2026-12-02)
-
-One new entry, `mf-aggregate-claims` ("The Aggregate Claims' Mean and Variance"), with
-`formalization_status: full`, and the frontier node `thm:cramer-lundberg-claims` delivered
-(frontier entry removed, `MathFin.integral_compoundSum_of_poissonCount` tagged). For a Poisson(`λ·t`)
-claim count `N` independent of i.i.d. claim sizes whose moment generating function is finite
-near `0`, the aggregate claims `∑_{i<N} Xᵢ` have mean `λt·𝔼[X₀]`
-(`integral_compoundSum_of_poissonCount`) and variance `λt·𝔼[X₀²]` (`variance_compoundSum_of_poissonCount`) — the
-first two Lundberg moments of the Cramér–Lundberg aggregate-claims process
-(`MathFin/Insurance/AggregateClaims.lean`). Both are read off the compound-Poisson cumulant
-generating function `λ(M(θ) − 1)` at the origin (Mathlib's `deriv_cgf_zero` and
-`variance_tilted_mul` at `0`), the route of the jump-diffusion log-return moments; the
-compound-Poisson MGF is `compoundPoisson_mgf_of_indepFun`. The exponential-moment hypothesis is
-stronger than the moments need (`𝔼|X₀| < ∞` and `𝔼[X₀²] < ∞` suffice); the weaker forms are not
-formalized. Not proved: the compensated claims process `S_t − λμ₁t` as a martingale of the
-count's filtration, which needs the counting process's independent increments — the library's
-`PoissonCounting.map_count_eq_poissonMeasure` is the one-time marginal law only. Corpus 955 → **956**, **910 full** + 18 = 928/956 delivery-ready, 28 reduced,
-0 placeholders.
-
-| Benchmark ID | Mathematical conclusion | Lean module and declaration | Faithfulness |
-|---|---|---|---|
-| `mf-aggregate-claims` | mean `λt·𝔼[X₀]` and variance `λt·𝔼[X₀²]` of the aggregate claims of a Poisson(`λ·t`) count independent of i.i.d. claim sizes with a claim MGF finite near `0` (pinned: `integral_compoundSum_of_poissonCount`, `variance_compoundSum_of_poissonCount`) | `MathFin/Insurance/AggregateClaims.lean`, `MathFin.integral_compoundSum_of_poissonCount` and `MathFin.variance_compoundSum_of_poissonCount` | `full` |
 
 > **Live status (2026-09-18):** corpus
 > **373**, **342 full + 18 wrappers = 360/373 delivery-ready**, 13 reduced cores, 0 placeholders.
