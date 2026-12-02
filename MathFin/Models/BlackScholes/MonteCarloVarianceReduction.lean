@@ -28,8 +28,8 @@ in the draw.
   (`cv_consistency`, `cv_consistency_iid`); the Black–Scholes put sampled with the
   discounted terminal as control therefore converges to `bsP` itself
   (`bs_cv_consistency`). Its per-draw variance is the quadratic
-  `Var[f] − 2β·cov[f, h] + β²·Var[h]` (`cv_variance`), minimized at the regression
-  coefficient `β* = cov[f, h]/Var[h]`, where it is `Var[f]·(1 − ρ²)` with
+  `Var[f] − 2β·cov[f, h] + β²·Var[h]` (`cv_variance`), at the regression
+  coefficient `β* = cov[f, h]/Var[h]` it is `Var[f]·(1 − ρ²)` with
   `ρ² = cov[f, h]²/(Var[f]·Var[h])` (`cv_variance_min`, `cv_variance_optimal_one_minus_rho_sq`).
 * **Antithetic payoffs.** the per-draw average
   `antitheticPayoff h z = (h z + h (−z))/2` uses one draw for both halves of a pair, so
@@ -39,9 +39,10 @@ in the draw.
   `Var[h∘Z]/2 + cov[h∘Z, h∘(−Z)]/2` (`antithetic_variance`), and the covariance is
   nonpositive whenever `h` is monotone (`covariance_monotone_nonpos`, by symmetrizing
   against a second independent draw), so a monotone payoff's antithetic variance is at
-  most half the crude one (`antithetic_variance_le`). The discounted terminal is
-  nonconstant (`variance_pos` for it) and the put payoff is antitone
-  (`payoff_antitone`, private), which discharges the monotone hypothesis for the put:
+  most half the crude one (`antithetic_variance_le`). The discounted terminal's
+  variance is strictly positive (`bs_terminal_variance_pos`) and the put payoff is
+  antitone in its draw (`antitone_payoff`, private), which discharges the monotone
+  hypothesis for the put:
   its antithetic variance is at most half the crude variance
   (`bs_antithetic_variance_le`), and its antithetic estimator converges to `bsP`
   (`bs_antithetic_consistency`, `bs_antithetic_consistency_canonical`).
@@ -311,9 +312,9 @@ theorem antithetic_mean_eq (hg : Measurable g)
     integral_const_mul, integral_add hint hintneg, hid.integral_eq]
   ring
 
-/-- **Variance of the antithetic payoff** (Owen §8.2, his eq. 8.3 without the
-`1/n` and with the covariance spelled out): half the crude variance plus half the
-reflection covariance,
+/-- **Variance of the antithetic payoff** (Owen §8.2: his eq. 8.3 evaluated at one
+pair, `n = 2` evaluations, with the covariance spelled out): half the crude
+variance plus half the reflection covariance,
 
   `Var[(g∘Z + g∘(−Z))/2] = Var[g∘Z]/2 + cov[g∘Z, g∘(−Z)]/2`. -/
 theorem antithetic_variance (hg : Measurable g) (hlaw : HasLaw Z (gaussianReal 0 1) μ)
@@ -479,13 +480,13 @@ theorem antithetic_consistency (hg : Measurable g)
 variance is at most half the crude variance. -/
 theorem antithetic_variance_le (hmono : Monotone g) (hg : Measurable g)
     (hlaw : ∀ i : ℕ, HasLaw (Z i) (gaussianReal 0 1) μ)
-    (hindep : iIndepFun Z μ)
+    (hindep : _root_.Pairwise ((· ⟂ᵢ[μ] ·) on Z))
     (hm : MemLp (fun ω ↦ g (Z 0 ω)) 2 μ) :
     Var[fun ω ↦ antitheticPayoff g (Z 0 ω); μ]
       ≤ Var[fun ω ↦ g (Z 0 ω); μ] / 2 := by
   rw [antithetic_variance hg (hlaw 0) hm]
   have hcov := covariance_monotone_nonpos hmono hg (hlaw 0) (hlaw 1)
-    (hindep.indepFun (by omega)) hm
+    (hindep (by norm_num : (0:ℕ) ≠ 1)) hm
   linarith
 
 /-- **Variance reduction for antitone payoffs**: the antitone form. A European
@@ -493,13 +494,13 @@ put's discounted payoff is antitone in its standard-normal draw, so this is the
 case the Black-Scholes put lives in. -/
 theorem antithetic_variance_le_antitone (hanti : Antitone g) (hg : Measurable g)
     (hlaw : ∀ i : ℕ, HasLaw (Z i) (gaussianReal 0 1) μ)
-    (hindep : iIndepFun Z μ)
+    (hindep : _root_.Pairwise ((· ⟂ᵢ[μ] ·) on Z))
     (hm : MemLp (fun ω ↦ g (Z 0 ω)) 2 μ) :
     Var[fun ω ↦ antitheticPayoff g (Z 0 ω); μ]
       ≤ Var[fun ω ↦ g (Z 0 ω); μ] / 2 := by
   rw [antithetic_variance hg (hlaw 0) hm]
   have hcov := covariance_antitone_nonpos hanti hg (hlaw 0) (hlaw 1)
-    (hindep.indepFun (by omega)) hm
+    (hindep (by norm_num : (0:ℕ) ≠ 1)) hm
   linarith
 
 end AntitheticEnsemble
@@ -619,7 +620,8 @@ theorem bs_antithetic_variance_le (h : BSCallHyp μ S_0 K r σ T (Z 0))
       ≤ Var[fun ω ↦ payoff S_0 K r σ T (Z 0 ω); μ] / 2 := by
   obtain ⟨hS_0, hK, hσ, hT, hZ⟩ := h
   exact antithetic_variance_le_antitone (antitone_payoff r hS_0.le hσ.le hT.le)
-    (by unfold payoff bsTerminal; fun_prop) hlaw hindep
+    (by unfold payoff bsTerminal; fun_prop) hlaw
+    (fun i j hij ↦ hindep.indepFun hij)
     (memLp2_payoff ⟨hS_0, hK, hσ, hT, hlaw 0⟩)
 
 /-- **Control-variate consistency for the put, on the canonical ensemble**: no
@@ -759,7 +761,7 @@ theorem bs_terminal_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
 
 /-- **The put payoff is not degenerate**: its variance under the standard-normal
 draw is positive. The strike-defining points: the draw where the terminal is
-`K/2` (payoff `e^{-rT}·K/2`) and the draw where it is `2K` (payoff zero). -/
+`K/2` (payoff `e^{-rT}·K/2`) and the draw where it is `K` (payoff zero). -/
 theorem bs_payoff_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
     0 < Var[fun ω ↦ payoff S_0 K r σ T (Z 0 ω); μ] := by
   obtain ⟨hS_0, hK, hσ, hT, hZ⟩ := h
@@ -849,7 +851,7 @@ theorem bs_payoff_variance_pos (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
 terminal as control**: both payoffs are in `L²` and both variances are positive,
 so `cv_variance_min` and `cv_variance_optimal_one_minus_rho_sq` apply to this
 pair as they stand. -/
-theorem bs_cv_variance_hypothese (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
+theorem bs_cv_variance_hypotheses (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
     MemLp (fun ω ↦ payoff S_0 K r σ T (Z 0 ω)) 2 μ
       ∧ MemLp (fun ω ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T (Z 0 ω)) 2 μ
       ∧ 0 < Var[fun ω ↦ payoff S_0 K r σ T (Z 0 ω); μ]
@@ -861,7 +863,7 @@ theorem bs_cv_variance_hypothese (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
 binomial put-price sequence converging to the closed `Φ`-form converges to `bsP`
 (the CRR instance is `binomialPrice_put_tendsto_bs_closed` in
 `MathFin/Models/Binomial/CRRClosedForm.lean`, converging to the same closed form). -/
-theorem bs_cv_agrees_binomial_of_tendsto {S_0 K r σ T : ℝ} {u d rr : ℕ → ℝ}
+theorem binomialPut_limit_eq_bsP_of_tendsto {S_0 K r σ T : ℝ} {u d rr : ℕ → ℝ}
     (hconv : Tendsto (fun n : ℕ ↦ binomialPrice (u n) (d n) (rr n)
         (fun x ↦ max (K - x) 0) n S_0) atTop
       (𝓝 (K * Real.exp (-r * T) * Phi (-(bsd2 S_0 K r σ T))
