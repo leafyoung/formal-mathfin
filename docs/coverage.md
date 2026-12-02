@@ -52,6 +52,26 @@ One `full` entry in `benchmarks/exotic_options.json`, next to the quanto-forward
   from an exchange-rate dynamics pair and the numéraire identity of the tilt (that the tilt is
   the foreign-to-domestic measure change) is not proved. Axioms-clean, `full`.
 
+### Jensen's inequality for the mixed survival (2026-11-28)
+
+Corpus entry `mf-mixed-hazard-jensen` (`benchmarks/credit.json`), module
+`MathFin/Models/Credit/MixedHazardJensen.lean`. Under a probability mixing law at a horizon
+`T ≥ 0`, for a random hazard rate `h` with nonnegative sections, jointly measurable in
+`(s, ω)`, whose paths are interval-integrable on `[0, T]` almost surely and whose integrated
+intensity is integrable in the mean:
+`cox_mixingSurvival_ge_meanIntensitySurvival` proves the mixed survival integral
+`∫⁻ ω, e^(−∫₀ᵀ h s ω) dμ₁` is at least
+`hazardSurvival` of the mean-intensity hazard (Jensen for `Real.exp` through
+`ConvexOn.map_integral_le`, plus Fubini moving the mean inside the time integral);
+`cox_mixingSurvival_gt_or_intensityConst` proves Bagaria's strict reading (Calc. 16.10) as a
+dichotomy — strict unless the integrated intensity equals its own mean almost surely
+(`StrictConvexOn.ae_eq_const_or_map_average_lt`); `cox_mixedSurvival_ge_meanIntensitySurvival`
+carries the bound to the survival probability of a Cox default time through `cox_mixed_survival`.
+The corpus goes from 924 to 925 entries: 878 full, 18 library wrappers, 29 reduced cores. Not
+proved: an unconditional strict inequality (the dichotomy's degenerate branch is an a.s.
+constant integrated intensity — a deterministic intensity is one case of it) and any lower
+bound on the strictness gap.
+
 ### Deterministic funding and the risky annuity
 
 The full entry `mf-continuous-funding-limit` rolls a deterministic unit stream between funding

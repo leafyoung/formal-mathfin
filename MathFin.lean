@@ -114,6 +114,8 @@ public import MathFin.Probability.Brownian.Wiener.WienerIntegralFiltration
 -- Structural / principle modules:
 public import MathFin.Probability.Gaussian.StandardGaussianMGF
 public import MathFin.Probability.Analysis.ExponentialDiscount
+-- Jensen for the exponential in ENNReal form, and the running integral of a random family
+public import MathFin.Probability.Analysis.MixingJensen
 public import MathFin.Probability.Analysis.Bisection
 -- The straddle form of the bisection method: a step preserves the straddle, and continuity
 -- plus an initial straddle converge the nested endpoints to a root
@@ -717,6 +719,8 @@ public import MathFin.Models.Credit.CDSTimeVarying
 public import MathFin.Models.Credit.Cox
 -- Default-time density of a deterministic hazard curve (law of τ as Lebesgue density)
 public import MathFin.Models.Credit.DefaultDensity
+-- Jensen's inequality for the mixed survival: a random intensity survives better than its mean
+public import MathFin.Models.Credit.MixedHazardJensen
 -- CVA under exposure independent of default (Fubini reduction; Gaussian expected exposure in
 -- closed form)
 public import MathFin.Models.Credit.CVA
