@@ -55,7 +55,7 @@ One `full` entry in `benchmarks/black_scholes.json` (`mf-mc-variance-reduction`)
   `ρ² = cov²/(Var[f]·Var[h])` spelled out, Mathlib having no correlation object
   (`cv_variance_optimal_one_minus_rho_sq`).
 - **Antithetic payoffs.** the pair average `antitheticPayoff h z = (h z + h(−z))/2` has the
-  crude mean (`antithetic_mean_eq`, by `gaussianReal_map_neg`-symmetry) and its sample mean
+  crude mean (`antithetic_mean_eq`, by `gaussianReal_neg`-symmetry) and its sample mean
   converges a.s. to it (`antithetic_consistency` — the pair averages over distinct draws are
   i.i.d., so Etemadi applies; Black–Scholes instance `bs_antithetic_consistency`, canonical
   `bs_antithetic_consistency_canonical`). The per-draw variance is

@@ -289,7 +289,6 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilit
   {Z Z' : Ω → ℝ} {g : ℝ → ℝ}
 
 omit [IsProbabilityMeasure μ] in
-omit [IsProbabilityMeasure μ] in
 /-- A measurable function of the reflected draw is distributed like the function
 of the draw itself: the standard normal is invariant under negation
 (`gaussianReal_neg` at `μ = 0`). -/
@@ -709,7 +708,7 @@ private lemma monotone_discountedTerminal {S_0 σ T r : ℝ} (hS_0 : 0 ≤ S_0) 
     Monotone (fun z ↦ Real.exp (-r * T) * bsTerminal S_0 r σ T z) := by
   intro a b hab
   have hν : 0 ≤ σ * Real.sqrt T := mul_nonneg hσ (Real.sqrt_nonneg T)
-  show Real.exp (-r * T) * (S_0 * Real.exp ((r - σ ^ 2 / 2) * T + σ * Real.sqrt T * a))
+  change Real.exp (-r * T) * (S_0 * Real.exp ((r - σ ^ 2 / 2) * T + σ * Real.sqrt T * a))
       ≤ Real.exp (-r * T) * (S_0 * Real.exp ((r - σ ^ 2 / 2) * T + σ * Real.sqrt T * b))
   exact mul_le_mul_of_nonneg_left
     (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
@@ -725,7 +724,7 @@ private lemma discountedTerminal_lt_one {S_0 σ T r : ℝ} (hS_0 : 0 < S_0) (hσ
     Real.exp (-r * T) * bsTerminal S_0 r σ T 0
       < Real.exp (-r * T) * bsTerminal S_0 r σ T 1 := by
   have hν : 0 < σ * Real.sqrt T := mul_pos hσ (Real.sqrt_pos.mpr hT)
-  show Real.exp (-r * T) * (S_0 * Real.exp ((r - σ ^ 2 / 2) * T + σ * Real.sqrt T * 0))
+  change Real.exp (-r * T) * (S_0 * Real.exp ((r - σ ^ 2 / 2) * T + σ * Real.sqrt T * 0))
       < Real.exp (-r * T) * (S_0 * Real.exp ((r - σ ^ 2 / 2) * T + σ * Real.sqrt T * 1))
   refine mul_lt_mul_of_pos_left
     (mul_lt_mul_of_pos_left (Real.exp_lt_exp.2 ?_) hS_0) (Real.exp_pos _)
