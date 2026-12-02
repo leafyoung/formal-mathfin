@@ -33,6 +33,7 @@ public import MathFin.Probability.Brownian.ReflectionPrinciple
 -- Markov-chain path law derived from the pin's Ionescu–Tulcea trajectory
 -- kernels (Saporito 1.1.2)
 public import MathFin.Probability.Discrete.MarkovPathMeasure
+public import MathFin.Probability.Discrete.ExceptionClustering
 public import MathFin.Probability.Discrete.FiniteMarkovChain
 public import MathFin.Probability.Discrete.MarkovPathSpace
 public import MathFin.Probability.Discrete.MarkovErgodic
@@ -131,6 +132,7 @@ public import MathFin.Probability.Laws.StudentT
 -- identity, Marshall–Olkin common shocks, correlation fallacies, extreme value theory (GEV, GPD,
 -- maxima of Poisson-many losses)
 public import MathFin.Probability.Laws.QuantileConvergence
+public import MathFin.Probability.Laws.BernoulliCount
 public import MathFin.Probability.Dependence.Copula
 public import MathFin.Probability.Dependence.Sklar
 public import MathFin.Probability.Dependence.CopulaFamilies
@@ -160,6 +162,8 @@ public import MathFin.Probability.Brownian.Ito.ItoIntegralAgainstMartingale
 -- BrownianMotion's axiomatic characterisation, instantiated: the integral against M = φ●B is an
 -- `IsStochasticIntegral` (Riemann–Stieltjes values, dominated convergence, uniqueness)
 public import MathFin.Probability.Brownian.Ito.StochasticIntegralCharacterisation
+public import MathFin.Probability.Brownian.Ito.Filtered.JointItoFormula
+public import MathFin.Probability.Brownian.Ito.Filtered.StochasticIntegralIdentification
 -- The pointwise bracket: conditional Brownian kernels + single-band generators whose
 -- integrals evaluate to explicit increments (the rung toward the conditional second moment)
 public import MathFin.Probability.Martingales.BracketCompensator
@@ -581,7 +585,7 @@ public import MathFin.Models.ModelFree.CallSpreadDigital
 public import MathFin.Models.BlackScholes.DeltaHedge
 public import MathFin.Models.LocalVol.Dupire
 -- The Heston 2D affine transform at the generator/PDE level: the rho-shifted Riccati
--- closed forms, the pricing PDE, and the gated real-moment expectation
+-- closed forms, the pricing PDE, and the gated real-moment profile
 public import MathFin.Models.StochVol.Heston
 -- The Heston transform at vanishing vol-of-vol: the Black-Scholes moment with the integrated
 -- deterministic variance
@@ -590,6 +594,7 @@ public import MathFin.Models.StochVol.HestonSmallVolOfVol
 -- the characteristic-function transform), and its agreement with the real Möbius closed forms
 public import MathFin.Models.StochVol.HestonCharacteristic
 public import MathFin.Models.StochVol.HestonCharacteristicReal
+public import MathFin.Models.StochVol.Heston.LogSpotCharacteristic
 -- The Heston transform at zero maturity: the Riccati flows vanish at τ = 0 and the
 -- profile degenerates to the point-mass mgf (the undiscounted-payoff convention)
 public import MathFin.Models.BlackScholes.Lookback
@@ -717,7 +722,7 @@ public import MathFin.Models.Credit.CVA
 -- DVA from CVA: negate the exposure, swap in the bank's own default time; DVA as the integral
 -- of the expected negative exposure
 public import MathFin.Models.Credit.DVA
--- The continuous-funding limit: a funded deterministic stream prices as the risky annuity
+-- Deterministic funding discount: the unit-stream integral factors through the risky annuity
 -- at the funding rate (uncollateralised, continuous funding, no recursion)
 public import MathFin.Models.Credit.Funding
 -- Phase 41: Vasicek SDE closed-form (full SDE, mean + variance)
@@ -939,6 +944,7 @@ public import MathFin.Risk.ValueAtRiskBisection
 public import MathFin.Risk.VaRSuperadditivity
 public import MathFin.Risk.DependenceUncertainty
 public import MathFin.Risk.DiscreteVaR
+public import MathFin.Risk.Backtest
 public import MathFin.Risk.RiskClosedForms
 public import MathFin.Risk.StudentTValueAtRisk
 public import MathFin.Risk.Elicitability
@@ -1017,6 +1023,7 @@ public import MathFin.Choice.Portfolio.Equicorrelation
 public import MathFin.Choice.Portfolio.Dispersion
 public import MathFin.Choice.Portfolio.SingleIndexModel
 public import MathFin.Choice.Portfolio.RegressionBeta
+public import MathFin.Choice.Portfolio.FuturesHedge
 
 -- Insurance
 public import MathFin.Insurance.StandardDeviationPrinciple

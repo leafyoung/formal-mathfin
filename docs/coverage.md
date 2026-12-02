@@ -25,6 +25,90 @@ full + library_wrapper
 Report `reduced_core` and `placeholder` separately. **Spec-with-axiomatized-conclusion is `reduced_core`, not `full`.**
 
 ## Current Audit
+### Deterministic funding and the risky annuity
+
+The full entry `mf-continuous-funding-limit` rolls a deterministic unit stream between funding
+dates. The discounted gap between the finite roll and the right-endpoint annuity is bounded by
+the mesh times the discounted grid losses. For a constant funding rate and continuous strictly
+positive intensity the rolls converge to the funded integral, equal to `Cox.cdsAnnuity`.
+The integral factorization holds separately for interval-integrable signed intensities.
+
+
+### The backtest: the binomial count of exceptions and their independence (2026-12-02)
+
+Four `full` entries. `qrm-backtest-exceptions-binomial` proves the binomial count for
+independent losses with continuous marginal CDFs. Each day uses its own VaR threshold.
+`valueAtRisk_exceptionCount_binomial` derives the daily exceedance probability and transports
+independence to these indicators before applying the count law. The tail
+probability of the count test is not derived. `qrm-backtest-exceptions-clustering`
+(`MathFin/Probability/Discrete/ExceptionClustering.lean`) states independence of exceptions at
+the level of cylinder probabilities of the two-state path law: the independence benchmark
+`MathFin.constTransition` factors per day, two chains agree on all cylinders exactly when their
+transition laws agree (`MathFin.markovPathMeasure_cylinders_eq_iff`, on
+`MathFin.markovPathMeasure_cylinder`), and the cluster likelihood ratio
+(`MathFin.clusterLikelihoodRatio_eq_prod`, `MathFin.clusterLikelihoodRatio_eq_one_iff`) is
+identically 1 precisely when both transition rows equal the specified benchmark law,
+assuming full support of the initial and benchmark laws; the chi-square law of the test statistic
+is not derived. `qrm-es-splitting-first-fall` (in `MathFin/Risk/Backtest.lean`) proves the
+fall of expected shortfall at the two-half-bond split at the 95% level:
+`MathFin.finiteES_two_halves = 258/5 < 80 = finiteES oneQ oneL`
+(`MathFin.finiteES_two_halves_lt_one_bond`), the window where value-at-risk's subadditivity
+already fails (`MathFin.DiscreteVaR.finiteVaR_subadditivity_fails`); the general-alpha window
+and the monotone fall in the number of names are not derived. Corpus 935 to 939 entries (895 full, from 891).
+All four axiom-clean.
+
+
+### The minimum-variance futures hedge ratio (2026-12-02)
+
+One `full` entry, `mf-futures-hedge-min-var` (`benchmarks/portfolio_and_performance.json`),
+in `MathFin/Choice/Portfolio/FuturesHedge.lean`. The hedged position `(1, -h)` under `covTwo`
+has `portfolioVarN` quadratic in the hedge ratio (`MathFin.portfolioVarN_hedged`); the weight
+`h* = rho*sigma1/sigma2` minimises it (`MathFin.portfolioVarN_hedge_min`) at
+`sigma1^2 (1 - rho^2)` (`MathFin.portfolioVarN_hedge_min_eq`), and `h*` is the beta of the
+spot change against the futures change (`MathFin.hedgeWeight_eq_beta`, on `MathFin.beta`). In
+the probability shape the quadratic is `Var[Y - h X]` (`MathFin.variance_hedged`), minimised
+at the regression slope `beta cov[Y, X] Var[X]`
+(`MathFin.variance_hedged_min_eq_beta`), with minimum `Var Y - Cov^2/Var X`
+(`MathFin.variance_hedged_min_eq`). This is a different family from the budget-constrained
+two-asset minimum of `mf-markowitz-min-var-value` (the spot weight is pinned at 1 and the
+futures weight is free). The daily-settlement refinement and tailing the hedge are not
+derived. Axiom-clean.
+
+
+### Higher-order Greeks: color, zomma, veta, ultima (2026-11-26)
+
+Four `full` entries in `benchmarks/black_scholes.json`, all stated for the Black–Scholes call
+price `bsV K r σ S τ` with `K, σ, S, τ > 0`, in
+`MathFin/Models/BlackScholes/HigherGreeks.lean`. The corpus goes from 924 to 928 entries, all
+four `full` (881 full, 18 library wrappers, 29 reduced cores).
+
+- **`mf-higher-greeks-color`**: the τ-decay of gamma, `∂/∂τ (∂²V/∂S²) =
+  −ϕ(d₁)(1 + (2rτ − d₂σ√τ)·d₁/(σ√τ))/(2Sτσ√τ)` (`hasDerivAt_tau_deriv_deriv_bsV_S`). The private
+  formula lemma `hasDerivAt_bsV_color` is one quotient rule on the gamma formula
+  `ϕ(d₁)/(Sσ√τ)` (`hasDerivAt_Phi_bsd1_S`) through the clean `∂_τ d₁` (`hasDerivAt_bsd1_tau`);
+  `hasDerivAt_deriv_param_of_eventually` transports it to the price, the gamma formula being
+  the second S-derivative at every `τ > 0` (`hasDerivAt_deriv_bsV_S`).
+- **`mf-higher-greeks-zomma`**: the sensitivity of gamma to volatility, `∂/∂σ (∂²V/∂S²) =
+  ϕ(d₁)(d₁d₂ − 1)/(Sσ²√τ)` (`hasDerivAt_sigma_deriv_deriv_bsV_S`), one quotient rule through the
+  clean shortcut `∂_σ d₁ = −d₂/σ` (`hasDerivAt_bsd1_sigma_clean`).
+- **`mf-higher-greeks-veta`**: the time-decay of vega, `∂/∂τ (∂V/∂σ) =
+  −S·ϕ(d₁)·√τ·(r·d₁/(σ√τ) − (1 + d₁d₂)/(2τ))` (`hasDerivAt_tau_deriv_bsV_sigma`), one product
+  rule on the vega formula `S·ϕ(d₁)·√τ` (`hasDerivAt_bsV_sigma`) through the clean `∂_τ d₁`.
+- **`mf-higher-greeks-ultima`**: the sensitivity of volga to volatility, `∂/∂σ (∂²V/∂σ²) =
+  −S·ϕ(d₁)·√τ·(d₁d₂(1 − d₁d₂) + d₁² + d₂²)/σ²` (`hasDerivAt_deriv_deriv_bsV_sigma`), one product
+  rule plus the quotient by σ on the volga formula (`hasDerivAt_bsV_volga`) through `∂_σ d₁ = −d₂/σ`
+  and its companion `∂_σ d₂ = −d₂/σ − √τ`; `hasDerivAt_deriv_of_eventually` transports it to the
+  price, the volga
+  formula being the second σ-derivative at every `σ > 0` (`hasDerivAt_deriv_bsV_sigma`).
+
+Color, zomma, veta and ultima are market-convention names, not carried by Hull's Greek-letters
+chapter; the closed forms are derived in Lean and match Haug's (2007) printed brackets as
+reproduced on Wikipedia's "Greeks (finance)" page, the opened secondary source. Central-difference
+checks at four points (one with `r = 0`, one with `τ < 1`) agree with the derivations to 3e-10 or
+better, and the printed-form comparisons to 1e-15. Not proved: the corresponding Greeks of the
+put, dividends (`q`), and the σ-sensitivities beyond zomma (of vanna, of charm). Axioms-clean,
+`full`.
+
 
 ### The Gaussian short rate solves its SDE, and the bond price satisfies the bond-price SDE (2026-11-30)
 
@@ -54,6 +138,7 @@ so the SDE is not stated for `vasicekShortRate` itself. The Hull–White bond SD
 time-dependent `θ(t)` (it needs the `θ`-dependent level coefficient) and the CIR volatility case
 `dP/P = r dt − B σ √r dz` are not treated.
 
+
 ### The continuous-funding limit (2026-11-30)
 
 One `full` entry in `benchmarks/credit.json`. Corpus 945 → 946 on the merged tree (899 full
@@ -78,6 +163,7 @@ before, 900 after; 917 → 918 delivery-ready).
   funding valuation adjustment `FVA = V̄(C;0) − V̄(C;F)` (PPB §5); the source's conditional
   default intensity `λ^{C<I}` is modelled as a plain deterministic intensity. Axioms-clean,
   `full`.
+
 
 ### Bracketed iteration with a Newton proposal; the generic bracket lemma moved and renamed (2026-11-29)
 
@@ -119,6 +205,7 @@ tagged).
 |---|---|---|---|
 | `mf-implied-vol-safeguarded-newton` | enclosure, per-step halving and convergence to the unique positive implied volatility for the bracketed iteration, for any proposal (pinned: `bsV_safeguarded_tendsto_root`) and for the vega Newton proposal with limit `impliedVol` (pinned: `impliedVol_safeguardedNewton_converges`) | `MathFin/Models/BlackScholes/ImpliedVolNewton.lean`, `MathFin.bsV_safeguarded_tendsto_root` and `MathFin.impliedVol_safeguardedNewton_converges`; the snippet also pins `hasDerivAt_bsV_sub_bsVega`, and a market-price corollary (`impliedVol_safeguardedNewton_market_thm`, through `MathFin.impliedVol_eq_model_vol`, which needs no range hypothesis on the price) | `reduced_core` |
 
+
 ### Two-asset binomial tree with correlated moves (2026-11-29)
 
 Entry `mf-correlated-asset-trees` (benchmarks/binomial.json), module
@@ -143,6 +230,7 @@ discounted sum over the `4^N` step-pair patterns (`integral_comp_pairFlips`,
 across steps, monitoring off the grid, and incompleteness (that distinct `rho` give distinct
 prices, and the full set of pricing measures); the i.i.d. pricing measures proved here form a
 one-parameter family indexed by the feasible correlation.
+
 
 ### Gamma swap replication and fair strike (2026-11-28)
 
@@ -171,6 +259,7 @@ One `reduced_core` entry in `benchmarks/jumps_and_variance_swaps.json` (85 entri
   mark-to-market formula, the Greeks and the dynamic dispersion decomposition of the source's
   §5 (they need the forward dynamics of `S` and a multi-asset index), and the static
   dispersion decomposition of the source's §3.1. Axioms-clean, `reduced_core`.
+
 
 ### Monte Carlo Greeks and the Euler step (2026-11-28)
 
@@ -209,6 +298,7 @@ the corpus.
   Malliavin weights); the two Euler moment equalities are public module results (not snippet-pinned) and the entry
   certifies the two comparisons. Axioms-clean, `full`.
 
+
 ### Implied correlation and dispersion (2026-11-26)
 
 One `full` entry in `benchmarks/portfolio_and_performance.json`.
@@ -243,6 +333,7 @@ One `full` entry in `benchmarks/portfolio_and_performance.json`.
   implied-vs-fair-strike correlation spread under stochastic volatility), the
   vega/gamma/theta-flat weighting strategies, and the realised correlation as a random
   variable. Axioms-clean, `full`.
+
 
 ### Implied volatility for every arbitrage-free price; the straddle form of bisection (2026-11-26)
 
@@ -296,6 +387,7 @@ The blueprint node
 `MathFin.exists_impliedVol_of_lt` tagged). `lake build` and `lake lint` pass;
 the ledger rows come from the hosted sweep on the branch.
 
+
 ### APT exact-factor pricing (2026-11-25)
 
 One `full` entry in `benchmarks/portfolio_and_performance.json`.
@@ -315,6 +407,7 @@ One `full` entry in `benchmarks/portfolio_and_performance.json`.
   residuals, uniqueness of the premia in general (the one-factor CAPM identification above is
   the exception — there the premia are unique), and the derivation of the tangency condition
   from market clearing (assumed, as in CAPMEquilibrium).
+
 
 ### Kyle single-period equilibrium (2026-11-25)
 
@@ -362,6 +455,7 @@ as the posterior variance Sigma_1 = Sigma_0/2 and the insider's expected profit 
 
 Blueprint node thm:kyle-equilibrium is delivered by kyleEquilibrium_exists (its frontier entry is removed); the converse direction, uniqueness, stays the frontier node thm:kyle-equilibrium-unique.
 
+
 ### The 2026-11-25 merge
 
 Eleven contributed pull requests (#558, #577–#586) landed together. The corpus goes from 906 to
@@ -370,6 +464,7 @@ delivery-ready (`full` + `library_wrapper`). The dated sections below record wha
 request added. The backlog pass then split `mf-bgk-discrete-barrier-shift` into the image form and
 scaling of `ptDownOutCall` (`mf-barrier-down-out-image-form`) and the BGK shift and limit (918
 entries, 29 reduced cores).
+
 
 ### The Ho–Lee bond price (2026-11-24)
 
@@ -403,6 +498,7 @@ entry to the corpus.
   at level `0` the limit is the driftless price instead (`tendsto_vasicekBondPrice_brownianBondPrice`),
   so the level, not the limit, carries the drift. The two added theorems carry curated
   `#print axioms` guards in `MathFin/AxiomAudit.lean`.
+
 ### The numéraire density is the Radon–Nikodym derivative (2026-11-23)
 
 Three additive lemmas on `MathFin/Pricing/Numeraire.lean`. No corpus entry: the issue asks for
@@ -424,6 +520,7 @@ instance, the Hull–White `S`-forward measure of `Models/Rates/TimingAdjustment
 (`HullWhite.shortRate_hasLaw_forwardMeasure`,
 `HullWhite.forwardMeasure_shortRate_mean_eq_forwardCurve`). Not delivered here: a change of
 numéraire between two numéraire measures; the lemmas are named for that reuse.
+
 ### Contango, backwardation and basis convergence (2026-11-23)
 
 One `full` entry in `benchmarks/commodities.json`. It adds one
@@ -452,6 +549,7 @@ entry to the corpus.
   second-maturity basis-risk decomposition of hedging, which needs a contract object the
   library does not have. Cited: Hull ch. 3, ch. 5 and ch. 18 (11th ed. slide decks, slides 5, 23 and 26
   of the respective chapter files), Kaldor (1939), Working (1949).
+
 ### American put early-exercise premium, strict (2026-11-24)
 
 One `full` entry in `benchmarks/binomial.json`. It adds one
@@ -479,6 +577,7 @@ entry to the corpus.
   statement, the superhedging characterization, and a CRR limit of the premium; the market-level
   statement takes the physical law to be i.i.d. flips with `0 < p < 1` and prices at time 0
   only.
+
 ### Forward-start call: Rubinstein's factorization (2026-11-24)
 
 One `full` entry in `benchmarks/exotic_options.json`, delivering the frontier node
@@ -502,6 +601,7 @@ One `full` entry in `benchmarks/exotic_options.json`, delivering the frontier no
   pp. 44–47 as Hull's bibliography gives it, not checked against the original; the delivered closed form at
   `q = 0` coincides with what the reference implementation `ql/pricingengines/forward/forwardengine.hpp`
   computes.
+
 ### Balancer constant-mean invariant and spot price (2026-11-23)
 
 One `full` entry in `benchmarks/defi.json`. It adds one entry to the corpus.
@@ -547,6 +647,7 @@ One `full` entry in `benchmarks/defi.json`. It adds one entry to the corpus.
   trunk through the contract-pricing definitions. Disclosed out of scope: the n-token mark
   (the payoff language has one underlying), fees, per-LP-token pricing, liquidity provision.
   Axioms-clean, `full`.
+
 ### Jarrow–Yildirim: the ZC inflation caplet and the YoY forward (2026-11-20)
 
 Two `reduced_core` entries in `benchmarks/interest_rates.json` (module
@@ -569,6 +670,7 @@ reduced cores to the corpus.
   hypothesis), the Hull-White reconstitution form hR of the bond ratio, the means, variances and
   covariance of the rate deviations and the Hull-White loadings B^n, B^r (free inputs), their
   SDE-level derivation, and the real-rate drift shift.
+
 
 ### Marchenko-Pastur support edges (2026-11-08)
 
@@ -605,6 +707,7 @@ tree (767 full before, 768 after; 785 → 786 delivery-ready).
   probabilistic — no random matrix, sample covariance, eigenvalue, or convergence of the
   empirical spectral distribution; the atom at zero for `c > 1` and the support density are
   not treated. Axioms-clean, `full`.
+
 ### Trinomial lattice branch weights: moment matching and a variance bound (2026-11-08)
 
 One `full` entry in `benchmarks/binomial.json`. Corpus 781 → 782 (746 full before, 747 after;
@@ -633,6 +736,7 @@ One `full` entry in `benchmarks/binomial.json`. Corpus 781 → 782 (746 full bef
   Hull–White and Clewlow). Disclosed out of scope: no multi-period tree object, no lattice
   prices, no convergence; outside the window the same formulas produce signed weights (the
   tradeoff the transcribed source documents). Axioms-clean, `full`.
+
 ### The willow tree: the beta identity and moment/marginal preservation (2026-11-06)
 
 One `full` entry in `benchmarks/binomial.json`. Corpus 781 → 782 (746 full before this
@@ -671,6 +775,7 @@ takes to 782/747.
   admissible transition matrices is disclosed out of scope; nothing is claimed about
   lattice prices. Axioms-clean, `full`.
 
+
 ### Natural cubic spline pillar interpolation: the moment system is a unit (2026-11-05)
 
 One `full` entry in `benchmarks/black_scholes.json`. Corpus 779 → 780.
@@ -703,6 +808,7 @@ One `full` entry in `benchmarks/black_scholes.json`. Corpus 779 → 780.
   pieces and does not prove global `C²` matching of one-sided derivatives at interior
   knots (left to future work).
 
+
 ### Removable singularities in two stochastic-vol smile models (2026-11-01)
 
 Three `full` entries in `benchmarks/black_scholes.json`. Corpus 754 → 757.
@@ -727,6 +833,7 @@ Three `full` entries in `benchmarks/black_scholes.json`. Corpus 754 → 757.
   (That the total variance is the integral of the `ξ = 0` variance path is the library's
   `HullWhite.integratedMean_const`, not part of the entry.)
 
+
 ### American early-exercise approximations at their degenerate boundary (2026-11-01)
 
 Two independent small-parameter/boundary limits of American-option early-exercise engines,
@@ -748,6 +855,7 @@ transcriptions of the formula and say nothing about an American price; the limit
 (`Sk` is an arbitrary input function, and two nonvanishing side conditions are hypotheses). The
 QD+ entries are over an abstract boundary function, with no claim about the fixed-point iteration's
 convergence or pricing accuracy.
+
 
 ### One route to Merton's formula; one Black–Scholes family (2026-10-30)
 
@@ -784,6 +892,7 @@ Issue #362. Corpus 713 → 711 (`mf-merton-from-general-jump-law` and `mf-merton
 Safe wording: "Merton's call, put and discounted terminal price are corollaries of the general
 jump-diffusion mixing formula, with Gaussian log-jumps". Not covered: the price process with jumps.
 
+
 ### Contracts in any model, bonds and swaps, and the risk of a position (2026-10-29)
 
 Nine entries added, all `full`, in `contracts.json`.
@@ -808,6 +917,7 @@ Nine entries added, all `full`, in `contracts.json`.
   is zero on every path, so its VaR and ES are zero under every law of the flips
   (`mf-contract-binomial-hedged-zero-risk`).
 
+
 ### The binomial value is the cost of its hedge (2026-10-29)
 
 Two entries added, both `full`: `mf-binomial-european-replication` and `mf-contract-binomial-hedge`;
@@ -818,6 +928,7 @@ are the discounted payoff `e^{−rN} g(S_N)` on every path. `Binomial.pathPV_eq_
 states this for a contract: a single cash flow paying `g` of the underlying at step `N` has
 discounted payoff equal to its `Contract.value` plus those gains. Scope: European payoffs of the
 terminal spot only. The identity is pathwise; the measure enters only through the value.
+
 
 ### Every worked example has a model (2026-10-29)
 
@@ -830,6 +941,7 @@ The two worked examples that quantified over models without exhibiting one now e
 - the minimum-variance portfolio has `AssetPair.exists_returns` for its variance clause.
 
 All six #340 examples now come with a model for their statements.
+
 
 ### One contract, two models: the binomial tree for the contracts tower (2026-10-28)
 
@@ -860,6 +972,7 @@ Each model file now has its own namespace: `Contracts.BlackScholes` (with `bsAss
 `BlackScholes.assets`) and `Contracts.Binomial`. Four entries' snippets change with the rename:
 `mf-contract-european-call`, `mf-contract-european-put`, `mf-contract-digital-cash-or-nothing`
 and `mf-contract-capped-call-value`. Their statements are otherwise unchanged.
+
 
 ### The library applied: six worked examples (2026-10-28)
 
@@ -902,6 +1015,7 @@ model, on any probability space, but none of them proves that a realization exis
 computes a numerical value of `Φ`, `Φ⁻¹` or a Black–Scholes price. These stay symbolic, and the
 exponentials that appear are bounded through `1 + x ≤ eˣ`.
 
+
 ### The unbounded Itô integral, adapted (2026-10-28)
 
 No entries added; corpus stays at 662. `sc-ito-integral-continuous-adapted-unbounded` gains two
@@ -914,6 +1028,7 @@ predictable. Built at horizons `T ≤ T′` it is almost surely the same path on
 time, `LocalisationInMeasure.ae_forall_eq_of_continuousOn_of_antitone`. The adaptedness holds at
 every time and on every path, for the uncompleted filtration. Still not covered: the
 local-martingale property, the adaptedness of `localItoProcess`.
+
 
 ### Itô's formula with unbounded coefficients (2026-10-28)
 
@@ -939,6 +1054,7 @@ each fixed time". Not covered: the local-martingale property of the integral (ad
 integrands with only almost surely finite energy, a random start, the formula as an identity of
 processes, several driving Brownian motions.
 
+
 ### Itô's formula for `f(t, X_t)` (2026-10-28)
 
 One entry added, `sc-ito-formula-adapted-time-dependent` (`full`). Corpus 659 → 660.
@@ -960,6 +1076,7 @@ Safe wording: "Itô's formula for `f(t, X_t)`, `f` with jointly continuous `f_t`
 an Itô process with bounded adapted continuous coefficients, at each fixed time, with the stochastic
 integral as a limit in probability of Riemann sums". Not covered: unbounded coefficients, a random
 start, the formula as an identity of processes, several driving Brownian motions. Issue #309, part 3.
+
 
 ### Itô's formula for every `C²` function, at each fixed time (2026-10-28)
 
@@ -984,6 +1101,7 @@ continuous coefficients, at each fixed time, with the stochastic integral as a l
 probability of Riemann sums". Not covered: an `L²` or local stochastic integral of `f'(X)σ` for
 unbounded `f'`, unbounded coefficients, time-dependent `f(t, x)`, a random start, the formula as an
 identity of processes, a Brownian motion continuous only almost surely. Issue #309, parts 1 and 2.
+
 
 ### The Student-t law: VaR and ES at the law (2026-10-22)
 
@@ -1015,6 +1133,7 @@ Verification:
   guards) and the regenerated `AxiomAuditGen.lean`.
 - `lake lint` passed.
 - The five new entries were verified with `lake env lean`.
+
 
 ### Fixed-income building blocks (#277; issues #69, #108; 2026-10-23)
 
@@ -1051,6 +1170,7 @@ Seven `full` entries, each derived from library machinery:
   `levelPaymentBalance_eq_zero` corollary (balance is zero at `N`) is not itself a benchmark
   entry.
 
+
 ### SABR: the ATM limit, the backbone law, the ATM Black-76 price (2026-10-22)
 
 Three `full` entries in `Models/StochVol/SABRImpliedVol.lean`, on Hagan–Kumar–Lesniewski–Woodward
@@ -1073,6 +1193,7 @@ Three `full` entries in `Models/StochVol/SABRImpliedVol.lean`, on Hagan–Kumar�
 All three are about the printed formulas. Nothing is derived from the SABR SDE, and there is no
 error bound against the model's implied volatility (issue #100's `O(T²)` statement stays open).
 
+
 ### A mean–variance KKT point and the mean–standard-deviation tradeoff (2026-10-27)
 
 One entry added, `mf-mean-variance-kkt-mean-sd-tradeoff` (`full`).
@@ -1085,6 +1206,7 @@ over the whole feasible set. The cross term is bounded by Cauchy–Schwarz for t
 product `u ⬝ᵥ (Sig *ᵥ v)` (`posSemidef_cauchySchwarz`, a completed-square proof). As in
 `ConvexQPKKT`'s sufficiency, `x1`'s own feasibility is not assumed (complementary slackness alone
 forces `u k = 0` where `x1` violates the constraint). KKT necessity is not claimed.
+
 
 ### Every module connected: the coherence pass (2026-10-21)
 
@@ -1272,6 +1394,7 @@ split by area. What each bridge proves, by area:
   `mf-glosten-milgrom-model-witness`); Roll's spread from the autocovariance
   (`mf-roll-spread-autocovariance`). Fees, gas and block timing are not modelled.
 
+
 ### The contributor batch, #248–#284 (2026-10-21)
 
 Thirty pull requests by Yang Ye, merged with their commits intact and adjusted in follow-up
@@ -1340,6 +1463,7 @@ PurgedCV}`, `DeFi/{UniswapMechanics, Aave, Compound, Dai}` and
 swap strips, on `Probability/Analysis/Bisection`) and deduplicated `HullWhiteCalibration` and
 `ItoFormulaAdaptedDrift` against `VasicekSDEGaussian` and `AdaptedDrift`.
 
+
 ### The CIR loadings solve their term-structure equations (2026-10-14)
 
 Two entries added, `mf-cir-bond-loading-riccati` and `mf-cir-bond-level-loading` (both `full`).
@@ -1353,6 +1477,7 @@ satisfies `B(0) = 0` and `B' = 1 − κB − ½σ²B²` at every `T`, for `κ² 
 calls `A`. Like `vasicekDeterministic_solves_ODE`, this checks a closed form against its equation;
 the Vasicek counterpart of `B` is `vasicekBondB`, which it equals at `σ = 0` (not yet stated). Only
 these equations are proved; the bond price needs the affine (Feynman–Kac) framework.
+
 
 ### The variance swap on one process, under one measure (2026-10-08)
 
@@ -1407,6 +1532,7 @@ Not covered:
 - the Black–Scholes files on `ℝ` time (`expected_bsLogPrice_equipartition_sum`, for a
   `BrownianQuadraticVariation` driver) as corollaries: the corollary here is on `ℝ≥0` for a filtered
   pre-Brownian motion, and the two partitions are not unified.
+
 
 ### Variance swaps with jumps: the log contract against the variance (2026-10-08)
 
@@ -1480,6 +1606,7 @@ Not covered:
   `E|J| < ∞` and the variance `E[J²] < ∞`, but the cumulant route needs the moment-generating
   function near `0`.
 
+
 ### Convexity in the strike under any law, strictly with a Gaussian part (2026-10-08)
 
 Five entries added, all `full`: `mf-call-price-convex-in-strike`,
@@ -1523,6 +1650,7 @@ price and Merton's series". Not covered:
 - strict convexity without a Gaussian part (`σ = 0`), which depends on the jump law;
 - the signs of the digital price, `0 < D < e^{−rτ}`.
 
+
 ### The law of the price, as a measure (2026-10-08)
 
 Four entries added, all `full`: `mf-price-law-change-of-variables`, `mf-jump-diffusion-price-law`,
@@ -1559,6 +1687,7 @@ Safe wording: "the price `Seʸ` of a jump-diffusion with a Gaussian part has the
 `lognormalTerminalPDF`, and with Gaussian log-jumps it is Merton's Poisson mixture
 `mertonTerminalPDF` at `r = b + σ²/2 + Λk`, each a probability density". Not covered: moments of the price computed from these densities (the library computes
 them from the log-return law, `mgf_id_jumpDiffusionIncrementLaw`).
+
 
 ### Kinks: the call price is differentiable in the strike exactly where the law has no atom (2026-10-08)
 
@@ -1597,6 +1726,7 @@ Gaussian part has an atom at the no-jump outcome, so its call price has a kink a
 - the other atoms of a law with `σ = 0` (at `bτ` plus the atoms of the convolution powers of `ν`);
 - the size of the kink as a statement about the jump-diffusion call price (it follows from the
   general one-sided limits, applied to `Seʸ`).
+
 
 ### Merton's digital and Merton's density: the strike derivatives of Merton's series (2026-10-08)
 
@@ -1642,6 +1772,7 @@ drift) and the density of the price (at every drift) of the jump-diffusion". Not
 - the put's strike derivatives and the put digital;
 - strike derivatives for jump laws other than Gaussian, beyond the general
   `breedenLitzenberger_jumpDiffusion`.
+
 
 ### The density of a jump-diffusion log-return; Breeden–Litzenberger with jumps (2026-10-08)
 
@@ -1689,6 +1820,7 @@ lognormal density of `breedenLitzenberger`". Not covered:
 - smoothness of the density beyond continuity;
 - `σ = 0` beyond the atom at `bτ` and the kink it causes (kinks section above).
 
+
 ### Digital options: minus the strike derivative of the call (2026-10-08)
 
 Three entries added, all `full`: `mf-call-strike-derivative`,
@@ -1719,6 +1851,7 @@ derivative of the call price is the digital price; a jump-diffusion with a Gauss
 atoms, so with a finite forward its digital price is minus the strike derivative of its call price
 at every strike; without jumps this gives the Black–Scholes digital `e^{−rτ}Φ(d₂)`". Merton's
 series for the jump-diffusion digital came later (Merton section above).
+
 
 ### Incompleteness at one date: call prices determine the law, the law determines the characteristics (2026-10-08)
 
@@ -1776,6 +1909,7 @@ that price some call differently". Not covered:
   behind the two laws; for `σ = 0` the Merton law need not be equivalent to the physical one (the
   physical law has an atom at `bτ`, which a change of drift moves);
 - the set of all arbitrage-free call prices, or superreplication bounds.
+
 
 ### The Esscher transform: one tilt for static Girsanov and the jumps, one MGF identification shared with Brownian motion (2026-10-08)
 
@@ -1838,6 +1972,7 @@ jumps the model is Black–Scholes. Not covered:
   jump-diffusion;
 - optimality properties of the Esscher measure.
 
+
 ### The Laplace exponent: the moment-generating function, exponential martingales, power claims (2026-10-08)
 
 Four entries added, all `full`: `mf-jump-diffusion-scaling`, `mf-jump-diffusion-levy-exponent`,
@@ -1881,6 +2016,7 @@ unique (`exists_call_esscher_ne_merton`). Not covered: `θ` with
 one date is in the section above); the convolution semigroup `μ_s ∗ μ_t = μ_{s+t}`; the existence of the process with
 jumps.
 
+
 ### One conditional freezing lemma; European payoffs at every date (2026-10-08)
 
 Two entries added, both `full`: `ce-conditional-freezing-lemma` and
@@ -1910,6 +2046,7 @@ the remaining log-return, started from the current state; the step is Shreve's i
 proved for integrable payoffs". Not covered: path-dependent payoffs and random times (the strong
 Markov property); the existence of the process with jumps.
 
+
 ### Coherence bridges: Brownian motion without jumps; Merton's model exists (2026-10-08)
 
 Four entries added, all `full`: `mf-jump-diffusion-brownian-no-jumps`, `mf-bs-formulas-every-date`,
@@ -1935,6 +2072,7 @@ Four entries added, all `full`: `mf-jump-diffusion-brownian-no-jumps`, `mf-bs-fo
 Safe wording: "Brownian motion with drift is a jump-diffusion process without jumps, so the
 jump-diffusion process results contain the Black–Scholes model at every date before maturity, and
 Merton's model exists". Not covered: a jump-diffusion process with jumps (`Λ > 0`).
+
 
 ### Gaussian smoothing; Merton's 1976 series from the general route, at every date (2026-10-08)
 
@@ -1963,6 +2101,7 @@ at the shifted spot and the enlarged volatility; with lognormal jumps the genera
 formula is Merton's 1976 series, and in a log-price process with independent jump-diffusion
 increments, at the compensated drift `b = r − σ²/2 − Λk`, it is the conditional value of the call
 and the put at every date before maturity". Not covered: the existence of the process with jumps.
+
 
 ### Prices at every date; Merton's formula and the implied-volatility lift at every date (2026-10-08)
 
@@ -2007,6 +2146,7 @@ process with jumps, its path regularity, and a measurable choice of the implied 
 random variable (the statement holds path by path, almost surely, with a null set that may depend
 on the strike and the dates).
 
+
 ### The jump-diffusion model exists; its price process (2026-10-08)
 
 Five entries added, all `full`: `mf-jump-diffusion-model-exists`,
@@ -2040,6 +2180,7 @@ constructing it needs a Kolmogorov extension or a construction from a Brownian m
 compound Poisson process) and its path regularity. Prices at intermediate dates came in the next
 phase.
 
+
 ### Jumps lift the implied volatility (2026-10-08)
 
 Six entries added, all `full`: `mf-bs-call-strictly-convex-in-spot`,
@@ -2072,6 +2213,7 @@ and with it implied-volatility existence across the whole no-arbitrage range —
 see the straddle section above (2026-11-26); the put's implied
 volatility (parity holds for the price functions, `jumpDiffusionCallPrice_eq_of_compensated`, but
 the put's implied volatility is not stated).
+
 
 ### Jump-diffusions with an arbitrary jump law (2026-10-07)
 
@@ -2113,6 +2255,7 @@ non-Gaussian jump laws (Kou's double-exponential model needs its own integrals),
 put–call parity, the price process, and Lévy processes beyond compound Poisson. Merton's Gaussian case is derived from this file
 (`JumpDiffusionMerton.lean`).
 
+
 ### The Merton Greeks (2026-10-07)
 
 Five entries added, all `full`: `mf-merton-delta`, `mf-merton-gamma`, `mf-merton-vega`,
@@ -2145,6 +2288,7 @@ with their signs and the shape of the price they imply". The Greeks are stated f
 spot. Not covered: the put Greeks, theta and rho, and sensitivities to the jump parameters `k`,
 `δ`, `Λ`.
 
+
 ### Merton's formula derived from the jump-diffusion (2026-10-07)
 
 Five entries added, all `full`: `mf-merton-call-formula`, `mf-merton-put-formula`,
@@ -2173,6 +2317,7 @@ martingale property of `e^{−rt}S_t` at intermediate dates; the conditional for
 lemma; closed forms for jump laws other than lognormal (the Poisson mixture for any law is
 `mf-merton-general-jump-law`).
 
+
 ### Itô's formula for adapted coefficients (2026-10-05)
 
 One entry added, `sc-ito-formula-adapted` (`full`). Corpus 446 → 447.
@@ -2187,6 +2332,7 @@ Safe wording: "Itô's formula at a fixed time for an Itô process with bounded a
 coefficients and `f` with bounded first and second derivatives". Not covered: unbounded `f'` or
 `f''` (so not `exp` or `x²`), unbounded coefficients, time-dependent `f`, a random start, every
 `t ≤ T` at once, a Brownian motion continuous only almost surely.
+
 
 ### The SVI tail condition (2026-10-05)
 
@@ -2209,6 +2355,7 @@ function bounded above on a right-infinite interval is nonincreasing) and
 
 Not proved: that a normalised call price function is the call price of a nonnegative random
 variable of mean one, the last step of Roper's Theorem 2.1.
+
 
 ### A polynomial-sign certificate for raw SVI (2026-10-04)
 
@@ -2235,6 +2382,7 @@ What is not covered:
 - The formula is defined structurally and never expanded; its size is not stated.
 - Nothing about calendar-spread arbitrage or surfaces.
 
+
 ### Riemann–Stieltjes sums against an Itô integral (2026-10-04)
 
 One entry added, `sc-riemann-stieltjes-against-ito` (`full`). Corpus 441 → 442.
@@ -2256,6 +2404,7 @@ time. The same change relaxes `sc-thm-7.4.5-adapted` and
 `tendsto_weighted_qv_process_of_ae_continuous` once more, to weights whose paths are almost surely
 continuous on `[0, T]` only: the library proves `itoContinuousMod` continuous on `[0, T]`, not
 beyond.
+
 
 ### Quadratic variation of an Itô process with adapted coefficients (2026-10-03)
 
@@ -2284,6 +2433,7 @@ covered, and the drift rate must be bounded. The drift is not assumed measurable
 Bochner integrals, so the statement has content when its increments are. `X` need only agree with
 `X₀ + A + σ●B` almost surely at each time of `[0, T]`.
 
+
 ### The integral against an Itô integral is a stochastic integral, in BrownianMotion's sense (2026-10-02)
 
 One entry added, `sc-ito-is-stochastic-integral` (`full`). Corpus 439 → 440.
@@ -2311,6 +2461,7 @@ As in the upstream `SIntegral`, the integral is the terminal value; the process 
 part of the statement. The driver and the domain are `L²` objects: the localised domain
 (`∫ X² d⟨M⟩ < ∞` almost surely) is not covered, and no maximality of the domain is claimed. `itoIntegralAgainst_unique`, uniqueness among continuous linear maps on
 `L²(⟨M⟩)`, stays as a separate theorem with a different hypothesis.
+
 
 ### Quantitative risk management: quantiles, VaR for every law, ES for every integrable loss (2026-10-01)
 
@@ -2415,6 +2566,7 @@ Verification:
 - A three-agent values review (2026-10-01, `docs/values-review.md`) found ten prose overclaims,
   all corrected before verification.
 
+
 ### A price with a drift, and the integral against it (2026-09-29)
 
 One entry added, `sc-ito-integral-against-drifted-price` (`full`). Corpus 373 → 374.
@@ -2447,6 +2599,7 @@ collected without risk. For a discounted price, no arbitrage forces `b = σλ` a
 null; nothing here assumes it.
 With `b ≠ 0`, `S` is not a martingale under `μ`, and neither completeness in the drifted price
 nor a pricing-measure statement is claimed.
+
 
 ### Library wrappers: the upstream theorems are axiom-pinned (2026-09-25)
 
@@ -2504,6 +2657,7 @@ path-continuity hypothesis.
 entry needs a row, each listed name must still appear in its proof, and each must be pinned. The
 test cannot see a name that a row leaves out; that is still a review item.
 
+
 ### Girsanov: independent increments, proved (2026-09-25)
 
 The first of the two gaps named in the next section, joint independence of the increments, is
@@ -2551,6 +2705,7 @@ Brownian increment law constrained negative times as well. The specifications ke
 over which their conclusions are stated. `pp-prop-3.3.6` keeps its pairwise hypothesis, which is
 what its proof uses; assuming less makes its theorem stronger, not weaker.
 
+
 ### Girsanov: what the increment statements prove (2026-09-25)
 
 *Partly superseded the same day by the section above: joint independence is now proved, path
@@ -2592,6 +2747,7 @@ show that a deterministic conditional MGF makes the increment independent of `�
 independence of the increments over any partition then follows by induction, since the earlier
 increments are `𝓕_s`-measurable.
 
+
 ### Higher derivatives are stated for the price (2026-09-18)
 
 No entries were added. Twenty `full` entries now state a stronger theorem:
@@ -2632,6 +2788,7 @@ twenty restated entries and `sc-bs-pde-feynman-kac`, whose module changed. `pyte
 passed 52/52 in the verify container. The change restaled 94 ledger rows, and
 `ledger-sweep.yml` (`scope: stale`) re-verifies them on runners.
 
+
 ### Implied volatility by bisection: convergence (2026-09-18)
 
 The new entry below carries `formalization_status: full`. The bisection
@@ -2665,6 +2822,7 @@ The native default `lake build` passed, including `AxiomAuditGen.lean` (now
 the daemon; the ledger reports 373 fresh, 0 stale, and 0 missing entries. The
 arithmetic is exact over `ℝ`: no floating-point error analysis or stopping rule
 is claimed.
+
 
 ### American put option boundary: geometric contribution (#175)
 

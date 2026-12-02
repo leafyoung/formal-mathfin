@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 Yang Ye. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Yang Ye
+Authors: Yang Ye, Raphael Coelho
 -/
 module
 
+public import MathFin.Models.BlackScholes.Digital
+public import MathFin.Models.BlackScholes.Forward
 public import MathFin.Models.BlackScholes.Call
 public import MathFin.Models.BlackScholes.GBMLogMoments
 public import MathFin.Models.BlackScholes.Market
@@ -12,6 +14,7 @@ public import MathFin.Models.BlackScholes.PDE
 public import MathFin.Probability.Gaussian.GaussianCDFDeriv
 public import MathFin.Probability.Gaussian.GaussianMoments
 public import MathFin.Probability.Gaussian.GaussianPartialMoments
+public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.Probability.HasLaw
@@ -23,19 +26,17 @@ The two delta estimators of Monte Carlo sensitivity analysis, in the lognormal s
 `BSCallHyp`, both have mean the Black–Scholes delta `Φ(d₁)`:
 
 * **The pathwise estimator** `e^{-rT}·1{S_T > K}·S_T/S₀`
-  (`pathwiseDeltaPayoff`): differentiating the call payoff where it is smooth (on the
-  exercise region, by `bsTerminal_gt_K_iff`) and integrating by the completing-the-square
-  tail integral gives `pathwiseDeltaPayoff_mean`. The payoff's kink at `K` needs no separate
-  treatment: `pathwiseDelta_deriv` shows the discounted expected payoff
-  `S ↦ e^{-rT}·𝒩[(S_T − K)⁺]` is differentiable in the spot, with the pathwise estimator's
-  mean as its derivative, by transferring along `hasDerivAt_bsV_S`.
+  (`pathwiseDeltaPayoff`) is the spot derivative of the realized call away from the strike.
+  The terminal law gives zero mass to the strike. The discounted unit stock bounds the
+  spot Lipschitz constant, so `pathwiseDelta_deriv` differentiates under the expectation.
+  The asset-or-nothing valuation gives `pathwiseDeltaPayoff_mean`.
 * **The likelihood-ratio estimator** `e^{-rT}·(S_T − K)⁺·(log(S_T/S₀) − (r−σ²/2)T)/(S₀σ²T)`
   (`likelihoodRatioDeltaPayoff`), the payoff times the score of the terminal's lognormal
   density: the completing-the-square shift turns the weight into the `N(σ√T, 1)` density,
-  whose centered truncated first moment splits into the shifted mass and the density value
+  whose uncentered truncated first moment is its mean times the tail mass plus a density term
   (`integral_sub_id_mul_gaussianPDFReal_Ioi`,
   `integral_exp_mul_gaussianPDFReal_id_Ioi`), and the residual
-  `(S₀ϕ(d₁) − Ke^{-rT}ϕ(d₂))/(S₀σ√T)` vanishes by the magic identity `bs_identity`
+  `(S₀ϕ(d₁) − Ke^{-rT}ϕ(d₂))/(S₀σ√T)` vanishes by the density identity `bs_identity`
   (`likelihoodRatioDeltaPayoff_mean`).
 * **The market bridge.** `hasDerivAt_marketPrice_S`: the Black–Scholes market's call price
   under the Girsanov pricing measure is differentiable in the initial spot, with derivative
@@ -149,27 +150,8 @@ omit [IsProbabilityMeasure Q] in
 /-- The exact GBM step's mean is `S₀e^{rΔ}` (the MGF of the lognormal step). -/
 private lemma bsTerminal_mean_eq (hZ : HasLaw Z (gaussianReal 0 1) Q) (hΔ : 0 ≤ Δ) :
     ∫ ω, bsTerminal S r σ Δ (Z ω) ∂Q = S * Real.exp (r * Δ) := by
-  have hmeas : AEStronglyMeasurable (fun z : ℝ ↦ bsTerminal S r σ Δ z) (gaussianReal 0 1) := by
-    unfold bsTerminal
-    exact (by fun_prop : Measurable fun z : ℝ ↦
-      S * Real.exp ((r - σ ^ 2 / 2) * Δ + σ * Real.sqrt Δ * z)).aestronglyMeasurable
-  have hkey : (r - σ ^ 2 / 2) * Δ + (σ * Real.sqrt Δ) ^ 2 / 2 = r * Δ := by
-    have hsq : (σ * Real.sqrt Δ) ^ 2 = σ ^ 2 * Δ := by
-      rw [mul_pow, Real.sq_sqrt hΔ]
-    rw [hsq]; ring
-  rw [show (fun ω : Ω ↦ bsTerminal S r σ Δ (Z ω))
-        = (fun z : ℝ ↦ bsTerminal S r σ Δ z) ∘ Z from rfl,
-    hZ.integral_comp hmeas]
-  simp only [bsTerminal]
-  rw [integral_const_mul,
-    integral_gaussianReal_eq_integral_smul (one_ne_zero : (1 : ℝ≥0) ≠ 0),
-    show (fun x : ℝ ↦ gaussianPDFReal 0 1 x •
-        Real.exp ((r - σ ^ 2 / 2) * Δ + σ * Real.sqrt Δ * x))
-      = fun x : ℝ ↦ Real.exp ((r - σ ^ 2 / 2) * Δ)
-          * (Real.exp (σ * Real.sqrt Δ * x) * gaussianPDFReal 0 1 x) from
-      funext fun x ↦ by rw [smul_eq_mul, Real.exp_add]; ring,
-    integral_const_mul, integral_exp_mul_gaussianPDFReal_univ,
-    ← Real.exp_add, hkey]
+  have hm : Measurable (bsTerminal S r σ Δ) := by unfold bsTerminal; fun_prop
+  exact (hZ.integral_comp hm.aestronglyMeasurable).trans (integral_bsTerminal_eq_forward S r σ Δ hΔ)
 
 omit [IsProbabilityMeasure Q] in
 /-- The exact GBM step's variance is `S₀²e^{2rΔ}(e^{σ²Δ} − 1)` for a nonnegative step, in the
@@ -178,54 +160,13 @@ private lemma bsTerminal_variance_eq (hZ : HasLaw Z (gaussianReal 0 1) Q) (hΔ :
     ∫ ω, bsTerminal S r σ Δ (Z ω) ^ 2 ∂Q
         - (∫ ω, bsTerminal S r σ Δ (Z ω) ∂Q) ^ 2
       = S ^ 2 * Real.exp (2 * r * Δ) * (Real.exp (σ ^ 2 * Δ) - 1) := by
-  have hmeas2 : AEStronglyMeasurable (fun z : ℝ ↦ bsTerminal S r σ Δ z ^ 2)
-      (gaussianReal 0 1) := by
-    unfold bsTerminal
-    exact (by fun_prop : Measurable fun z : ℝ ↦
-      (S * Real.exp ((r - σ ^ 2 / 2) * Δ + σ * Real.sqrt Δ * z)) ^ 2).aestronglyMeasurable
-  have hkey2 : (r - σ ^ 2 / 2) * Δ * 2 + (σ * Real.sqrt Δ * 2) ^ 2 / 2
-      = 2 * r * Δ + σ ^ 2 * Δ := by
-    have hsq : (σ * Real.sqrt Δ * 2) ^ 2 = σ ^ 2 * Δ * 4 := by
-      rw [mul_pow, mul_pow, Real.sq_sqrt hΔ]; ring
-    rw [hsq]; ring
-  have hsplit2int : ∀ x : ℝ,
-      gaussianPDFReal 0 1 x * ((S * Real.exp ((r - σ ^ 2 / 2) * Δ + σ * Real.sqrt Δ * x)) ^ 2)
-        = (S * Real.exp ((r - σ ^ 2 / 2) * Δ)) ^ 2
-            * (Real.exp ((σ * Real.sqrt Δ * 2) * x) * gaussianPDFReal 0 1 x) := by
-    intro x
-    have hsq : Real.exp ((r - σ ^ 2 / 2) * Δ + σ * Real.sqrt Δ * x) ^ 2
-        = Real.exp ((r - σ ^ 2 / 2) * Δ * 2) * Real.exp ((σ * Real.sqrt Δ * 2) * x) := by
-      conv_lhs => rw [pow_two, ← Real.exp_add]
-      rw [show ((r - σ ^ 2 / 2) * Δ + σ * Real.sqrt Δ * x)
-          + ((r - σ ^ 2 / 2) * Δ + σ * Real.sqrt Δ * x)
-        = (r - σ ^ 2 / 2) * Δ * 2 + σ * Real.sqrt Δ * 2 * x from by ring]
-      exact Real.exp_add _ _
-    have hsq2 : Real.exp ((r - σ ^ 2 / 2) * Δ) ^ 2 = Real.exp ((r - σ ^ 2 / 2) * Δ * 2) := by
-      conv_lhs => rw [pow_two, ← Real.exp_add]
-      rw [show ((r - σ ^ 2 / 2) * Δ) + ((r - σ ^ 2 / 2) * Δ)
-        = (r - σ ^ 2 / 2) * Δ * 2 from by ring]
-    rw [mul_pow, mul_pow, hsq, hsq2]
-    ring
-  have hsquare (A : ℝ) : (S * Real.exp A) ^ 2 = S ^ 2 * Real.exp (A * 2) := by
-    conv_lhs => rw [mul_pow, pow_two, pow_two, ← Real.exp_add]
-    rw [show A + A = A * 2 from by ring, ← pow_two]
-  rw [show (fun ω : Ω ↦ bsTerminal S r σ Δ (Z ω) ^ 2)
-        = (fun z : ℝ ↦ bsTerminal S r σ Δ z ^ 2) ∘ Z from rfl,
-    hZ.integral_comp hmeas2,
-    integral_gaussianReal_eq_integral_smul (one_ne_zero : (1 : ℝ≥0) ≠ 0),
-    show (fun x : ℝ ↦ gaussianPDFReal 0 1 x • bsTerminal S r σ Δ x ^ 2)
-        = fun x : ℝ ↦ (S * Real.exp ((r - σ ^ 2 / 2) * Δ)) ^ 2
-            * (Real.exp ((σ * Real.sqrt Δ * 2) * x) * gaussianPDFReal 0 1 x) from
-      funext fun x ↦ by rw [smul_eq_mul]; exact hsplit2int x,
-    integral_const_mul, integral_exp_mul_gaussianPDFReal_univ,
-    hsquare ((r - σ ^ 2 / 2) * Δ), mul_assoc,
-    ← Real.exp_add, hkey2]
-  rw [bsTerminal_mean_eq hZ hΔ, hsquare (r * Δ)]
-  have hexp : r * Δ * 2 = 2 * r * Δ := by ring
-  rw [hexp, Real.exp_add]
-  ring
-
-/-! ### The Euler step against the exact step -/
+  have hm : Measurable (fun z ↦ bsTerminal S r σ Δ z ^ 2) := by unfold bsTerminal; fun_prop
+  have h2 := (hZ.integral_comp hm.aestronglyMeasurable).trans
+    (integral_bsTerminal_pow_gaussianReal S r σ Δ 2 hΔ)
+  change (∫ ω, bsTerminal S r σ Δ (Z ω) ^ 2 ∂Q) = _ at h2
+  norm_num at h2
+  rw [h2, bsTerminal_mean_eq hZ hΔ, Real.exp_add, mul_pow, ← Real.exp_nat_mul]
+  ring_nf
 
 omit [IsProbabilityMeasure Q] in
 /-- **The Euler step's mean underestimates the exact GBM step's mean.** The one-step
@@ -289,89 +230,89 @@ private lemma sqrtT_add_bsd2_eq_bsd1 (S K r σ T : ℝ) :
   simp only [bsd2]
   ring
 
-omit [IsProbabilityMeasure Q] in
-/-- The pathwise delta integrand on the exercise region: the discounted terminal-to-spot
-ratio times the standard-normal density. -/
-private lemma pathwise_integrand_congr (S r σ T : ℝ) (hS : 0 < S) (x : ℝ) :
-    bsTerminal S r σ T x / S * gaussianPDFReal 0 1 x
-      = Real.exp ((r - σ ^ 2 / 2) * T)
-          * (Real.exp (σ * Real.sqrt T * x) * gaussianPDFReal 0 1 x) := by
-  unfold bsTerminal
-  rw [Real.exp_add, mul_div_cancel_left₀ _ hS.ne']
-  ring
-
-/-- **The pathwise delta estimator's integrand**: the discounted payoff-derivative
-`e^{−rT}·1{S_T > K}·S_T/S₀`, as a function of the standard-normal sample — on the exercise
-region `{z > −d₂}` (where `S_T(z) > K`, `bsTerminal_gt_K_iff`) it is the differentiated
-payoff, off it zero. -/
+/-- The discounted asset-or-nothing payoff per unit of initial spot. -/
 noncomputable def pathwiseDeltaPayoff (S K r σ T z : ℝ) : ℝ :=
-  Real.exp (-r * T) *
-    (Set.Ioi (-bsd2 S K r σ T)).indicator (fun z' ↦ bsTerminal S r σ T z' / S) z
+  (Real.exp (-r * T) * (Set.Ioi K).indicator id (bsTerminal S r σ T z)) / S
 
-omit [IsProbabilityMeasure Q] in
-/-- The pathwise delta integrand is measurable. -/
-private lemma measurable_pathwiseDeltaPayoff (S K r σ T : ℝ) :
-    Measurable (fun z : ℝ ↦ pathwiseDeltaPayoff S K r σ T z) := by
-  have hf : Measurable (fun z' : ℝ ↦ bsTerminal S r σ T z' / S) := by
-    unfold bsTerminal; fun_prop
-  unfold pathwiseDeltaPayoff
-  exact (Measurable.const_mul (Measurable.indicator hf measurableSet_Ioi) (Real.exp (-r * T)))
-
-/-- **The pathwise delta.** The mean of the pathwise estimator is the Black–Scholes delta
-`Φ(d₁)`: the derivative-under-the-expectation value, computed on the exercise region by the
-completing-the-square tail integral. -/
+/-- The mean pathwise delta is the asset-or-nothing price divided by spot. -/
 theorem pathwiseDeltaPayoff_mean {Q : Measure Ω} [IsProbabilityMeasure Q]
     {S K r σ T : ℝ} {Z : Ω → ℝ} (h : BSCallHyp Q S K r σ T Z) :
     ∫ ω, pathwiseDeltaPayoff S K r σ T (Z ω) ∂Q = Phi (bsd1 S K r σ T) := by
-  obtain ⟨hS, hK, hσ, hT, hZ⟩ := h
-  have hmeas : AEStronglyMeasurable (fun z : ℝ ↦ pathwiseDeltaPayoff S K r σ T z)
-      (gaussianReal 0 1) := (measurable_pathwiseDeltaPayoff S K r σ T).aestronglyMeasurable
-  have hsplit : (fun x : ℝ ↦ gaussianPDFReal 0 1 x • pathwiseDeltaPayoff S K r σ T x)
-      = fun x : ℝ ↦ (Set.Ioi (-bsd2 S K r σ T)).indicator
-          (fun x' ↦ Real.exp (-r * T) *
-            (bsTerminal S r σ T x' / S * gaussianPDFReal 0 1 x')) x := by
-    funext x
-    rw [smul_eq_mul, pathwiseDeltaPayoff]
-    by_cases hx : x ∈ Set.Ioi (-bsd2 S K r σ T)
-    · rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx]; ring
-    · simp only [Set.indicator_of_notMem hx, mul_zero]
-  rw [show (fun ω : Ω ↦ pathwiseDeltaPayoff S K r σ T (Z ω))
-        = (fun z : ℝ ↦ pathwiseDeltaPayoff S K r σ T z) ∘ Z from rfl,
-    hZ.integral_comp hmeas,
-    integral_gaussianReal_eq_integral_smul (one_ne_zero : (1 : ℝ≥0) ≠ 0), hsplit,
-    integral_indicator measurableSet_Ioi,
-    setIntegral_congr_fun measurableSet_Ioi
-      (fun x (_ : x ∈ Set.Ioi (-bsd2 S K r σ T)) ↦ by
-        rw [pathwise_integrand_congr S r σ T hS x]),
-    integral_const_mul, integral_const_mul, integral_exp_mul_gaussianPDFReal_Ioi,
-    sqrtT_add_bsd2_eq_bsd1]
-  have hcomb : Real.exp (-r * T) * Real.exp ((r - σ ^ 2 / 2) * T)
-      * Real.exp ((σ * Real.sqrt T) ^ 2 / 2) = 1 := by
-    rw [mul_assoc, ← Real.exp_add, ← Real.exp_add,
-      show (σ * Real.sqrt T) ^ 2 = σ ^ 2 * T from by
-        rw [mul_pow, Real.sq_sqrt hT.le],
-      show -r * T + ((r - σ ^ 2 / 2) * T + σ ^ 2 * T / 2) = 0 from by ring]
-    exact Real.exp_zero
-  linear_combination
-    (Phi (bsd1 S K r σ T)) * hcomb
+  unfold pathwiseDeltaPayoff
+  rw [integral_div, show (∫ ω, Real.exp (-r * T) *
+    (Set.Ioi K).indicator id (bsTerminal S r σ T (Z ω)) ∂Q) = S * Phi (bsd1 S K r σ T) from
+    bs_asset_or_nothing_formula h, mul_div_cancel_left₀ _ h.S_0_pos.ne']
 
-/-- **The pathwise delta as a derivative under the expectation.** The discounted expected
-payoff `S ↦ e^{−rT}·𝔼[(S_T − K)⁺]` is differentiable in the spot, and its derivative at `S`
-is the pathwise estimator's mean. This is two closed forms agreeing: the expected payoff
-equals `bsV` near `S`, whose spot-derivative is `Φ(d₁)` (`hasDerivAt_bsV_S`), and `Φ(d₁)` is
-the estimator's mean (`pathwiseDeltaPayoff_mean`); no interchange of derivative and
-expectation is proved. -/
+/-- Almost every realized discounted call is spot-differentiable. The exceptional strike
+has zero probability because the log return has a nondegenerate Gaussian law. -/
+theorem ae_hasDerivAt_discountedCall_spot {Q : Measure Ω} [IsProbabilityMeasure Q]
+    {S K r σ T : ℝ} {Z : Ω → ℝ} (h : BSCallHyp Q S K r σ T Z) :
+    ∀ᵐ ω ∂Q, HasDerivAt (fun s ↦ Real.exp (-r * T) * max (bsTerminal s r σ T (Z ω) - K) 0)
+      (pathwiseDeltaPayoff S K r σ T (Z ω)) S := by
+  have hl := bsLogReturn_hasLaw h
+  have hv : (σ ^ 2 * T).toNNReal ≠ 0 := (Real.toNNReal_pos.mpr
+    (mul_pos (sq_pos_of_pos h.σ_pos) h.T_pos)).ne'
+  letI := nullSingletonClass_gaussianReal (μ := (r - σ ^ 2 / 2) * T) hv
+  have hn : ∀ᵐ ω ∂Q, bsLogReturn r σ T (Z ω) ≠ Real.log (K / S) :=
+    ae_of_ae_map hl.aemeasurable (hl.map_eq.symm ▸
+      (gaussianReal _ _).ae_ne (Real.log (K / S)))
+  filter_upwards [hn] with ω hω
+  have hne : bsTerminal S r σ T (Z ω) ≠ K := fun heq ↦ hω (by
+    rw [← bsLogReturn_eq S r σ T (Z ω) h.S_0_pos, heq])
+  let A := Real.exp ((r - σ ^ 2 / 2) * T + σ * Real.sqrt T * Z ω)
+  change S * A ≠ K at hne
+  have hc : ContinuousAt (fun s : ℝ ↦ s * A) S := continuousAt_id.mul continuousAt_const
+  rcases hne.lt_or_gt with hlt | hgt
+  · rw [pathwiseDeltaPayoff, Set.indicator_of_notMem
+      (show bsTerminal S r σ T (Z ω) ∉ Set.Ioi K from not_lt.mpr hlt.le), mul_zero, zero_div]
+    refine (hasDerivAt_const S (0 : ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [hc.eventually_lt continuousAt_const hlt] with s hs
+    change Real.exp (-r * T) * max (s * A - K) 0 = 0
+    rw [max_eq_right (sub_nonpos.mpr hs.le), mul_zero]
+  · have hd := (((hasDerivAt_id' S).mul_const A).sub_const K).const_mul (Real.exp (-r * T))
+    have heq : pathwiseDeltaPayoff S K r σ T (Z ω) = Real.exp (-r * T) * (1 * A - 0) := by
+      rw [pathwiseDeltaPayoff, Set.indicator_of_mem (show bsTerminal S r σ T (Z ω) ∈ Set.Ioi K
+        from hgt), id_eq]
+      change _ * (S * A) / S = _
+      field_simp [h.S_0_pos.ne']
+      ring
+    rw [heq]
+    apply (hd.congr_deriv (by ring)).congr_of_eventuallyEq
+    filter_upwards [continuousAt_const.eventually_lt hc hgt] with s hs
+    change _ * max (s * A - K) 0 = _ * (s * A - K)
+    rw [max_eq_left (sub_nonneg.mpr hs.le)]
+
+/-- Differentiation under the expectation for the discounted call. Its pathwise spot derivative
+is dominated by the discounted terminal stock per unit spot, an integrable lognormal payoff. -/
 theorem pathwiseDelta_deriv {Q : Measure Ω} [IsProbabilityMeasure Q]
     {S K r σ T : ℝ} {Z : Ω → ℝ} (h : BSCallHyp Q S K r σ T Z) :
     HasDerivAt (fun S' : ℝ ↦ ∫ ω, Real.exp (-r * T) * max (bsTerminal S' r σ T (Z ω) - K) 0 ∂Q)
       (∫ ω, pathwiseDeltaPayoff S K r σ T (Z ω) ∂Q) S := by
-  obtain ⟨hS, hK, hσ, hT, hZ⟩ := h
-  have hEq : (fun S' : ℝ ↦ ∫ ω, Real.exp (-r * T) * max (bsTerminal S' r σ T (Z ω) - K) 0 ∂Q)
-      =ᶠ[nhds S] (fun S' : ℝ ↦ bsV K r σ S' T) := by
-    filter_upwards [(eventually_gt_nhds hS)] with S' hS'
-    exact integral_discountedPayoff_eq_bsV hZ hS' hK hσ hT
-  exact (hasDerivAt_bsV_S hK hσ hS hT).congr_of_eventuallyEq hEq |>.congr_deriv
-    (pathwiseDeltaPayoff_mean ⟨hS, hK, hσ, hT, hZ⟩).symm
+  let A (ω : Ω) := bsTerminal 1 r σ T (Z ω)
+  let D := Real.exp (-r * T)
+  have hA (ω : Ω) : 0 < A ω := by dsimp [A, bsTerminal]; positivity
+  have hlin (s : ℝ) (ω : Ω) : bsTerminal s r σ T (Z ω) = s * A ω := by simp [A, bsTerminal]
+  have hm : Measurable (pathwiseDeltaPayoff S K r σ T) := by
+    unfold pathwiseDeltaPayoff bsTerminal
+    have : MeasurableSet (Set.Ioi K) := measurableSet_Ioi
+    fun_prop
+  refine (hasDerivAt_integral_of_dominated_loc_of_lip
+    (F := fun s ω ↦ Real.exp (-r * T) * max (bsTerminal s r σ T (Z ω) - K) 0)
+    (F' := fun ω ↦ pathwiseDeltaPayoff S K r σ T (Z ω)) (bound := fun ω ↦ D * A ω) univ_mem
+    (.of_forall fun s ↦ (integrable_bsCall_payoff h.Z_law s K r σ T).aestronglyMeasurable)
+    (integrable_bsCall_payoff h.Z_law S K r σ T)
+    (hm.comp_aemeasurable h.Z_law.aemeasurable).aestronglyMeasurable
+    (.of_forall fun ω ↦ (LipschitzWith.of_dist_le_mul fun x y ↦ ?_).lipschitzOnWith)
+    ((integrable_bsTerminal h.Z_law 1 r σ T).const_mul D)
+    (ae_hasDerivAt_discountedCall_spot h)).2
+  change dist (D * max (_ - K) 0) (D * max (_ - K) 0) ≤ _
+  have hD : 0 < D := Real.exp_pos _
+  simp only [Real.dist_eq, hlin, ← mul_sub, abs_mul, Real.coe_nnabs, abs_of_pos (hA ω),
+    abs_of_pos hD]
+  have hp := abs_max_sub_max_le_abs (x * A ω - K) (y * A ω - K) 0
+  rw [sub_sub_sub_cancel_right, ← sub_mul, abs_mul, abs_of_pos (hA ω)] at hp
+  calc _ ≤ D * (|x - y| * A ω) := mul_le_mul_of_nonneg_left hp (Real.exp_pos _).le
+       _ = _ := by ring
 
 /-! ### The likelihood-ratio delta -/
 
@@ -432,7 +373,7 @@ private lemma integral_exp_mul_gaussianPDFReal_id_Ioi (a c : ℝ) :
     integral_const_mul, integral_id_mul_gaussianPDFReal_m_Ioi]
 
 /-- **The likelihood-ratio delta estimator's integrand**: the discounted payoff times the
-score of the terminal's lognormal density — the standardized log-return
+score of the terminal's lognormal density — the centered log return divided by `S₀σ²T`
 `(log(S_T/S₀) − (r−σ²/2)T)/(S₀σ²T)` — on the exercise region, zero off it. -/
 noncomputable def likelihoodRatioDeltaPayoff (S K r σ T z : ℝ) : ℝ :=
   Real.exp (-r * T) *
@@ -562,4 +503,3 @@ theorem hasDerivAt_marketPrice_S {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : M
   exact (hasDerivAt_bsV_S hK hσ hS hT).congr_of_eventuallyEq hEq
 
 end MathFin
-
