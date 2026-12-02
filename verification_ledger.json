@@ -4318,9 +4318,9 @@
     "mf-mc-variance-reduction": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-12-02",
-      "elapsed_s": 3.6,
-      "input_hash": "96b3cbe088ba011a7a57f9655cced8b22927f803ef6ed829836c353b27a7fab5",
-      "verified_at_commit": "6c92d2d"
+      "elapsed_s": 2.0,
+      "input_hash": "b946eb168b8d66c61709d9272a733e604912002114d6f3968d538cf0df3bf3ed",
+      "verified_at_commit": "c62c0bc"
     },
     "mf-mean-variance-kkt-mean-sd-tradeoff": {
       "benchmark_file": "portfolio_and_performance.json",
@@ -4520,17 +4520,17 @@
     },
     "mf-monte-carlo-call-clt-variance": {
       "benchmark_file": "black_scholes.json",
-      "date": "2026-12-01",
-      "elapsed_s": 2.7,
-      "input_hash": "bbede2affc57d05057e4ebb9b8b92daf8c7e641608a8902bed6893d87f89d252",
-      "verified_at_commit": "5a0ae0b"
+      "date": "2026-12-02",
+      "elapsed_s": 3.0,
+      "input_hash": "01680f6d959f9b5598a4f4af93dadc89a22587d697ed290b4a7004546146c5e8",
+      "verified_at_commit": "c62c0bc"
     },
     "mf-monte-carlo-put-call-consistency": {
       "benchmark_file": "black_scholes.json",
-      "date": "2026-12-01",
-      "elapsed_s": 2.5,
-      "input_hash": "1a86a825bade5e1dbb3972c05ada45b131b833a820042739b9e075e33f60a088",
-      "verified_at_commit": "5a0ae0b"
+      "date": "2026-12-02",
+      "elapsed_s": 1.9,
+      "input_hash": "bf9008d82cca30efb90e377220c8c332cb8f6fa49daee64d4b9df98328577f16",
+      "verified_at_commit": "c62c0bc"
     },
     "mf-natural-cubic-spline-exists-unique": {
       "benchmark_file": "black_scholes.json",
