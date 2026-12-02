@@ -54,7 +54,7 @@ SSVI, surface SVI, implied variance, volatility surface, raw SVI, MSC 91G20, JEL
 namespace MathFin
 namespace SVI
 
-open Filter Topology
+open Filter Topology Set
 open scoped NNReal
 
 /-- The SSVI total variance of the slice with at-the-money variance `θ`, skew-scale `φ` and
@@ -119,6 +119,136 @@ theorem ssvi_tail_of_isPricingMeasure {Ω : Type*} {mΩ : MeasurableSpace Ω}
     θ * φ * (1 + ρ) < 4 :=
   (tendsto_bsSmile_ssviParams_zero_iff hθ hφ hρ hw).1
     ((hQ.isNormalizedCallPrice hN hpos hF).of_eqOn fun j hj ↦ hsmile j hj).tendsto_zero
+
+/-! ### The surface and its calendar condition -/
+
+/-- The θ-conditions of the calendar theorem on the skew-scale function `φ` and the correlation
+`ρ`. The paper takes `φ` smooth and positive on `θ > 0` and requires, at every `θ > 0`,
+`0 ≤ ∂_θ(θφ(θ))` and `∂_θ(θφ(θ)) ≤ (1/ρ²)(1 + √(1 − ρ²))φ(θ)`. As printed, the upper bound is
+infinite when `ρ = 0`; in Lean's total division it is gated on `ρ ≠ 0`. -/
+def ssviCalendarCondition (φ : ℝ → ℝ) (ρ : ℝ) : Prop :=
+  DifferentiableOn ℝ φ (Ioi 0) ∧ (∀ θ : ℝ, 0 < θ → 0 < φ θ) ∧
+    ∀ θ : ℝ, 0 < θ → 0 ≤ deriv (fun ζ ↦ ζ * φ ζ) θ ∧
+      ρ ≠ 0 → deriv (fun ζ ↦ ζ * φ ζ) θ ≤ (1 + Real.sqrt (1 - ρ ^ 2)) / ρ ^ 2 * φ θ
+
+/-- `ψ₀(x, ρ) = 1 + (1 + ρx)/√(x² + 2ρx + 1)`, the first function of the proof of the
+calendar theorem. -/
+private noncomputable def ssviPsi0 (x ρ : ℝ) : ℝ :=
+  1 + (1 + ρ * x) / Real.sqrt (x ^ 2 + 2 * ρ * x + 1)
+
+/-- `ψ₁(x, ρ) = x((x + ρ)/√(x² + 2ρx + 1) + ρ)`, the second function of the proof of the
+calendar theorem. -/
+private noncomputable def ssviPsi1 (x ρ : ℝ) : ℝ :=
+  x * ((x + ρ) / Real.sqrt (x ^ 2 + 2 * ρ * x + 1) + ρ)
+
+/-- `ψ₀ ≥ 0` for `|ρ| < 1`: after multiplying by the positive square root, the numerator is
+`√(x² + 2ρx + 1) + 1 + ρx`, and `√(x² + 2ρx + 1) ≥ |1 + ρx|` because the squared comparison
+reads `x²(1 − ρ²) ≥ 0`. -/
+private theorem ssviPsi0_nonneg {x ρ : ℝ} (habs : |ρ| < 1) : 0 ≤ ssviPsi0 x ρ := by
+  rcases abs_lt.mp habs with ⟨h1, h2⟩
+  have hρ2 : ρ ^ 2 < 1 := by nlinarith
+  have hrad : 0 < x ^ 2 + 2 * ρ * x + 1 := by nlinarith [sq_nonneg (x + ρ), hρ2]
+  have hR0 : 0 < Real.sqrt (x ^ 2 + 2 * ρ * x + 1) := Real.sqrt_pos.mpr hrad
+  have hnum : 0 ≤ Real.sqrt (x ^ 2 + 2 * ρ * x + 1) + (1 + ρ * x) := by
+    by_cases hx : 0 ≤ 1 + ρ * x
+    · have := sq_nonneg (Real.sqrt (x ^ 2 + 2 * ρ * x + 1))
+      linarith
+    · have hsq : (1 + ρ * x) ^ 2 ≤ x ^ 2 + 2 * ρ * x + 1 := by
+        have hexp : (1 + ρ * x) ^ 2 = 1 + 2 * (ρ * x) + ρ ^ 2 * x ^ 2 := by ring
+        have hkey : ρ ^ 2 * x ^ 2 ≤ x ^ 2 :=
+          le_trans (mul_le_mul_of_nonneg_right hρ2.le (sq_nonneg x)) (by rw [one_mul])
+        rw [hexp]
+        linarith
+      have hle : |1 + ρ * x| ≤ Real.sqrt (x ^ 2 + 2 * ρ * x + 1) := by
+        have hs : Real.sqrt ((1 + ρ * x) ^ 2) ≤ Real.sqrt (x ^ 2 + 2 * ρ * x + 1) :=
+          Real.sqrt_le_sqrt hsq
+        rwa [Real.sqrt_sq_eq_abs] at hs
+      linarith [abs_le.mp hle]
+  rw [ssviPsi0]
+  have hform : (Real.sqrt (x ^ 2 + 2 * ρ * x + 1) + (1 + ρ * x))
+      / Real.sqrt (x ^ 2 + 2 * ρ * x + 1)
+        = 1 + (1 + ρ * x) / Real.sqrt (x ^ 2 + 2 * ρ * x + 1) := by
+    rw [add_div, div_self hR0.ne']
+  rw [← hform]
+  exact div_nonneg hnum hR0.le
+
+/-- The endpoint of the proof of the calendar theorem: with `γ` at its largest value
+`(1 + √(1 − ρ²))/ρ²`, the combination `ψ₀ + γψ₁` is still nonnegative. The paper's proof takes
+an infimum attained at `x = −ρ`; the algebra here: with `R = √(x² + 2ρx + 1)` and
+`s = √(1 − ρ²)`, `R(ρ²ψ₀ + (1 + s)ψ₁) = P + QR` where `P = ρ²(1 + ρx) + (1 + s)x(x + ρ)` and
+`Q = ρ² + (1 + s)ρx`; `P` is an explicit square plus `ρ²s²(3 − s)/4 ≥ 0`, and
+`P² − Q²R² = (1 + s)²s²x²(x + ρ)² ≥ 0`, so `P ≥ |Q|R`. -/
+private theorem ssviPsi_endpoint_nonneg {x ρ : ℝ} (hρ2 : ρ ^ 2 < 1) (hρ0 : ρ ≠ 0) :
+    0 ≤ ssviPsi0 x ρ + (1 + Real.sqrt (1 - ρ ^ 2)) / ρ ^ 2 * ssviPsi1 x ρ := by
+  have hs0 : 0 < Real.sqrt (1 - ρ ^ 2) := Real.sqrt_pos.mpr (by linarith)
+  have hle1 : Real.sqrt (1 - ρ ^ 2) ≤ 1 := Real.sqrt_le_one.mpr (by linarith [sq_nonneg ρ])
+  have hρ2' : 0 < 1 - ρ ^ 2 := by linarith
+  have hrad : 0 < x ^ 2 + 2 * ρ * x + 1 := by nlinarith [sq_nonneg (x + ρ), hρ2']
+  have hR0 : 0 < Real.sqrt (x ^ 2 + 2 * ρ * x + 1) := Real.sqrt_pos.mpr hrad
+  have hρ20 : 0 < ρ ^ 2 := by
+    rw [← sq_abs ρ]
+    exact pow_pos (abs_pos.mpr hρ0) 2
+  set s : ℝ := Real.sqrt (1 - ρ ^ 2) with hsdef
+  set R : ℝ := Real.sqrt (x ^ 2 + 2 * ρ * x + 1) with hRdef
+  have hs2 : s ^ 2 = 1 - ρ ^ 2 := Real.sq_sqrt (by linarith)
+  set P : ℝ := ρ ^ 2 * (1 + ρ * x) + (1 + s) * x * (x + ρ) with hPdef
+  set Q : ℝ := ρ ^ 2 + (1 + s) * ρ * x with hQdef
+  have h1 : R * ssviPsi0 x ρ = R + (1 + ρ * x) := by
+    rw [ssviPsi0, ← hRdef, mul_add, mul_one, ← mul_div_assoc, mul_comm R (1 + ρ * x),
+      mul_div_cancel_right₀ _ hR0.ne']
+  have h2 : R * ssviPsi1 x ρ = x * (x + ρ) + ρ * x * R := by
+    rw [ssviPsi1, ← hRdef, mul_left_comm, mul_add, mul_add, ← mul_div_assoc,
+      mul_comm R (x + ρ), mul_div_cancel_right₀ _ hR0.ne']
+    ring
+  have hsplit : ρ ^ 2 * R * ssviPsi0 x ρ + (1 + s) * R * ssviPsi1 x ρ = P + Q * R := by
+    rw [hQdef, hPdef, mul_add]
+    linear_combination ρ ^ 2 * h1 + (1 + s) * h2
+  have hP : 0 ≤ P := by
+    have h4 : 4 * (1 + s) * P
+        = (2 * (1 + s) * x + ρ * (1 + s + ρ ^ 2)) ^ 2 + (1 + s) * ρ ^ 2 * (1 - ρ ^ 2) * (3 - s) := by
+      rw [hPdef]
+      ring_nf
+      rw [hs2]
+      ring
+    have hnum : 0 ≤ (2 * (1 + s) * x + ρ * (1 + s + ρ ^ 2)) ^ 2
+        + (1 + s) * ρ ^ 2 * (1 - ρ ^ 2) * (3 - s) := by
+      refine add_nonneg (sq_nonneg _)
+        (mul_nonneg (mul_nonneg (mul_nonneg (by linarith) hρ20.le) hρ2'.le) (by linarith))
+    have hc4 : (4:ℝ) * (1 + s) ≠ 0 := mul_ne_zero (by norm_num) (by linarith)
+    calc P = 4 * (1 + s) * P / (4 * (1 + s)) := (mul_div_cancel_left₀ P hc4).symm
+      _ = ((2 * (1 + s) * x + ρ * (1 + s + ρ ^ 2)) ^ 2
+            + (1 + s) * ρ ^ 2 * (1 - ρ ^ 2) * (3 - s)) / (4 * (1 + s)) := by rw [h4]
+      _ ≥ 0 := div_nonneg hnum (by linarith)
+  have hPP : Q ^ 2 * R ^ 2 ≤ P ^ 2 := by
+    have hId : P ^ 2 - Q ^ 2 * R ^ 2 = (1 + s) ^ 2 * (1 - ρ ^ 2) * x ^ 2 * (x + ρ) ^ 2 := by
+      rw [hPdef, hQdef, hRdef, Real.sq_sqrt hrad.le]
+      ring_nf
+      rw [hs2]
+      ring
+    have hsq : 0 ≤ (1 + s) ^ 2 * (1 - ρ ^ 2) * x ^ 2 * (x + ρ) ^ 2 :=
+      mul_nonneg (mul_nonneg (mul_nonneg (sq_nonneg _) hρ2'.le) (sq_nonneg _)) (sq_nonneg _)
+    linarith [hId, hsq]
+  have hQR : |Q * R| ≤ P := by
+    refine nonneg_le_nonneg_of_sq_le_sq hP ?_
+    have h2' : |Q * R| * |Q * R| = Q ^ 2 * R ^ 2 := by
+      rw [← pow_two, sq_abs (Q * R)]
+      ring
+    rw [h2', ← pow_two]
+    exact hPP
+  have hsum : 0 ≤ P + Q * R := by
+    rcases le_or_gt 0 (Q * R) with h | h
+    · exact add_nonneg hP (by linarith)
+    · linarith [abs_le.mp hQR]
+  have hfac : ρ ^ 2 * R * ssviPsi0 x ρ + (1 + s) * R * ssviPsi1 x ρ
+      = R * (ρ ^ 2 * ssviPsi0 x ρ + (1 + s) * ssviPsi1 x ρ) := by ring
+  rw [← hsplit, hfac] at hsum
+  have hT : 0 ≤ ρ ^ 2 * ssviPsi0 x ρ + (1 + s) * ssviPsi1 x ρ :=
+    nonneg_of_mul_nonneg_right hsum hR0
+  have hTrho : ssviPsi0 x ρ + (1 + s) / ρ ^ 2 * ssviPsi1 x ρ
+      = (ρ ^ 2 * ssviPsi0 x ρ + (1 + s) * ssviPsi1 x ρ) / ρ ^ 2 := by
+    conv_rhs => rw [add_div, mul_div_cancel_left₀ _ hρ20.ne', ← div_mul_eq_mul_div]
+  rw [hTrho]
+  exact div_nonneg hT hρ20.le
 
 end SVI
 end MathFin
