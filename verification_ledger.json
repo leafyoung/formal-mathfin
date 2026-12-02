@@ -4315,6 +4315,13 @@
       "input_hash": "8edc7b2533c7a2edc705a8493d4e6189da2af90f7eeaef7b6efc2c6bbbe28912",
       "verified_at_commit": "5a0ae0b"
     },
+    "mf-mc-variance-reduction": {
+      "benchmark_file": "black_scholes.json",
+      "date": "2026-12-02",
+      "elapsed_s": 3.6,
+      "input_hash": "96b3cbe088ba011a7a57f9655cced8b22927f803ef6ed829836c353b27a7fab5",
+      "verified_at_commit": "6c92d2d"
+    },
     "mf-mean-variance-kkt-mean-sd-tradeoff": {
       "benchmark_file": "portfolio_and_performance.json",
       "date": "2026-12-01",
