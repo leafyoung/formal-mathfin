@@ -182,6 +182,7 @@ Raphael Coelho maintains the library, with contributions from:
   the chain ladder with its exact rational evaluation.
 
 Each module's header names its authors.
+- [Granville Gu](https://github.com/GgMacroFinance-dotcom): the Heston characteristic function and its stochastic integration foundations.
 
 ## Citation and acknowledgements
 
