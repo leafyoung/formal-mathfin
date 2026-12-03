@@ -4416,9 +4416,9 @@
     "mf-mc-variance-reduction": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-12-03",
-      "elapsed_s": 2.5,
-      "input_hash": "7d131dcec5f534689a74e779973775b638dfcdc4018735727fc6e7dc730a25fd",
-      "verified_at_commit": "a93aa2e"
+      "elapsed_s": 4.0,
+      "input_hash": "a8d2af9977e66dcd4576890eb7663d82a1c8f7d02ddde6261e8a85250f1db55d",
+      "verified_at_commit": "350a337"
     },
     "mf-mean-variance-kkt-mean-sd-tradeoff": {
       "benchmark_file": "portfolio_and_performance.json",
