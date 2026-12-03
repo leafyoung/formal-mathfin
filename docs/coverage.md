@@ -46,6 +46,7 @@ identifies both coefficients. At zero frequency both sides equal one. The one-dr
 time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
+
 ### Currency and equity swaps at inception (2026-12-02)
 
 One `full` entry in `benchmarks/interest_rates.json` (`mf-currency-equity-swaps`). The corpus
@@ -73,7 +74,6 @@ goes from 955 to 956 entries: 910 full (from 909), 18 library wrappers, 28 reduc
   state space, coupon schedules with the principal at `T n`, one daycount and one schedule
   shared by both legs; the equity result is single-period (one reset); the cross-currency basis
   is not modeled. Axioms-clean, `full`.
-
 
 ### APT exact-factor pricing (2026-11-25)
 
