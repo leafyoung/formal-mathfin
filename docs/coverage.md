@@ -47,6 +47,30 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The aggregate claims' mean and variance (2026-12-02)
+
+One new entry, `mf-aggregate-claims` ("The Aggregate Claims' Mean and Variance"), with
+`formalization_status: full`, and the frontier node `thm:cramer-lundberg-claims` delivered
+(frontier entry removed, `MathFin.integral_compoundSum_of_poissonCount` tagged). For a Poisson(`λ·t`)
+claim count `N` independent of i.i.d. claim sizes whose moment generating function is finite
+near `0`, the aggregate claims `∑_{i<N} Xᵢ` have mean `λt·𝔼[X₀]`
+(`integral_compoundSum_of_poissonCount`) and variance `λt·𝔼[X₀²]` (`variance_compoundSum_of_poissonCount`) — the
+first two Lundberg moments of the Cramér–Lundberg aggregate-claims process
+(`MathFin/Insurance/AggregateClaims.lean`). Both are read off the compound-Poisson cumulant
+generating function `λ(M(θ) − 1)` at the origin (Mathlib's `deriv_cgf_zero` and
+`variance_tilted_mul` at `0`), the route of the jump-diffusion log-return moments; the
+compound-Poisson MGF is `compoundPoisson_mgf_of_indepFun`. The exponential-moment hypothesis is
+stronger than the moments need (`𝔼|X₀| < ∞` and `𝔼[X₀²] < ∞` suffice); the weaker forms are not
+formalized. Not proved: the compensated claims process `S_t − λμ₁t` as a martingale of the
+count's filtration, which needs the counting process's independent increments — the library's
+`PoissonCounting.map_count_eq_poissonMeasure` is the one-time marginal law only. Corpus 961 → **962** on the merged tree (**915 full before, 916 after**) + 18 wrappers
+= 934/962 delivery-ready, 28 reduced, 0 placeholders.
+
+| Benchmark ID | Mathematical conclusion | Lean module and declaration | Faithfulness |
+|---|---|---|---|
+| `mf-aggregate-claims` | mean `λt·𝔼[X₀]` and variance `λt·𝔼[X₀²]` of the aggregate claims of a Poisson(`λ·t`) count independent of i.i.d. claim sizes with a claim MGF finite near `0` (pinned: `integral_compoundSum_of_poissonCount`, `variance_compoundSum_of_poissonCount`) | `MathFin/Insurance/AggregateClaims.lean`, `MathFin.integral_compoundSum_of_poissonCount` and `MathFin.variance_compoundSum_of_poissonCount` | `full` |
+
+
 ### The quanto option on the quanto forward (2026-11-29)
 
 One `full` entry in `benchmarks/exotic_options.json`, next to the quanto-forward grounding.
@@ -72,6 +96,26 @@ One `full` entry in `benchmarks/exotic_options.json`, next to the quanto-forward
   joint-Gaussian terminal model, as in `quantoForward_of_gaussian`; the density is not derived
   from an exchange-rate dynamics pair and the numéraire identity of the tilt (that the tilt is
   the foreign-to-domestic measure change) is not proved. Axioms-clean, `full`.
+
+### Jensen's inequality for the mixed survival (2026-11-28)
+
+Corpus entry `mf-mixed-hazard-jensen` (`benchmarks/credit.json`), module
+`MathFin/Models/Credit/MixedHazardJensen.lean`. Under a probability mixing law at a horizon
+`T ≥ 0`, for a random hazard rate `h` with nonnegative sections, jointly measurable in
+`(s, ω)`, whose paths are interval-integrable on `[0, T]` almost surely and whose integrated
+intensity is integrable in the mean:
+`cox_mixingSurvival_ge_meanIntensitySurvival` proves the mixed survival integral
+`∫⁻ ω, e^(−∫₀ᵀ h s ω) dμ₁` is at least
+`hazardSurvival` of the mean-intensity hazard (Jensen for `Real.exp` through
+`ConvexOn.map_integral_le`, plus Fubini moving the mean inside the time integral);
+`cox_mixingSurvival_gt_or_intensityConst` proves Bagaria's strict reading (Calc. 16.10) as a
+dichotomy — strict unless the integrated intensity equals its own mean almost surely
+(`StrictConvexOn.ae_eq_const_or_map_average_lt`); `cox_mixedSurvival_ge_meanIntensitySurvival`
+carries the bound to the survival probability of a Cox default time through `cox_mixed_survival`.
+The corpus goes from 924 to 925 entries: 878 full, 18 library wrappers, 29 reduced cores. Not
+proved: an unconditional strict inequality (the dichotomy's degenerate branch is an a.s.
+constant integrated intensity — a deterministic intensity is one case of it) and any lower
+bound on the strictness gap.
 
 ### Higher-order Greeks: color, zomma, veta, ultima (2026-11-26)
 
