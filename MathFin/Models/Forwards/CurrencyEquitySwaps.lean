@@ -123,9 +123,9 @@ theorem currencySwapValue_par_eq_zero (S κ_f κ_d δ : ℝ) (Dd Df : ℝ≥0 �
 the covered-interest-parity forward for its date and discounting on the domestic curve gives
 the same domestic value as discounting on the foreign curve and converting at spot. -/
 theorem currencySwapForwardRoute_eq_bondRoute (S r_d r_f : ℝ) (T : ℕ → ℝ≥0) (c : ℕ → ℝ) (n : ℕ) :
-    (∑ i ∈ Finset.range n, c i * fxForward S r_d r_f (T i) * zcb r_d 0 (T i)
+    (∑ i ∈ Finset.range n, c i * fxForward S r_d r_f (T (i + 1)) * zcb r_d 0 (T (i + 1))
         + fxForward S r_d r_f (T n) * zcb r_d 0 (T n))
-      = S * (∑ i ∈ Finset.range n, c i * zcb r_f 0 (T i) + zcb r_f 0 (T n)) := by
+      = S * (∑ i ∈ Finset.range n, c i * zcb r_f 0 (T (i + 1)) + zcb r_f 0 (T n)) := by
   have key : ∀ t : ℝ≥0, fxForward S r_d r_f t * zcb r_d 0 t = S * zcb r_f 0 t := by
     intro t
     rw [fxForward, zcb, zcb, mul_assoc, ← Real.exp_add]
@@ -133,10 +133,11 @@ theorem currencySwapForwardRoute_eq_bondRoute (S r_d r_f : ℝ) (T : ℕ → ℝ
     congr 2
     ring
   have hc : ∀ i ∈ Finset.range n,
-      c i * fxForward S r_d r_f (T i) * zcb r_d 0 (T i) = S * (c i * zcb r_f 0 (T i)) :=
+      c i * fxForward S r_d r_f (T (i + 1)) * zcb r_d 0 (T (i + 1))
+        = S * (c i * zcb r_f 0 (T (i + 1))) :=
     fun i _ ↦ by rw [mul_assoc, key]; ring
-  have hsum : ∑ i ∈ Finset.range n, c i * fxForward S r_d r_f (T i) * zcb r_d 0 (T i)
-      = S * ∑ i ∈ Finset.range n, c i * zcb r_f 0 (T i) := by
+  have hsum : ∑ i ∈ Finset.range n, c i * fxForward S r_d r_f (T (i + 1)) * zcb r_d 0 (T (i + 1))
+      = S * ∑ i ∈ Finset.range n, c i * zcb r_f 0 (T (i + 1)) := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun i hi ↦ hc i hi
   rw [hsum, key (T n), mul_add]
@@ -177,8 +178,6 @@ theorem market_equitySwap_zero_at_reset {Ω : Type*} [MeasurableSpace Ω]
     (hI₀ : I₀ ≠ 0) (h_rate : (1 + δL) * M.price Q (.pay T (.const 1)) = 1) :
     M.price Q (.pay T (Contracts.Payoff.sub (Contracts.Payoff.mul (Contracts.Payoff.const (N / I₀))
       (Contracts.Payoff.obs () T)) (Contracts.Payoff.const ((1 + δL) * N)))) = 0 := by
-  have hP0 : M.price Q (.pay T (.const 1)) ≠ 0 := by
-    intro h0; rw [h0] at h_rate; simp at h_rate
   have hIint : ∫ ω, M.deflator T ω * M.asset () T ω ∂Q = I₀ := by
     rw [← h_idx, Market.price, Contracts.Contract.value_pay]
     exact integral_congr_ae (ae_of_all Q fun ω ↦ by

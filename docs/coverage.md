@@ -53,12 +53,13 @@ One `full` entry in `benchmarks/interest_rates.json` (`mf-currency-equity-swaps`
 goes from 955 to 956 entries: 910 full (from 909), 18 library wrappers, 28 reduced cores.
 
 - **`mf-currency-equity-swaps`** (MathFin/Models/Forwards/CurrencyEquitySwaps.lean): the entry's
-  theorem is `market_currencySwapForwards_price_zero` — in a finite-state market pricing the
+  theorems are `market_currencySwapForwards_price_zero` — in a finite-state market pricing the
   domestic bond at `zcb r_d 0 (T i)` and the forward claim on the foreign unit at
   `S · zcb r_f 0 (T i)` at every payment date, the schedule of forwards paying the spot less the
   covered-interest-parity forward `fxForward S r_d r_f (T i)` is worth zero
-  (`market_covered_interest_parity` at each date, `Contract.value_payFlows` linearity). The
-  module also proves the value identity and Hull's two routes: the fixed-for-fixed swap on unit
+  (`market_covered_interest_parity` at each date, `Contract.value_payFlows` linearity) — and
+  `market_equitySwap_zero_at_reset` (the single-period total-return reset, no finiteness
+  hypothesis). The module also proves the value identity and Hull's two routes: the fixed-for-fixed swap on unit
   foreign principal and domestic principal at spot is worth
   `S · B_f − S · B_d` (`currencySwapValue`) and worth zero exactly when the two domestic values
   agree (`currencySwapValue_eq_zero_iff`, the `zcb` instance
@@ -70,10 +71,11 @@ goes from 955 to 956 entries: 910 full (from 909), 18 library wrappers, 28 reduc
   claim prices at spot, the index level is nonzero, and `(1 + δL) · P = 1` holds
   (`market_equitySwap_zero_at_reset`). Cited:
   Hull ch. 7 (the forward-rate and bond routes, Examples 7.2 and 7.3),
-  Hull ch. 34 §34.4, Bagaria Def. 7.27. Disclosed out of scope: deterministic curves, finite
-  state space, coupon schedules with the principal at `T n`, one daycount and one schedule
-  shared by both legs; the equity result is single-period (one reset); the cross-currency basis
-  is not modeled. Axioms-clean, `full`.
+  Hull ch. 34 §34.4, Bagaria Def. 7.27. Disclosed out of scope: the currency-swap results
+  assume deterministic curves and a finite state space (the forwards theorem re-exports the
+  finite-state market theorem), coupon schedules with the principal at `T n`, one daycount and
+  one schedule shared by both legs; the equity result is single-period (one reset) and carries
+  no finiteness or determinism restriction; the cross-currency basis is not modeled. Axioms-clean, `full`.
 
 ### APT exact-factor pricing (2026-11-25)
 
