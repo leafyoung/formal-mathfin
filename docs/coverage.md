@@ -112,7 +112,7 @@ intensity is integrable in the mean:
 dichotomy — strict unless the integrated intensity equals its own mean almost surely
 (`StrictConvexOn.ae_eq_const_or_map_average_lt`); `cox_mixedSurvival_ge_meanIntensitySurvival`
 carries the bound to the survival probability of a Cox default time through `cox_mixed_survival`.
-The corpus goes from 924 to 925 entries: 878 full, 18 library wrappers, 29 reduced cores. Not
+On the merged tree the corpus goes from 959 to 960 entries: 914 full, 18 library wrappers, 28 reduced cores. Not
 proved: an unconditional strict inequality (the dichotomy's degenerate branch is an a.s.
 constant integrated intensity — a deterministic intensity is one case of it) and any lower
 bound on the strictness gap.
@@ -121,8 +121,8 @@ bound on the strictness gap.
 
 Four `full` entries in `benchmarks/black_scholes.json`, all stated for the Black–Scholes call
 price `bsV K r σ S τ` with `K, σ, S, τ > 0`, in
-`MathFin/Models/BlackScholes/HigherGreeks.lean`. The corpus goes from 924 to 928 entries, all
-four `full` (881 full, 18 library wrappers, 29 reduced cores).
+`MathFin/Models/BlackScholes/HigherGreeks.lean`. On the merged tree the corpus goes from 955 to 959 entries, all
+four `full` (913 full, 18 library wrappers, 28 reduced cores).
 
 - **`mf-higher-greeks-color`**: the τ-decay of gamma, `∂/∂τ (∂²V/∂S²) =
   −ϕ(d₁)(1 + (2rτ − d₂σ√τ)·d₁/(σ√τ))/(2Sτσ√τ)` (`hasDerivAt_tau_deriv_deriv_bsV_S`). The private
