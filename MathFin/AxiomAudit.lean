@@ -3675,6 +3675,11 @@ Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.MonteCarlo.bs_antithetic_variance_le
 
+/-- info: 'MathFin.MonteCarlo.bsP_eq_marketPrice_put' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.MonteCarlo.bsP_eq_marketPrice_put
+
 /-! ### The continuous-funding limit (2026-11-30) -/
 
 /-- info: 'MathFin.Funding.stream_eq_riskyAnnuityWeighted' depends on axioms: [propext, Classical.choice, Quot.sound] -/

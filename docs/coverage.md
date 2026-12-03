@@ -334,7 +334,10 @@ One `full` entry in `benchmarks/black_scholes.json` (`mf-mc-variance-reduction`)
   and the terminal's are strictly positive (single-draw statements
   `bs_payoff_variance_pos`, `bs_terminal_variance_pos`, via both Gaussian tails carrying
   mass), so the optimal coefficient is well defined (`bs_cv_variance_hypotheses` discharges
-  every hypothesis of the variance theorems for this pair).
+  every hypothesis of the variance theorems for this pair). The closed form the estimators
+  converge to is the market's own price of the put (`bsP_eq_marketPrice_put`: the
+  Black-Scholes market's price of `europeanPut K T` under the constant-Girsanov pricing
+  measure).
 
 Cited: Owen, *Monte Carlo theory, methods and examples* (2018 draft) §8.2, §8.9 (the printed
 forms); Glasserman (2003) §4.1–4.2; Hull ch. 21 lists the techniques. Disclosed out of scope:

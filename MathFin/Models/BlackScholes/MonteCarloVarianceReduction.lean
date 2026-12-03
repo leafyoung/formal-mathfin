@@ -5,6 +5,7 @@ Authors: Yang Ye
 -/
 module
 
+public import MathFin.Models.BlackScholes.Market
 public import MathFin.Models.BlackScholes.MonteCarloPricer
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Moments.Covariance
@@ -98,7 +99,10 @@ antithetic reduction: convexity alone does not force `cov[f∘Z, f∘(−Z)] ≤
 * `bs_antithetic_consistency`, `bs_antithetic_consistency_canonical`,
   `bs_antithetic_variance_le` — the Black–Scholes put instances;
 * `bs_payoff_variance_pos`, `bs_terminal_variance_pos` — the put payoff's and the
-  discounted terminal's variances are strictly positive.
+  discounted terminal's variances are strictly positive;
+* `bsP_eq_marketPrice_put` — the closed `Φ`-form the estimators converge to is the
+  Black-Scholes market's own price of the European put under the constant-Girsanov
+  pricing measure (`MathFin.Market.price` on the trunk).
 
 ## References
 
@@ -398,110 +402,10 @@ theorem antithetic_variance (hg : Measurable g) (hlaw : HasLaw Z (gaussianReal 0
   field_simp
   ring
 
-/-- Symmetrization core of `covariance_monotone_nonpos`: for monotone `g` and two
-independent standard-normal draws on the same space, the reflection covariance is
-nonpositive. Symmetrizing gives
-`cov = ½·𝔼[(g∘Z − g∘Z')·(g∘(−Z) − g∘(−Z'))]`, and the integrand is nonpositive
-pointwise: the first factor moves with the draw and the second against it. -/
-private lemma covariance_monotone_nonpos_of_indep (hmono : Monotone g) (hg : Measurable g)
-    (hlaw : HasLaw Z (gaussianReal 0 1) μ) (hlaw' : HasLaw Z' (gaussianReal 0 1) μ)
-    (hindep : IndepFun Z Z' μ)
-    (hm : MemLp (fun ω ↦ g (Z ω)) 2 μ) :
-    cov[fun ω ↦ g (Z ω), fun ω ↦ g (-Z ω); μ] ≤ 0 := by
-  have hidZZ' : IdentDistrib Z Z' μ μ := HasLaw.identDistrib hlaw hlaw'
-  have hid : IdentDistrib (fun ω ↦ g (Z ω)) (fun ω ↦ g (Z' ω)) μ μ := hidZZ'.comp hg
-  have hidneg : IdentDistrib (fun ω ↦ g (-Z ω)) (fun ω ↦ g (Z ω)) μ μ :=
-    identDistrib_neg_comp hg hlaw
-  have hidneg' : IdentDistrib (fun ω ↦ g (-Z' ω)) (fun ω ↦ g (Z ω)) μ μ :=
-    (identDistrib_neg_comp hg hlaw').trans hid.symm
-  have hmneg : MemLp (fun ω ↦ g (-Z ω)) 2 μ := hidneg.symm.memLp_snd hm
-  have hmneg' : MemLp (fun ω ↦ g (-Z' ω)) 2 μ := hidneg'.symm.memLp_snd hm
-  have hprod : Integrable (fun ω ↦ g (Z ω) * g (-Z ω)) μ := hm.integrable_mul hmneg
-  have hc1 : Integrable (fun ω ↦ g (Z' ω) * g (-Z' ω)) μ :=
-    (hid.memLp_snd hm).integrable_mul hmneg'
-  have hc2 : Integrable (fun ω ↦ g (Z ω) * g (-Z' ω)) μ := hm.integrable_mul hmneg'
-  have hc3 : Integrable (fun ω ↦ g (Z' ω) * g (-Z ω)) μ :=
-    (hid.memLp_snd hm).integrable_mul hmneg
-  have hindep1 : (fun ω ↦ g (Z ω)) ⟂ᵢ[μ] (fun ω ↦ g (-Z' ω)) :=
-    hindep.comp hg (hg.comp measurable_id.neg)
-  have hindep2 : (fun ω ↦ g (Z' ω)) ⟂ᵢ[μ] (fun ω ↦ g (-Z ω)) :=
-    hindep.symm.comp hg (hg.comp measurable_id.neg)
-  have hdiag : ∫ ω, g (Z' ω) * g (-Z' ω) ∂μ = ∫ ω, g (Z ω) * g (-Z ω) ∂μ := by
-    have hdpair : IdentDistrib (fun ω ↦ g (Z' ω) * g (-Z' ω))
-        (fun ω ↦ g (Z ω) * g (-Z ω)) μ μ :=
-      hidZZ'.symm.comp (show Measurable (fun z : ℝ ↦ g z * g (-z)) by fun_prop)
-    exact hdpair.integral_eq
-  have hcross : ∫ ω, g (Z ω) * g (-Z' ω) ∂μ
-      = (∫ ω, g (Z ω) ∂μ) * (∫ ω, g (Z ω) ∂μ) := by
-    have h := hindep1.integral_mul_eq_mul_integral hm.aestronglyMeasurable
-      hmneg'.aestronglyMeasurable
-    rw [hidneg'.integral_eq] at h
-    exact h
-  have hcross2 : ∫ ω, g (Z' ω) * g (-Z ω) ∂μ
-      = (∫ ω, g (Z ω) ∂μ) * (∫ ω, g (Z ω) ∂μ) := by
-    have h := hindep2.integral_mul_eq_mul_integral (hid.memLp_snd hm).aestronglyMeasurable
-      hmneg.aestronglyMeasurable
-    rw [← hid.integral_eq, hidneg.integral_eq] at h
-    exact h
-  have hkey : cov[fun ω ↦ g (Z ω), fun ω ↦ g (-Z ω); μ]
-      = (1 / 2) * ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ := by
-    rw [covariance_eq_sub hm hmneg]
-    change ∫ ω, g (Z ω) * g (-Z ω) ∂μ - (∫ ω, g (Z ω) ∂μ) * (∫ ω, g (-Z ω) ∂μ)
-      = (1 / 2) * ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ
-    have hexpand : ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ
-        = 2 * (∫ ω, g (Z ω) * g (-Z ω) ∂μ
-          - (∫ ω, g (Z ω) ∂μ) * (∫ ω, g (-Z ω) ∂μ)) := by
-      have hI1 : Integrable
-          (fun ω ↦ g (Z ω) * g (-Z ω) + g (Z' ω) * g (-Z' ω)) μ := hprod.add hc1
-      have hI2 : Integrable
-          (fun ω ↦ g (Z ω) * g (-Z' ω) + g (Z' ω) * g (-Z ω)) μ := hc2.add hc3
-      have step1 : ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ
-          = ∫ ω, (g (Z ω) * g (-Z ω) + g (Z' ω) * g (-Z' ω)
-              - (g (Z ω) * g (-Z' ω) + g (Z' ω) * g (-Z ω))) ∂μ :=
-        integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ by ring)
-      have step2 : ∫ ω, (g (Z ω) * g (-Z ω) + g (Z' ω) * g (-Z' ω)
-              - (g (Z ω) * g (-Z' ω) + g (Z' ω) * g (-Z ω))) ∂μ
-          = ∫ ω, g (Z ω) * g (-Z ω) ∂μ + ∫ ω, g (Z' ω) * g (-Z' ω) ∂μ
-            - (∫ ω, g (Z ω) * g (-Z' ω) ∂μ + ∫ ω, g (Z' ω) * g (-Z ω) ∂μ) := by
-        rw [integral_sub hI1 hI2, integral_add hprod hc1, integral_add hc2 hc3]
-      rw [step1, step2, hcross, hcross2, hdiag, hidneg.integral_eq]
-      ring
-    rw [hexpand]
-    ring
-  have hpt : ∀ ω : Ω,
-      (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ≤ 0 := by
-    intro ω
-    rcases le_total (Z' ω) (Z ω) with hle | hle
-    · have e2 : -Z ω ≤ -Z' ω := by linarith
-      exact mul_nonpos_of_nonneg_of_nonpos (by linarith [hmono hle])
-        (by linarith [hmono e2])
-    · have e2 : -Z' ω ≤ -Z ω := by linarith
-      rw [mul_comm]
-      exact mul_nonpos_of_nonneg_of_nonpos (by linarith [hmono e2])
-        (by linarith [hmono hle])
-  have hinteg_nonpos : ∫ ω, (g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω)) ∂μ ≤ 0 := by
-    have hneg : 0 ≤ ∫ ω, -((g (Z ω) - g (Z' ω)) * (g (-Z ω) - g (-Z' ω))) ∂μ :=
-      integral_nonneg fun ω ↦ neg_nonneg.2 (hpt ω)
-    rw [integral_neg] at hneg
-    linarith
-  rw [hkey]
-  linarith
-
-omit [IsProbabilityMeasure μ] in
-/-- Integrals over the product space of a function of the first draw are integrals
-over the original space: the first coordinate carries the same law there. -/
-private lemma integral_fst_prod_eq {k : ℝ → ℝ}
-    (hlaw : HasLaw Z (gaussianReal 0 1) μ)
-    (hUlaw : HasLaw (fun p : Ω × Ω ↦ Z p.1) (gaussianReal 0 1) (μ.prod μ))
-    (hk : AEStronglyMeasurable k (gaussianReal 0 1)) :
-    ∫ p : Ω × Ω, k (Z p.1) ∂(μ.prod μ) = ∫ ω, k (Z ω) ∂μ :=
-  (hUlaw.integral_comp hk).trans (hlaw.integral_comp hk).symm
-
 /-- **Monotone payoffs antithetically anti-correlate**: for monotone `g` and a
 standard-normal draw `Z`, the reflection covariance is nonpositive. The proof
 symmetrizes against a second independent draw, manufactured on the product of the
-space with itself, so the statement involves one draw only; the two-copy core is
-`covariance_monotone_nonpos_of_indep`. -/
+space with itself, so the statement involves one draw only. -/
 theorem covariance_monotone_nonpos (hmono : Monotone g) (hg : Measurable g)
     (hlaw : HasLaw Z (gaussianReal 0 1) μ)
     (hm : MemLp (fun ω ↦ g (Z ω)) 2 μ) :
@@ -564,25 +468,122 @@ theorem covariance_monotone_nonpos (hmono : Monotone g) (hg : Measurable g)
     hidU.symm.memLp_snd hm
   have hmemUneg : MemLp (fun p : Ω × Ω ↦ g (-(hlaw.aemeasurable.mk Z p.1))) 2 (μ.prod μ) :=
     hidUneg.symm.memLp_snd hmneg
-  have hcovprod := covariance_monotone_nonpos_of_indep hmono hg hUlaw hVlaw hUind hmemU
+  -- the two-copy symmetrization core, on any pair of independent draws
+  have hcore : ∀ X Y : Ω × Ω → ℝ, HasLaw X (gaussianReal 0 1) (μ.prod μ) →
+      HasLaw Y (gaussianReal 0 1) (μ.prod μ) → IndepFun X Y (μ.prod μ) →
+      MemLp (fun p ↦ g (X p)) 2 (μ.prod μ) →
+      cov[fun p ↦ g (X p), fun p ↦ g (-X p); μ.prod μ] ≤ 0 := by
+    intro X Y hlawX hlawY hindepXY hmX
+    have hidZZ' : IdentDistrib X Y (μ.prod μ) (μ.prod μ) :=
+      HasLaw.identDistrib hlawX hlawY
+    have hid : IdentDistrib (fun p ↦ g (X p)) (fun p ↦ g (Y p)) (μ.prod μ) (μ.prod μ) :=
+      hidZZ'.comp hg
+    have hidneg : IdentDistrib (fun p ↦ g (-X p)) (fun p ↦ g (X p)) (μ.prod μ) (μ.prod μ) :=
+      identDistrib_neg_comp hg hlawX
+    have hidneg' : IdentDistrib (fun p ↦ g (-Y p)) (fun p ↦ g (X p)) (μ.prod μ) (μ.prod μ) :=
+      (identDistrib_neg_comp hg hlawY).trans hid.symm
+    have hmneg : MemLp (fun p ↦ g (-X p)) 2 (μ.prod μ) := hidneg.symm.memLp_snd hmX
+    have hmneg' : MemLp (fun p ↦ g (-Y p)) 2 (μ.prod μ) := hidneg'.symm.memLp_snd hmX
+    have hpr : Integrable (fun p ↦ g (X p) * g (-X p)) (μ.prod μ) :=
+      hmX.integrable_mul hmneg
+    have hc1 : Integrable (fun p ↦ g (Y p) * g (-Y p)) (μ.prod μ) :=
+      (hid.memLp_snd hmX).integrable_mul hmneg'
+    have hc2 : Integrable (fun p ↦ g (X p) * g (-Y p)) (μ.prod μ) :=
+      hmX.integrable_mul hmneg'
+    have hc3 : Integrable (fun p ↦ g (Y p) * g (-X p)) (μ.prod μ) :=
+      (hid.memLp_snd hmX).integrable_mul hmneg
+    have hindep1 : (fun p ↦ g (X p)) ⟂ᵢ[μ.prod μ] (fun p ↦ g (-Y p)) :=
+      hindepXY.comp hg (hg.comp measurable_id.neg)
+    have hindep2 : (fun p ↦ g (Y p)) ⟂ᵢ[μ.prod μ] (fun p ↦ g (-X p)) :=
+      hindepXY.symm.comp hg (hg.comp measurable_id.neg)
+    have hdiag : ∫ p, g (Y p) * g (-Y p) ∂(μ.prod μ)
+        = ∫ p, g (X p) * g (-X p) ∂(μ.prod μ) := by
+      have hdpair : IdentDistrib (fun p ↦ g (Y p) * g (-Y p))
+          (fun p ↦ g (X p) * g (-X p)) (μ.prod μ) (μ.prod μ) :=
+        hidZZ'.symm.comp (show Measurable (fun z : ℝ ↦ g z * g (-z)) by fun_prop)
+      exact hdpair.integral_eq
+    have hcross : ∫ p, g (X p) * g (-Y p) ∂(μ.prod μ)
+        = (∫ p, g (X p) ∂(μ.prod μ)) * (∫ p, g (X p) ∂(μ.prod μ)) := by
+      have h := hindep1.integral_mul_eq_mul_integral hmX.aestronglyMeasurable
+        hmneg'.aestronglyMeasurable
+      rw [hidneg'.integral_eq] at h
+      exact h
+    have hcross2 : ∫ p, g (Y p) * g (-X p) ∂(μ.prod μ)
+        = (∫ p, g (X p) ∂(μ.prod μ)) * (∫ p, g (X p) ∂(μ.prod μ)) := by
+      have h := hindep2.integral_mul_eq_mul_integral
+        (hid.memLp_snd hmX).aestronglyMeasurable hmneg.aestronglyMeasurable
+      rw [← hid.integral_eq, hidneg.integral_eq] at h
+      exact h
+    have hkey : cov[fun p ↦ g (X p), fun p ↦ g (-X p); μ.prod μ]
+        = (1 / 2) * ∫ p, (g (X p) - g (Y p)) * (g (-X p) - g (-Y p)) ∂(μ.prod μ) := by
+      rw [covariance_eq_sub hmX hmneg]
+      change ∫ p, g (X p) * g (-X p) ∂(μ.prod μ)
+          - (∫ p, g (X p) ∂(μ.prod μ)) * (∫ p, g (-X p) ∂(μ.prod μ))
+        = (1 / 2) * ∫ p, (g (X p) - g (Y p)) * (g (-X p) - g (-Y p)) ∂(μ.prod μ)
+      have hexpand : ∫ p, (g (X p) - g (Y p)) * (g (-X p) - g (-Y p)) ∂(μ.prod μ)
+          = 2 * (∫ p, g (X p) * g (-X p) ∂(μ.prod μ)
+            - (∫ p, g (X p) ∂(μ.prod μ)) * (∫ p, g (-X p) ∂(μ.prod μ))) := by
+        have hI1 : Integrable
+            (fun p ↦ g (X p) * g (-X p) + g (Y p) * g (-Y p)) (μ.prod μ) := hpr.add hc1
+        have hI2 : Integrable
+            (fun p ↦ g (X p) * g (-Y p) + g (Y p) * g (-X p)) (μ.prod μ) := hc2.add hc3
+        have step1 : ∫ p, (g (X p) - g (Y p)) * (g (-X p) - g (-Y p)) ∂(μ.prod μ)
+            = ∫ p, (g (X p) * g (-X p) + g (Y p) * g (-Y p)
+                - (g (X p) * g (-Y p) + g (Y p) * g (-X p))) ∂(μ.prod μ) :=
+          integral_congr_ae (Filter.Eventually.of_forall fun p ↦ by ring)
+        have step2 : ∫ p, (g (X p) * g (-X p) + g (Y p) * g (-Y p)
+                - (g (X p) * g (-Y p) + g (Y p) * g (-X p))) ∂(μ.prod μ)
+            = ∫ p, g (X p) * g (-X p) ∂(μ.prod μ) + ∫ p, g (Y p) * g (-Y p) ∂(μ.prod μ)
+              - (∫ p, g (X p) * g (-Y p) ∂(μ.prod μ)
+                + ∫ p, g (Y p) * g (-X p) ∂(μ.prod μ)) := by
+          rw [integral_sub hI1 hI2, integral_add hpr hc1, integral_add hc2 hc3]
+        rw [step1, step2, hcross, hcross2, hdiag, hidneg.integral_eq]
+        ring
+      rw [hexpand]
+      ring
+    have hpt : ∀ p : Ω × Ω,
+        (g (X p) - g (Y p)) * (g (-X p) - g (-Y p)) ≤ 0 := by
+      intro p
+      rcases le_total (Y p) (X p) with hle | hle
+      · have e2 : -X p ≤ -Y p := by linarith
+        exact mul_nonpos_of_nonneg_of_nonpos (by linarith [hmono hle])
+          (by linarith [hmono e2])
+      · have e2 : -Y p ≤ -X p := by linarith
+        rw [mul_comm]
+        exact mul_nonpos_of_nonneg_of_nonpos (by linarith [hmono e2])
+          (by linarith [hmono hle])
+    have hinteg_nonpos :
+        ∫ p, (g (X p) - g (Y p)) * (g (-X p) - g (-Y p)) ∂(μ.prod μ) ≤ 0 := by
+      have hneg : 0 ≤ ∫ p,
+          -((g (X p) - g (Y p)) * (g (-X p) - g (-Y p))) ∂(μ.prod μ) :=
+        integral_nonneg fun p ↦ neg_nonneg.2 (hpt p)
+      rw [integral_neg] at hneg
+      linarith
+    rw [hkey]
+    linarith
+  have hcov := hcore (fun p ↦ hlaw.aemeasurable.mk Z p.1)
+    (fun p ↦ hlaw.aemeasurable.mk Z p.2) hUlaw hVlaw hUind hmemU
   -- transfer the product-space covariance back to μ, in terms of `Z` itself
+  have hintfst : ∀ k : ℝ → ℝ, AEStronglyMeasurable k (gaussianReal 0 1) →
+      ∫ p : Ω × Ω, k (hlaw.aemeasurable.mk Z p.1) ∂(μ.prod μ)
+        = ∫ ω, k (hlaw.aemeasurable.mk Z ω) ∂μ := fun k hk ↦
+    (hUlaw.integral_comp hk).trans (hWlaw.integral_comp hk).symm
   have hprod : ∫ p : Ω × Ω,
         (fun z : ℝ ↦ g z * g (-z)) (hlaw.aemeasurable.mk Z p.1) ∂(μ.prod μ)
       = ∫ ω, g (Z ω) * g (-Z ω) ∂μ := by
-    rw [integral_fst_prod_eq hWlaw hUlaw (k := fun z : ℝ ↦ g z * g (-z))
+    rw [hintfst (fun z : ℝ ↦ g z * g (-z))
       ((hg.mul (hg.comp measurable_id.neg)).aestronglyMeasurable)]
     exact integral_congr_ae
       (hWae.mono fun ω hω ↦ congrArg (fun z : ℝ ↦ g z * g (-z)) hω)
   have hgsingle : ∫ p : Ω × Ω,
         (fun z : ℝ ↦ g z) (hlaw.aemeasurable.mk Z p.1) ∂(μ.prod μ)
       = ∫ ω, g (Z ω) ∂μ := by
-    rw [integral_fst_prod_eq hWlaw hUlaw (k := fun z : ℝ ↦ g z)
-      hg.aestronglyMeasurable]
+    rw [hintfst (fun z : ℝ ↦ g z) hg.aestronglyMeasurable]
     exact integral_congr_ae (hWae.mono fun ω hω ↦ congrArg g hω)
   have hgneg : ∫ p : Ω × Ω,
         (fun z : ℝ ↦ g (-z)) (hlaw.aemeasurable.mk Z p.1) ∂(μ.prod μ)
       = ∫ ω, g (-Z ω) ∂μ := by
-    rw [integral_fst_prod_eq hWlaw hUlaw (k := fun z : ℝ ↦ g (-z))
+    rw [hintfst (fun z : ℝ ↦ g (-z))
       (hg.comp measurable_id.neg).aestronglyMeasurable]
     exact integral_congr_ae
       (hWae.mono fun ω hω ↦ congrArg (fun z : ℝ ↦ g (-z)) hω)
@@ -600,7 +601,7 @@ theorem covariance_monotone_nonpos (hmono : Monotone g) (hg : Measurable g)
           * (∫ (ω : Ω), (fun z : ℝ ↦ g (-z)) (Z ω) ∂μ)
     rw [hprod, hgsingle, hgneg]
   rw [← hkey]
-  exact hcovprod
+  exact hcov
 
 /-- Antitone payoffs anti-correlate with their reflections: the antitone case of
 `covariance_monotone_nonpos`, by negating the payoff. -/
@@ -982,6 +983,24 @@ theorem bs_cv_variance_hypotheses (h : BSCallHyp μ S_0 K r σ T (Z 0)) :
   ⟨memLp2_payoff h, (memLp_two_bsTerminal h.Z_law S_0 r σ T).const_mul (Real.exp (-r * T)),
     bs_payoff_variance_pos h.S_0_pos h.K_pos h.σ_pos h.T_pos h.Z_law,
     bs_terminal_variance_pos h.S_0_pos h.σ_pos h.T_pos h.Z_law⟩
+
+/-- **The limit is the market's own price of the put**: the closed `Φ`-form the
+variance-reduced estimators converge to is the Black-Scholes market's price of the
+European put contract under the constant-Girsanov pricing measure — the pricing
+functional itself, evaluated at the put
+(`Contracts.BlackScholes.price_europeanPut_constGirsanovMeasure`). -/
+theorem bsP_eq_marketPrice_put {Ω : Type*} [MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ}
+    {μ : Measure Ω} [IsProbabilityMeasure μ]
+    (hW : ProbabilityTheory.IsPreBrownianReal W μ) (hWmeas : ∀ t : ℝ≥0, Measurable (W t))
+    {S_0 m r σ K : ℝ} {T H : ℝ≥0} (hTH : T ≤ H) (hS_0 : 0 < S_0) (hK : 0 < K)
+    (hσ : 0 < σ) (hT : 0 < T) :
+    (Contracts.BlackScholes.market μ hWmeas S_0 m r σ).price
+        (Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+        (Contracts.europeanPut K T)
+      = bsP K r σ S_0 T := by
+  rw [Contracts.BlackScholes.price_europeanPut_constGirsanovMeasure hW hWmeas hTH
+    hS_0 hK hσ hT]
+  simp [bsP, neg_mul]
 
 end BlackScholes
 
