@@ -302,7 +302,7 @@ One `full` entry in `benchmarks/black_scholes.json` (`mf-mc-variance-reduction`)
 `MathFin/Models/BlackScholes/MonteCarloVarianceReduction.lean`, a sibling of
 `MonteCarloPricer.lean` on the same standard-normal ensemble machinery. What is proved:
 
-- **Control variates.** the adjusted payoff `cvAdjustedPayoff β θ f h z = f z − β·h z + β·θ`
+- **Control variates.** The adjusted payoff `cvAdjustedPayoff β θ f h z = f z − β·h z + β·θ`
   (the regression-estimator integrand) has the crude mean
   (`integral_cvAdjustedPayoff_eq`), and its sample mean over a pairwise-independent
   standard-normal ensemble converges a.s. to `𝔼[f ∘ Z 0]`
@@ -316,7 +316,7 @@ One `full` entry in `benchmarks/black_scholes.json` (`mf-mc-variance-reduction`)
   (`cv_variance_min`) and `Var[f∘Z]·(1 − ρ²)` with
   `ρ² = cov²/(Var[f∘Z]·Var[h∘Z])` spelled out, Mathlib having no correlation object
   (`cv_variance_optimal_one_minus_rho_sq`).
-- **Antithetic payoffs.** the pair average `antitheticPayoff h z = (h z + h(−z))/2` has the
+- **Antithetic payoffs.** The pair average `antitheticPayoff h z = (h z + h(−z))/2` has the
   crude mean (`antithetic_mean_eq`, by `gaussianReal_neg`-symmetry) and its sample mean
   converges a.s. to it (`antithetic_consistency` — the pair averages over distinct draws are
   pairwise independent, so Etemadi applies; Black–Scholes instance

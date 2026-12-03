@@ -22,7 +22,7 @@ the control is subtracted from the sampled payoff. The antithetic payoff exploit
 reflection symmetry of the standard normal: it averages the payoff against its
 reflection in the draw.
 
-* **Control variates.** the adjusted payoff
+* **Control variates.** The adjusted payoff
   `cvAdjustedPayoff β θ f h z = f z − β·h z + β·θ`, with `θ` the known mean of the control
   `h`, has the same mean as `f`. Its sample mean over a pairwise-independent
   standard-normal ensemble converges almost surely to `𝔼[f ∘ Z 0]`
@@ -34,7 +34,7 @@ reflection in the draw.
   regression coefficient `β* = cov[f∘Z, h∘Z]/Var[h∘Z]` (`cv_variance_minimal`),
   where it is `Var[f∘Z]·(1 − ρ²)` with `ρ² = cov[f∘Z, h∘Z]²/(Var[f∘Z]·Var[h∘Z])`
   (`cv_variance_min`, `cv_variance_optimal_one_minus_rho_sq`).
-* **Antithetic payoffs.** the per-draw average
+* **Antithetic payoffs.** The per-draw average
   `antitheticPayoff h z = (h z + h (−z))/2` uses one draw for both halves of a pair, so
   the two halves are dependent; consistency survives because the pair averages over
   distinct draws are pairwise independent (`antithetic_consistency`, with mean
