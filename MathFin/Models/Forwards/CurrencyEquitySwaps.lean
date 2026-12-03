@@ -15,8 +15,9 @@ public import MathFin.Pricing.Value
 # Currency and equity swaps at inception
 
 A fixed-for-fixed currency swap exchanges a fixed rate in one currency for a fixed rate in
-another, with the notionals exchanged at spot (the structure of the cross-currency basis swap,
-without a basis spread). Its value at inception, in domestic currency, is the domestic value of
+another, with the notionals exchanged at spot (sharing the cross-currency basis swap's
+two-currency notional exchange at inception and maturity, without its floating legs or basis
+spread). Its value at inception, in domestic currency, is the domestic value of
 the foreign fixed leg less the domestic fixed leg, `V = S · B_f − S · B_d`, so it is worth zero
 exactly when the domestic fixed leg equals the domestic value of the foreign fixed leg
 (`currencySwapValue_eq_zero_iff`; on the `zcb` curves, `currencySwapValue_zcb_eq_zero_iff`).
@@ -30,17 +31,17 @@ of forwards struck at those parity rates is worth zero
 (`market_currencySwapForwards_price_zero`): `market_covered_interest_parity` at each date.
 
 An equity swap exchanges the total return on an index for a fixed or floating rate. When the
-equity leg pays the total return, the swap is worth zero at a reset: receiving the index's
+equity leg pays the total return, a single-period swap (one reset, one payment date) is worth
+zero at the reset: receiving the index's
 total return on notional `N` and paying the floating rate set at reset is worth zero when the
 index's forward claim is worth the current index level (a total-return index reinvests its
-dividends, so it has no dividend yield),
-the index level is nonzero, and the rate satisfies the par-floater identity
-(`market_equitySwap_zero_at_reset`).
+dividends, so it has no dividend yield), the index level is nonzero, and the rate satisfies
+the par-floater identity (`market_equitySwap_zero_at_reset`).
 
 ## Main definitions
 
 * `swapFixedLegValue`: the value on a discount curve of a fixed leg paying `κδ` per period on
-  unit principal, coupons at `T i` for `i < n` and the principal at `T n`.
+  unit principal, coupons at `T 1, …, T n` and the principal at `T n`.
 * `currencySwapValue`: the domestic value of a fixed-for-fixed currency swap on unit foreign
   principal, the foreign fixed leg at `κ_f` less the domestic fixed leg at `κ_d`, the domestic
   principal set at spot.
@@ -80,9 +81,10 @@ open MeasureTheory
 open scoped NNReal
 
 /-- The value on a discount curve `P` of a **fixed leg** paying the rate `κ` with daycount `δ`
-on unit principal: coupons `κδ` at each `T i`, `i < n`, and the principal at `T n`. -/
+on unit principal: coupons `κδ` at the accrual ends `T 1, …, T n` (`T (i + 1)`, `i < n`, the
+convention of `DeterministicCurve.fixedLeg`), and the principal at `T n`. -/
 noncomputable def swapFixedLegValue (κ δ : ℝ) (P : ℝ≥0 → ℝ) (T : ℕ → ℝ≥0) (n : ℕ) : ℝ :=
-  κ * annuity δ (fun i ↦ P (T i)) (Finset.range n) + P (T n)
+  κ * annuity δ (fun i ↦ P (T (i + 1))) (Finset.range n) + P (T n)
 
 /-- The **domestic value of a fixed-for-fixed currency swap** at spot `S` (domestic per unit of
 foreign): receive the foreign fixed leg at rate `κ_f` on unit foreign principal and pay the
@@ -103,8 +105,10 @@ on the curves `zcb r_d 0`, `zcb r_f 0` is worth zero exactly when the domestic l
 principal, in domestic currency, equal the foreign leg's converted at spot. -/
 theorem currencySwapValue_zcb_eq_zero_iff (S r_d r_f κ_f κ_d δ : ℝ) (T : ℕ → ℝ≥0) (n : ℕ) :
     currencySwapValue S κ_f κ_d δ (fun τ ↦ zcb r_d 0 τ) (fun τ ↦ zcb r_f 0 τ) T n = 0 ↔
-      S * (κ_d * annuity δ (fun i ↦ zcb r_d 0 (T i)) (Finset.range n) + zcb r_d 0 (T n))
-        = S * (κ_f * annuity δ (fun i ↦ zcb r_f 0 (T i)) (Finset.range n) + zcb r_f 0 (T n)) :=
+      S * (κ_d * annuity δ (fun i ↦ zcb r_d 0 (T (i + 1))) (Finset.range n)
+            + zcb r_d 0 (T n))
+        = S * (κ_f * annuity δ (fun i ↦ zcb r_f 0 (T (i + 1))) (Finset.range n)
+            + zcb r_f 0 (T n)) :=
   currencySwapValue_eq_zero_iff S κ_f κ_d δ _ _ T n
 
 /-- **At par coupons on both curves the currency swap is worth zero, for every spot.** A leg
@@ -157,54 +161,54 @@ theorem market_currencySwapForwards_price_zero {Ω : Type*} [MeasurableSpace Ω]
   exact (market_covered_interest_parity M Q (T i)
     (by simpa [zcb] using h_dom i hi) (by simpa [zcb] using h_for i hi)).mpr rfl
 
-/-- **An equity swap whose equity leg pays the total return is worth zero at reset.** One
-period to the next payment date `T`: receiving `N` times the index's total return
+/-- **A single-period equity swap whose equity leg pays the total return is worth zero at
+reset.** One period to the next payment date `T`: receiving `N` times the index's total return
 `I_T / I_0 − 1` and paying the floating rate `δL` set at reset is worth zero when the index's
 forward claim is worth the current index level `I_0` (a total-return index reinvests its
 dividends, so it has no dividend yield), the index level is nonzero, and the rate satisfies
-the par-floater identity
-`(1 + δL) · P = 1` at the bond price `P`. The payment bundles the equity leg
-`N · (I_T / I_0 − 1)` with the floating coupon `δL · N`: the package is a forward purchase of
-`N / I_0` index units financed at the floating rate. -/
-theorem market_equitySwap_zero_at_reset {Ω : Type*} [MeasurableSpace Ω] [Fintype Ω]
-    [MeasurableSingletonClass Ω] (M : Market Unit Ω) (Q : Measure Ω) [IsFiniteMeasure Q]
-    (T : ℝ≥0) {I₀ N δL : ℝ} (h_idx : M.price Q (.pay T (.obs () T)) = I₀)
+the par-floater identity `(1 + δL) · P = 1` at the bond price `P`. The payment bundles the
+equity leg `N · (I_T / I_0 − 1)` with the floating coupon `δL · N`: the package is a forward
+purchase of `N / I_0` index units financed at the floating rate. No finiteness hypothesis: the
+two hypotheses price the index claim and the bond claim at nonzero values, and a claim whose
+price is nonzero is integrable. -/
+theorem market_equitySwap_zero_at_reset {Ω : Type*} [MeasurableSpace Ω]
+    (M : Market Unit Ω) (Q : Measure Ω) (T : ℝ≥0) {I₀ N δL : ℝ}
+    (h_idx : M.price Q (.pay T (.obs () T)) = I₀)
     (hI₀ : I₀ ≠ 0) (h_rate : (1 + δL) * M.price Q (.pay T (.const 1)) = 1) :
     M.price Q (.pay T (Contracts.Payoff.sub (Contracts.Payoff.mul (Contracts.Payoff.const (N / I₀))
       (Contracts.Payoff.obs () T)) (Contracts.Payoff.const ((1 + δL) * N)))) = 0 := by
-  have hP := Market.price_pay_eq_statePricePricing M Q T (.const 1)
-  have hI := Market.price_pay_eq_statePricePricing M Q T (.obs () T)
-  rw [Market.price_pay_eq_statePricePricing]
-  simp only [statePricePricing, Contracts.Payoff.eval, Contracts.scenarioAt] at hP hI ⊢
-  have h1 : ∑ i ∈ Finset.univ, M.statePrice Q T i * M.asset () T i = I₀ := by
-    rw [← hI]
-    exact h_idx
-  have h2 : ∑ i ∈ Finset.univ, M.statePrice Q T i * 1 = M.price Q (.pay T (.const 1)) :=
-    hP.symm
-  calc ∑ i ∈ Finset.univ, M.statePrice Q T i * ((N / I₀) * M.asset () T i - (1 + δL) * N)
-      = (N / I₀) * ∑ i ∈ Finset.univ, M.statePrice Q T i * M.asset () T i
-          - (1 + δL) * N * ∑ i ∈ Finset.univ, M.statePrice Q T i * 1 := by
-        have step : ∑ i ∈ Finset.univ, M.statePrice Q T i * ((N / I₀) * M.asset () T i
-            - (1 + δL) * N)
-            = ∑ i ∈ Finset.univ, (M.statePrice Q T i * ((N / I₀) * M.asset () T i)
-              - M.statePrice Q T i * ((1 + δL) * N)) :=
-          Finset.sum_congr rfl fun i _ ↦ mul_sub _ _ _
-        rw [step, Finset.sum_sub_distrib]
-        congr 1
-        · rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun i _ ↦ by ring
-        · rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun i _ ↦ by ring
-    _ = (N / I₀) * I₀ - (1 + δL) * N * M.price Q (.pay T (.const 1)) := by rw [h1, h2]
-    _ = N - N := by
-        have e1 : (N / I₀) * I₀ = N := div_mul_cancel₀ N hI₀
-        have e2 : (1 + δL) * N * M.price Q (.pay T (.const 1)) = N := by
-          have h3 : N * ((1 + δL) * M.price Q (.pay T (.const 1))) = N := by
-            rw [h_rate, mul_one]
-          calc (1 + δL) * N * M.price Q (.pay T (.const 1))
-              = N * ((1 + δL) * M.price Q (.pay T (.const 1))) := by ring
-            _ = N := h3
-        rw [e1, e2]
-    _ = 0 := sub_self N
+  have hP0 : M.price Q (.pay T (.const 1)) ≠ 0 := by
+    intro h0; rw [h0] at h_rate; simp at h_rate
+  have hIint : ∫ ω, M.deflator T ω * M.asset () T ω ∂Q = I₀ := by
+    rw [← h_idx, Market.price, Contracts.Contract.value_pay]
+    exact integral_congr_ae (ae_of_all Q fun ω ↦ by
+      simp [Contracts.Payoff.eval, Contracts.scenarioAt])
+  have hIinteg : Integrable (fun ω ↦ M.deflator T ω * M.asset () T ω) Q := by
+    refine Integrable.of_integral_ne_zero (fun h ↦ hI₀ ?_)
+    rw [hIint] at h
+    exact h
+  have hPval : M.price Q (.pay T (.const 1))
+      = ∫ ω, M.deflator T ω * 1 ∂Q :=
+    Contracts.Contract.value_pay Q M.deflator M.asset T (.const 1)
+  have hint1 : ∫ ω, M.deflator T ω * 1 ∂Q = ∫ ω, M.deflator T ω ∂Q :=
+    integral_congr_ae (ae_of_all Q fun ω ↦ mul_one _)
+  have hPinteg : Integrable (M.deflator T) Q := by
+    refine Integrable.of_integral_ne_zero (fun h0 ↦ ?_)
+    rw [hPval, hint1] at h_rate
+    rw [h0] at h_rate
+    simp at h_rate
+  rw [Market.price, Contracts.Contract.value_pay]
+  simp only [Contracts.Payoff.eval, Contracts.scenarioAt]
+  have heq : (fun ω ↦ M.deflator T ω * ((N / I₀) * M.asset () T ω - (1 + δL) * N))
+      = fun ω ↦ (N / I₀) * (M.deflator T ω * M.asset () T ω)
+        - (1 + δL) * N * M.deflator T ω := funext (fun ω ↦ by ring)
+  rw [heq, integral_sub (hIinteg.const_mul (N / I₀)) (hPinteg.const_mul ((1 + δL) * N)),
+    integral_const_mul, integral_const_mul, hIint, ← hint1, ← hPval]
+  have e1 : (N / I₀) * I₀ = N := div_mul_cancel₀ N hI₀
+  have e2 : (1 + δL) * N * M.price Q (.pay T (.const 1)) = N := by
+    calc (1 + δL) * N * M.price Q (.pay T (.const 1))
+        = N * ((1 + δL) * M.price Q (.pay T (.const 1))) := by ring
+      _ = N := by rw [h_rate, mul_one]
+  rw [e1, e2, sub_self]
 
 end MathFin

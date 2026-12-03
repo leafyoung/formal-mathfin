@@ -3710,14 +3710,15 @@ and `uncovered_interest_parity` from the risk-neutral expectation. -/
 /-- info: 'MathFin.variance_hedged_min_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.variance_hedged_min_eq
+
 /-! ### Currency and equity swaps at inception (2026-12-02)
 
 The fixed-for-fixed currency swap value `S·B_f − S·B_d` on unit foreign principal and domestic
 principal at spot: the zero-value iff (`currencySwapValue_eq_zero_iff`, its `zcb` instance), the
-forward-route/bond-route agreement on the covered-interest-parity forwards
-(`currencySwapForwardRoute_eq_bondRoute`), the market schedule of parity forwards worth zero by
-`market_covered_interest_parity` at each date, and the total-return equity swap worth zero at
-reset. -/
+par-coupons corollary (`currencySwapValue_par_eq_zero`), the forward-route/bond-route agreement
+on the covered-interest-parity forwards (`currencySwapForwardRoute_eq_bondRoute`), the market
+schedule of parity forwards worth zero by `market_covered_interest_parity` at each date, and
+the single-period total-return equity swap worth zero at reset. -/
 
 /-- info: 'MathFin.currencySwapValue_eq_zero_iff' depends on axioms: [propext,
 Classical.choice, Quot.sound] -/
