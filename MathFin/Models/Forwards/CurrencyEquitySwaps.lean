@@ -179,9 +179,6 @@ theorem market_equitySwap_zero_at_reset {Ω : Type*} [MeasurableSpace Ω] [Finty
   have hI := Market.price_pay_eq_statePricePricing M Q T (.obs () T)
   rw [Market.price_pay_eq_statePricePricing]
   simp only [statePricePricing, Contracts.Payoff.eval, Contracts.scenarioAt] at hP hI ⊢
-  -- hP : M.price Q (.pay T (.const 1)) = ∑ ω, q ω · 1
-  -- hI : M.price Q (.pay T (.obs () T)) = ∑ ω, q ω · asset ω
-  -- goal : ∑ ω, q ω · ((N / I₀) · asset ω − (1 + δL) · N) = 0
   have h1 : ∑ i ∈ Finset.univ, M.statePrice Q T i * M.asset () T i = I₀ := by
     rw [← hI]
     exact h_idx
