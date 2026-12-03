@@ -54,7 +54,14 @@ reflection in the draw.
 
 Scope: variance statements are per-draw (the sample-mean scaling `1/n` is not
 taken), and "at most half" compares equal function-evaluation counts, per Owen's
-accounting. The variance theorems are stated for a single draw; the ensemble
+accounting. The control-variate quadratic algebra is the library's hedged-variance
+quadratic — `FuturesHedge.variance_hedged` and its minimum and argmin
+(`MathFin/Choice/Portfolio/FuturesHedge.lean`) — for a centered control: the adjusted
+payoff adds the variance-invariant constant `β·θ` to `f − β·h` and composes with the
+draw. A `Models`-to-`Choice` import is not a declared layer edge, so the family is
+restated here on the probability side instead of instantiating the sibling; the
+correlation form `cv_variance_optimal_one_minus_rho_sq` is the one algebraic fact the
+sibling does not carry. The variance theorems are stated for a single draw; the ensemble
 theorems hypothesize their draws exactly as
 `MathFin/Models/BlackScholes/MonteCarloPricer.lean` does, with the canonical-ensemble
 instances discharging them. Monotonicity, not convexity, is the hypothesis for the
@@ -160,7 +167,10 @@ theorem integral_cvAdjustedPayoff_eq (hf : Integrable (fun ω ↦ f (Z ω)) μ)
 /-- **Variance of the control-variate payoff** (Owen §8.9, his variance of the
 regression estimator without the `1/n`): for payoffs in `L²`,
 
-  `Var[f − β·h + βθ] = Var[f] − 2β·cov[f, h] + β²·Var[h]`. -/
+  `Var[f − β·h + βθ] = Var[f] − 2β·cov[f, h] + β²·Var[h]`.
+
+The algebra is the library's hedged-variance quadratic
+(`FuturesHedge.variance_hedged`) for a centered control — see the module scope. -/
 theorem cv_variance (hf : MemLp (fun ω ↦ f (Z ω)) 2 μ)
     (hh : MemLp (fun ω ↦ h (Z ω)) 2 μ) :
     Var[fun ω ↦ cvAdjustedPayoff β θ f h (Z ω); μ]
@@ -415,7 +425,6 @@ theorem covariance_monotone_nonpos (hmono : Monotone g) (hg : Measurable g)
   have hWae : hlaw.aemeasurable.mk Z =ᵐ[μ] Z := hlaw.aemeasurable.ae_eq_mk.symm
   have hWlaw : HasLaw (hlaw.aemeasurable.mk Z) (gaussianReal 0 1) μ :=
     ⟨hWmeas.aemeasurable, (Measure.map_congr hWae).trans hlaw.map_eq⟩
-  -- two i.i.d. copies of it live on the product space
   have hUlaw : HasLaw (fun p : Ω × Ω ↦ hlaw.aemeasurable.mk Z p.1)
       (gaussianReal 0 1) (μ.prod μ) := by
     refine ⟨(hWmeas.comp measurable_fst).aemeasurable, ?_⟩
@@ -439,7 +448,6 @@ theorem covariance_monotone_nonpos (hmono : Monotone g) (hg : Measurable g)
   have hUind : IndepFun (fun p : Ω × Ω ↦ hlaw.aemeasurable.mk Z p.1)
       (fun p : Ω × Ω ↦ hlaw.aemeasurable.mk Z p.2) (μ.prod μ) :=
     indepFun_prod hWmeas hWmeas
-  -- the L² membership transfers, and the covariance follows on the product space
   have hmneg : MemLp (fun ω ↦ g (-Z ω)) 2 μ :=
     (identDistrib_neg_comp hg hlaw).symm.memLp_snd hm
   have hidU : IdentDistrib
@@ -468,7 +476,6 @@ theorem covariance_monotone_nonpos (hmono : Monotone g) (hg : Measurable g)
     hidU.symm.memLp_snd hm
   have hmemUneg : MemLp (fun p : Ω × Ω ↦ g (-(hlaw.aemeasurable.mk Z p.1))) 2 (μ.prod μ) :=
     hidUneg.symm.memLp_snd hmneg
-  -- the two-copy symmetrization core, on any pair of independent draws
   have hcore : ∀ X Y : Ω × Ω → ℝ, HasLaw X (gaussianReal 0 1) (μ.prod μ) →
       HasLaw Y (gaussianReal 0 1) (μ.prod μ) → IndepFun X Y (μ.prod μ) →
       MemLp (fun p ↦ g (X p)) 2 (μ.prod μ) →
@@ -563,7 +570,6 @@ theorem covariance_monotone_nonpos (hmono : Monotone g) (hg : Measurable g)
     linarith
   have hcov := hcore (fun p ↦ hlaw.aemeasurable.mk Z p.1)
     (fun p ↦ hlaw.aemeasurable.mk Z p.2) hUlaw hVlaw hUind hmemU
-  -- transfer the product-space covariance back to μ, in terms of `Z` itself
   have hintfst : ∀ k : ℝ → ℝ, AEStronglyMeasurable k (gaussianReal 0 1) →
       ∫ p : Ω × Ω, k (hlaw.aemeasurable.mk Z p.1) ∂(μ.prod μ)
         = ∫ ω, k (hlaw.aemeasurable.mk Z ω) ∂μ := fun k hk ↦

@@ -311,7 +311,9 @@ One `full` entry in `benchmarks/black_scholes.json` (`mf-mc-variance-reduction`)
   `integral_discountedTerminal_eq` (`bs_cv_consistency`; canonical ensemble:
   `bs_cv_consistency_canonical`). The per-draw variance — a statement about a single
   draw, no ensemble and no independence — is the quadratic
-  `Var[f∘Z] − 2β·cov[f∘Z, h∘Z] + β²·Var[h∘Z]` (`cv_variance`), minimized at the regression
+  `Var[f∘Z] − 2β·cov[f∘Z, h∘Z] + β²·Var[h∘Z]` (`cv_variance`; the algebra is the library's
+  hedged-variance quadratic `FuturesHedge.variance_hedged` for a centered control, restated
+  here because a `Models`-to-`Choice` import is not a declared layer edge), minimized at the regression
   coefficient `β* = cov/Var[h∘Z]` (`cv_variance_minimal`), where it is `Var[f∘Z] − cov²/Var[h∘Z]`
   (`cv_variance_min`) and `Var[f∘Z]·(1 − ρ²)` with
   `ρ² = cov²/(Var[f∘Z]·Var[h∘Z])` spelled out, Mathlib having no correlation object
@@ -328,7 +330,7 @@ One `full` entry in `benchmarks/black_scholes.json` (`mf-mc-variance-reduction`)
   so a monotone payoff's antithetic variance is at most half the crude one
   (`antithetic_variance_le`, `antithetic_variance_le_antitone`), at equal
   function-evaluation count (a pair averages two evaluations of the payoff, as two crude
-  draws do). The discounted put payoff is antitone in its draw (`antitone_payoff`), so its
+  draws do). The discounted put payoff is antitone in its draw (`antitone_payoff`, private), so its
   antithetic variance is at most half the crude variance with no hypotheses beyond the
   Black–Scholes instance itself (`bs_antithetic_variance_le`). The put payoff's variance
   and the terminal's are strictly positive (single-draw statements
