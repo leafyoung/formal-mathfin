@@ -32,7 +32,8 @@ of forwards struck at those parity rates is worth zero
 An equity swap exchanges the total return on an index for a fixed or floating rate. When the
 equity leg pays the total return, the swap is worth zero at a reset: receiving the index's
 total return on notional `N` and paying the floating rate set at reset is worth zero when the
-index's forward claim is worth the current index level (a total-return index carries no carry),
+index's forward claim is worth the current index level (a total-return index reinvests its
+dividends, so it has no dividend yield),
 the index level is nonzero, and the rate satisfies the par-floater identity
 (`market_equitySwap_zero_at_reset`).
 
@@ -136,7 +137,7 @@ theorem currencySwapForwardRoute_eq_bondRoute (S r_d r_f : ℝ) (T : ℕ → ℝ
     exact Finset.sum_congr rfl fun i hi ↦ hc i hi
   rw [hsum, key (T n), mul_add]
 
-/-- **A currency swap struck at the covered-interest-parity forwards is worth zero at
+/-- **A schedule of forwards struck at the covered-interest-parity rates is worth zero at
 inception.** In a finite-state market pricing the domestic bond at `zcb r_d 0 (T i)` and the
 forward claim on the foreign unit at `S · zcb r_f 0 (T i)` at every payment date, the schedule
 of forwards paying the spot less the parity rate at each `T i` is worth zero:
@@ -153,19 +154,15 @@ theorem market_currencySwapForwards_price_zero {Ω : Type*} [MeasurableSpace Ω]
   rw [Market.price,
     Contracts.Contract.value_payFlows _ _ _ _ _ _ (fun i _ ↦ Integrable.of_finite)]
   refine Finset.sum_eq_zero fun i hi ↦ ?_
-  have hd : ∀ i ∈ Finset.range n,
-      M.price Q (.pay (T i) (.const 1)) = Real.exp (-(r_d * (T i : ℝ))) := fun i hi ↦ by
-    simpa [zcb] using h_dom i hi
-  have hhf : ∀ i ∈ Finset.range n,
-      M.price Q (.pay (T i) (.obs () (T i))) = S * Real.exp (-(r_f * (T i : ℝ))) := fun i hi ↦ by
-    simpa [zcb] using h_for i hi
-  exact (market_covered_interest_parity M Q (T i) (hd i hi) (hhf i hi)).mpr rfl
+  exact (market_covered_interest_parity M Q (T i)
+    (by simpa [zcb] using h_dom i hi) (by simpa [zcb] using h_for i hi)).mpr rfl
 
 /-- **An equity swap whose equity leg pays the total return is worth zero at reset.** One
 period to the next payment date `T`: receiving `N` times the index's total return
 `I_T / I_0 − 1` and paying the floating rate `δL` set at reset is worth zero when the index's
-forward claim is worth the current index level `I_0` (a total-return index carries no carry),
-the index level is nonzero, and the rate satisfies the par-floater identity
+forward claim is worth the current index level `I_0` (a total-return index reinvests its
+dividends, so it has no dividend yield), the index level is nonzero, and the rate satisfies
+the par-floater identity
 `(1 + δL) · P = 1` at the bond price `P`. The payment bundles the equity leg
 `N · (I_T / I_0 − 1)` with the floating coupon `δL · N`: the package is a forward purchase of
 `N / I_0` index units financed at the floating rate. -/
