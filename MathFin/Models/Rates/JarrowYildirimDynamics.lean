@@ -18,7 +18,8 @@ against one pre-Brownian motion), not as SDE statements: the drift shift keeps i
 moves its mean; the identification is a change-of-measure transport. The SDE shape of Bagaria's
 Calculation 17.7 is not claimed: the library's Itô formulae cover one Brownian driver
 (`MathFin.ItoFormulaAdapted`), two processes on one shared Brownian motion with unbounded
-coefficients and tests (`MathFin.ito_formula_adapted_two_factor_process`, which reaches the
+coefficients and tests (`MathFin.ItoFormulaAdapted.ito_formula_adapted_two_factor_process`,
+which reaches the
 perfectly correlated pair `ρ = ±1` through the shared driver), and an independent Brownian pair
 with bounded spatial derivatives (`MathFin.FilteredIto.CommonIto.ito_formula`), while the product
 `I·Pʳ` rides two independent Brownian motions — correlation strictly between the shared-driver
