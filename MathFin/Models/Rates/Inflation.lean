@@ -43,7 +43,8 @@ landed anchor is `MathFin.changeOfNumeraire_setIntegral_eq`); eq. (17.9)'s SDE-l
 drift-shift derivation `δ = −ρ_{rI}σ_rσ_I`; the two-correlated-Hull–White dynamics (the
 means, variances and covariance of the rate deviations are explicit inputs here); and the
 chapter's numeric tables. The Jarrow–Yildirim identification is a hypothesis (`hident`),
-never derived. The reconstitution formula itself, `P(S,T)` as a function of `r_S`, is not derived
+derived for the exchange-rate index in `Models/Rates/JarrowYildirimDynamics.lean`. The
+reconstitution formula itself, `P(S,T)` as a function of `r_S`, is not derived
 either: only its normalisation under the `S`-forward measure is.
 
 ## Main definitions

@@ -28,7 +28,6 @@ Report `reduced_core` and `placeholder` separately. **Spec-with-axiomatized-conc
 
 ### The aggregate claims' mean and variance (2026-12-02)
 
-
 One new entry, `mf-aggregate-claims` ("The Aggregate Claims' Mean and Variance"), with
 `formalization_status: full`, and the frontier node `thm:cramer-lundberg-claims` delivered
 (frontier entry removed, `MathFin.integral_compoundSum_of_poissonCount` tagged). For a Poisson(`λ·t`)
