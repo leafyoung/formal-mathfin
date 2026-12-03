@@ -274,6 +274,7 @@ discounted sum over the `4^N` step-pair patterns (`integral_comp_pairFlips`,
 across steps, monitoring off the grid, and incompleteness (that distinct `rho` give distinct
 prices, and the full set of pricing measures); the i.i.d. pricing measures proved here form a
 one-parameter family indexed by the feasible correlation.
+
 ### Jarrow–Yildirim: the identification and the real-rate drift shift (2026-12-02)
 
 One `full` entry, `mf-jy-inflation-identification`, in `benchmarks/interest_rates.json`; module
