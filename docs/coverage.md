@@ -71,11 +71,13 @@ goes from 955 to 956 entries: 910 full (from 909), 18 library wrappers, 28 reduc
   claim prices at spot, the index level is nonzero, and `(1 + δL) · P = 1` holds
   (`market_equitySwap_zero_at_reset`). Cited:
   Hull ch. 7 (the forward-rate and bond routes, Examples 7.2 and 7.3),
-  Hull ch. 34 §34.4, Bagaria Def. 7.27. Disclosed out of scope: the currency-swap results
-  assume deterministic curves and a finite state space (the forwards theorem re-exports the
-  finite-state market theorem), coupon schedules with the principal at `T n`, one daycount and
-  one schedule shared by both legs; the equity result is single-period (one reset) and carries
-  no finiteness or determinism restriction; the cross-currency basis is not modeled. Axioms-clean, `full`.
+  Hull ch. 34 §34.4, Bagaria Def. 7.27. Disclosed out of scope: the value-identity and
+  route-agreement results are algebra on deterministic discount curves (any spot, no
+  state-space assumption), with coupon schedules carrying the principal at `T n`, one daycount
+  and one schedule shared by both legs; the forwards-schedule theorem additionally assumes a
+  finite state space whose market prices each bond at its curve value; the equity result is
+  single-period (one reset) and carries no finiteness or determinism restriction; the
+  cross-currency basis is not modeled. Axioms-clean, `full`.
 
 ### APT exact-factor pricing (2026-11-25)
 
