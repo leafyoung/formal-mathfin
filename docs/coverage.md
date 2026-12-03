@@ -477,14 +477,16 @@ layer carries as hypotheses, both as one-time laws at a horizon `S` on one pre-B
   economy's measure `Qʳ = forwardMeasure Qn (jyRealMeasureAccount hB S g)` — the `S`-forward
   measure of the reciprocal of the normalized index-driver exponential, through
   `hasLaw_forwardMeasure_wienerIntegralLp` — the real rate `m + σ_r·∫f dB` keeps its variance and
-  its mean shifts by `ρ_{rI}σ_rσ_I·S`; read from the nominal side, the drift carries
+  its mean shifts by `σ_r·⟪f, g⟫` — `ρ_{rI}σ_rσ_I·S` under `⟪f, g⟫ = ρ_{rI}·σ_I·S`;
+  read from the nominal side, the drift carries
   `δ = −ρ_{rI}σ_rσ_I` per unit time (Bagaria ch. 17, Calculation 17.7, eq. 17.9);
 * the identification (`indexLinkedBond_realCurve_price`), the `hident` of
   `ZCSwap.forwardIndex_eq`/`breakeven_eq` derived: with the index the exchange rate
   `I = I₀·ε·Bⁿ/Bʳ` (`jyIndexTerminal`, `ε` the normalized index-driver exponential), the
   discounted index-linked bond prices on the real curve, `𝔼^{Qn}[I/Bⁿ] = I₀·𝔼^{Qʳ}[1/Bʳ]`;
   the corollaries `forwardIndex_eq_of_realCurve_price` and `breakeven_eq_of_realCurve_price`
-  run eqs. (17.6)/(17.7) without the hypothesis.
+  run eqs. (17.6)/(17.7) without the hypothesis; their model reading is the instantiation at
+  `S = T` (`Bⁿ = Bⁿ(T)`, `Bʳ = Bʳ(T)`, `Pr0T` the `T`-maturity real bond price).
 
 Not proved: the SDE-level statements (the shifted-drift SDE at every `t`, the Itô product rule on
 `I·Pʳ(t,T)` with two correlated drivers), the process-level martingale property of the exchange

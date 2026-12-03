@@ -3701,6 +3701,18 @@ and `uncovered_interest_parity` from the risk-neutral expectation. -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.Inflation.JarrowYildirim.indexLinkedBond_realCurve_price
 
+/-- info: 'MathFin.Inflation.JarrowYildirim.forwardIndex_eq_of_realCurve_price' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.Inflation.JarrowYildirim.forwardIndex_eq_of_realCurve_price
+
+/-- info: 'MathFin.Inflation.JarrowYildirim.breakeven_eq_of_realCurve_price' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.Inflation.JarrowYildirim.breakeven_eq_of_realCurve_price
+
+/-- info: 'MathFin.Inflation.JarrowYildirim.integral_jyExchangeDensity_eq_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.Inflation.JarrowYildirim.integral_jyExchangeDensity_eq_one
+
 /-! ## The backtest: the binomial count of exceptions and their independence; the futures hedge ratio -/
 
 /-- info: 'MathFin.probability_of_exception' depends on axioms: [propext, Classical.choice, Quot.sound] -/
