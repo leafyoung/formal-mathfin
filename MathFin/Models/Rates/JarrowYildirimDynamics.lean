@@ -17,9 +17,12 @@ are stated here as one-time laws at a horizon `S` (terminal distributions of Wie
 against one pre-Brownian motion), not as SDE statements: the drift shift keeps its variance and
 moves its mean; the identification is a change-of-measure transport. The SDE shape of Bagaria's
 Calculation 17.7 is not claimed: the library's Itô formulae cover one Brownian driver
-(`MathFin.ItoFormulaAdapted`) and an independent Brownian pair with bounded spatial derivatives
-(`MathFin.FilteredIto.CommonIto.ito_formula`), while the product `I·Pʳ` rides correlated drivers
-with unbounded (linear) tests.
+(`MathFin.ItoFormulaAdapted`), two processes on one shared Brownian motion with unbounded
+coefficients and tests (`MathFin.ito_formula_adapted_two_factor_process`, which reaches the
+perfectly correlated pair `ρ = ±1` through the shared driver), and an independent Brownian pair
+with bounded spatial derivatives (`MathFin.FilteredIto.CommonIto.ito_formula`), while the product
+`I·Pʳ` rides two independent Brownian motions — correlation strictly between the shared-driver
+and bounded cases — with unbounded (linear) tests.
 
 Write `ε = exp(∫₀ˢ g dB − ⟪g,g⟫/2)` for the normalized exponential of the index driver kernel
 `g` (the Doléans exponential of the index's driving Brownian motion), `Bⁿ` and `Bʳ` for the
@@ -75,8 +78,10 @@ for `I₀ > 0` and `Bʳ > 0` and not proved here; the theorems below price throu
 One-time laws only. The drift shift is a statement about the terminal distribution of the real
 rate at `S`; that the rate follows an SDE with the shifted drift at every `t`, and the Itô
 product rule on `I·Pʳ(t,T)`, are not claimed: the library's Itô formulae cover one Brownian
-driver and an independent pair with bounded spatial derivatives, while `I·Pʳ` rides correlated
-drivers with unbounded (linear) tests. The identification is the terminal-slice form of the
+driver, two processes on one shared Brownian motion with unbounded coefficients and tests (which
+reaches the perfectly correlated pair), and an independent pair with bounded spatial derivatives,
+while `I·Pʳ` rides two independent Brownian motions with unbounded (linear) tests. The
+identification is the terminal-slice form of the
 tradability of `I·Pʳ(t,T)`: the exchange rate ratio `I·Bʳ/Bⁿ = I₀·ε` (at `Bⁿ ≠ 0`, `Bʳ ≠ 0`) is
 a normalized exponential martingale at the horizon, which is what `𝔼^{Qn}[I·Bʳ/Bⁿ] = I₀` says at
 those values; the process-level
@@ -86,7 +91,10 @@ at `Bⁿ = 0` or `Bʳ = 0` is junk (`I₀·ε·Bⁿ/Bʳ` by Lean's division conv
 identification is stated with `Bⁿ` positive, which is what its proof consumes, and carries no
 hypothesis on `Bʳ` — the identity holds verbatim at `Bʳ = 0`, where both sides are the junk
 value. `realRate_hasLaw_realMeasure`
-needs no `|ρ_{rI}| ≤ 1` bound (the convention of `Models/Rates/TimingAdjustment`); the
+needs no `|ρ_{rI}| ≤ 1` bound: `ρ_{rI}` enters only through the covariance hypothesis
+`⟪f, g⟫ = ρ_{rI}·σ_I·S`, not through the two-driver decomposition `ρZ₁ + √(1−ρ²)Z₂` of
+`MathFin.integral_mul_exp_neg_gaussian`, whose correlation reading carries `|ρ| ≤ 1` (its
+identity itself holds verbatim beyond, by cancellation); the
 hypotheses hold jointly with `f` the unit kernel and `g = σ_I·(ρ_{rI}·1 + √(1−ρ_{rI}²)·h)` for
 any `h` orthogonal to `1` of squared norm `S` (e.g. the centred half–half kernel over `(0,S]`),
 so for `σ_I > 0` the parameter `ρ_{rI}` is genuinely the drivers' correlation there.
@@ -186,8 +194,11 @@ foreign asset and the price index in the place of the exchange rate.
 The hypotheses hold jointly with `f` the unit kernel (`⟪f, f⟫ = S`, so the variance is
 `σ_r²·S`) and `g = σ_I·(ρ_{rI}·1 + √(1−ρ_{rI}²)·h)` for any kernel `h` orthogonal to `1` with
 `‖h‖² = S` (e.g. the centred half–half kernel over `(0,S]`), so for `σ_I > 0`, `ρ_{rI}` is
-genuinely the drivers' correlation there; the algebra needs no `|ρ_{rI}| ≤ 1` bound (the
-convention of `MathFin.integral_mul_exp_neg_gaussian` in `Models/Rates/TimingAdjustment`). The
+genuinely the drivers' correlation there; the algebra needs no `|ρ_{rI}| ≤ 1` bound — `ρ_{rI}`
+enters only through the covariance hypothesis `⟪f, g⟫ = ρ_{rI}·σ_I·S`, not through the
+two-driver decomposition `ρZ₁ + √(1−ρ²)Z₂` of `MathFin.integral_mul_exp_neg_gaussian`
+(`Models/Rates/TimingAdjustment`), whose correlation reading carries `|ρ| ≤ 1` (its identity
+itself holds verbatim beyond, by cancellation). The
 measure `Qʳ` is a probability measure by `forwardMeasure_isProbabilityMeasure` (positivity and
 integrability of the reciprocal account); `integral_jyExchangeDensity_eq_one` is the
 normalization pinning its density to be exactly `ε`. -/
