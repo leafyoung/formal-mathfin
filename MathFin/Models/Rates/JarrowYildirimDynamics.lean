@@ -39,7 +39,9 @@ for `I₀ > 0` and `Bʳ > 0` and not proved here; the theorems below price throu
 `forwardMeasure_price` directly.
 
 * **The identification** (`indexLinkedBond_realCurve_price`, the `hident` of `Inflation.lean`):
-  with the index `I` so defined, the index-linked bond is priced on the real curve,
+  `jyIndexTerminal` is defined as `I₀·ε·Bⁿ/Bʳ` and `Qʳ` is the forward measure of `1/ε`, so the
+  identity is `forwardMeasure_price`, the change-of-measure identity. With the index `I` so
+  defined, the index-linked bond is priced on the real curve,
 
   `𝔼^{Qn}[I / Bⁿ] = I₀ · Pʳ`,  where `Pʳ = 𝔼^{Qʳ}[1/Bʳ]`,
 
@@ -52,9 +54,7 @@ for `I₀ > 0` and `Bʳ > 0` and not proved here; the theorems below price throu
 * **The real-rate drift shift** (`realRate_hasLaw_realMeasure`, eq. (17.9)): the real short rate
   `r = m + σ_r·∫₀ˢ f dB` under `Qn` has, under `Qʳ`, the same variance and a mean shifted by
   `σ_r·⟪f, g⟫`; with the drivers' covariance tied to the correlation and the index volatility by
-  `⟪f, g⟫ = ρ_{rI}·σ_I·S`, the shift is `ρ_{rI}σ_rσ_I·S`. Read from the nominal side — eq.
-  (17.9)'s printed direction — the real rate's drift under `Qn` is its own-measure drift plus
-  `δ = −ρ_{rI}σ_rσ_I` per unit time.
+  `⟪f, g⟫ = ρ_{rI}·σ_I·S`, the shift is `ρ_{rI}σ_rσ_I·S`.
 
 ## Main definitions
 
@@ -105,7 +105,7 @@ so for `σ_I > 0` the parameter `ρ_{rI}` is genuinely the drivers' correlation 
 * [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], ch. 17 §17.3
   (Calculation 17.5, eqs. 17.6/17.7) and §17.4, Calculation 17.7 (eq. 17.9)
 * [D. Brigo and F. Mercurio, *Interest Rate Models --- Theory and Practice*][BrigoMercurio2006],
-  2nd ed. (2006), §15.3 (the JY model; the drift shift of the real rate under the nominal
+  2nd ed. (2006), §15.3 (the JY model; the drift of the real rate under the nominal
   measure)
 * [H. Dam, A. Macrina, D. Skovmand and D. Sloth, *Rational Models for Inflation-Linked
   Derivatives*, SIAM J. Financial Mathematics 11(4) (2020), 974–1006][DamMacrinaSkovmandSloth2020],
@@ -117,7 +117,7 @@ so for `σ_I > 0` the parameter `ρ_{rI}` is genuinely the drivers' correlation 
 
 ## Tags
 
-Jarrow–Yildirim, inflation model, change of numéraire, quanto adjustment, drift shift,
+Jarrow–Yildirim, inflation model, change of numéraire, quanto adjustment, mean shift,
 identification, Hull–White, MSC 91G30, MSC 91G20, JEL E31
 -/
 
@@ -172,7 +172,7 @@ theorem integral_jyExchangeDensity_eq_one (hB : IsPreBrownianReal B Qn) (S : ℝ
   have hint : (∫ ω, Real.exp (wienerIntegralLp B hB S g ω - ⟪g, g⟫_ℝ / 2) ∂Qn)
       = (∫ ω, Real.exp (-(⟪g, g⟫_ℝ / 2 + -1 * wienerIntegralLp B hB S g ω)) ∂Qn) := by
     refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-    simp only []
+    beta_reduce
     congr 1
     linarith
   rw [hint, hnorm, h, show ((-1 : ℝ) ^ 2) = 1 from by norm_num, one_mul, neg_add_cancel,
@@ -217,12 +217,7 @@ theorem realRate_hasLaw_realMeasure (hB : IsPreBrownianReal B Qn) (S : ℝ≥0)
     have hvar : NNReal.mk (σr ^ 2) (sq_nonneg σr)
         * ((∫ s in Set.Ioc (0 : ℝ) (S : ℝ), f s ^ 2).toNNReal)
         = ((σr ^ 2 * ∫ s in Set.Ioc (0 : ℝ) (S : ℝ), f s ^ 2)).toNNReal := by
-      apply NNReal.eq
-      rw [NNReal.coe_mul, NNReal.coe_mk, Real.coe_toNNReal', Real.coe_toNNReal']
-      rcases le_or_gt (∫ s in Set.Ioc (0 : ℝ) (S : ℝ), f s ^ 2) 0 with h | h
-      · have haw : σr ^ 2 * (∫ s in Set.Ioc (0 : ℝ) (S : ℝ), f s ^ 2) ≤ 0 := by nlinarith
-        rw [max_eq_right h, mul_zero, max_eq_right haw]
-      · rw [max_eq_left h.le, max_eq_left (mul_nonneg (sq_nonneg σr) h.le)]
+      rw [Real.toNNReal_mul (sq_nonneg σr), Real.toNNReal_of_nonneg (sq_nonneg σr)]
     rw [show ((σr * 0 : ℝ) + m) = m from by ring, hvar] at h2
     refine ⟨h2.aemeasurable.congr (Filter.Eventually.of_forall fun ω ↦ ?_), ?_⟩
     · simp
@@ -253,20 +248,18 @@ private theorem one_div_jyRealMeasureAccount (hB : IsPreBrownianReal B Qn) (S : 
 
 /-- **The identification: the index-linked bond is priced on the real curve** (Bagaria ch. 17
 §17.3, Calculation 17.5; this is the `hident` hypothesis of
-`MathFin.Inflation.ZCSwap.forwardIndex_eq` and `breakeven_eq`, derived). With the index the
-exchange rate `jyIndexTerminal hB S g I₀ Bn Br = I₀·ε·Bⁿ/Bʳ` (`ε` the normalized index-driver
-exponential) and `Qʳ = forwardMeasure Qn (jyRealMeasureAccount hB S g)` — read informally as the
-numéraire measure of `I·Bʳ` (its density there is `I·Bʳ/(I₀·Bⁿ) = ε`, at `I₀ > 0`, `Bʳ > 0`;
-the proof itself goes through `forwardMeasure_price`) — the discounted index-linked bond is
-priced on the real discount curve:
+`MathFin.Inflation.ZCSwap.forwardIndex_eq` and `breakeven_eq`, discharged by the model's
+definition of the index, not derived from dynamics). With the index
+`jyIndexTerminal hB S g I₀ Bn Br = I₀·ε·Bⁿ/Bʳ` and `Qʳ = forwardMeasure Qn
+(jyRealMeasureAccount hB S g)`, the discounted index-linked bond is priced on the real discount
+curve:
 
   `𝔼^{Qn}[I / Bⁿ] = I₀ · 𝔼^{Qʳ}[1 / Bʳ]`.
 
 `Bⁿ` is the nominal money-market terminal, `Bʳ` the real one; only the positivity of `Bⁿ` is
-assumed, which the proof cancels. The statement carries no hypothesis on `Bʳ`: the identity
-holds verbatim at `Bʳ = 0`, where both sides are the junk value `0`. The content is the
-change-of-measure transport of `MathFin.forwardMeasure_price` at the normalized driver, whose
-normalisation `𝔼[1/(1/ε)] = 1` is `integral_jyExchangeDensity_eq_one`. -/
+assumed, which the proof cancels. The proof is `MathFin.forwardMeasure_price` at the normalized
+driver, whose normalisation `𝔼[1/(1/ε)] = 1` is `integral_jyExchangeDensity_eq_one`. See
+`## Scope` for the junk corner at `Bʳ = 0`. -/
 theorem indexLinkedBond_realCurve_price (hB : IsPreBrownianReal B Qn) (S : ℝ≥0)
     (g : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (S : ℝ)))) (I₀ : ℝ) (Bn Br : Ω → ℝ)
     (hBnpos : ∀ ω, 0 < Bn ω) :
@@ -280,7 +273,7 @@ theorem indexLinkedBond_realCurve_price (hB : IsPreBrownianReal B Qn) (S : ℝ�
     have hint : (∫ ω, 1 / jyRealMeasureAccount hB S g ω ∂Qn)
         = ∫ ω, Real.exp (wienerIntegralLp B hB S g ω - ⟪g, g⟫_ℝ / 2) ∂Qn := by
       refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-      simp only []
+      beta_reduce
       rw [one_div_jyRealMeasureAccount]
     rw [hint, integral_jyExchangeDensity_eq_one]
   have hfp := forwardMeasure_price (Q := Qn) (B := jyRealMeasureAccount hB S g)
@@ -296,14 +289,14 @@ theorem indexLinkedBond_realCurve_price (hB : IsPreBrownianReal B Qn) (S : ℝ�
     have h2 : (∫ ω, I₀ * Real.exp (wienerIntegralLp B hB S g ω - ⟪g, g⟫_ℝ / 2) / Br ω ∂Qn)
         = (∫ ω, I₀ * (Real.exp (wienerIntegralLp B hB S g ω - ⟪g, g⟫_ℝ / 2) / Br ω) ∂Qn) := by
       refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-      simp only []
+      beta_reduce
       exact mul_div_assoc I₀ _ _
     rw [h1, h2, integral_const_mul]
   have hrhs : (∫ ω, 1 / Br ω ∂(forwardMeasure Qn (jyRealMeasureAccount hB S g)))
       = ∫ ω, Real.exp (wienerIntegralLp B hB S g ω - ⟪g, g⟫_ℝ / 2) / Br ω ∂Qn := by
     rw [hfp]
     refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-    simp only []
+    beta_reduce
     rw [show (1 : ℝ) / Br ω / jyRealMeasureAccount hB S g ω
         = Real.exp (wienerIntegralLp B hB S g ω - ⟪g, g⟫_ℝ / 2) / Br ω from
       by rw [← one_div_jyRealMeasureAccount]; ring]

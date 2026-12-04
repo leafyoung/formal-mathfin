@@ -16,7 +16,7 @@ public import Mathlib.Probability.Independence.Integration
 The quanto call pays `max(S_T − K, 0)` domestic-currency units, where `S_T` is a foreign asset's
 terminal. In the joint-Gaussian model of `quantoForward_of_gaussian` — the asset driver `Z_S` and
 an independent orthogonal driver `Z_⊥`, both standard normal, with the FX log-driver
-`Z_FX = ρ·Z_S + √(1−ρ²)·Z_⊥` — the domestic-measure price of that payoff, the FX-density-weighted
+`Z_FX = ρ·Z_S + √(1−ρ²)·Z_⊥` — the price of that payoff, defined as the FX-density-weighted
 discounted expectation, is
 
   `e^{−r_dom·T}·(F_quanto·Φ(d₁) − K·Φ(d₂))`,
@@ -135,9 +135,8 @@ theorem quantoOption_of_gaussian
       Real.exp_zero]
   -- static Girsanov: under the Esscher tilt at `c`, `Z_S − c` carries `BSCallHyp` at the
   -- quanto-adjusted drift
-  obtain ⟨Q, hQ, hQeq, hbs⟩ :=
+  obtain ⟨Q, _, hQeq, hbs⟩ :=
     BSCallHyp.exists_of_physical (r := r_dom - ρ * σ_S * σ_FX) c hS₀ hK hσ_S hT hZSm hZS
-  have := hQ
   have hd := bs_dividends_call_formula (r := r_dom) (q := ρ * σ_S * σ_FX) hbs
   -- the payoff at drift `r_dom` is the payoff at drift `r_dom − ρ σ_S σ_FX` driven by `Z_S − c`
   have hσSne : σ_S ≠ 0 := ne_of_gt hσ_S
