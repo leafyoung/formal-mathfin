@@ -12,8 +12,8 @@ hypothesis is stated and every step is checked by Lean's kernel. It covers stoch
 no-arbitrage theory, derivative pricing, fixed income, portfolio choice, risk measures and
 actuarial mathematics.
 
-The [corpus](docs/glossary.md#corpus) records 963 results from the literature in
-[`benchmarks/`](benchmarks), each with a Lean statement and proof. Of these, 917 are proved in
+The [corpus](docs/glossary.md#corpus) records 964 results from the literature in
+[`benchmarks/`](benchmarks), each with a Lean statement and proof. Of these, 918 are proved in
 full, 18 restate a lemma from Mathlib or BrownianMotion, and 28 are
 [reduced cores](docs/glossary.md#status) that prove less than the result they are named after,
 and say so. The library contains no `sorry`, and a build-time audit checks that every library
@@ -81,7 +81,7 @@ the Lean statements of selected results below and describes the scope of each.
   named theorem. Each entry also publishes, beside its description, what it leaves out.
 - **Reduced cores.** Twenty-eight of the results prove less than the theorem they are named after.
   Two assume a structure whose fields include the textbook conclusion, seven rest on a named
-  hypothesis that is not proved, and nineteen prove a special case or part of the theorem. Each
+  hypothesis that is not proved, and seventeen prove a special case or part of the theorem. Each
   is listed in [`docs/coverage.md`](docs/coverage.md).
 - **Known gaps.** Girsanov is proved for bounded θ only; under Novikov's condition only
   E[Z_T] = 1 is proved. In the Brownian market only completeness ⇒ uniqueness of the pricing
