@@ -255,6 +255,7 @@ modules = [
   "MathFin.Models.ModelFree.BreedenLitzenberger", "MathFin.Models.ModelFree.CalendarArbitrage",
   "MathFin.Markets.FxSmileQuotes", "MathFin.Models.BlackScholes.ImpliedVolatility",
   "MathFin.Models.BlackScholes.BisectionIV",
+  "MathFin.Models.BlackScholes.ImpliedVolExistence", "MathFin.Models.BlackScholes.ImpliedVolNewton",
 ]
 subjects = ["MSC 91G20", "JEL G13"]
 landmarks = [
