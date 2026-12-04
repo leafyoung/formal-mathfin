@@ -117,7 +117,7 @@ so for `σ_I > 0` the parameter `ρ_{rI}` is genuinely the drivers' correlation 
 
 ## Tags
 
-Jarrow–Yildirim, inflation model, change of numéraire, quanto adjustment, mean shift,
+Jarrow–Yildirim, inflation model, change of numéraire, quanto adjustment, drift shift,
 identification, Hull–White, MSC 91G30, MSC 91G20, JEL E31
 -/
 

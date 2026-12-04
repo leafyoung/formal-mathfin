@@ -12,11 +12,6 @@ hypothesis is stated and every step is checked by Lean's kernel. It covers stoch
 no-arbitrage theory, derivative pricing, fixed income, portfolio choice, risk measures and
 actuarial mathematics.
 
-
-The [corpus](docs/glossary.md#corpus) records 977 results from the literature in
-[`benchmarks/`](benchmarks), each with a Lean statement and proof. Of these, 928 are proved in
-full, 18 restate a lemma from Mathlib or BrownianMotion, and 31 are
-
 The [corpus](docs/glossary.md#corpus) records 977 results from the literature in
 [`benchmarks/`](benchmarks), each with a Lean statement and proof. Of these, 928 are proved in
 full, 18 restate a lemma from Mathlib or BrownianMotion, and 31 are
