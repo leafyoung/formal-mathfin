@@ -28,7 +28,7 @@ contract `treasuryRecoveryBond`: it pays the recovered fraction `R` at maturity 
 happened first, and the principal `1` at maturity on survival; under a deterministic discount
 curve `D` and survival function `S` it is worth `D(T)·(R + (1 − R)·S(T))`
 (`value_treasuryRecoveryBond`), the convention's value `P(0,T)·(S(T) + R·(1 − S(T)))`. The
-convention is commonly read as paying the recovery at the default time (the Jarrow-Turnbull
+convention is commonly read as paying the recovery at the default time (the Jarrow–Turnbull
 timing); under deterministic discounting, for a discount curve nonzero on `[0, T]`, the two
 timings have the same value:
 the discounted at-default payment
@@ -86,15 +86,14 @@ fractional-recovery-of-market-value convention a defaulting bond loses the fract
 value just prior to default, so the defaultable discount factor `exp(−∫(r + λ·L))` — the hazard
 survival at the defaultable short rate `r + λ·L` — is the risk-free discount `exp(−∫ r)` times
 the survival at the loss-adjusted hazard `λ·L` (`hazardSurvival` at `lam·L`). -/
-theorem hazardSurvival_lossHazard_split {r lam L : ℝ → ℝ} (hr : Continuous r)
-    (hlam : Continuous lam) (hL : Continuous L) (T : ℝ) :
+theorem hazardSurvival_lossHazard_split {r lam L : ℝ → ℝ} (T : ℝ)
+    (hr : IntervalIntegrable r volume 0 T)
+    (hlamL : IntervalIntegrable (fun s ↦ lam s * L s) volume 0 T) :
     hazardSurvival (fun s ↦ r s + lam s * L s) T
       = Real.exp (-(∫ s in (0:ℝ)..T, r s)) * hazardSurvival (fun s ↦ lam s * L s) T := by
   unfold hazardSurvival survivalFromIntensity cumulativeIntensity
   beta_reduce
-  rw [intervalIntegral.integral_add (f := fun s ↦ r s) (g := fun s ↦ lam s * L s)
-    (hr.intervalIntegrable 0 T)
-    ((show Continuous (fun s : ℝ ↦ lam s * L s) from hlam.mul hL).intervalIntegrable 0 T),
+  rw [intervalIntegral.integral_add (f := fun s ↦ r s) (g := fun s ↦ lam s * L s) hr hlamL,
     neg_add, Real.exp_add]
 
 /-- **Recovery of market value at constant rates**: the defaultable discount factor at the flat
@@ -104,7 +103,7 @@ theorem hazardSurvival_const_lossHazard (r lam L T : ℝ) :
     hazardSurvival (fun _ ↦ r + lam * L) T
       = Real.exp (-(r * T)) * survivalProbability (lam * L) 0 T := by
   rw [hazardSurvival_lossHazard_split (r := fun _ ↦ r) (lam := fun _ ↦ lam) (L := fun _ ↦ L)
-    (T := T) (hr := continuous_const) (hlam := continuous_const) (hL := continuous_const)]
+    (T := T) (hr := intervalIntegrable_const) (hlamL := intervalIntegrable_const)]
   rw [show (∫ s in (0:ℝ)..T, (fun _ ↦ r) s) = r * T from by
     rw [intervalIntegral.integral_const]; simp [mul_comm],
     hazardSurvival_eq_const_survival]
