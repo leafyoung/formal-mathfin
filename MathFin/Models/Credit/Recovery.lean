@@ -28,8 +28,9 @@ contract `treasuryRecoveryBond`: it pays the recovered fraction `R` at maturity 
 happened first, and the principal `1` at maturity on survival; under a deterministic discount
 curve `D` and survival function `S` it is worth `D(T)·(R + (1 − R)·S(T))`
 (`value_treasuryRecoveryBond`), the convention's value `P(0,T)·(S(T) + R·(1 − S(T)))`. The
-convention pays the recovery at the default time, not at maturity; under deterministic
-discounting, for a discount curve nonzero on `[0, T]`, the two timings have the same value:
+convention is commonly read as paying the recovery at the default time (the Jarrow-Turnbull
+timing); under deterministic discounting, for a discount curve nonzero on `[0, T]`, the two
+timings have the same value:
 the discounted at-default payment
 `D(τ⁺)·R·D(T)/D(τ⁺)` is `R·D(T)·1{τ ≤ T}` (`value_treasuryRecoveryAtDefault`, with `D` read at
 `τ` made nonnegative), which is exactly the value of the contract's maturity-paid recovery leg.
@@ -60,7 +61,13 @@ The Duffie–Singleton and Jarrow–Turnbull papers were not reachable in open a
 formalization machine; the two conventions here follow the account of [Berd2009], §4.2, which
 names each convention's source paper, and the bibliographic data of both primaries is taken from
 that account's reference list, whose printed title for the Jarrow–Turnbull article was corrected
-against publisher metadata.
+against publisher metadata. Section 4.2 is definitional: the closed forms here are consequences
+of the definitions it states, proved in this module rather than transcribed, and the section's own
+assessment of the conventions (they fit market behaviour poorly when bonds trade at substantial
+discounts, and recovery of par is advocated instead) concerns market adequacy, which this entry
+does not formalize. A constant-funding-rate cousin of the split exists in the library as the
+private `Funding.fundedDiscount_eq`; `hazardSurvival_lossHazard_split` is its time-varying
+generalization.
 
 ## Tags
 

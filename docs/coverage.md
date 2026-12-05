@@ -606,13 +606,18 @@ full, 19 library wrappers, 31 reduced cores (the counts of the tree it lands on,
   deterministic discount curve `D` is worth `D(T)·(R + (1 − R)·S(T))`
   (`value_treasuryRecoveryBond`); under the Cox default time the value reads off the hazard
   curve, `D(T)·(R + (1 − R)·hazardSurvival h T)` (`value_treasuryRecoveryBond_coxDefaultTime`).
-  The convention pays the recovery at the default time; for a discount curve nonzero on
+  The convention is commonly read as paying the recovery at the default time; for a discount
+  curve nonzero on
   `[0, T]` the discounted at-default payment `D(τ⁺)·R·D(T)/D(τ⁺)` is `R·D(T)·1{τ ≤ T}`
   pointwise (with `D` read at `τ` made nonnegative), so the at-default timing has the value
   `R·D(T)·(1 − S(T))`, the contract's recovery leg (`value_treasuryRecoveryAtDefault`). Cited:
-  Duffie & Singleton (1999), Jarrow & Turnbull (1995), verified against the open account in
-  Berd (2009) §4.2 — the two primaries were not reachable in open access, and the entry
-  discloses this. Not proved: stochastic rates, intensity or recovery (the closed forms are the
+  Duffie & Singleton (1999), Jarrow & Turnbull (1995); the definitions and attributions follow
+  the open account in Berd (2009) §4.2, which names each convention's source paper, and the
+  closed forms are consequences of those definitions, proved here rather than transcribed — the
+  two primaries were not reachable in open access, and the entry discloses this. Section 4.2 is
+  definitional; its own assessment of the conventions (they fit market behaviour poorly when
+  bonds trade at substantial discounts, and recovery of par is advocated instead) concerns
+  market adequacy, which this entry does not formalize. Not proved: stochastic rates, intensity or recovery (the closed forms are the
   deterministic ones); recovery of par is the existing `Cox.protectionLeg` and is not restated.
   Axioms-clean, `full`.
 
