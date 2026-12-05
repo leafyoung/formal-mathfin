@@ -29,7 +29,8 @@ happened first, and the principal `1` at maturity on survival; under a determini
 curve `D` and survival function `S` it is worth `D(T)·(R + (1 − R)·S(T))`
 (`value_treasuryRecoveryBond`), the convention's value `P(0,T)·(S(T) + R·(1 − S(T)))`. The
 convention pays the recovery at the default time, not at maturity; under deterministic
-discounting the two timings have the same value: the discounted at-default payment
+discounting, for a discount curve nonzero on `[0, T]`, the two timings have the same value:
+the discounted at-default payment
 `D(τ⁺)·R·D(T)/D(τ⁺)` is `R·D(T)·1{τ ≤ T}` (`value_treasuryRecoveryAtDefault`, with `D` read at
 `τ` made nonnegative), which is exactly the value of the contract's maturity-paid recovery leg.
 
