@@ -642,6 +642,36 @@ intercepts of an affine pair are forced is not proved); other consequences of Ky
 as the posterior variance Sigma_1 = Sigma_0/2 and the insider's expected profit sigma_v*sigma_u/2.
 
 Blueprint node thm:kyle-equilibrium is delivered by kyleEquilibrium_exists (its frontier entry is removed); the converse direction, uniqueness, stays the frontier node thm:kyle-equilibrium-unique.
+### The ends of the one-factor family and the risk-neutral probability shift (2026-11-27)
+
+One `full` entry in `benchmarks/credit.json`
+(`mf-one-factor-ends-pd-shift`), one module
+`MathFin/Risk/Credit/OneFactorEnds.lean` (14 public theorems, all axiom-clean over
+`propext`, `Classical.choice`, `Quot.sound`). What is proved, by theorem name:
+
+* The independence end `rho -> 0`: `oneFactorPD_tendsto_rho_zero`,
+  `asrfQuantile_tendsto_rho_zero` — both objects tend to the constant `pi`, each at every
+  value of its free parameter (the factor value `f`, respectively the confidence `alpha`),
+  two-sided in the ambient encoding (`sqrt rho = 0` below `0`); both statements carry
+  `pi in (0, 1)`.
+* The perfect-correlation end `rho -> 1` from the left: `oneFactorPD_tendsto_rho_one_lt`,
+  `oneFactorPD_tendsto_rho_one_gt`, `oneFactorPD_tendsto_rho_one_eq` — the conditional default
+  probability tends to `1`, `0`, `1/2` on, respectively, `f < PhiInv pi`, `f > PhiInv pi`,
+  `f = PhiInv pi`; `asrfQuantile_tendsto_rho_one_lt`, `asrfQuantile_tendsto_rho_one_gt`,
+  `asrfQuantile_tendsto_rho_one_eq` — the quantile tends to `1`, `0`, `1/2` on, respectively,
+  `1 - alpha < pi`, `pi + alpha < 1`, `pi + alpha = 1` — the upper and lower limits carry
+  `pi, alpha in (0, 1)`, the boundary limit `alpha in (0, 1)` with `pi + alpha = 1`.
+* The default-probability ends: `oneFactorPD_tendsto_pi_zero`, `oneFactorPD_tendsto_pi_one`,
+  `asrfQuantile_tendsto_pi_zero`, `asrfQuantile_tendsto_pi_one` — collapse to `0` and `1` at
+  every `rho < 1`.
+* The risk-neutral probability shift (Vasicek 2002, eq. (6)): `kmvPD_eq_shift` —
+  `kmvPD V0 F r sigma T = Phi(PhiInv(kmvPD V0 F m sigma T) + (m - r) sqrt(T)/sigma)` — and
+  `kmvPD_eq_shift_of_physicalDefault`, its event form under a pre-Brownian measure.
+
+Not proved: the large-pool loss distribution function `F(x; p, rho)` of Vasicek's eq. (5)
+itself and its symmetry identity — those are separate rows (the large-pool loss law), and the
+paper's `lambda rho_M` form of the shift is connected to `(m - r) sqrt(T)/sigma` only through
+the drift relation `m - r = lambda rho_M sigma`, stated in the docstring, not derived.
 
 ### The 2026-11-25 merge
 
@@ -1202,7 +1232,7 @@ entries:
 - a minimum-variance portfolio.
 
 The examples exposed three gaps in the library, now filled:
-- `Contracts.forward`, `pathPV_europeanCall_eq_put_add_forward` and
+- `Contracts.forward`, `europeanCall_equiv_put_add_forward` and
   `value_europeanCall_eq_put_add_forward`: put–call parity read through the contract layer, with
   `integrable_europeanCall_pathPV` made public (it was a private lemma of the former
   `Contracts/CappedCall.lean`);
@@ -3982,7 +4012,7 @@ tagged).
 > `itoIntegralL2`, `Probability/Brownian/Ito/ItoIntegralL2Dense.lean`, entry
 > `sc-ito-infinite-horizon-isometry`) and **B3** (the elementary Itô integral as
 > a continuous **local martingale** — pathwise continuity + Degenne's
-> `Martingale.IsLocalMartingale`, `Probability/Brownian/Ito/ItoIntegralProcessLocalMartingale.lean`,
+> `Martingale.IsLocalMartingale`, `Probability/Brownian/Ito/Filtered/CommonProcessLocalMartingale.lean`,
 > entry `sc-ito-simple-process-local-martingale`). The figures further below are
 > the historical 2026-05-20 audit record, kept as provenance.
 >
@@ -4314,7 +4344,9 @@ Coverage as of 2026-06-22 (extended mathematical-finance pass: put greeks, highe
 > `mart-thm-2.3.6` — the conditional-expectation-form **optional sampling
 > inequality** for submartingales (`Probability/Discrete/OptionalSamplingInequality.lean`),
 > absent from Mathlib, derived as *optional sampling equality + monotone
-> compensator* through the Doob decomposition;
+> compensator* through the Doob decomposition (since 2026-12-04 a `library_wrapper`:
+> BrownianMotion proves the same inequality, `Submartingale.stoppedValue_min_ae_le_condExp_nat`,
+> and the module was removed);
 > `mf-markowitz-n-psd` — PSD **derived** from genuine L² random returns via the
 > self-dot variance identity, consuming Mathlib's `variance_sum'`
 > (`Choice/Portfolio/CovariancePSD.lean`);
@@ -4346,7 +4378,8 @@ Coverage as of 2026-06-22 (extended mathematical-finance pass: put greeks, highe
 > `submartingale_optional_sampling` now consumes Mathlib's
 > `Submartingale.monotone_predictablePart` (the local helper had re-derived it
 > verbatim) and documents the BrownianMotion package's `sorry`-stubbed `⊓`-form
-> sibling as an upstream-donation candidate;
+> sibling as an upstream-donation candidate (since removed, 2026-12-04: BrownianMotion
+> proved the `⊓` form, and `mart-thm-2.3.6` wraps it);
 > `portfolioVarN_covariance_eq_variance` consumes `variance_sum'` instead of
 > re-tracing its bilinearity chain; **Newton sharpened to the textbook
 > constant** — `(L/(2m))·e²` via the integral form of the Taylor remainder,

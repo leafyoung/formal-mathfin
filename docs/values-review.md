@@ -131,6 +131,166 @@ Reviews before November 2026 are in [`archive/values-review-2026-05-to-10.md`](a
 
 ## Review log
 
+## 2026-12-04 — corpus 981, modules 936 — consuming upstream, and one base for the two Itô stacks
+
+Four readers, two lenses each (1+8, 2+6, 3+5, 4+7), read the integrated tree: main with
+`refactor/consume-upstream-duplicates` and `refactor/ito-stack-dedup` merged. The first moves
+callers to BrownianMotion's `Martingale.indexComap`, derives the Gaussian moments from its
+`centralMoment_two_mul_gaussianReal`, deletes `OptionalSamplingInequality` for its
+`Submartingale.stoppedValue_min_ae_le_condExp_nat`, and cuts the Itô stack out of Lévy's imports. The
+second puts what the natural and the common-filtration Itô stacks share in `Ito/IntegralBase.lean`
+and deletes four natural modules and thirteen declarations whose general versions exist. No reader
+found lost content or an added hypothesis: each deleted statement has a counterpart with the same
+conclusion, under `IsFilteredPreBrownian` in place of `IsPreBrownianReal`, which
+`IsPreBrownianReal.isFilteredPreBrownian` supplies.
+
+### The standing first pass
+
+Twelve places named a deleted module or declaration, or said something no longer true, and all
+were fixed.
+- **Corpus scope (6).** `mf-snell-optional-sampling` named the deleted module and lemma. Five scopes
+  in `binomial`, `black_scholes`, `contracts` and `no_arbitrage` named `Martingale.comp`,
+  `Martingale.of_comp` or `Filtration.comp`.
+- **Docstrings (4).** In `IntegralBase`: a garbled sentence on `timeMeasure`; a session label ("B1a")
+  and a private lemma cited as the source of an identity; and "below" and "above" pointing at
+  modules that moved. `PoissonCompensatedIntegralOperator` named the deleted `ItoIntegralL2`.
+- **`coverage.md` (2).** Two dated notes described `mart-thm-2.3.6` as derived in the deleted
+  module, with no word that it was since removed.
+
+### Upgrades executed
+
+1. Even Gaussian moments are one lemma, `integral_pow_two_mul_gaussianReal`
+   (`∫ x^(2n) dN(0,v) = vⁿ (2n − 1)!!`), and the fourth and sixth moments are its instances. After
+   the review, the odd moments are one lemma too, `integral_pow_two_mul_add_one_gaussianReal`, a
+   symmetry argument, with the third moment its instance (about 25 lines to 8).
+2. `mart-thm-2.3.6` is a `library_wrapper` of BrownianMotion's optional sampling inequality, and says
+   so. `SnellDoobDecomposition` uses the same lemma.
+3. `Filtration.comp` and `Martingale.comp` are gone for upstream `indexComap`.
+   `Martingale.of_indexComap` keeps the converse with the same hypotheses.
+4. `IntegralBase` holds the time axis, the elementary integrand, the natural filtration and the small
+   lemmas both Itô stacks cite. `ItoIntegralL2`, `ItoIntegralProcess`, `ItoIntegralProcessMartingale` and
+   `ItoIntegralProcessLocalMartingale` are deleted, and so are the continuous-modification and
+   predictability copies.
+5. After the review, the provenance lines that sat in the middle of thirteen `Common*` module
+   docstrings are `## Provenance` sections, with the notices kept.
+
+| Lens | Exemplar in this wave | Next upgrade |
+| --- | --- | --- |
+| Inspired math | `integral_pow_two_mul_gaussianReal`: four moment proofs become one fact. | The moments of `N(m, v)` from the centered ones, by the binomial theorem. |
+| Upstream coherence | `condExp_stoppedValue_le_snellEnvelope`: one `.congr` of upstream optional sampling. | The natural Itô stack as an instance of the filtered one. [#700] |
+| Zero slop | `GaussianMoments`, where the local moment derivations are gone. | The twelve natural/common pairs left after this wave. [#700] |
+| Architecture | `IntegralBase`, a root both stacks import and neither owns. | `CommonStopping` imports the natural client `Filtered/ItoFormulaTime`. [#700] |
+| First principles | The four `rfl` bridges in `CommonLift` add no hypothesis. | Use them to restate the natural objects, or remove them. [#700] |
+| Lean conventions | `integral_pow3_gaussianReal` in four lines, by `gaussianReal_map_neg`. | Narrow `IntegralBase`'s inherited imports (`WittVector.IsPoly` and four more). |
+| Claim clarity | The scope of `mart-thm-2.3.6`: the upstream lemma, the `τ ⊓ σ = σ` step, the date. | Each natural Itô module says where its deleted declarations went. [#700] |
+| Mathematical elegance | `Martingale.of_indexComap`: `suffices` and `rintro k rfl`, with no rewriting. | The cast blocks in the fourth and sixth moments as one `simp` call. |
+
+### Ranked backlog
+
+1. The natural Itô stack as an instance of the filtered one. Left after this wave: `ItoIntegralLocality`
+   beside `CommonLocality`, `ItoIntegralHorizonDense` beside `CommonPredictable`,
+   `ItoIntegralProcessIsometry` beside `CommonProcessIsometry`, `stepSP`, `itoSimple_stepSP` and
+   `itoSimple_sum` in `ItoIntegralBrownian`, `itoContinuousMod_modification` in both continuous
+   modules, and `condExp_itoSimple_eq`. Then the `ItoIntegralL2` namespace, now in `IntegralBase`,
+   gets a name, the unused `_hBmeas` arguments go, and `CommonStopping` stops importing a natural
+   client. [#700]
+2. Narrow the imports of `IntegralBase`, which carries the unrelated leaves (`WittVector.IsPoly` and
+   four more) that a plain `lake shake` left in `ItoIntegralL2`, when #700 renames it. [#700]
+3. The odd Gaussian moments as one lemma.
+   [done: `integral_pow_two_mul_add_one_gaussianReal` in `GaussianMoments`]
+4. The `σ ≤ τ` corollary of upstream optional sampling, named once. It has one use in the library,
+   and the corpus snippet restates its own statement.
+   [retired: a named corollary for one use would be a wrapper]
+5. The provenance lines in the `Common*` docstrings as `## Provenance` sections, notices kept.
+   [done: thirteen `Filtered/Common*` modules]
+
+## 2026-12-04 — corpus 981, modules 940 — the contract atlas and static parity
+
+Four readers, two lenses each (1+8, 2+6, 3+5, 4+7), read main at the merge of #705: static
+equivalence, nine contracts and their parities, the coupon-bond prices on the zero-coupon bond, ten
+blueprint nodes and five corpus entries. Every finding was checked against the code before anything
+changed. Four were dismissed:
+- the straddle's docstring already writes `|S_T − K| = max (S_T − K) (K − S_T)`, which is what the
+  theorem states;
+- row 36 of the atlas names a family of contracts, and its `targets` field lists the down barriers
+  that are missing;
+- a lemma that splits a value over an equivalence would only compose `value_eq_of_equiv` and
+  `value_both`;
+- `Market.price_eq_of_equiv` is the market form that the static-parity node cites.
+
+One finding came from the adjudication and from no reader: the butterfly's hypothesis `0 ≤ h` was
+dead.
+
+### The standing first pass
+
+Ten places said more than their statement, and all were fixed.
+- **Blueprint statements (4).**
+  - `def:black-scholes-law` said `Z` drives the terminal stock. `BSCallHyp` holds positivity and the
+    law of `Z` only; the theorems that use it define the stock.
+  - `def:crr-risk-neutral-probability` called `(e^r − d)/(u − d)` a probability with no condition.
+    It is one under `0 < d < e^r < u` (`crrUpProb_mem_Ioo`).
+  - `def:gaussian-value-at-risk` and `def:gaussian-expected-shortfall` gave the definitions
+    hypotheses they do not carry. They are total formulas, and the theorems make them the VaR and
+    the ES.
+- **Docstrings (4).**
+  - `value_europeanCall_eq_put_add_forward` cited a lemma that #705 deleted.
+  - `value_boxSpread` said "no hypothesis" of a statement whose sides are prices only when the
+    deflator is integrable. The equality needs none, and the docstring now says which.
+  - `Market.price_butterfly_nonneg` also holds for the junk `0`, and now says so.
+  - The coupon-bond prices called `(1 + y)^{−t}` a discount factor at every `y`. At `1 + y = 0` it
+    is Lean's `0⁻¹ = 0`.
+- **Descriptions (2).**
+  - `mf-contract-butterfly-price-nonneg` led with the pathwise fact, which the snippet does not
+    state. It now states the price, and why no integrability is assumed.
+  - `mf-contract-box-spread-bond` now separates the equality, which needs no hypothesis, from the
+    prices on each side.
+
+### Upgrades executed
+
+1. **The box spread is proved from put–call parity.** `boxSpread_equiv` chains
+   `europeanCall_equiv_put_add_forward` at both strikes through `Contract.both_congr` and
+   `Contract.scale_congr`, which had no caller, and ends with `ring` on the two forwards. Its
+   docstring had always described that argument; the proof re-derived the scalar identity instead.
+2. **`strangle_equiv`.** For `K₁ ≤ K₂`, a strangle pays the distance from `S_T` to the band
+   `[K₁, K₂]`. The definition had no theorem.
+3. **One zero-coupon price under annual compounding.** `zcbPriceDisc` is the value of
+   `zeroCouponBond` on the yield's curve. `bondPriceDisc` and `bondPriceKeyRate` are sums over it,
+   so the point-mass scaffolding is written once. `value_zeroCouponBond` moved from the static hedge
+   to `Pricing/Value.lean`, where the bond prices and the hedge both cite it.
+4. **The butterfly's dead hypothesis.** `butterfly_payoff_nonneg` kept `K₁ ≤ K₃` "for API
+   stability", although midpoint convexity is symmetric in the two strikes. As a result #705's
+   `pathPV_butterfly_nonneg` and `Market.price_butterfly_nonneg` carried a dead `0 ≤ h`. All three
+   lose it: the butterfly is nonnegative for either sign of its wing, and `mf-butterfly-payoff-nonneg`
+   states the stronger result. The pathwise proof is now its certificate,
+   `(mul_nonneg hD hb).trans_eq (by ring)`, in place of `nlinarith`.
+5. **Names.** `Contract.value_congr` is now `Contract.value_eq_of_equiv`, and `Market.price_congr`
+   is now `Market.price_eq_of_equiv`. Beside `Contract.value_congr_ae`, which varies the model, a
+   reader took the old name for that lemma's exact form. No alias is left.
+6. **The strength of `≈`.** Core's docstring now says that `≈` quantifies over every discount
+   function, which is stronger than a no-arbitrage equivalence needs.
+
+| Lens | Exemplar in this wave | Next upgrade |
+| --- | --- | --- |
+| Inspired math | `Contract.setoid` with `Contract.value_eq_of_equiv`: the model-free notion, carried to every model by one `simp only`. | Contracts up to `≈` as a module, with value and price linear on it (#706). |
+| Upstream coherence | Put–call parity in every model is two rewrites, `value_eq_of_equiv` then `value_both`. | The cap–floor parity in models, with the black-76 floorlet as a contract value (#707). |
+| Zero slop | `cap_sub_floor_equiv`: one `sum_congr`, with the parity identity as its certificate. | `payFlows` linear up to `≈`, so that per-flow parities stop re-expanding `pathPV_payFlows` (#706). |
+| Architecture | Every new node joins the tree through proof edges; `thm:put-call-parity` uses `thm:static-parity`. | The rates contracts in `Contracts/Instruments`, and the butterfly lemmas beside the butterfly (#708). |
+| First principles | `value_boxSpread` needs no hypothesis because the equality is pathwise. | The bond prices stated about the market price (#593). |
+| Lean conventions | `Contract.setoid`, `both_congr` and `scale_congr` are short, term-mode and Mathlib-shaped. | The quotient's `Quotient.map₂` and `Quotient.map` from those two congruences (#706). |
+| Claim clarity | The docstring of `Market.price_butterfly_nonneg` says why it needs no integrability and what it does not state. | The Black–Scholes price as the call's price, total at `τ = 0` (#452). |
+| Mathematical elegance | `boxSpread_equiv` is put–call parity at `K₁` less put–call parity at `K₂`. | Every parity in the atlas as a linear identity among classes (#706). |
+
+### Ranked backlog
+
+1. Contracts up to static equivalence as an `ℝ`-module, with value and price linear on it and
+   `payFlows` linear up to `≈`. [#706]
+2. The rates prices stated about the market price: `zcb` becomes `zcbFormula`, and duration and
+   convexity are stated about `bondPrice`. `zcbPriceDisc` is the step this review took. [#593]
+3. The Black–Scholes price as the call's price, total at `τ = 0`, with the closed form a theorem for
+   `σ, τ > 0`. `box_spread_identity` then follows from `value_boxSpread`. [#452]
+4. The cap–floor parity in models, and `value_floorlet_black76`. [#707]
+5. One home for the rates contracts and the butterfly lemmas (M3 of the atlas spec). [#708]
+
 ## 2026-12-03 — corpus 976, modules 940 — fifteen contributed results and the continuous Doob inequality
 
 Four readers, two lenses each (1+8, 2+6, 3+5, 4+7), read the integrated tree: main with the fifteen
