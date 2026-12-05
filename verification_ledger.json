@@ -5115,10 +5115,10 @@
     },
     "mf-recovery-conventions": {
       "benchmark_file": "credit.json",
-      "date": "2026-12-01",
-      "elapsed_s": 3.1,
-      "input_hash": "9990050c303fa6dbcdc0338b979a9540580ea25ee2a68968c7b713d1c19b864c",
-      "verified_at_commit": "3d16657"
+      "date": "2026-12-05",
+      "elapsed_s": 5.7,
+      "input_hash": "0a61d37a8211d891afc3ae2294b7320bab33eb247a0bd1125a38febe091aa31f",
+      "verified_at_commit": "cc629a2"
     },
     "mf-reflection-principle-counting": {
       "benchmark_file": "binomial.json",
