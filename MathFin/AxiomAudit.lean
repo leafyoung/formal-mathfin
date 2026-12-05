@@ -3946,6 +3946,7 @@ Classical.choice, Quot.sound] -/
 Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.market_equitySwap_zero_at_reset
+
 /-! ### The aggregate claims' mean and variance (2026-12-02, issue #127)
 
 The first two Lundberg moments of the compound-Poisson aggregate claims
