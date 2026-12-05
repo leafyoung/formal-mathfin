@@ -4550,4 +4550,3 @@ were removed from this file on 2026-05-30, when the SymPy and Isabelle backends
 were stripped (the project is Lean-only). They remain in git history. The
 2026-05-29 honesty re-audit — the basis for the current counts above — is also
 recorded in `docs/archive/deep-review-2026-05-29.md`.
-
