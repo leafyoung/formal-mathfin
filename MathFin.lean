@@ -782,7 +782,7 @@ public import MathFin.Models.Rates.ForwardMeasure
 public import MathFin.Models.Rates.Inflation
 public import MathFin.Models.Rates.OvernightCompounding
 public import MathFin.Models.Rates.JarrowYildirim
--- Jarrow–Yildirim: the identification and the real-rate drift shift (eq. 17.9)
+-- Jarrow-Yildirim: the identification and the real-rate drift shift (eq. 17.9)
 public import MathFin.Models.Rates.JarrowYildirimDynamics
 -- ABCD instantaneous volatility: closed-form integrated variance over a window
 public import MathFin.Models.Rates.ABCDVolatility
