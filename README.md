@@ -12,9 +12,9 @@ hypothesis is stated and every step is checked by Lean's kernel. It covers stoch
 no-arbitrage theory, derivative pricing, fixed income, portfolio choice, risk measures and
 actuarial mathematics.
 
-The [corpus](docs/glossary.md#corpus) records 977 results from the literature in
-[`benchmarks/`](benchmarks), each with a Lean statement and proof. Of these, 928 are proved in
-full, 18 restate a lemma from Mathlib or BrownianMotion, and 31 are
+The [corpus](docs/glossary.md#corpus) records 983 results from the literature in
+[`benchmarks/`](benchmarks), each with a Lean statement and proof. Of these, 933 are proved in
+full, 19 restate a lemma from Mathlib or BrownianMotion, and 31 are
 
 [reduced cores](docs/glossary.md#status) that prove less than the result they are named after,
 and say so. The library contains no `sorry`, and a build-time audit checks that every library
