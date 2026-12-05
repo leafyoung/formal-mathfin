@@ -592,7 +592,7 @@ entries, 29 reduced cores).
 
 One `full` entry in `benchmarks/credit.json`. It adds one entry to the corpus: 1001 entries, 951
 full, 19 library wrappers, 31 reduced cores (the counts of the tree it lands on, after the
-2026-12-05 wave merge).
+2026-12-05 upstream merge).
 
 - **`mf-recovery-conventions`** (`MathFin/Models/Credit/Recovery.lean`): the two reduced-form
   recovery conventions whose pricing statements were missing. Fractional recovery of market value
