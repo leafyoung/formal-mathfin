@@ -15,9 +15,9 @@ public import MathFin.Pricing.Value
 # Currency and equity swaps at inception
 
 A fixed-for-fixed currency swap exchanges a fixed rate in one currency for a fixed rate in
-another, with the notionals exchanged at spot (sharing the cross-currency basis swap's
-two-currency notional exchange at inception and maturity, without its floating legs or basis
-spread). Its value at inception, in domestic currency, is the domestic value of
+another, with the notionals exchanged at spot: the two-currency notional exchange of the
+cross-currency basis swap (Bagaria, Def. 7.27) without its floating legs or basis spread. Its
+value at inception, in domestic currency, is the domestic value of
 the foreign fixed leg less the domestic fixed leg, `V = S · B_f − S · B_d`, so it is worth zero
 exactly when the domestic fixed leg equals the domestic value of the foreign fixed leg
 (`currencySwapValue_eq_zero_iff`; on the `zcb` curves, `currencySwapValue_zcb_eq_zero_iff`).
