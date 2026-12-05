@@ -133,8 +133,7 @@ private theorem integrable_pathPV_treasuryRecoveryBond_principal (hτ : Measurab
       (fun t ↦ D t) (scenarioAt (defaultIndicator τ) ω)) Q := by
   simp only [Contract.pathPV, Contract.cashflows, Payoff.eval, scenarioAt, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil, add_zero]
-  exact ((integrable_const (μ := Q) (1 : ℝ)).sub
-    (integrable_defaultIndicator (Q := Q) hτ T)).const_mul _
+  exact (integrable_one_sub_defaultIndicator (Q := Q) hτ T).const_mul _
 
 /-- **Recovery of treasury: the contract value.** Under the fractional-recovery-of-treasury
 convention a defaulting bond is valued at the fraction `R` of the risk-free present value of its
