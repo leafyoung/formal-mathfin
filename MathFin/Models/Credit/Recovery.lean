@@ -60,8 +60,8 @@ recovery's per-path scale `R·D(T)/D(τ⁺)` is the instance that closes it.
 * [A. M. Berd, *A Guide to Modeling Credit Term Structures*][Berd2009], §4.2
 * [D. Lando, *Credit Risk Modeling*][Lando2004]
 
-The Duffie–Singleton and Jarrow–Turnbull papers were not reachable in open access from the
-formalization machine; the two conventions here follow the account of [Berd2009], §4.2, which
+The Duffie–Singleton and Jarrow–Turnbull papers were not reachable in open access; the two
+conventions here follow the account of [Berd2009], §4.2, which
 names each convention's source paper, and the bibliographic data of both primaries is taken from
 that account's reference list, whose printed title for the Jarrow–Turnbull article was corrected
 against publisher metadata. Section 4.2 is definitional: the closed forms here are consequences
