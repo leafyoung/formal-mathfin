@@ -34,6 +34,9 @@ timings have the same value:
 the discounted at-default payment
 `D(τ⁺)·R·D(T)/D(τ⁺)` is `R·D(T)·1{τ ≤ T}` (`value_treasuryRecoveryAtDefault`, with `D` read at
 `τ` made nonnegative), which is exactly the value of the contract's maturity-paid recovery leg.
+For a *constant* payment the at-default-versus-maturity gap is
+`ρ·E[(D(τ) − D(T))·1{τ ≤ T}]` (`value_scale_cdsProtectionAtDefault_sub_pay`); the treasury
+recovery's per-path scale `R·D(T)/D(τ⁺)` is the instance that closes it.
 
 ## Main definitions
 

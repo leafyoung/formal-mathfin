@@ -609,7 +609,10 @@ full, 19 library wrappers, 31 reduced cores (the counts of the tree it lands on)
   curve nonzero on
   `[0, T]` the discounted at-default payment `D(τ⁺)·R·D(T)/D(τ⁺)` is `R·D(T)·1{τ ≤ T}`
   pointwise (with `D` read at `τ` made nonnegative), so the at-default timing has the value
-  `R·D(T)·(1 − S(T))`, the contract's recovery leg (`value_treasuryRecoveryAtDefault`). Cited:
+  `R·D(T)·(1 − S(T))`, the contract's recovery leg (`value_treasuryRecoveryAtDefault`). For a
+  constant payment the at-default-versus-maturity gap is `ρ·E[(D(τ) − D(T))·1{τ ≤ T}]`
+  (`value_scale_cdsProtectionAtDefault_sub_pay`, `MathFin/Models/Credit/DefaultTime.lean`); the
+  treasury recovery's per-path scale is the instance that closes it. Cited:
   Duffie & Singleton (1999), Jarrow & Turnbull (1995); the definitions and attributions follow
   the open account in Berd (2009) §4.2, which names each convention's source paper, and the
   closed forms are consequences of those definitions, proved here rather than transcribed — the
