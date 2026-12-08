@@ -995,6 +995,8 @@ public import MathFin.Risk.LawInvariance
 public import MathFin.Risk.Credit.BernoulliMixture
 public import MathFin.Risk.Credit.CreditMetrics
 public import MathFin.Risk.Credit.VasicekIRB
+-- The market-value loss of rating migrations at a shorter horizon (Vasicek 2002)
+public import MathFin.Risk.Credit.MigrationLoss
 -- LHP tranche expected loss: the Vasicek (2002) stop-loss closed form and the finite-pool limit
 public import MathFin.Risk.Credit.TrancheLoss
 public import MathFin.Risk.SACCRExposure
