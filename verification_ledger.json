@@ -4857,9 +4857,9 @@
     "mf-migration-loss-horizon-quantile": {
       "benchmark_file": "credit.json",
       "date": "2026-12-08",
-      "elapsed_s": 3.3,
-      "input_hash": "69ffcf936640d4a972bda26bed2998c5c8ca32d7cadd49d39aeaf54da9c9c090",
-      "verified_at_commit": "a0deb4f"
+      "elapsed_s": 3.6,
+      "input_hash": "b3d50d30a81369f12a6a69312e8867fc3ab071d7333bcfca890f6ea0d64aa2e5",
+      "verified_at_commit": "35e8708"
     },
     "mf-mixed-hazard-jensen": {
       "benchmark_file": "credit.json",
