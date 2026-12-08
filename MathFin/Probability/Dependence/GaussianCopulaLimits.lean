@@ -38,14 +38,17 @@ and Li's default times carry the copula (in `MathFin/Models/Credit/LiModel.lean`
 
 ## References
 
-* [P. Billingsley, *Probability and Measure*][Billingsley1995], §29
+* [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], ch. 18 (Thm 18.4,
+  eq. 18.2, Def 18.3)
+* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], ch. 24, slides 43, 44 and 48
 * [D. X. Li, *On Default Correlation: A Copula Function Approach*][Li2000] (the default-time
   reading; the paper itself was not consulted — the construction follows Hull's statement)
+* [P. Billingsley, *Probability and Measure*][Billingsley1995], §29
 
 ## Tags
 
 Gaussian copula, one-factor model, tail dependence, loading limits, equicorrelation,
-comonotone limit, independence limit, MSC 62H05, MSC 62H20, JEL G32
+comonotone limit, independence limit, MSC 62H05, MSC 60E15, JEL G32
 -/
 @[expose] public section
 
@@ -56,22 +59,6 @@ open MeasureTheory ProbabilityTheory Set Filter Topology
 variable {n : ℕ} {ρ : ℝ} {u : Fin n → ℝ}
 
 /-! ### Tail estimates for `Φ` used by the no-upper-tail-dependence proof -/
-
-/-- The standard normal density is antitone on the nonnegative reals. -/
-private lemma antitone_gaussianPDFReal_zero_one :
-    AntitoneOn (gaussianPDFReal 0 1) (Ici 0) := by
-  intro x hx y hy hxy
-  have hxy2 : x ^ 2 ≤ y ^ 2 := by nlinarith [mem_Ici.1 hx, hxy]
-  have hπ : 0 < (2 * Real.pi * (1:ℝ)) := by linarith [Real.pi_pos]
-  change (√(2 * Real.pi * 1))⁻¹ * Real.exp (-(y - 0) ^ 2 / (2 * 1)) ≤
-    (√(2 * Real.pi * 1))⁻¹ * Real.exp (-(x - 0) ^ 2 / (2 * 1))
-  have hexp : -(y - 0) ^ 2 / (2 * 1) ≤ -(x - 0) ^ 2 / (2 * 1) := by
-    have e1 : (-(y - 0) ^ 2 / (2 * 1) : ℝ) = -(y ^ 2) / 2 := by ring
-    have e2 : (-(x - 0) ^ 2 / (2 * 1) : ℝ) = -(x ^ 2) / 2 := by ring
-    rw [e1, e2]
-    linarith
-  refine _root_.mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hexp)
-    (inv_nonneg.2 (le_of_lt (Real.sqrt_pos.2 hπ)))
 
 /-- A one-step lower tail bound: `φ(b+1) ≤ 1 − Φ(b)` for `b ≥ 0`: the density is antitone, so
 the unit interval `(b, b+1]` of the tail contributes at least `φ(b+1)`. -/
@@ -194,16 +181,6 @@ private theorem real_stdNormalPair_survival_quadrant {r : ℝ} (hr2 : r ^ 2 < 1)
 
 /-! ### The no-upper-tail-dependence bound and limit -/
 
-/-- A function bounded between `0` and `1` everywhere is integrable on any measurable set
-against the standard normal law. -/
-private lemma integrableOn_bounded_gaussianReal {g : ℝ → ℝ} (hg : Measurable g) {s : Set ℝ}
-    (_hs : MeasurableSet s) (hpos : ∀ y, 0 ≤ g y) (hbound : ∀ y, g y ≤ 1) :
-    IntegrableOn g s (gaussianReal 0 1) := by
-  refine (integrable_const (1:ℝ) (μ := (gaussianReal 0 1).restrict s)).mono
-    hg.aestronglyMeasurable (Eventually.of_forall fun y ↦ ?_)
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (hpos y), abs_one]
-  exact hbound y
-
 /-- **Split bound for the upper-tail quadrant**: with `0 ≤ r`, `r² < 1`, `0 ≤ b ≤ M`, the
 probability that both Cholesky coordinates exceed `b` is at most the conditional first-coordinate
 exceedance at `M` times the second margin's tail, plus the second margin's tail at `M`. -/
@@ -227,10 +204,14 @@ private theorem survival_quadrant_le {r : ℝ} (hr : 0 ≤ r) (hr2 : r ^ 2 < 1) 
     · rintro (h | h)
       · exact Set.mem_Ioi.2 h.1
       · exact Set.mem_Ioi.2 (lt_of_le_of_lt hbM (Set.mem_Ioi.1 h))
-  have hfint : IntegrableOn f (Ioc b M) (gaussianReal 0 1) :=
-    integrableOn_bounded_gaussianReal hfmeas measurableSet_Ioc hf0 hf1
-  have hfint2 : IntegrableOn f (Ioi M) (gaussianReal 0 1) :=
-    integrableOn_bounded_gaussianReal hfmeas measurableSet_Ioi hf0 hf1
+  have hintBdd : ∀ g : ℝ → ℝ, Measurable g → (∀ y, 0 ≤ g y) → (∀ y, g y ≤ 1) →
+      ∀ s : Set ℝ, IntegrableOn g s (gaussianReal 0 1) := fun g hg hpos hbound s ↦
+    (integrable_const (1:ℝ) (μ := (gaussianReal 0 1).restrict s)).mono hg.aestronglyMeasurable
+      (Eventually.of_forall fun y ↦ by
+        rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (hpos y), abs_one]
+        exact hbound y)
+  have hfint : IntegrableOn f (Ioc b M) (gaussianReal 0 1) := hintBdd f hfmeas hf0 hf1 _
+  have hfint2 : IntegrableOn f (Ioi M) (gaussianReal 0 1) := hintBdd f hfmeas hf0 hf1 _
   have hint1 : ∫ y in Ioc b M, f y ∂(gaussianReal 0 1)
       ≤ Phi ((r * M - b) / √(1 - r ^ 2)) * Phi (-b) := by
     have hrσ : 0 ≤ r * √(1 - r ^ 2) := mul_nonneg hr hσ.le
@@ -244,10 +225,9 @@ private theorem survival_quadrant_le {r : ℝ} (hr : 0 ≤ r) (hr2 : r ^ 2 < 1) 
     calc ∫ y in Ioc b M, f y ∂(gaussianReal 0 1)
         ≤ ∫ y in Ioc b M, Phi ((r * M - b) / √(1 - r ^ 2)) ∂(gaussianReal 0 1) :=
           setIntegral_mono_on₀ hfint
-            (integrableOn_bounded_gaussianReal
-              (g := fun _ : ℝ ↦ Phi ((r * M - b) / √(1 - r ^ 2))) (by fun_prop)
-              measurableSet_Ioc (fun _ => Phi_nonneg ((r * M - b) / √(1 - r ^ 2)))
-              (fun _ => Phi_le_one ((r * M - b) / √(1 - r ^ 2))))
+            (hintBdd (fun _ : ℝ ↦ Phi ((r * M - b) / √(1 - r ^ 2))) (by fun_prop)
+              (fun _ => Phi_nonneg ((r * M - b) / √(1 - r ^ 2)))
+              (fun _ => Phi_le_one ((r * M - b) / √(1 - r ^ 2))) _)
             measurableSet_Ioc.nullMeasurableSet hsup
       _ = Phi ((r * M - b) / √(1 - r ^ 2)) * (gaussianReal 0 1).real (Ioc b M) := by
           rw [setIntegral_const, smul_eq_mul, mul_comm]
@@ -559,7 +539,7 @@ private lemma Phi_inf_inv_min [Nonempty (Fin n)] (hu : ∀ i, u i ∈ Ioo (0 : �
   exact Phi_PhiInv (hu i₀)
 
 /-- `√(1−ρ²)⁻¹ → +∞` along `ρ → c` for either endpoint `c = ±1` of the loading interval. -/
-private lemma tendsto_inv_sqrt_sub_sq_atTop {c : ℝ} (hc2 : c ^ 2 = 1) :
+theorem tendsto_inv_sqrt_sub_sq_atTop {c : ℝ} (hc2 : c ^ 2 = 1) :
     Tendsto (fun ρ : ℝ ↦ (√(1 - ρ ^ 2))⁻¹) (𝓝[Ioo (-1) 1] c) Filter.atTop := by
   have hσ0 : Tendsto (fun ρ : ℝ ↦ √(1 - ρ ^ 2)) (𝓝[Ioo (-1) 1] c) (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
@@ -819,7 +799,7 @@ public theorem tendsto_gaussianFactorCopula_real_Iic_neg_one [Nonempty (Fin n)]
 
 /-- The covariance of two dual linear forms is the double sum of the coordinate covariances:
 `cov[L, L'] = ∑ᵢ ∑ⱼ cᵢ cⱼ Cov(Xᵢ, Xⱼ)` with `cᵢ = L(1ᵢ)`. -/
-private lemma cov_dual_eq {μ : Measure (Fin n → ℝ)} [IsProbabilityMeasure μ] [IsGaussian μ]
+theorem cov_dual_eq_coordSum {μ : Measure (Fin n → ℝ)} [IsProbabilityMeasure μ] [IsGaussian μ]
     (L L' : StrongDual ℝ (Fin n → ℝ)) :
     cov[L, L'; μ] = ∑ i, ∑ j, (L fun k : Fin n => if i = k then 1 else 0) *
       (L' fun k : Fin n => if j = k then 1 else 0) *
@@ -930,7 +910,8 @@ public theorem map_gaussianFactorVec_eq_of_equicorrelated (P : Measure (Fin n �
     (by exact hmean.trans hmeanν.symm) ?_
   refine ContinuousLinearMap.ext fun L ↦ ContinuousLinearMap.ext fun L' ↦ ?_
   rw [covarianceBilinDual_eq_covariance IsGaussian.memLp_two_id,
-    covarianceBilinDual_eq_covariance IsGaussian.memLp_two_id, cov_dual_eq, cov_dual_eq]
+    covarianceBilinDual_eq_covariance IsGaussian.memLp_two_id, cov_dual_eq_coordSum,
+    cov_dual_eq_coordSum]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   rw [hcovν i j]
 

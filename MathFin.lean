@@ -146,6 +146,7 @@ public import MathFin.Probability.Dependence.Copula
 public import MathFin.Probability.Dependence.Sklar
 public import MathFin.Probability.Dependence.CopulaFamilies
 public import MathFin.Probability.Dependence.GaussianCopula
+public import MathFin.Probability.Dependence.GaussianCopulaLimits
 public import MathFin.Probability.Dependence.HoeffdingCovariance
 public import MathFin.Probability.Dependence.MarshallOlkin
 public import MathFin.Probability.Dependence.CorrelationFallacies
@@ -734,6 +735,7 @@ public import MathFin.Models.Credit.MertonCalibration
 -- Phase 28: CDS fair spread under time-varying hazard (cash-flow balance)
 public import MathFin.Models.Credit.CDSTimeVarying
 public import MathFin.Models.Credit.Cox
+public import MathFin.Models.Credit.LiModel
 -- Default-time density of a deterministic hazard curve (law of τ as Lebesgue density)
 public import MathFin.Models.Credit.DefaultDensity
 -- Recovery is not identifiable from the CDS spread; the piecewise-constant hazard bootstrap

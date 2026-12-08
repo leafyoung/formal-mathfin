@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -23,6 +23,8 @@ Lipschitz bound on `Φ` that follows.
 * `tendsto_Phi_atBot`, `tendsto_Phi_atTop`: `Φ(x) → 0` as `x → −∞` and `Φ(x) → 1` as `x → +∞`.
 * `neg_mul_Phi_le_gaussianPDFReal`: `−x·Φ(x) ≤ φ(x)` for all `x`.
 * `gaussianPDFReal_zero_one_le_one`: the standard normal density is at most `1`.
+* `antitone_gaussianPDFReal_zero_one`: the standard normal density is antitone on
+  `[0, ∞)`.
 * `Phi_sub_le`: `Φ` is 1-Lipschitz, `Φ(y) − Φ(x) ≤ y − x` for `x ≤ y`.
 
 ## Tags
@@ -44,6 +46,23 @@ theorem tendsto_Phi_atBot : Tendsto Phi atBot (𝓝 0) :=
 /-- `Φ` tends to `1` at `+∞`. -/
 theorem tendsto_Phi_atTop : Tendsto Phi atTop (𝓝 1) :=
   cdf_gaussianReal_zero_one ▸ tendsto_cdf_atTop (gaussianReal 0 1)
+
+/-- The standard normal density is antitone on the nonnegative reals: it decreases away from
+its mode at the origin. -/
+theorem antitone_gaussianPDFReal_zero_one :
+    AntitoneOn (gaussianPDFReal 0 1) (Set.Ici 0) := by
+  intro x hx y hy hxy
+  have hxy2 : x ^ 2 ≤ y ^ 2 := by nlinarith [Set.mem_Ici.1 hx, hxy]
+  have hπ : 0 < (2 * Real.pi * (1:ℝ)) := by linarith [Real.pi_pos]
+  change (√(2 * Real.pi * 1))⁻¹ * Real.exp (-(y - 0) ^ 2 / (2 * 1)) ≤
+    (√(2 * Real.pi * 1))⁻¹ * Real.exp (-(x - 0) ^ 2 / (2 * 1))
+  have hexp : -(y - 0) ^ 2 / (2 * 1) ≤ -(x - 0) ^ 2 / (2 * 1) := by
+    have e1 : (-(y - 0) ^ 2 / (2 * 1) : ℝ) = -(y ^ 2) / 2 := by ring
+    have e2 : (-(x - 0) ^ 2 / (2 * 1) : ℝ) = -(x ^ 2) / 2 := by ring
+    rw [e1, e2]
+    linarith
+  refine _root_.mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hexp)
+    (inv_nonneg.2 (le_of_lt (Real.sqrt_pos.2 hπ)))
 
 /-- **The Mills bound**, in the form `−x·Φ(x) ≤ φ(x)`: the stop-loss value
 `𝔼[(Z + x)⁺] = φ(x) + x·Φ(x)` of a standard normal `Z` is nonnegative. -/

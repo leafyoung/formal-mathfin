@@ -2615,6 +2615,49 @@ bounded-coefficient process class. -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.Contracts.BlackScholes.europeanCall_selfFinancing
 
+/-! ## Gaussian copula limits and Li's default times (2026-12-09) -/
+
+/-- info: 'MathFin.tendsto_gaussianFactorVec_upperTail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.tendsto_gaussianFactorVec_upperTail
+
+/-- info: 'MathFin.tendsto_gaussianFactorCopula_upperTail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.tendsto_gaussianFactorCopula_upperTail
+
+/-- info: 'MathFin.tendsto_gaussianFactorCopula_real_Iic_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.tendsto_gaussianFactorCopula_real_Iic_zero
+
+/-- info: 'MathFin.tendsto_gaussianFactorCopula_real_Iic_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.tendsto_gaussianFactorCopula_real_Iic_one
+
+/-- info: 'MathFin.tendsto_gaussianFactorCopula_real_Iic_neg_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.tendsto_gaussianFactorCopula_real_Iic_neg_one
+
+/-- info: 'MathFin.map_gaussianFactorVec_eq_of_equicorrelated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.map_gaussianFactorVec_eq_of_equicorrelated
+
+/-- info: 'MathFin.strictMono_liDefaultTime' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.strictMono_liDefaultTime
+
+/-- info: 'MathFin.liDefaultTime_survival' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.liDefaultTime_survival
+
+/-- info: 'MathFin.liDefaultTime_cdf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.liDefaultTime_cdf
+
+/-- info: 'MathFin.copulaOf_liDefaultTime_eq_gaussianFactorCopula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.copulaOf_liDefaultTime_eq_gaussianFactorCopula
+
+
 /-! ## Blueprint objects and area anchors -/
 
 /-- info: 'MathFin.Phi' depends on axioms: [propext, Classical.choice, Quot.sound] -/

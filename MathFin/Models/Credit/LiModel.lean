@@ -25,6 +25,10 @@ copula of the latent vector (`copulaOf_comp_strictMono`), i.e. the one-factor Ga
 (`BagariaFIDP`, ch. 18, Def 18.3; Hull, *Options, Futures, and Other Derivatives*, ch. 24). The
 margins are Cox: each default time has survival `hazardSurvival (h i)`.
 
+## Main definitions
+
+* `liDefaultTime`: the default time of name `i` at latent level `u`.
+
 ## Main results
 
 * `liDefaultTime`: name `i`'s default time at latent level `u`, the hazard quantile
@@ -38,9 +42,10 @@ margins are Cox: each default time has survival `hazardSurvival (h i)`.
 
 ## References
 
+* [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], ch. 18 (Def 18.3)
+* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], ch. 24, slides 43, 44 and 48
 * [D. X. Li, *On Default Correlation: A Copula Function Approach*][Li2000] (the construction
   follows Hull's statement of the model; the paper itself was not consulted)
-* [BagariaFIDP] ch. 18, Def 18.3
 
 ## Tags
 
