@@ -6,6 +6,7 @@ Authors: Yang Ye, Raphael Coelho
 module
 
 public import MathFin.Probability.Gaussian.NormalQuantile
+public import MathFin.Probability.Gaussian.GaussianCDFDeriv
 public import MathFin.Probability.Gaussian.BivariateGaussian
 public import Mathlib.Probability.Distributions.Gaussian.CharFun
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -551,6 +552,109 @@ theorem tendsto_bivariateNormalCDF_atTop_fst (b r : ℝ) :
   rw [hPhi]
   simp only [bivariateNormalCDF_eq_law, measureReal_def]
   exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp hlim
+
+/-! ### Monotonicity in the correlation parameter
+
+The correlation `r` enters `bivariateNormalCDF a b r` through the Cholesky set, so the
+monotonicity in `r` is an integral statement, not a set inclusion. The proof runs through the
+one-dimensional conditional representation: for `r ^ 2 < 1`,
+
+    `N₂(a, b; r) = ∫ y ≤ b, Φ((a − r·y)/√(1 − r²)) dY`,
+
+where `Y` is the second margin. Differentiating under that integral (`ParametricIntegral`'s
+dominated-derivative lemma) and integrating the resulting density kernel by parts on the
+half-line gives Plackett's identity: the derivative in `r` is the product
+`ϕ(b)·ϕ((a − r·b)/√(1 − r²))/√(1 − r²)`, strictly positive for `r ^ 2 < 1`. So `N₂(a, b; ·)` is
+strictly increasing on `(-1, 1)`. -/
+
+/-- The signed density bridge for the standard Gaussian measure: integrating against
+`gaussianReal 0 1` is integrating against `volume` with the density `ϕ` multiplying the
+integrand. -/
+private lemma gaussianReal_integral_eq_volume_mul_pdf {F : ℝ → ℝ} :
+    ∫ y, F y ∂(gaussianReal 0 1) = ∫ y, gaussianPDFReal 0 1 y * F y := by
+  have hpdf : Measurable (gaussianPDF 0 1) :=
+    (measurable_gaussianPDFReal 0 1).ennreal_ofReal
+  have htop : ∀ᵐ y : ℝ ∂volume, gaussianPDF 0 1 y < ⊤ :=
+    Filter.Eventually.of_forall fun y ↦ by
+      rw [gaussianPDF_def]
+      exact ENNReal.ofReal_lt_top
+  rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
+    integral_withDensity_eq_integral_toReal_smul hpdf htop F]
+  exact integral_congr_ae (ae_of_all _ fun y ↦ by
+    show (ENNReal.ofReal (gaussianPDFReal 0 1 y)).toReal • F y = gaussianPDFReal 0 1 y * F y
+    rw [ENNReal.toReal_ofReal (gaussianPDFReal_nonneg 0 1 y), smul_eq_mul])
+
+/-- **The one-dimensional conditional representation.** For `r ^ 2 < 1`, the bivariate normal
+CDF integrates the conditional CDF of the first margin against the law of the second:
+
+    `N₂(a, b; r) = ∫ y, (if y ≤ b then Φ((a − r·y)/√(1 − r²)) else 0) dY`,
+
+with `Y` standard normal. The correlation swaps sides through `Measure.prod_swap` (both margins
+are the same law), the slices are `(-∞, (a − r·y)/√(1 − r²)]`, and `Φ` is the slice measure by
+definition. -/
+private lemma bivariateNormalCDF_eq_condIntegral (a b : ℝ) {r : ℝ} (hr : r ^ 2 < 1) :
+    bivariateNormalCDF a b r
+      = ∫ y, (if y ≤ b then Phi ((a - r * y) / Real.sqrt (1 - r ^ 2)) else 0)
+          ∂(gaussianReal 0 1) := by
+  set s : ℝ := Real.sqrt (1 - r ^ 2) with hsdef
+  have hr' : 0 < 1 - r ^ 2 := by have := sq_nonneg r; linarith
+  have hs : 0 < s := Real.sqrt_pos.2 hr'
+  set S₀ : Set (ℝ × ℝ) := {p : ℝ × ℝ | r * p.2 + s * p.1 ≤ a ∧ p.2 ≤ b} with hS₀def
+  have hmeas : Measurable fun p : ℝ × ℝ ↦ r * p.2 + s * p.1 := by fun_prop
+  have hmeasS₀ : MeasurableSet S₀ :=
+    (measurableSet_le hmeas (measurable_const : Measurable fun _ : ℝ × ℝ ↦ a)).inter
+      (measurableSet_le measurable_snd
+        (measurable_const : Measurable fun _ : ℝ × ℝ ↦ b))
+  have hmeasSwap : MeasurableSet (Prod.swap ⁻¹' S₀) := hmeasS₀.preimage measurable_swap
+  have hswapmap : stdNormalPair.map Prod.swap = stdNormalPair := by
+    unfold stdNormalPair
+    rw [Measure.prod_swap]
+  have hpre : stdNormalPair (Prod.swap ⁻¹' S₀) = stdNormalPair S₀ := by
+    rw [← Measure.map_apply measurable_swap hmeasS₀, hswapmap]
+  -- the vertical slice of the swapped set at first coordinate `x`
+  have hslice (x : ℝ) :
+      Prod.mk x ⁻¹' (Prod.swap ⁻¹' S₀)
+        = if x ≤ b then Set.Iic ((a - r * x) / s) else (∅ : Set ℝ) := by
+    ext q
+    by_cases hx : x ≤ b
+    · rw [ite_eq_left hx]
+      simp only [Set.mem_preimage, Set.mem_Iic, Prod.swap]
+      rw [le_div_iff₀ hs]
+      constructor
+      · rintro ⟨h1, _⟩; linarith [mul_comm q s]
+      · intro h; exact ⟨by linarith [mul_comm q s], hx⟩
+    · rw [ite_eq_right hx]
+      simp [Prod.swap, hx, hS₀def]
+  have hif (x : ℝ) : (if x ≤ b then Phi ((a - r * x) / s) else (0 : ℝ))
+      = ((gaussianReal 0 1) (Prod.mk x ⁻¹' (Prod.swap ⁻¹' S₀))).toReal := by
+    by_cases hx : x ≤ b
+    · rw [ite_eq_left hx, hslice, ite_eq_left hx, Phi_def]
+    · rw [ite_eq_right hx, hslice, ite_eq_right hx, measure_empty]
+      rfl
+  have hPhiDiff : Differentiable ℝ Phi := fun x ↦ (hasDerivAt_Phi x).differentiableAt
+  have hPhiC : Continuous Phi := hPhiDiff.continuous
+  have hcondMeas : Measurable fun x : ℝ ↦ Phi ((a - r * x) / s) :=
+    hPhiC.measurable.comp (by fun_prop)
+  have hifMeas : AEStronglyMeasurable
+      (fun x : ℝ ↦ if x ≤ b then Phi ((a - r * x) / s) else (0 : ℝ)) (gaussianReal 0 1) :=
+    (hcondMeas.indicator
+      (measurableSet_le measurable_id
+        (measurable_const : Measurable fun _ : ℝ ↦ b))).aestronglyMeasurable
+  calc bivariateNormalCDF a b r = stdNormalPair.real S₀ := by
+        rw [bivariateNormalCDF]
+    _ = stdNormalPair.real (Prod.swap ⁻¹' S₀) := by
+        rw [measureReal_def, measureReal_def, hpre]
+    _ = ∫ x, (if x ≤ b then Phi ((a - r * x) / s) else (0 : ℝ)) ∂(gaussianReal 0 1) := by
+        symm
+        rw [measureReal_def, Measure.prod_apply hmeasSwap,
+          integral_eq_lintegral_of_nonneg_ae
+            (ae_of_all _ fun x ↦ by
+              by_cases hx : x ≤ b
+              · rw [ite_eq_left hx]; exact Phi_nonneg _
+              · rw [ite_eq_right hx]; exact le_refl 0)
+            hifMeas]
+        congr 1
+        exact lintegral_congr fun x ↦ by rw [hif x, ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
 /-! ### A Gaussian pair with any means, volatilities and correlation -/
 
