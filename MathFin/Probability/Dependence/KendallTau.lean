@@ -17,8 +17,8 @@ it depends only on the copula: for a random pair with continuous margins it is i
 strictly increasing transformations of each coordinate (Bagaria, §18.2, the remark "Correlation
 is not invariant"; Kendall's tau is the fix). The formula is the copula form of Kendall's tau of
 Nelsen's *An Introduction to Copulas* §5.1; the measure form `4∫∫ C(u, v) dC(u, v) − 1` was
-verified against two open secondary sources, the preprint Lu (2024, §3.1) and Longla (2023,
-formulas (1)-(2), which name Nelsen's (5.1.12)/(5.1.15c)).
+verified against two open secondary sources, the preprint Lu (2024, §3.1) and the Sarmanov
+survey of Blier-Wong (2026, §2).
 
 For every copula the tau lies in `[−1, 1]` (`neg_one_le_kendallTau`,
 `IsCopula.kendallTau_le_one`): the distribution function is at most `min(u₀, u₁)`, whose average

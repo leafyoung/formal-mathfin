@@ -59,7 +59,7 @@ An Introduction to Copulas, section 5.1). The corpus counts go 1004 to 1005.
 The correlation triple (`correlationTriple`): the 3x3 matrix with unit diagonal and
 off-diagonal entries r12, r13, r23 is a kernel of the Markowitz variance on every weight vector
 (`portfolioVarN_correlationTriple_iff`) exactly when the determinant condition
-1 + 2 r12 r13 r23 - r12^2 - r13^2 - r23^2 >= 0 holds, once |r13| <= 1 and |r23| <= 1
+1 - r12^2 - r13^2 - r23^2 + 2 r12 r13 r23 >= 0 holds, once |r13| <= 1 and |r23| <= 1
 (`posSemidef_correlationTriple_iff`; the determinant itself is that expression,
 `det_correlationTriple`). Positive semidefiniteness forces all three pairwise ranges itself
 (`abs_le_of_posSemidef_correlationTriple`), and the determinant condition alone does not make a

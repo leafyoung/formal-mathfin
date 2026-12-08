@@ -17,7 +17,7 @@ Embrechts–McNeil–Straumann (2002), the Gram-matrix argument). This file stat
 the Markowitz form the library prices portfolios in: the correlation matrix with off-diagonal
 entries $r_{12}, r_{13}, r_{23}$ is a nonnegative kernel of `portfolioVarN` exactly when
 
-$$1 + 2 r_{12} r_{13} r_{23} - r_{12}^2 - r_{13}^2 - r_{23}^2 \ge 0,$$
+$$1 - r_{12}^2 - r_{13}^2 - r_{23}^2 + 2 r_{12} r_{13} r_{23} \ge 0,$$
 
 once two of the pairwise correlations lie in $[-1, 1]$
 (`portfolioVarN_correlationTriple_iff`); positive semidefiniteness forces the remaining range
@@ -41,7 +41,7 @@ condition reads $-1/2 \le r_{12} \le 1$.
 ## Main results
 
 * `det_correlationTriple`: the determinant is
-  $1 + 2 r_{12} r_{13} r_{23} - r_{12}^2 - r_{13}^2 - r_{23}^2$.
+  $1 - r_{12}^2 - r_{13}^2 - r_{23}^2 + 2 r_{12} r_{13} r_{23}$.
 * `posSemidef_correlationTriple_iff`: with $\lvert r_{13}\rvert \le 1$ and
   $\lvert r_{23}\rvert \le 1$, PSD $\iff$ that expression is nonnegative.
 * `abs_le_of_posSemidef_correlationTriple`: PSD forces every $\lvert r_{ij}\rvert \le 1$.
@@ -79,10 +79,10 @@ lemma isHermitian_correlationTriple (r₁₂ r₁₃ r₂₃ : ℝ) :
     fin_cases i <;> fin_cases j <;> simp [correlationTriple]
 
 /-- The determinant of the correlation triple is the attainability expression
-$1 + 2 r_{12} r_{13} r_{23} - r_{12}^2 - r_{13}^2 - r_{23}^2$. -/
+$1 - r_{12}^2 - r_{13}^2 - r_{23}^2 + 2 r_{12} r_{13} r_{23}$. -/
 theorem det_correlationTriple (r₁₂ r₁₃ r₂₃ : ℝ) :
     (correlationTriple r₁₂ r₁₃ r₂₃).det
-      = 1 + 2 * r₁₂ * r₁₃ * r₂₃ - r₁₂ ^ 2 - r₁₃ ^ 2 - r₂₃ ^ 2 := by
+      = 1 - r₁₂ ^ 2 - r₁₃ ^ 2 - r₂₃ ^ 2 + 2 * r₁₂ * r₁₃ * r₂₃ := by
   simp [correlationTriple, Matrix.det_fin_three]
   ring
 
@@ -108,7 +108,7 @@ private lemma correlationTriple_quadForm (r₁₂ r₁₃ r₂₃ : ℝ) (x : Fi
 /-- **The correlation triple is a kernel exactly when its determinant condition holds**: with
 $\lvert r_{13}\rvert \le 1$ and $\lvert r_{23}\rvert \le 1$, the matrix is positive semidefinite
 if and only if
-$1 + 2 r_{12} r_{13} r_{23} - r_{12}^2 - r_{13}^2 - r_{23}^2 \ge 0$
+$1 - r_{12}^2 - r_{13}^2 - r_{23}^2 + 2 r_{12} r_{13} r_{23} \ge 0$
 (Bagaria, Calculation 18.7, eq. (18.11); Embrechts–McNeil–Straumann (2002), the one inequality
 beyond the pairwise ranges). The proof completes the square in the third coordinate: the
 quadratic form is $(z + r_{13} x + r_{23} y)^2$ plus a two-variable form whose matrix has
@@ -120,7 +120,7 @@ content though not in form. -/
 theorem posSemidef_correlationTriple_iff {r₁₂ r₁₃ r₂₃ : ℝ}
     (h₁₃ : |r₁₃| ≤ 1) (h₂₃ : |r₂₃| ≤ 1) :
     (correlationTriple r₁₂ r₁₃ r₂₃).PosSemidef ↔
-      0 ≤ 1 + 2 * r₁₂ * r₁₃ * r₂₃ - r₁₂ ^ 2 - r₁₃ ^ 2 - r₂₃ ^ 2 := by
+      0 ≤ 1 - r₁₂ ^ 2 - r₁₃ ^ 2 - r₂₃ ^ 2 + 2 * r₁₂ * r₁₃ * r₂₃ := by
   refine ⟨fun h ↦ ?_, fun hcond ↦ ?_⟩
   · rw [← det_correlationTriple]
     rcases eq_or_ne (correlationTriple r₁₂ r₁₃ r₂₃).det 0 with h0 | h0
@@ -131,7 +131,7 @@ theorem posSemidef_correlationTriple_iff {r₁₂ r₁₃ r₂₃ : ℝ}
     have ha : 0 ≤ 1 - r₁₃ ^ 2 := by nlinarith [abs_le.1 h₁₃]
     have hc : 0 ≤ 1 - r₂₃ ^ 2 := by nlinarith [abs_le.1 h₂₃]
     have hac : (1 - r₁₃ ^ 2) * (1 - r₂₃ ^ 2) - (r₁₂ - r₁₃ * r₂₃) ^ 2
-        = 1 + 2 * r₁₂ * r₁₃ * r₂₃ - r₁₂ ^ 2 - r₁₃ ^ 2 - r₂₃ ^ 2 := by ring
+        = 1 - r₁₂ ^ 2 - r₁₃ ^ 2 - r₂₃ ^ 2 + 2 * r₁₂ * r₁₃ * r₂₃ := by ring
     have h : 0 ≤ (1 - r₁₃ ^ 2) * (1 - r₂₃ ^ 2) - (r₁₂ - r₁₃ * r₂₃) ^ 2 := by
       rw [hac]; exact hcond
     have htwo (x y : ℝ) :
@@ -211,24 +211,24 @@ theorem abs_le_of_posSemidef_correlationTriple {r₁₂ r₁₃ r₂₃ : ℝ}
     abs_le.2 ⟨by linarith, by linarith⟩⟩
 
 /-- **The bridge form**: the correlation triple is a kernel of `portfolioVarN` — nonnegative on
-every weight vector — exactly when $1 + 2 r_{12} r_{13} r_{23} - r_{12}^2 - r_{13}^2 - r_{23}^2
+every weight vector — exactly when $1 - r_{12}^2 - r_{13}^2 - r_{23}^2 + 2 r_{12} r_{13} r_{23}
 \ge 0$, once $\lvert r_{13}\rvert \le 1$ and $\lvert r_{23}\rvert \le 1$. The determinant
 condition and these two ranges then force $\lvert r_{12}\rvert \le 1$ too
 (`abs_le_of_posSemidef_correlationTriple`), so the statement is symmetric in content. -/
 theorem portfolioVarN_correlationTriple_iff {r₁₂ r₁₃ r₂₃ : ℝ}
     (h₁₃ : |r₁₃| ≤ 1) (h₂₃ : |r₂₃| ≤ 1) :
     (∀ w : Fin 3 → ℝ, 0 ≤ portfolioVarN univ w (correlationTriple r₁₂ r₁₃ r₂₃)) ↔
-      0 ≤ 1 + 2 * r₁₂ * r₁₃ * r₂₃ - r₁₂ ^ 2 - r₁₃ ^ 2 - r₂₃ ^ 2 := by
+      0 ≤ 1 - r₁₂ ^ 2 - r₁₃ ^ 2 - r₂₃ ^ 2 + 2 * r₁₂ * r₁₃ * r₂₃ := by
   rw [← posSemidef_correlationTriple_iff h₁₃ h₂₃, posSemidef_iff_dotProduct_mulVec]
   simp only [isHermitian_correlationTriple, true_and]
   exact forall_congr' fun w ↦ by rw [star_trivial, dotProduct_mulVec_eq_portfolioVarN]
 
 /-- The determinant condition alone does not make a kernel: the triple $(2, 2, 2)$ satisfies
-$1 + 2 r_{12} r_{13} r_{23} - \dots = 5 \ge 0$, yet no weight vector realizes it as a covariance
-— the weight $(1, -1, 0)$ gives variance $-2$ — so the range hypotheses in
-`posSemidef_correlationTriple_iff` cannot be dropped. -/
+$1 - r_{12}^2 - r_{13}^2 - r_{23}^2 + 2 r_{12} r_{13} r_{23} = 5 \ge 0$, yet no weight vector
+realizes it as a covariance — the weight $(1, -1, 0)$ gives variance $-2$ — so the range
+hypotheses in `posSemidef_correlationTriple_iff` cannot be dropped. -/
 theorem exists_det_condition_not_posSemidef :
-    ∃ r₁₂ r₁₃ r₂₃ : ℝ, 0 ≤ 1 + 2 * r₁₂ * r₁₃ * r₂₃ - r₁₂ ^ 2 - r₁₃ ^ 2 - r₂₃ ^ 2 ∧
+    ∃ r₁₂ r₁₃ r₂₃ : ℝ, 0 ≤ 1 - r₁₂ ^ 2 - r₁₃ ^ 2 - r₂₃ ^ 2 + 2 * r₁₂ * r₁₃ * r₂₃ ∧
       ¬ ∀ w : Fin 3 → ℝ, 0 ≤ portfolioVarN univ w (correlationTriple r₁₂ r₁₃ r₂₃) := by
   refine ⟨2, 2, 2, by norm_num, fun hall ↦ ?_⟩
   have h1 : portfolioVarN univ ![1, -1, 0] (correlationTriple 2 2 2)

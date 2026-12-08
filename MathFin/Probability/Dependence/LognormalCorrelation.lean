@@ -79,7 +79,7 @@ the correlation bounds divide by the standard deviations, positive for positive 
 ## References
 
 * [Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], Theorem 18.2
-* [Embrechts, McNeil and Straumann (2002)][EmbrechtsMcNeilStraumann2002], §2.5
+* [Embrechts, McNeil and Straumann (2002)][EmbrechtsMcNeilStraumann2002], §4.1, §5 (Example 5), §6.1
 
 ## Tags
 

@@ -4005,7 +4005,7 @@ Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.cramerLundberg_ruin_le
 
-/-! ## Rank correlation and attainable correlations (wave 5, T95) -/
+/-! ## Rank correlation and attainable correlations (2026-12-09) -/
 
 /-- info: 'MathFin.correlationTriple' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
