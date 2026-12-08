@@ -204,7 +204,7 @@ private lemma integrableOn_bounded_gaussianReal {g : ℝ → ℝ} (hg : Measurab
 probability that both Cholesky coordinates exceed `b` is at most the conditional first-coordinate
 exceedance at `M` times the second margin's tail, plus the second margin's tail at `M`. -/
 private theorem survival_quadrant_le {r : ℝ} (hr : 0 ≤ r) (hr2 : r ^ 2 < 1) {b M : ℝ}
-    (hb : 0 ≤ b) (hbM : b ≤ M) :
+    (hbM : b ≤ M) :
     stdNormalPair.real {p : ℝ × ℝ | b < p.2 ∧ b < r * p.2 + √(1 - r ^ 2) * p.1}
       ≤ Phi ((r * M - b) / √(1 - r ^ 2)) * Phi (-b) + Phi (-M) := by
   have hσ : 0 < √(1 - r ^ 2) := Real.sqrt_pos.2 (by linarith)
@@ -265,5 +265,114 @@ private theorem survival_quadrant_le {r : ℝ} (hr : 0 ≤ r) (hr2 : r ^ 2 < 1) 
     hfint hfint2]
   linarith
 
+
+/-- The inverse standard normal CDF tends to `+∞` as the argument tends to `1` from below. -/
+private theorem tendsto_PhiInv_nhdsWithin_one_atTop :
+    Tendsto (fun q : ℝ ↦ PhiInv q) (𝓝[Ioo (0:ℝ) 1] 1) Filter.atTop := by
+  refine tendsto_atTop.mpr fun b ↦ ?_
+  have hS : {q : ℝ | q ∈ Ioo (0:ℝ) 1 ∧ b ≤ PhiInv q} ∈ 𝓝[Ioo (0:ℝ) 1] 1 := by
+    refine mem_nhdsWithin.2 ⟨Ioo (Phi b) (1 + 1), isOpen_Ioo, ?_, ?_⟩
+    · exact Set.mem_Ioo.2 ⟨(Phi_mem_Ioo b).2, by norm_num⟩
+    · intro t ht
+      rw [Set.mem_inter_iff] at ht
+      exact Set.mem_ofPred.mpr ⟨ht.2, le_of_lt ((lt_PhiInv_iff ht.2).2 (Set.mem_Ioo.1 ht.1).1)⟩
+  exact Filter.eventually_of_mem hS (fun q hq ↦ (Set.mem_ofPred.mp hq).2)
+
+/-- **No upper tail dependence of the Gaussian factor copula**: for `0 ≤ r`, `r² < 1`, the ratio
+of the joint upper-tail probability of the Cholesky pair to the single margin's tail tends to
+`0` as the common threshold tends to `+∞`. -/
+private theorem tendsto_survival_quadrant_div {r : ℝ} (hr : 0 ≤ r) (hr2 : r ^ 2 < 1) :
+    Tendsto (fun b : ℝ ↦ stdNormalPair.real {p : ℝ × ℝ | b < p.2 ∧ b < r * p.2 + √(1 - r ^ 2) * p.1}
+        / Phi (-b)) Filter.atTop (𝓝 0) := by
+  obtain ⟨δ, hδ0, hδr⟩ : ∃ δ : ℝ, 0 < δ ∧ r * (1 + δ) < 1 := by
+    rcases eq_or_lt_of_le hr with h0 | h0
+    · exact ⟨1, one_pos, by subst h0; norm_num⟩
+    · have hr1 : r < 1 := (sq_lt_one_iff₀ (le_of_lt h0)).1 hr2
+      have hprod : r * (1 + (1 - r) / (2 * r)) = r + (1 - r) / 2 := by
+        field_simp
+      exact ⟨(1 - r) / (2 * r), div_pos (by linarith) (by linarith),
+        by linarith [hprod, hr1]⟩
+  have hσ : 0 < √(1 - r ^ 2) := Real.sqrt_pos.2 (by linarith)
+  have hcoef : ((r * (1 + δ) - 1) / √(1 - r ^ 2)) < 0 := by
+    have h2 : (r * (1 + δ) - 1) < 0 := by linarith
+    have hEq : ((r * (1 + δ) - 1) / √(1 - r ^ 2))
+        = (r * (1 + δ) - 1) * (√(1 - r ^ 2))⁻¹ := by
+      field_simp
+    rw [hEq]
+    exact mul_neg_of_neg_of_pos h2 (inv_pos.2 hσ)
+  refine squeeze_zero'
+    (g := fun b : ℝ ↦ Phi ((r * ((1 + δ) * b) - b) / √(1 - r ^ 2)) + 1 / ((1 + δ) * b))
+    (Eventually.of_forall fun b ↦ div_nonneg measureReal_nonneg (Phi_nonneg _)) ?_ ?_
+  · filter_upwards [Filter.eventually_ge_atTop (1 / δ)] with b hb
+    have hb0 : 0 ≤ b := le_trans (by positivity) hb
+    have hδb : 1 ≤ δ * b := mul_comm b δ ▸ (div_le_iff₀ hδ0).1 hb
+    have hMb1 : b + 1 ≤ (1 + δ) * b := by nlinarith [hδb]
+    have hMpos : 0 < (1 + δ) * b := by linarith [hMb1]
+    have hden : 0 < Phi (-b) := (Phi_mem_Ioo (-b)).1
+    have hMills : Phi (-((1 + δ) * b)) ≤ gaussianPDFReal 0 1 ((1 + δ) * b) / ((1 + δ) * b) := by
+      have h := neg_mul_Phi_le_gaussianPDFReal (-((1 + δ) * b))
+      simp only [gaussianPDFReal_zero_one_neg, neg_neg] at h
+      rw [mul_comm] at h
+      exact (le_div_iff₀ hMpos).2 h
+    have hlow : gaussianPDFReal 0 1 (b + 1) ≤ Phi (-b) := by
+      rw [Phi_neg b]
+      exact gaussianPDFReal_one_add_le_one_sub_Phi hb0
+    have hdens : gaussianPDFReal 0 1 ((1 + δ) * b) ≤ gaussianPDFReal 0 1 (b + 1) :=
+      antitone_gaussianPDFReal_zero_one
+        (Set.mem_Ici.2 (by linarith [hb]))
+        (Set.mem_Ici.2 (by linarith [hb0])) hMb1
+    have hstep2 : Phi (-((1 + δ) * b)) / Phi (-b) ≤ 1 / ((1 + δ) * b) := by
+      calc Phi (-((1 + δ) * b)) / Phi (-b)
+          ≤ gaussianPDFReal 0 1 ((1 + δ) * b) / ((1 + δ) * b) / Phi (-b) :=
+            (div_le_div_iff_of_pos_right hden).2 hMills
+        _ = gaussianPDFReal 0 1 ((1 + δ) * b) / (((1 + δ) * b) * Phi (-b)) := by rw [div_div]
+        _ ≤ gaussianPDFReal 0 1 ((1 + δ) * b) / (((1 + δ) * b) * gaussianPDFReal 0 1 (b + 1)) :=
+            div_le_div_of_nonneg_left (gaussianPDFReal_nonneg 0 1 _)
+              (mul_pos hMpos (gaussianPDFReal_pos 0 1 (b + 1) (by simp)))
+              (mul_le_mul_of_nonneg_left hlow hMpos.le)
+        _ ≤ 1 / ((1 + δ) * b) := by
+            refine (div_le_div_iff₀ (mul_pos hMpos (gaussianPDFReal_pos 0 1 (b + 1) (by simp)))
+              hMpos).2 ?_
+            rw [mul_comm (gaussianPDFReal 0 1 ((1 + δ) * b)), one_mul]
+            exact mul_le_mul_of_nonneg_left hdens hMpos.le
+    have hchain : stdNormalPair.real {p : ℝ × ℝ | b < p.2 ∧ b < r * p.2 + √(1 - r ^ 2) * p.1}
+        / Phi (-b)
+        ≤ Phi ((r * ((1 + δ) * b) - b) / √(1 - r ^ 2)) + 1 / ((1 + δ) * b) := by
+      have hstep1 : stdNormalPair.real {p : ℝ × ℝ | b < p.2 ∧ b < r * p.2 + √(1 - r ^ 2) * p.1}
+          / Phi (-b)
+          ≤ Phi ((r * ((1 + δ) * b) - b) / √(1 - r ^ 2)) + Phi (-((1 + δ) * b)) / Phi (-b) := by
+        refine (div_le_iff₀ hden).2 ?_
+        rw [add_mul, div_mul_cancel₀ _ (ne_of_gt hden)]
+        exact survival_quadrant_le hr hr2 (by linarith [hMb1])
+      linarith
+    exact hchain
+  · have hterm1 : Tendsto (fun b : ℝ ↦ Phi ((r * ((1 + δ) * b) - b) / √(1 - r ^ 2)))
+        Filter.atTop (𝓝 0) := by
+      have hcomp0 : Tendsto (fun b : ℝ ↦ ((r * (1 + δ) - 1) / √(1 - r ^ 2)) * b) Filter.atTop
+          Filter.atBot := (tendsto_const_mul_atBot_of_neg hcoef).2 tendsto_id
+      have hcomp : Tendsto (fun b : ℝ ↦ b * ((r * (1 + δ) - 1) / √(1 - r ^ 2))) Filter.atTop
+          Filter.atBot :=
+        Tendsto.congr' (Eventually.of_forall fun b ↦
+          mul_comm ((r * (1 + δ) - 1) / √(1 - r ^ 2)) b) hcomp0
+      have hEq : ∀ b : ℝ, Phi (b * ((r * (1 + δ) - 1) / √(1 - r ^ 2)))
+          = Phi ((r * ((1 + δ) * b) - b) / √(1 - r ^ 2)) := by
+        intro b
+        have h : (r * ((1 + δ) * b) - b) / √(1 - r ^ 2)
+            = b * ((r * (1 + δ) - 1) / √(1 - r ^ 2)) := by
+          field_simp
+        rw [h]
+      exact Tendsto.congr' (Eventually.of_forall hEq) (tendsto_Phi_atBot.comp hcomp)
+    have hterm2 : Tendsto (fun b : ℝ ↦ 1 / ((1 + δ) * b)) Filter.atTop (𝓝 0) := by
+      have hEq : ∀ b : ℝ, (1 + δ)⁻¹ * (b : ℝ)⁻¹ = 1 / ((1 + δ) * b) := by
+        intro b
+        field_simp
+      have hc : Tendsto (fun _ : ℝ ↦ (1 + δ)⁻¹) Filter.atTop (𝓝 ((1 + δ)⁻¹)) :=
+        tendsto_const_nhds
+      have hlim : Tendsto (fun x : ℝ ↦ (1 + δ)⁻¹ * x⁻¹) Filter.atTop (𝓝 0) := by
+        simpa using hc.mul tendsto_inv_atTop_zero
+      exact Tendsto.congr' (Eventually.of_forall hEq) hlim
+    simpa using hterm1.add hterm2
+
 end MathFin
+
 
