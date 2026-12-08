@@ -4339,9 +4339,9 @@
     "mf-large-pool-density-mode": {
       "benchmark_file": "credit.json",
       "date": "2026-12-08",
-      "elapsed_s": 4.3,
-      "input_hash": "b847d4b080215e2aefac811818a6f7b25d06c480298e06bf6527985a0d1b0fb7",
-      "verified_at_commit": "6d63379"
+      "elapsed_s": 3.9,
+      "input_hash": "dd48ce92dcc38ea63ef76356d8ade8d5726110d1efecfbcf147a359b7e712c38",
+      "verified_at_commit": "3bc4c00"
     },
     "mf-last-survivor-annuity-value": {
       "benchmark_file": "actuarial.json",
