@@ -187,4 +187,83 @@ private theorem real_stdNormalPair_survival_quadrant {r : ℝ} (hr2 : r ^ 2 < 1)
   rw [hsec y]
   by_cases hy : b < y <;> simp [hy]
 
+
+/-! ### The no-upper-tail-dependence bound and limit -/
+
+/-- A function bounded between `0` and `1` everywhere is integrable on any measurable set
+against the standard normal law. -/
+private lemma integrableOn_bounded_gaussianReal {g : ℝ → ℝ} (hg : Measurable g) {s : Set ℝ}
+    (_hs : MeasurableSet s) (hpos : ∀ y, 0 ≤ g y) (hbound : ∀ y, g y ≤ 1) :
+    IntegrableOn g s (gaussianReal 0 1) := by
+  refine (integrable_const (1:ℝ) (μ := (gaussianReal 0 1).restrict s)).mono
+    hg.aestronglyMeasurable (Eventually.of_forall fun y ↦ ?_)
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (hpos y), abs_one]
+  exact hbound y
+
+/-- **Split bound for the upper-tail quadrant**: with `0 ≤ r`, `r² < 1`, `0 ≤ b ≤ M`, the
+probability that both Cholesky coordinates exceed `b` is at most the conditional first-coordinate
+exceedance at `M` times the second margin's tail, plus the second margin's tail at `M`. -/
+private theorem survival_quadrant_le {r : ℝ} (hr : 0 ≤ r) (hr2 : r ^ 2 < 1) {b M : ℝ}
+    (hb : 0 ≤ b) (hbM : b ≤ M) :
+    stdNormalPair.real {p : ℝ × ℝ | b < p.2 ∧ b < r * p.2 + √(1 - r ^ 2) * p.1}
+      ≤ Phi ((r * M - b) / √(1 - r ^ 2)) * Phi (-b) + Phi (-M) := by
+  have hσ : 0 < √(1 - r ^ 2) := Real.sqrt_pos.2 (by linarith)
+  rw [real_stdNormalPair_survival_quadrant hr2 b]
+  set f : ℝ → ℝ := fun y ↦ Phi ((r * y - b) / √(1 - r ^ 2)) with hfdef
+  have hfmeas : Measurable f := by fun_prop
+  have hf0 : ∀ y : ℝ, 0 ≤ f y := fun y ↦ Phi_nonneg _
+  have hf1 : ∀ y : ℝ, f y ≤ 1 := fun y ↦ Phi_le_one _
+  have hunion : (Ioi (b:ℝ)) = Ioc b M ∪ Ioi M := by
+    ext y
+    constructor
+    · intro h
+      by_cases h2 : y ≤ M
+      · exact Or.inl (by simpa [mem_Ioc] using ⟨h, h2⟩)
+      · exact Or.inr (by simpa [mem_Ioi] using lt_of_not_ge h2)
+    · rintro (h | h)
+      · exact Set.mem_Ioi.2 h.1
+      · exact Set.mem_Ioi.2 (lt_of_le_of_lt hbM (Set.mem_Ioi.1 h))
+  have hfint : IntegrableOn f (Ioc b M) (gaussianReal 0 1) :=
+    integrableOn_bounded_gaussianReal hfmeas measurableSet_Ioc hf0 hf1
+  have hfint2 : IntegrableOn f (Ioi M) (gaussianReal 0 1) :=
+    integrableOn_bounded_gaussianReal hfmeas measurableSet_Ioi hf0 hf1
+  have hint1 : ∫ y in Ioc b M, f y ∂(gaussianReal 0 1)
+      ≤ Phi ((r * M - b) / √(1 - r ^ 2)) * Phi (-b) := by
+    have hrσ : 0 ≤ r * √(1 - r ^ 2) := mul_nonneg hr hσ.le
+    have hsup : ∀ y ∈ Ioc b M, f y ≤ Phi ((r * M - b) / √(1 - r ^ 2)) := fun y hy ↦
+      Phi_le_Phi (by
+        show (r * y - b) / √(1 - r ^ 2) ≤ (r * M - b) / √(1 - r ^ 2)
+        exact (div_le_div_iff₀ hσ hσ).2 (by
+          nlinarith [mul_le_mul_of_nonneg_left hy.2 hr, hrσ]))
+    have hmargin : (gaussianReal 0 1).real (Ioi b) = Phi (-b) := by
+      rw [measureReal_def, gaussianReal_Ioi_toReal]
+    calc ∫ y in Ioc b M, f y ∂(gaussianReal 0 1)
+        ≤ ∫ y in Ioc b M, Phi ((r * M - b) / √(1 - r ^ 2)) ∂(gaussianReal 0 1) :=
+          setIntegral_mono_on₀ hfint
+            (integrableOn_bounded_gaussianReal
+              (g := fun _ : ℝ ↦ Phi ((r * M - b) / √(1 - r ^ 2))) (by fun_prop)
+              measurableSet_Ioc (fun _ => Phi_nonneg ((r * M - b) / √(1 - r ^ 2)))
+              (fun _ => Phi_le_one ((r * M - b) / √(1 - r ^ 2))))
+            measurableSet_Ioc.nullMeasurableSet hsup
+      _ = Phi ((r * M - b) / √(1 - r ^ 2)) * (gaussianReal 0 1).real (Ioc b M) := by
+          rw [setIntegral_const, smul_eq_mul, mul_comm]
+      _ ≤ Phi ((r * M - b) / √(1 - r ^ 2)) * Phi (-b) := by
+          have h2 : (gaussianReal 0 1).real (Ioc b M) ≤ (gaussianReal 0 1).real (Ioi b) :=
+            measureReal_mono Ioc_subset_Ioi_self
+          rw [← hmargin]
+          exact mul_le_mul_of_nonneg_left h2 (Phi_nonneg _)
+  have hint2 : ∫ y in Ioi M, f y ∂(gaussianReal 0 1) ≤ Phi (-M) := by
+    calc ∫ y in Ioi M, f y ∂(gaussianReal 0 1)
+        ≤ ∫ y in Ioi M, (1:ℝ) ∂(gaussianReal 0 1) :=
+          setIntegral_mono_on₀ hfint2
+            ((integrable_const (1:ℝ) (μ := (gaussianReal 0 1).restrict (Ioi M))))
+            measurableSet_Ioi.nullMeasurableSet (fun y _ ↦ hf1 y)
+      _ = (gaussianReal 0 1).real (Ioi M) := by rw [setIntegral_const, smul_eq_mul, mul_one]
+      _ = Phi (-M) := by rw [measureReal_def, gaussianReal_Ioi_toReal]
+  rw [hunion, setIntegral_union (s := Ioc b M) (t := Ioi M)
+    ((Set.Ioi_disjoint_Iic le_rfl).symm.mono Ioc_subset_Iic_self subset_rfl) measurableSet_Ioi
+    hfint hfint2]
+  linarith
+
 end MathFin
+
