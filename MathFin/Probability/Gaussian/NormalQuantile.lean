@@ -34,6 +34,8 @@ equivariance under the affine map `z ↦ m + σ z` (`quantile_gaussianReal`).
 * `Phi_PhiInv`, `PhiInv_Phi`: the two inverse identities.
 * `PhiInv_one_sub`: symmetry, `Φ⁻¹(1 − p) = −Φ⁻¹(p)`.
 * `PhiInv_nonneg_iff`, `PhiInv_pos_iff`: `Φ⁻¹(p)` has the sign of `p − 1/2`.
+* `continuousOn_PhiInv`, `hasDerivAt_PhiInv`: `Φ⁻¹` is continuous on `(0, 1)` and has derivative
+  `1/ϕ(Φ⁻¹ p)` there, the inverse-function companion of `hasDerivAt_Phi`.
 * `quantile_gaussianReal`: the `p`-quantile of `N(m, σ²)` is `m + σ Φ⁻¹(p)`.
 
 ## References
@@ -51,7 +53,7 @@ MSC 60E05, MSC 62G30
 
 namespace MathFin
 
-open MeasureTheory ProbabilityTheory Set
+open MeasureTheory ProbabilityTheory Set Filter Topology
 open scoped NNReal
 
 variable {p x : ℝ}
@@ -133,6 +135,44 @@ theorem PhiInv_nonneg_iff (hp : p ∈ Ioo 0 1) : 0 ≤ PhiInv p ↔ 1 / 2 ≤ p 
 /-- `Φ⁻¹(p) > 0` exactly when `p > 1/2`. -/
 theorem PhiInv_pos_iff (hp : p ∈ Ioo 0 1) : 0 < PhiInv p ↔ 1 / 2 < p := by
   rw [← strictMono_Phi.lt_iff_lt, Phi_PhiInv hp, Phi_zero]
+
+/-- `Φ⁻¹` is continuous on `(0, 1)`: strict monotonicity of `Φ` pulls the image of the
+ε-neighborhood of `Φ⁻¹ p` back to a neighborhood of `p`. -/
+theorem continuousOn_PhiInv : ContinuousOn PhiInv (Ioo 0 1) := fun p hp ↦ by
+  have hnb : ∀ ε > 0, ∀ᶠ y in 𝓝 p, PhiInv y ∈ Ioo (PhiInv p - ε) (PhiInv p + ε) := fun ε hε ↦ by
+    have h0 : Phi (PhiInv p - ε) < p :=
+      by linarith [Phi_lt_Phi (by linarith : PhiInv p - ε < PhiInv p), Phi_PhiInv hp]
+    have h1 : p < Phi (PhiInv p + ε) :=
+      by linarith [Phi_lt_Phi (by linarith : PhiInv p < PhiInv p + ε), Phi_PhiInv hp]
+    filter_upwards [Ioo_mem_nhds h0 h1] with y hy
+    have hy01 : y ∈ Ioo 0 1 := ⟨(Phi_pos _).trans hy.1, hy.2.trans_le (Phi_le_one _)⟩
+    refine ⟨?_, ?_⟩
+    · have hle : ¬ PhiInv y ≤ PhiInv p - ε := fun hle ↦
+        absurd hy.1 (not_lt.2 ((PhiInv_le_iff hy01).1 hle))
+      exact lt_of_not_ge hle
+    · rcases lt_or_ge (PhiInv y) (PhiInv p + ε) with h | h
+      · exact h
+      · exact absurd hy.2 (not_lt.2 (by rw [← Phi_PhiInv hy01]; exact Phi_le_Phi h))
+  refine (Metric.tendsto_nhds.2 fun ε hε ↦ ?_).mono_left nhdsWithin_le_nhds
+  filter_upwards [hnb (ε / 2) (by linarith)] with z hz
+  rw [Real.dist_eq]
+  have h1 : PhiInv p - ε / 2 < PhiInv z := hz.1
+  have h2 : PhiInv z < PhiInv p + ε / 2 := hz.2
+  exact abs_lt.2 ⟨by linarith, by linarith⟩
+
+/-- **The derivative of the normal quantile**: `Φ⁻¹` has derivative `1/ϕ(Φ⁻¹ p)` at every
+`p ∈ (0, 1)` — the inverse-function companion of `hasDerivAt_Phi`. -/
+theorem hasDerivAt_PhiInv (hp : p ∈ Ioo 0 1) :
+    HasDerivAt PhiInv (gaussianPDFReal 0 1 (PhiInv p))⁻¹ p := by
+  have hne : gaussianPDFReal 0 1 (PhiInv p) ≠ 0 :=
+    ne_of_gt (gaussianPDFReal_pos 0 1 (PhiInv p) one_ne_zero)
+  have hfg : ∀ᶠ y in 𝓝 p, Phi (PhiInv y) = y := by
+    filter_upwards [Ioo_mem_nhds hp.1 hp.2] with y hy
+    exact Phi_PhiInv hy
+  have hc : ContinuousAt PhiInv p :=
+    (continuousOn_PhiInv p hp).continuousAt (Ioo_mem_nhds hp.1 hp.2)
+  have h := HasDerivAt.of_local_left_inverse hc (hasDerivAt_Phi (PhiInv p)) hne hfg
+  exact h
 
 /-- Every Gaussian law is an affine image of the standard one:
 `N(m, v) = (z ↦ √v · z + m)_* N(0, 1)`. -/
