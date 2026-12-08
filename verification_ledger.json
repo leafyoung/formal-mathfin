@@ -5141,6 +5141,13 @@
       "input_hash": "e25417ca02494643cf701e1a3ea432aa088dc73072d0ca955b997ad6f26f0164",
       "verified_at_commit": "972a7e2"
     },
+    "mf-rank-correlation-attainable": {
+      "benchmark_file": "credit.json",
+      "date": "2026-12-08",
+      "elapsed_s": 4.0,
+      "input_hash": "ee32718554937f7c5ba9f85305c0498053f46b66e7700ac413fc2b04ea18e0f1",
+      "verified_at_commit": "b52849d"
+    },
     "mf-reflection-principle-counting": {
       "benchmark_file": "binomial.json",
       "date": "2026-12-01",
