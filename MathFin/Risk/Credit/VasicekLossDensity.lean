@@ -123,7 +123,7 @@ theorem prob_oneFactorPD_le_eq (hρ : ρ ∈ Ioo 0 1) {x : ℝ} (hx : x ∈ Ioo 
 /-- The distribution function of the loss is the same probability read off any law carrying a
 standard normal factor: `P[oneFactorPD π ρ F ≤ x] = largePoolLossCDF π ρ x`. -/
 theorem prob_oneFactorPD_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [IsProbabilityMeasure P] {F : Ω → ℝ} (hF : HasLaw F (gaussianReal 0 1) P) {x : ℝ} :
+    {F : Ω → ℝ} (hF : HasLaw F (gaussianReal 0 1) P) {x : ℝ} :
     P.real {ω | oneFactorPD π ρ (F ω) ≤ x} = largePoolLossCDF π ρ x := by
   rw [hF.measureReal_eq (measurableSet_le (measurable_oneFactorPD π ρ)
     (measurable_const : Measurable fun _ : ℝ => x))]

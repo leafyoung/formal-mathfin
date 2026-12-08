@@ -4004,3 +4004,25 @@ Classical.choice, Quot.sound] -/
 Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.cramerLundberg_ruin_le
+
+/-- info: 'MathFin.prob_oneFactorPD_le_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.prob_oneFactorPD_le_eq
+
+/-- info: 'MathFin.prob_oneFactorPD_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.prob_oneFactorPD_le
+
+/-- info: 'MathFin.deriv_largePoolLossCDF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.deriv_largePoolLossCDF
+
+/-- info: 'MathFin.deriv_largePoolLossCDF_le_at_mode' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.deriv_largePoolLossCDF_le_at_mode
+
+/-- info: 'MathFin.deriv_largePoolLossCDF_lt_at_mode' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.deriv_largePoolLossCDF_lt_at_mode

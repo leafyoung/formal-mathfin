@@ -995,6 +995,7 @@ public import MathFin.Risk.LawInvariance
 public import MathFin.Risk.Credit.BernoulliMixture
 public import MathFin.Risk.Credit.CreditMetrics
 public import MathFin.Risk.Credit.VasicekIRB
+public import MathFin.Risk.Credit.VasicekLossDensity
 -- LHP tranche expected loss: the Vasicek (2002) stop-loss closed form and the finite-pool limit
 public import MathFin.Risk.Credit.TrancheLoss
 public import MathFin.Risk.SACCRExposure

@@ -47,6 +47,23 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The density and the mode of the large-pool loss (2026-12-09)
+
+One `full` entry. `mf-large-pool-density-mode` (`benchmarks/credit.json`) derives the
+distributional side of the one-factor Gaussian threshold model, the companion of the quantile
+side in `Risk/Credit/VasicekIRB.lean`: the distribution function of the large-pool loss,
+defined as the probability that the conditional default probability `oneFactorPD π ρ F` of a
+standard normal factor `F` is at most `x`, is on `(0, 1)` the Vasicek 2002 curve
+`Φ((√(1 − ρ) Φ⁻¹ x − Φ⁻¹ π)/√ρ)` (eq. (5)); the same probability under any law carrying a standard
+normal factor equals the curve's value; the curve has on `(0, 1)` the density printed after
+eq. (5) of Vasicek 2002,
+`√((1 − ρ)/ρ) · exp(−(1/(2ρ))·(√(1 − ρ) Φ⁻¹ x − Φ⁻¹ π)² + ½·Φ⁻¹ x²)`, as its derivative; and for
+`ρ < 1/2` that density is at most its value at `Φ(√(1 − ρ) Φ⁻¹ π/(1 − 2ρ))` and strictly below it
+at every other point of `(0, 1)` — unimodal. The new module is
+`MathFin/Risk/Credit/VasicekLossDensity.lean`; its inverse-function input, the quantile's
+continuity on `(0, 1)` and the derivative `1/ϕ(Φ⁻¹ p)` (`hasDerivAt_PhiInv`), is additive in
+the existing `MathFin/Probability/Gaussian/NormalQuantile.lean`. Axiom-clean.
+
 ### Doob's Lᵖ maximal inequality in continuous time (2026-12-03)
 
 Two `full` entries. `cm-doob-lp-right-continuous` (`benchmarks/continuous_martingales.json`)
