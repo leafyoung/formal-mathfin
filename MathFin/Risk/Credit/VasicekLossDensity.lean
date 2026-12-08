@@ -72,8 +72,9 @@ variable {π ρ : ℝ}
 
 /-- The **distribution function of the large-pool loss**: the probability that the conditional
 default probability `oneFactorPD π ρ F` of a standard normal factor `F` is at most `x`. On
-`π, ρ, x ∈ (0, 1)` this is the Vasicek loss distribution `F(x; π, ρ)` of Vasicek 2002 eq. (5),
-proved in `prob_oneFactorPD_le_eq`; outside that cube the value is junk. -/
+`ρ, x ∈ (0, 1)` this is the Vasicek loss distribution `F(x; π, ρ)` of Vasicek 2002 eq. (5),
+proved in `prob_oneFactorPD_le_eq`; the statements hold for every `π`, and the credit reading,
+where `π` is a default probability, needs `π ∈ (0, 1)`. At `ρ ∉ (0, 1)` the value is junk. -/
 noncomputable def largePoolLossCDF (π ρ x : ℝ) : ℝ :=
   (gaussianReal 0 1).real {f | oneFactorPD π ρ f ≤ x}
 
@@ -161,7 +162,7 @@ private lemma largePoolLossDensity_eq_mul (hρ : ρ ∈ Ioo 0 1) (x : ℝ) :
       = Real.sqrt (2 * Real.pi) * Real.exp (PhiInv x ^ 2 / 2) := by
     rw [mul_inv_rev, inv_inv, ← Real.exp_neg, neg_neg, mul_comm]
   rw [hpdf ((√(1 - ρ) * PhiInv x - PhiInv π) / √ρ), hpdf (PhiInv x), hneg2, hinv, hA, hdiv]
-  show √((1 - ρ) / ρ) * Real.exp (-(√(1 - ρ) * PhiInv x - PhiInv π) ^ 2 / (2 * ρ)
+  change √((1 - ρ) / ρ) * Real.exp (-(√(1 - ρ) * PhiInv x - PhiInv π) ^ 2 / (2 * ρ)
       + PhiInv x ^ 2 / 2) = _
   rw [Real.sqrt_div hρ1.le ρ, Real.exp_add]
   have hc0 : Real.sqrt (2 * Real.pi) ≠ 0 := ne_of_gt (Real.sqrt_pos.2 (by positivity))
@@ -197,8 +198,8 @@ theorem deriv_largePoolLossCDF (hρ : ρ ∈ Ioo 0 1) {x : ℝ} (hx : x ∈ Ioo 
 /-- The **mode of the large-pool loss density**: `Φ(√(1 − ρ) Φ⁻¹(π)/(1 − 2ρ))`, the point the
 density of Vasicek 2002 (after eq. (5)) peaks at when `ρ < 1/2`
 (`deriv_largePoolLossCDF_le_at_mode`). At `ρ = 1/2` the denominator vanishes; there the density
-is monotone and has no mode. The credit reading needs `π ∈ (0, 1)`, where `Φ⁻¹(π)` is the
-default-probability quantile; at `π ∉ (0, 1)` the value is junk. -/
+is monotone and has no mode. The statements hold for every `π`; the credit reading, where
+`Φ⁻¹(π)` is the default-probability quantile, needs `π ∈ (0, 1)`. -/
 noncomputable def largePoolLossMode (π ρ : ℝ) : ℝ :=
   Phi (√(1 - ρ) * PhiInv π / (1 - 2 * ρ))
 
