@@ -445,6 +445,365 @@ public theorem tendsto_gaussianFactorCopula_upperTail (hρ : ρ ∈ Icc (-1) 1) 
       fun h => ⟨(hgt q hq _).1 h.1, (hgt q hq _).1 h.2⟩⟩
   simp only [Function.comp_apply, hnum, hPhi]
 
+/-! ### The distribution function as an integral over the systematic factor -/
+
+/-- **Distribution function by fibers**: for `ρ ∈ (−1, 1)` and `u ∈ (0,1)ⁿ`,
+`C_ρ(u) = ∫ ∏ᵢ Φ((Φ⁻¹(uᵢ) − ρ x)/√(1−ρ²)) dγ(x)`: conditioning on the systematic factor makes
+the names independent, each conditional margin being the normal CDF at the shifted, rescaled
+threshold. -/
+private lemma real_gaussianFactorCopula_Iic (hρ : ρ ∈ Ioo (-1) 1) (hu : ∀ i, u i ∈ Ioo (0:ℝ) 1) :
+    (gaussianFactorCopula n ρ).real (Iic u)
+      = ∫ x : ℝ, ∏ i, Phi ((PhiInv (u i) - ρ * x) / √(1 - ρ ^ 2)) ∂(gaussianReal 0 1) := by
+  have hρσ : 0 < √(1 - ρ ^ 2) := Real.sqrt_pos.2 (by nlinarith [hρ.1, hρ.2])
+  have hρIcc : ρ ∈ Icc (-1) 1 := ⟨le_of_lt hρ.1, le_of_lt hρ.2⟩
+  rw [gaussianFactorCopula_real_Iic hρIcc u hu]
+  have hSd : {z : ℝ × (Fin n → ℝ) | gaussianFactorVec ρ z ≤ fun i ↦ PhiInv (u i)}
+      = {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)} := rfl
+  rw [hSd]
+  have hmeasF : Measurable fun z : ℝ × (Fin n → ℝ) ↦ fun i ↦ ρ * z.1 + √(1 - ρ ^ 2) * z.2 i :=
+    measurable_pi_iff.2 fun i ↦ by fun_prop
+  have hIicEq : (Iic (fun i ↦ PhiInv (u i)) : Set (Fin n → ℝ))
+      = Set.pi univ (fun i ↦ Iic (PhiInv (u i))) := by
+    ext w
+    simp [Pi.le_def]
+  have hpre : {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}
+      = (fun z : ℝ × (Fin n → ℝ) ↦ fun i ↦ ρ * z.1 + √(1 - ρ ^ 2) * z.2 i) ⁻¹'
+          Iic (fun i ↦ PhiInv (u i)) := rfl
+  have hmeasS : MeasurableSet
+      {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)} := by
+    rw [hpre, hIicEq]
+    exact hmeasF ((measurableSet_pi (t := fun i ↦ Iic (PhiInv (u i))) Set.countable_univ).2
+      (Or.inl fun i _ ↦ measurableSet_Iic))
+  have hint1 : (stdNormalFactors n).real
+        {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}
+      = ∫ z, {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
+          (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ)) z ∂(stdNormalFactors n) := by
+    rw [integral_indicator hmeasS]
+    simp
+  have hint2 : ∫ z, {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
+        (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ)) z ∂(stdNormalFactors n)
+      = ∫ x, ∫ w, {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
+          (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ)) (x, w) ∂(stdNormalVec (Fin n)) ∂(gaussianReal 0 1) := by
+    rw [stdNormalFactors]
+    exact integral_prod ({z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
+      (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ))) ((integrable_const (1:ℝ)).indicator hmeasS)
+  have hsec : ∀ x : ℝ,
+      ∫ w, {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
+          (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ)) (x, w) ∂(stdNormalVec (Fin n))
+      = ∏ i, Phi ((PhiInv (u i) - ρ * x) / √(1 - ρ ^ 2)) := by
+    intro x
+    have hpt : ∀ w : Fin n → ℝ,
+        {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
+            (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ)) (x, w)
+        = ({w : Fin n → ℝ | ∀ i, ρ * x + √(1 - ρ ^ 2) * w i ≤ PhiInv (u i)}).indicator
+            (fun _ : Fin n → ℝ ↦ (1:ℝ)) w := by
+      intro w
+      by_cases hw : ∀ i, ρ * x + √(1 - ρ ^ 2) * w i ≤ PhiInv (u i)
+      · rw [Set.indicator_of_mem (by simpa using hw), Set.indicator_of_mem (by simpa using hw)]
+      · rw [Set.indicator_of_notMem (by simpa using hw), Set.indicator_of_notMem (by simpa using hw)]
+    rw [integral_congr_ae (Eventually.of_forall hpt)]
+    have hSx : {w : Fin n → ℝ | ∀ i, ρ * x + √(1 - ρ ^ 2) * w i ≤ PhiInv (u i)}
+        = Set.pi univ (fun i ↦ Iic ((PhiInv (u i) - ρ * x) / √(1 - ρ ^ 2))) := by
+      ext w
+      simp only [Set.mem_ofPred_eq, Set.mem_pi, Set.mem_Iic, Set.mem_univ, true_implies]
+      exact forall_congr' fun i ↦
+        ⟨fun h => (le_div_iff₀ hρσ).2 (by rw [mul_comm]; linarith),
+          fun h => by
+            have h2 := (le_div_iff₀ hρσ).1 h
+            rw [mul_comm] at h2
+            linarith⟩
+    rw [hSx]
+    have hI : ∫ w, (Set.pi univ fun i ↦ Iic ((PhiInv (u i) - ρ * x) / √(1 - ρ ^ 2))).indicator
+          (fun _ : Fin n → ℝ ↦ (1:ℝ)) w ∂(stdNormalVec (Fin n))
+        = (stdNormalVec (Fin n)).real
+            (Set.pi univ fun i ↦ Iic ((PhiInv (u i) - ρ * x) / √(1 - ρ ^ 2))) := by
+      rw [integral_indicator ((measurableSet_pi (t := fun i ↦
+        Iic ((PhiInv (u i) - ρ * x) / √(1 - ρ ^ 2))) Set.countable_univ).2
+        (Or.inl fun i _ ↦ measurableSet_Iic))]
+      simp
+    rw [hI, measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
+    exact Finset.prod_congr rfl fun i _ ↦ by
+      rw [← measureReal_def, ← ProbabilityTheory.cdf_eq_real]
+      exact congrFun cdf_gaussianReal_zero_one _
+  rw [hint1, hint2]
+  exact integral_congr_ae (Eventually.of_forall hsec)
+
+/-- `Φ(minᵢ Φ⁻¹(uᵢ)) = minᵢ uᵢ` on `(0,1)ⁿ`: the normal CDF commutes with finite minima of
+quantiles. -/
+private lemma Phi_inf_inv_min [Nonempty (Fin n)] (hu : ∀ i, u i ∈ Ioo (0:ℝ) 1) :
+    Phi (Finset.univ.inf' (Finset.univ_nonempty (α := Fin n)) (fun i : Fin n ↦ PhiInv (u i)))
+      = Finset.univ.inf' (Finset.univ_nonempty (α := Fin n)) u := by
+  obtain ⟨i₁, -, ht₁⟩ := Finset.exists_mem_eq_inf' (Finset.univ_nonempty (α := Fin n))
+    (fun i : Fin n ↦ PhiInv (u i))
+  obtain ⟨i₀, -, hui⟩ := Finset.exists_mem_eq_inf' (Finset.univ_nonempty (α := Fin n)) u
+  have hle₁ : PhiInv (u i₁) ≤ PhiInv (u i₀) := by
+    rw [← ht₁]
+    exact Finset.inf'_le (fun i : Fin n ↦ PhiInv (u i)) (Finset.mem_univ i₀)
+  have h2 : u i₀ ≤ u i₁ := by
+    rw [← hui]
+    exact Finset.inf'_le u (Finset.mem_univ i₁)
+  have hle₂ : PhiInv (u i₀) ≤ PhiInv (u i₁) := by
+    by_cases h : PhiInv (u i₁) < PhiInv (u i₀)
+    · exact absurd ((strictMonoOn_PhiInv.lt_iff_lt (hu i₁) (hu i₀)).mp h) (by linarith)
+    · exact le_of_not_gt h
+  rw [ht₁, le_antisymm hle₁ hle₂, hui]
+  exact Phi_PhiInv (hu i₀)
+
+/-- `√(1−ρ²)⁻¹ → +∞` along `ρ → c` for either endpoint `c = ±1` of the loading interval. -/
+private lemma tendsto_inv_sqrt_sub_sq_atTop {c : ℝ} (hc2 : c ^ 2 = 1) :
+    Tendsto (fun ρ : ℝ ↦ (√(1 - ρ ^ 2))⁻¹) (𝓝[Ioo (-1) 1] c) Filter.atTop := by
+  have hσ0 : Tendsto (fun ρ : ℝ ↦ √(1 - ρ ^ 2)) (𝓝[Ioo (-1) 1] c) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · exact (((Real.continuous_sqrt).comp (continuous_const.sub (continuous_pow 2))).tendsto'
+          c 0 (by show Real.sqrt (1 - c ^ 2) = 0; rw [hc2, sub_self]; exact
+            Real.sqrt_zero)).mono_left (nhdsWithin_le_nhds)
+    · exact Filter.eventually_of_mem self_mem_nhdsWithin
+        (fun ρ hρ ↦ Set.mem_Ioi.2 (Real.sqrt_pos.2 (by nlinarith [hρ.1, hρ.2])))
+  exact hσ0.inv_tendsto_nhdsGT_zero
+
+/-- The per-name conditional margin `Φ((t − ρ x)/√(1−ρ²))` tends to `1` along `ρ → c = ±1`
+when the limiting numerator `t − c x` is positive. -/
+private lemma tendsto_Phi_div_atTop_atEnd {c x : ℝ} (hc2 : c ^ 2 = 1) (t : ℝ)
+    (hpos : 0 < t - c * x) :
+    Tendsto (fun ρ : ℝ ↦ Phi ((t - ρ * x) / √(1 - ρ ^ 2))) (𝓝[Ioo (-1) 1] c) (𝓝 1) := by
+  have hnum : Tendsto (fun ρ : ℝ ↦ t - ρ * x) (𝓝[Ioo (-1) 1] c) (𝓝 (t - c * x)) :=
+    (((continuous_const.sub (continuous_id.mul continuous_const)).continuousAt).tendsto).mono_left
+      (nhdsWithin_le_nhds)
+  have hq : Tendsto (fun ρ : ℝ ↦ (t - ρ * x) * (√(1 - ρ ^ 2))⁻¹)
+      (𝓝[Ioo (-1) 1] c) Filter.atTop := hnum.pos_mul_atTop hpos (tendsto_inv_sqrt_sub_sq_atTop hc2)
+  exact (tendsto_Phi_atTop.comp hq).congr'
+    (Eventually.of_forall fun ρ ↦ by simp only [Function.comp_apply, div_eq_mul_inv])
+
+/-- The per-name conditional margin `Φ((t − ρ x)/√(1−ρ²))` tends to `0` along `ρ → c = ±1`
+when the limiting numerator `t − c x` is negative. -/
+private lemma tendsto_Phi_div_atBot_atEnd {c x : ℝ} (hc2 : c ^ 2 = 1) (t : ℝ)
+    (hneg : t - c * x < 0) :
+    Tendsto (fun ρ : ℝ ↦ Phi ((t - ρ * x) / √(1 - ρ ^ 2))) (𝓝[Ioo (-1) 1] c) (𝓝 0) := by
+  have hnum : Tendsto (fun ρ : ℝ ↦ t - ρ * x) (𝓝[Ioo (-1) 1] c) (𝓝 (t - c * x)) :=
+    (((continuous_const.sub (continuous_id.mul continuous_const)).continuousAt).tendsto).mono_left
+      (nhdsWithin_le_nhds)
+  have hq : Tendsto (fun ρ : ℝ ↦ (t - ρ * x) * (√(1 - ρ ^ 2))⁻¹)
+      (𝓝[Ioo (-1) 1] c) Filter.atBot := hnum.neg_mul_atTop hneg (tendsto_inv_sqrt_sub_sq_atTop hc2)
+  exact (tendsto_Phi_atBot.comp hq).congr'
+    (Eventually.of_forall fun ρ ↦ by simp only [Function.comp_apply, div_eq_mul_inv])
+
+/-! ### The independence limit -/
+
+/-- **The independence limit** (`BagariaFIDP`, ch. 18): the one-factor Gaussian copula's
+distribution function tends to the independence copula's, `C_ρ(u) → ∏ᵢ uᵢ`, as the loading
+`ρ → 0`. -/
+public theorem tendsto_gaussianFactorCopula_real_Iic_zero (hu : ∀ i, u i ∈ Ioo (0:ℝ) 1) :
+    Tendsto (fun r : ℝ ↦ (gaussianFactorCopula n r).real (Iic u)) (𝓝[Ioo (-1) 1] 0)
+      (𝓝 ((independenceCopula (Fin n)).real (Iic u))) := by
+  have huIcc : ∀ i, u i ∈ Icc 0 1 := fun i ↦ ⟨le_of_lt (hu i).1, le_of_lt (hu i).2⟩
+  rw [independenceCopula_real_Iic u huIcc]
+  have hval : ∀ r ∈ Ioo (-1) 1, (gaussianFactorCopula n r).real (Iic u)
+      = ∫ x : ℝ, ∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)) ∂(gaussianReal 0 1) :=
+    fun r hρ ↦ real_gaussianFactorCopula_Iic hρ hu
+  have hcont : ∀ r ∈ Ioo (-1) 1, ∀ i, Continuous
+      fun x : ℝ ↦ (PhiInv (u i) - r * x) / √(1 - r ^ 2) := by
+    intro r hρ i
+    exact Continuous.div (continuous_const.sub (continuous_const.mul continuous_id))
+      continuous_const
+      (fun x ↦ ne_of_gt (Real.sqrt_pos.2 (by nlinarith [hρ.1, hρ.2])))
+  have hmeasF : ∀ r ∈ Ioo (-1) 1, AEStronglyMeasurable
+      (fun x : ℝ ↦ ∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2))) (gaussianReal 0 1) :=
+    fun r hρ ↦ (Continuous.measurable (continuous_finsetProd Finset.univ
+      fun i _ ↦ (continuous_Phi.comp (hcont r hρ i)))).aestronglyMeasurable
+  have hlim : ∀ᵐ x : ℝ ∂(gaussianReal 0 1),
+      Tendsto (fun r : ℝ ↦ ∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)))
+        (𝓝[Ioo (-1) 1] 0) (𝓝 (∏ i, u i)) := by
+    refine Eventually.of_forall fun x ↦ ?_
+    have hfac1 : ∀ i : Fin n, Tendsto
+        (fun r : ℝ ↦ Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2))) (𝓝[Ioo (-1) 1] 0) (𝓝 (u i)) := by
+      intro i
+      have hcd0 : ContinuousAt (fun r : ℝ ↦ (PhiInv (u i) - r * x) / √(1 - r ^ 2)) 0 :=
+        ContinuousAt.div
+          ((continuous_const.sub (continuous_id.mul continuous_const)).continuousAt)
+          (((Real.continuous_sqrt).comp (continuous_const.sub (continuous_pow 2))).continuousAt)
+          (by norm_num)
+      have h3 : Tendsto (fun r : ℝ ↦ Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)))
+          (𝓝 (0:ℝ)) (𝓝 (((fun r : ℝ ↦ Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2))) 0))) :=
+        ((continuous_Phi.continuousAt).comp hcd0).tendsto
+      have hv : ((fun r : ℝ ↦ Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2))) 0) = u i := by
+        simp [Phi_PhiInv (hu i)]
+      rw [hv] at h3
+      exact h3.mono_left (nhdsWithin_le_nhds)
+    exact tendsto_finsetProd Finset.univ (fun i _ ↦ hfac1 i)
+  refine Tendsto.congr' (Filter.eventually_of_mem self_mem_nhdsWithin fun r hρ ↦
+    (hval r hρ).symm) ?_
+  simpa using tendsto_integral_filter_of_dominated_convergence (fun _ : ℝ ↦ (1:ℝ))
+    (Filter.eventually_of_mem self_mem_nhdsWithin fun r hρ ↦ hmeasF r hρ)
+    (Filter.eventually_of_mem self_mem_nhdsWithin fun r _ ↦
+      Eventually.of_forall fun x ↦ by
+        show ‖(∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)) : ℝ)‖ ≤ 1
+        rw [Real.norm_eq_abs, abs_of_nonneg (Finset.prod_nonneg fun i _ ↦ Phi_nonneg _)]
+        exact Finset.prod_le_one₀ (fun i _ ↦ Phi_nonneg _) fun i _ ↦ Phi_le_one _)
+    (integrable_const (1:ℝ)) hlim
+
+/-! ### The comonotone limits -/
+
+/-- **The comonotone limit from above** (`BagariaFIDP`, ch. 18): `C_ρ(u) → M(u) = minᵢ uᵢ`
+pointwise on the distribution function as the loading `ρ → 1`. At `ρ = 1` the copula is
+comonotone, so the limit is the upper Fréchet–Hoeffding bound. -/
+public theorem tendsto_gaussianFactorCopula_real_Iic_one [Nonempty (Fin n)]
+    (hu : ∀ i, u i ∈ Ioo (0:ℝ) 1) :
+    Tendsto (fun r : ℝ ↦ (gaussianFactorCopula n r).real (Iic u)) (𝓝[Ioo (-1) 1] 1)
+      (𝓝 ((comonotoneCopula (Fin n)).real (Iic u))) := by
+  have huIcc : ∀ i, u i ∈ Icc 0 1 := fun i ↦ ⟨le_of_lt (hu i).1, le_of_lt (hu i).2⟩
+  rw [comonotoneCopula_real_Iic u huIcc]
+  obtain ⟨i₀, -, hmin⟩ := Finset.exists_mem_eq_inf' (Finset.univ_nonempty (α := Fin n))
+    (fun i : Fin n ↦ PhiInv (u i))
+  set m : ℝ := Finset.univ.inf' (Finset.univ_nonempty (α := Fin n))
+    (fun i : Fin n ↦ PhiInv (u i)) with hm
+  have hval : ∫ x : ℝ, (Iio m).indicator (fun _ : ℝ ↦ (1:ℝ)) x ∂(gaussianReal 0 1)
+      = Finset.univ.inf' (Finset.univ_nonempty (α := Fin n)) u := by
+    have hIio : (gaussianReal (0:ℝ) 1).real (Iio m)
+        = Finset.univ.inf' (Finset.univ_nonempty (α := Fin n)) u := by
+      have hphi : (gaussianReal (0:ℝ) 1).real (Iio m) = Phi m := by
+        have hNull : NullSingletonClass (gaussianReal (0:ℝ) 1) :=
+          nullSingletonClass_gaussianReal one_ne_zero
+        have h0 : (gaussianReal (0:ℝ) 1) {m} = 0 :=
+          @NullSingletonClass.measure_singleton (α := ℝ) (m0 := _) (μ := gaussianReal (0:ℝ) 1)
+            (nullSingletonClass_gaussianReal one_ne_zero) m
+        have hdec : (gaussianReal (0:ℝ) 1) (Iic m)
+            = (gaussianReal (0:ℝ) 1) (Iio m) + (gaussianReal (0:ℝ) 1) {m} := by
+          rw [show (Iic m : Set ℝ) = Iio m ∪ {m} by
+            ext z
+            simp only [Set.mem_Iic, Set.mem_union, Set.mem_Iio, Set.mem_singleton_iff,
+              le_iff_lt_or_eq],
+            measure_union (Set.disjoint_singleton_right.mpr (lt_irrefl m))
+              (measurableSet_singleton m)]
+        have h4 : (gaussianReal (0:ℝ) 1) (Iic m) = (gaussianReal (0:ℝ) 1) (Iio m) := by
+          rw [hdec, h0, add_zero]
+        rw [measureReal_def, ← h4, ← measureReal_def, ← ProbabilityTheory.cdf_eq_real]
+        exact congrFun cdf_gaussianReal_zero_one _
+      rw [hphi, hm, Phi_inf_inv_min hu]
+    rw [integral_indicator measurableSet_Iio,
+      show (∫ x in Iio m, (1:ℝ) ∂(gaussianReal 0 1))
+          = (gaussianReal (0:ℝ) 1).real (Iio m) from by simp]
+    rw [hIio]
+  have hae : ∀ᵐ x : ℝ ∂(gaussianReal 0 1), x ≠ m := by
+    rw [MeasureTheory.ae_iff]
+    have hNull : NullSingletonClass (gaussianReal (0:ℝ) 1) :=
+      nullSingletonClass_gaussianReal one_ne_zero
+    have hms := @NullSingletonClass.measure_singleton (α := ℝ) (m0 := _) (μ := gaussianReal (0:ℝ) 1)
+      (nullSingletonClass_gaussianReal one_ne_zero) m
+    simp [hms]
+  have hlim : ∀ᵐ x : ℝ ∂(gaussianReal 0 1),
+      Tendsto (fun r : ℝ ↦ ∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)))
+        (𝓝[Ioo (-1) 1] 1)
+        (𝓝 ((Iio m).indicator (fun _ : ℝ ↦ (1:ℝ)) x)) := by
+    filter_upwards [hae] with x hx
+    by_cases hxm : x < m
+    · rw [Set.indicator_of_mem (Set.mem_Iio.2 hxm)]
+      simpa using tendsto_finsetProd Finset.univ fun i _ ↦
+        tendsto_Phi_div_atTop_atEnd (c := 1) (by norm_num) (PhiInv (u i))
+          (by
+            simp only [one_mul]
+            linarith [Finset.inf'_le (fun i : Fin n ↦ PhiInv (u i)) (Finset.mem_univ i), hxm])
+    · have hxgt : m < x := lt_of_le_of_ne (le_of_not_gt hxm) (Ne.symm hx)
+      rw [Set.indicator_of_notMem (fun hh : x ∈ Iio m ↦ hxm (Set.mem_Iio.1 hh))]
+      refine squeeze_zero'
+        (g := fun r : ℝ ↦ Phi ((PhiInv (u i₀) - r * x) / √(1 - r ^ 2)))
+        (Eventually.of_forall fun r ↦ Finset.prod_nonneg fun i _ ↦ Phi_nonneg _) ?_ ?_
+      · filter_upwards with r
+        have hsplit := Finset.mul_prod_erase Finset.univ
+          (fun i ↦ Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2))) (Finset.mem_univ i₀)
+        rw [← hsplit]
+        exact le_trans (mul_le_mul_of_nonneg_left
+          (Finset.prod_le_one₀ (fun i _ ↦ Phi_nonneg _) fun i _ ↦ Phi_le_one _) (Phi_nonneg _))
+          (by rw [mul_one])
+      · exact tendsto_Phi_div_atBot_atEnd (c := 1) (by norm_num) (PhiInv (u i₀))
+          (by simp only [one_mul]; linarith [hmin, hxgt])
+  have hdct := tendsto_integral_filter_of_dominated_convergence (fun _ : ℝ ↦ (1:ℝ))
+    (Filter.eventually_of_mem self_mem_nhdsWithin fun r hρ ↦
+      ((Continuous.measurable
+          (continuous_finsetProd Finset.univ fun i _ ↦
+            continuous_Phi.comp
+              (Continuous.div (continuous_const.sub (continuous_const.mul continuous_id))
+                continuous_const
+                (fun x ↦ ne_of_gt (Real.sqrt_pos.2 (by nlinarith [hρ.1, hρ.2]))))))).aestronglyMeasurable)
+    (Filter.eventually_of_mem self_mem_nhdsWithin fun r _ ↦
+      Eventually.of_forall fun x ↦ by
+        show ‖(∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)) : ℝ)‖ ≤ 1
+        rw [Real.norm_eq_abs, abs_of_nonneg (Finset.prod_nonneg fun i _ ↦ Phi_nonneg _)]
+        exact Finset.prod_le_one₀ (fun i _ ↦ Phi_nonneg _) fun i _ ↦ Phi_le_one _)
+    (integrable_const (1:ℝ)) hlim
+  rw [hval] at hdct
+  refine Tendsto.congr' (Filter.eventually_of_mem self_mem_nhdsWithin fun r hρ ↦
+    (real_gaussianFactorCopula_Iic hρ hu).symm) hdct
+
+/-- **The comonotone limit from below**: `C_ρ(u) → M(u) = minᵢ uᵢ` pointwise on the
+distribution function as the loading `ρ → −1`; the copula sees only `ρ²`. -/
+public theorem tendsto_gaussianFactorCopula_real_Iic_neg_one [Nonempty (Fin n)]
+    (hu : ∀ i, u i ∈ Ioo (0:ℝ) 1) :
+    Tendsto (fun r : ℝ ↦ (gaussianFactorCopula n r).real (Iic u)) (𝓝[Ioo (-1) 1] (-1))
+      (𝓝 ((comonotoneCopula (Fin n)).real (Iic u))) := by
+  have huIcc : ∀ i, u i ∈ Icc 0 1 := fun i ↦ ⟨le_of_lt (hu i).1, le_of_lt (hu i).2⟩
+  rw [comonotoneCopula_real_Iic u huIcc]
+  obtain ⟨i₀, -, hmin⟩ := Finset.exists_mem_eq_inf' (Finset.univ_nonempty (α := Fin n))
+    (fun i : Fin n ↦ PhiInv (u i))
+  set m : ℝ := Finset.univ.inf' (Finset.univ_nonempty (α := Fin n))
+    (fun i : Fin n ↦ PhiInv (u i)) with hm
+  have hval : ∫ x : ℝ, (Ioi (-m)).indicator (fun _ : ℝ ↦ (1:ℝ)) x ∂(gaussianReal 0 1)
+      = Finset.univ.inf' (Finset.univ_nonempty (α := Fin n)) u := by
+    have hIoi : (gaussianReal (0:ℝ) 1).real (Ioi (-m))
+        = Finset.univ.inf' (Finset.univ_nonempty (α := Fin n)) u := by
+      rw [measureReal_def, gaussianReal_Ioi_toReal, neg_neg, hm, Phi_inf_inv_min hu]
+    rw [integral_indicator measurableSet_Ioi,
+      show (∫ x in Ioi (-m), (1:ℝ) ∂(gaussianReal 0 1))
+          = (gaussianReal (0:ℝ) 1).real (Ioi (-m)) from by simp]
+    rw [hIoi]
+  have hae : ∀ᵐ x : ℝ ∂(gaussianReal 0 1), x ≠ -m := by
+    rw [MeasureTheory.ae_iff]
+    have hNull : NullSingletonClass (gaussianReal (0:ℝ) 1) :=
+      nullSingletonClass_gaussianReal one_ne_zero
+    have hms := @NullSingletonClass.measure_singleton (α := ℝ) (m0 := _) (μ := gaussianReal (0:ℝ) 1)
+      (nullSingletonClass_gaussianReal one_ne_zero) (-m)
+    simp [hms]
+  have hlim : ∀ᵐ x : ℝ ∂(gaussianReal 0 1),
+      Tendsto (fun r : ℝ ↦ ∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)))
+        (𝓝[Ioo (-1) 1] (-1))
+        (𝓝 ((Ioi (-m)).indicator (fun _ : ℝ ↦ (1:ℝ)) x)) := by
+    filter_upwards [hae] with x hx
+    by_cases hxp : -m < x
+    · rw [Set.indicator_of_mem (Set.mem_Ioi.2 hxp)]
+      simpa using tendsto_finsetProd Finset.univ fun i _ ↦
+        tendsto_Phi_div_atTop_atEnd (c := -(1:ℝ)) (by norm_num) (PhiInv (u i))
+          (by linarith [Finset.inf'_le (fun i : Fin n ↦ PhiInv (u i)) (Finset.mem_univ i), hxp])
+    · have hxlt : x < -m := lt_of_le_of_ne (le_of_not_gt hxp) hx
+      rw [Set.indicator_of_notMem (fun hh : x ∈ Ioi (-m) ↦ hxp (Set.mem_Ioi.1 hh))]
+      refine squeeze_zero'
+        (g := fun r : ℝ ↦ Phi ((PhiInv (u i₀) - r * x) / √(1 - r ^ 2)))
+        (Eventually.of_forall fun r ↦ Finset.prod_nonneg fun i _ ↦ Phi_nonneg _) ?_ ?_
+      · filter_upwards with r
+        have hsplit := Finset.mul_prod_erase Finset.univ
+          (fun i ↦ Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2))) (Finset.mem_univ i₀)
+        rw [← hsplit]
+        exact le_trans (mul_le_mul_of_nonneg_left
+          (Finset.prod_le_one₀ (fun i _ ↦ Phi_nonneg _) fun i _ ↦ Phi_le_one _) (Phi_nonneg _))
+          (by rw [mul_one])
+      · exact tendsto_Phi_div_atBot_atEnd (c := -(1:ℝ)) (by norm_num) (PhiInv (u i₀))
+          (by linarith [hmin, hxlt])
+  have hdct := tendsto_integral_filter_of_dominated_convergence (fun _ : ℝ ↦ (1:ℝ))
+    (Filter.eventually_of_mem self_mem_nhdsWithin fun r hρ ↦
+      ((Continuous.measurable
+          (continuous_finsetProd Finset.univ fun i _ ↦
+            continuous_Phi.comp
+              (Continuous.div (continuous_const.sub (continuous_const.mul continuous_id))
+                continuous_const
+                (fun x ↦ ne_of_gt (Real.sqrt_pos.2 (by nlinarith [hρ.1, hρ.2]))))))).aestronglyMeasurable)
+    (Filter.eventually_of_mem self_mem_nhdsWithin fun r _ ↦
+      Eventually.of_forall fun x ↦ by
+        show ‖(∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)) : ℝ)‖ ≤ 1
+        rw [Real.norm_eq_abs, abs_of_nonneg (Finset.prod_nonneg fun i _ ↦ Phi_nonneg _)]
+        exact Finset.prod_le_one₀ (fun i _ ↦ Phi_nonneg _) fun i _ ↦ Phi_le_one _)
+    (integrable_const (1:ℝ)) hlim
+  rw [hval] at hdct
+  refine Tendsto.congr' (Filter.eventually_of_mem self_mem_nhdsWithin fun r hρ ↦
+    (real_gaussianFactorCopula_Iic hρ hu).symm) hdct
+
 end MathFin
 
 
