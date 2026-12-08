@@ -4004,3 +4004,77 @@ Classical.choice, Quot.sound] -/
 Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.cramerLundberg_ruin_le
+
+/-! ## Rank correlation and attainable correlations (wave 5, T95) -/
+
+/-- info: 'MathFin.correlationTriple' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.correlationTriple
+
+/-- info: 'MathFin.isHermitian_correlationTriple' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.isHermitian_correlationTriple
+
+/-- info: 'MathFin.det_correlationTriple' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.det_correlationTriple
+
+/-- info: 'MathFin.posSemidef_correlationTriple_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.posSemidef_correlationTriple_iff
+
+/-- info: 'MathFin.abs_le_of_posSemidef_correlationTriple' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.abs_le_of_posSemidef_correlationTriple
+
+/-- info: 'MathFin.portfolioVarN_correlationTriple_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.portfolioVarN_correlationTriple_iff
+
+/-- info: 'MathFin.exists_det_condition_not_posSemidef' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.exists_det_condition_not_posSemidef
+
+/-- info: 'MathFin.kendallTau' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.kendallTau
+
+/-- info: 'MathFin.IsCopula.kendallTau_le_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.IsCopula.kendallTau_le_one
+
+/-- info: 'MathFin.neg_one_le_kendallTau' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.neg_one_le_kendallTau
+
+/-- info: 'MathFin.kendallTau_comonotoneCopula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.kendallTau_comonotoneCopula
+
+/-- info: 'MathFin.kendallTau_countermonotoneCopula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.kendallTau_countermonotoneCopula
+
+/-- info: 'MathFin.kendallTau_independenceCopula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.kendallTau_independenceCopula
+
+/-- info: 'MathFin.kendallTau_fgmCopula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.kendallTau_fgmCopula
+
+/-- info: 'MathFin.cov_exp_pair_le_diagCoupling' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.cov_exp_pair_le_diagCoupling
+
+/-- info: 'MathFin.dualCoupling_le_cov_exp_pair' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.dualCoupling_le_cov_exp_pair
+
+/-- info: 'MathFin.corr_exp_stdNormalPair_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.corr_exp_stdNormalPair_bounds
+
+/-- info: 'MathFin.corr_lognormal_gaussianCoupling' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.corr_lognormal_gaussianCoupling

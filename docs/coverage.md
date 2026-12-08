@@ -47,6 +47,60 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### Attainable correlations: the correlation triple, Kendall's tau, and the lognormal bounds (2026-12-09)
+
+One `full` entry, `mf-rank-correlation-attainable` (`benchmarks/credit.json`), three modules:
+`MathFin/Choice/Portfolio/CorrelationTriple.lean`,
+`MathFin/Probability/Dependence/KendallTau.lean` and
+`MathFin/Probability/Dependence/LognormalCorrelation.lean` (Bagaria ch. 18, Thm 18.2, eqs.
+18.3 and 18.4, Calculation 18.7; Embrechts-McNeil-Straumann (2002), section 2.5; Nelsen,
+An Introduction to Copulas, section 5.1). The corpus counts go 1004 to 1005.
+
+The correlation triple (`correlationTriple`): the 3x3 matrix with unit diagonal and
+off-diagonal entries r12, r13, r23 is a kernel of the Markowitz variance on every weight vector
+(`portfolioVarN_correlationTriple_iff`) exactly when the determinant condition
+1 + 2 r12 r13 r23 - r12^2 - r13^2 - r23^2 >= 0 holds, once |r13| <= 1 and |r23| <= 1
+(`posSemidef_correlationTriple_iff`; the determinant itself is that expression,
+`det_correlationTriple`). Positive semidefiniteness forces all three pairwise ranges itself
+(`abs_le_of_posSemidef_correlationTriple`), and the determinant condition alone does not make a
+kernel - the triple (2, 2, 2) satisfies it with weight (1, -1, 0) giving variance -2
+(`exists_det_condition_not_posSemidef`). The equicorrelated case was already
+`posSemidef_equicorrelationMatrix_iff`; this is the general three-asset criterion in the
+bridge form the scan ledger names.
+
+Kendall's tau (`kendallTau`): 4 integral C dC - 1 as a functional of the copula measure. The
+range [-1, 1] for every copula (`neg_one_le_kendallTau`, `IsCopula.kendallTau_le_one`), the
+values 1, -1 and 0 at the comonotone, countermonotone and independence copulas
+(`kendallTau_comonotoneCopula`, `kendallTau_countermonotoneCopula`,
+`kendallTau_independenceCopula`), and linearity on the Farlie-Gumbel-Morgenstern family with
+value 2*theta/9 (`kendallTau_fgmCopula`), so the family reaches only |tau| <= 2/9. Spearman's
+rho for the same family was already in `CopulaFamilies.lean`; this is the tau companion.
+
+Attainable lognormal correlations (`LognormalCorrelation.lean`): for X = exp(s1 Z1) and
+Y = exp(s2 Z2) with Z1, Z2 standard normal, whatever the coupling of (Z1, Z2) the covariance of
+the exponential pair lies between the anti-diagonal (countermonotone) value
+exp((s1 - s2)^2/2) - exp((s1^2 + s2^2)/2) and the diagonal (comonotone) value
+exp((s1 + s2)^2/2) - exp((s1^2 + s2^2)/2) (`dualCoupling_le_cov_exp_pair`,
+`cov_exp_pair_le_diagCoupling`). The proof computes the two extreme couplings' joint
+distribution functions exactly as the Frechet-Hoeffding bounds - min(Phi(c), Phi(d)) for the
+diagonal and max(Phi(c) + Phi(d) - 1, 0) for the anti-diagonal, through the atomlessness of
+the standard normal and `Phi_neg` - and applies the covariance monotonicity in the joint
+distribution function (`covariance_le_covariance_of_cdf_le`) to the log-transformed quadrants.
+Dividing by the positive standard deviations gives the correlation bounds of eq. 18.3
+(`corr_exp_stdNormalPair_bounds`, positive volatilities). Under the Gaussian coupling with
+parameter r the covariance is exp((s1^2 + s2^2 + 2 r s1 s2)/2) - exp((s1^2 + s2^2)/2)
+(`cov_exp_pair_bivariateNormalLaw`, through `map_linear_bivariateNormalLaw`) and the Pearson
+correlation is (exp(r s1 s2) - 1)/sqrt((exp(s1^2) - 1)(exp(s2^2) - 1))
+(`corr_lognormal_gaussianCoupling`, eq. 18.4), which is not r - the coupling parameter and the
+Pearson correlation of the lognormals it produces are different numbers.
+
+Not proved: the identification of the two extreme couplings' copulas with the comonotone and
+countermonotone copulas (their joint distribution functions are computed directly instead);
+the invariance of Kendall's tau under strictly increasing transformations of the margins; the
+inversion of eq. 18.4 to a target correlation (the logarithm's argument can leave the
+attainable range, Bagaria section 18.3). All narrowings are in the entry's `description` and
+`formalization_scope`. Axiom-clean.
+
 ### Doob's Lᵖ maximal inequality in continuous time (2026-12-03)
 
 Two `full` entries. `cm-doob-lp-right-continuous` (`benchmarks/continuous_martingales.json`)

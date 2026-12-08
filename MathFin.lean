@@ -149,6 +149,9 @@ public import MathFin.Probability.Dependence.GaussianCopula
 public import MathFin.Probability.Dependence.HoeffdingCovariance
 public import MathFin.Probability.Dependence.MarshallOlkin
 public import MathFin.Probability.Dependence.CorrelationFallacies
+public import MathFin.Probability.Dependence.LognormalCorrelation
+public import MathFin.Probability.Dependence.KendallTau
+public import MathFin.Choice.Portfolio.CorrelationTriple
 public import MathFin.Probability.Laws.ExtremeValue
 public import MathFin.Probability.Laws.ConvexOrder
 public import MathFin.Probability.Laws.GeneralizedPareto

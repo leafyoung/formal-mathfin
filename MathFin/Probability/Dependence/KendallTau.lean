@@ -68,7 +68,7 @@ open scoped ENNReal
 
 /-- The distribution function of a measure on `Fin 2 → ℝ`, read as a function of the point, is
 Borel measurable. -/
-private lemma measurable_measureReal_Iic {μ : Measure (Fin 2 → ℝ)} [IsProbabilityMeasure μ] :
+lemma measurable_measureReal_Iic {μ : Measure (Fin 2 → ℝ)} [IsProbabilityMeasure μ] :
     Measurable fun u => μ.real (Iic u) := by
   classical
   have hcoord (i : Fin 2) :
@@ -105,18 +105,6 @@ private lemma measurable_measureReal_Iic {μ : Measure (Fin 2 → ℝ)} [IsProba
   rw [show (fun u => μ.real (Iic u)) = ENNReal.toReal ∘ fun u => μ (Iic u) from rfl]
   exact ENNReal.measurable_toReal.comp hint'
 
-/-- The distribution function of a probability measure on `Fin 2 → ℝ`, read as a function of the
-point, is integrable against the measure itself. -/
-private lemma integrable_measureReal_Iic {μ : Measure (Fin 2 → ℝ)} [IsProbabilityMeasure μ] :
-    Integrable (fun u => μ.real (Iic u)) μ :=
-  Integrable.of_bound (measurable_measureReal_Iic).aestronglyMeasurable 1
-    (by
-      filter_upwards with u
-      have h1 : 0 ≤ μ.real (Iic u) := measureReal_nonneg
-      have h2 : μ.real (Iic u) ≤ 1 := measureReal_le_one
-      rw [Real.norm_eq_abs]
-      exact abs_le.2 ⟨by linarith, h2⟩)
-
 /-! ### Kendall's tau and its range -/
 
 /-- **Kendall's tau** of a bivariate copula: `4 ∫ C(u) dC(u) − 1`, where `C(u)` is the copula's
@@ -149,16 +137,24 @@ theorem IsCopula.kendallTau_le_one {C : Measure (Fin 2 → ℝ)} (hC : IsCopula 
     have hintg : Integrable (fun v => 2⁻¹ * (v 0 + v 1)) C :=
       ((hC.memLp_eval 0).integrable one_le_two).add
         ((hC.memLp_eval 1).integrable one_le_two) |>.const_mul 2⁻¹
-    refine le_trans (integral_mono_ae integrable_measureReal_Iic hintg hle) ?_
+    have hintIic : Integrable (fun v => C.real (Iic v)) C :=
+      Integrable.of_bound (measurable_measureReal_Iic).aestronglyMeasurable 1
+        (by
+          filter_upwards with v
+          have h1 : 0 ≤ C.real (Iic v) := measureReal_nonneg
+          have h2 : C.real (Iic v) ≤ 1 := measureReal_le_one
+          rw [Real.norm_eq_abs]
+          exact abs_le.2 ⟨by linarith, h2⟩)
+    refine le_trans (integral_mono_ae hintIic hintg hle) ?_
     rw [integral_const_mul, integral_add ((hC.memLp_eval 0).integrable one_le_two)
       ((hC.memLp_eval 1).integrable one_le_two), hmean 0, hmean 1]
     norm_num
   rw [kendallTau]
   linarith
 
-/-- Kendall's tau of a probability measure on the square is at least `−1`: the distribution
-function is nonnegative. -/
-theorem neg_one_le_kendallTau {C : Measure (Fin 2 → ℝ)} [IsProbabilityMeasure C] :
+/-- Kendall's tau of a measure on the square is at least `−1`: the distribution function is
+nonnegative. -/
+theorem neg_one_le_kendallTau {C : Measure (Fin 2 → ℝ)} :
     -1 ≤ kendallTau C := by
   rw [kendallTau]
   have h : 0 ≤ ∫ v, C.real (Iic v) ∂C :=

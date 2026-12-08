@@ -6,6 +6,7 @@ Authors: Yang Ye
 module
 
 public import MathFin.Probability.Dependence.HoeffdingCovariance
+public import MathFin.Probability.Gaussian.GaussianMoments
 public import MathFin.Probability.Gaussian.StandardNormal
 
 /-!
@@ -16,12 +17,14 @@ the coupling of $(Z_1, Z_2)$, the Pearson correlation of $(X, Y)$ is bounded bet
 countermonotone and comonotone values (Bagaria, Theorem 18.2, eq. (18.3)):
 
 $$\frac{e^{-\sigma_1\sigma_2} - 1}{\sqrt{(e^{\sigma_1^2} - 1)(e^{\sigma_2^2} - 1)}} \le
-\mathrm{Corr}(X, Y) \le \frac{e^{\sigma_1\sigma_2} - 1}{\sqrt{(e^{\sigma_1^2} - 1)(e^{\sigma_2^2} - 1)}},$$
+\mathrm{Corr}(X, Y) \le
+\frac{e^{\sigma_1\sigma_2} - 1}{\sqrt{(e^{\sigma_1^2} - 1)(e^{\sigma_2^2} - 1)}},$$
 
 and the Gaussian coupling of parameter $r$ realizes
 (`corr_lognormal_gaussianCoupling`, eq. (18.4))
 
-$$\mathrm{Corr}(X, Y) = \frac{e^{r\,\sigma_1\sigma_2} - 1}{\sqrt{(e^{\sigma_1^2} - 1)(e^{\sigma_2^2} - 1)}},$$
+$$\mathrm{Corr}(X, Y) =
+\frac{e^{r\,\sigma_1\sigma_2} - 1}{\sqrt{(e^{\sigma_1^2} - 1)(e^{\sigma_2^2} - 1)}},$$
 
 which is not $r$: the parameter of the Gaussian coupling and the Pearson correlation of the two
 lognormals it produces are different numbers, and the gap grows with the volatilities.
@@ -33,8 +36,8 @@ $(Z, -Z)$: the joint distribution function of any coupling is squeezed between t
 $\max(\cdot + \cdot - 1, 0)$ forms of the two, and covariance is monotone in the joint
 distribution function (`covariance_le_covariance_of_cdf_le`, the covariance shape of the
 Fréchet–Hoeffding bounds). Under the diagonal coupling the product is $e^{(\sigma_1+\sigma_2)Z}$
-and under the anti-diagonal one $e^{(\sigma_1-\sigma_2)Z}$, so the standard-normal MGF
-(`integral_exp_stdGaussian`) gives the two ends. The Gaussian coupling is the library's
+and under the anti-diagonal one $e^{(\sigma_1-\sigma_2)Z}$, so the Gaussian exponential moment
+(`integral_exp_mul_gaussianReal`) gives the two ends. The Gaussian coupling is the library's
 `bivariateNormalLaw r`, whose coordinate covariance is $r$
 (`covariance_fst_snd_bivariateNormalLaw`); the pair's product is driven by the linear functional
 $\sigma_1 q_1 + \sigma_2 q_2 \sim N(0, \sigma_1^2 + 2r\sigma_1\sigma_2 + \sigma_2^2)$
@@ -47,8 +50,23 @@ is empty). The Gaussian-coupling correlation is stated for nonzero volatilities,
 under which the variances it divides by are nonzero. The extremes are stated on the covariances;
 the correlation bounds divide by the standard deviations, positive for positive volatilities.
 
+## Main definitions
+
+* `comonotoneStdNormalPair`: the law of `(Z, Z)` for `Z ~ N(0, 1)`, the comonotone (diagonal)
+  coupling of two standard normals.
+* `countermonotoneStdNormalPair`: the law of `(Z, -Z)`, the countermonotone (anti-diagonal)
+  coupling.
+
 ## Main results
 
+* `comonotoneStdNormalPair`, `countermonotoneStdNormalPair`: the two Fréchet–Hoeffding
+  extremal couplings of two standard normals, the laws of `(Z, Z)` and `(Z, -Z)`.
+* `real_quadrant_le_min`, `max_le_real_quadrant`: the Fréchet–Hoeffding bounds in coordinates,
+  $\min(\Phi(c), \Phi(d))$ and $\max(\Phi(c) + \Phi(d) - 1, 0)$ on every quadrant.
+* `memLp_exp_fst_of_margin`, `integral_exp_fst_of_margin`, `variance_exp_fst_of_margin` and the
+  second-coordinate variants: the lognormal margin moments — square-integrability, mean
+  $e^{\sigma^2/2}$, second moment $e^{2\sigma^2}$, variance $e^{\sigma^2}(e^{\sigma^2} - 1)$ —
+  along any coupling with standard-normal margins.
 * `cov_exp_pair_le_diagCoupling`: the covariance of the exponential pair under any coupling of
   two standard normals is at most the diagonal-coupling value
   $e^{(\sigma_1+\sigma_2)^2/2} - e^{(\sigma_1^2+\sigma_2^2)/2}$.
@@ -76,34 +94,11 @@ namespace MathFin
 open MeasureTheory ProbabilityTheory Real Set
 open scoped NNReal
 
-/-! ### Standard-normal facts -/
+/-! ### Lognormal square-integrability -/
 
-/-- The MGF of a Gaussian read under its own law: `∫ z, exp(c·z) ∂N(m, v) = exp(m·c + v·c²/2)`.
-Mathlib's `mgf_fun_id_gaussianReal` with the definition of `mgf` unfolded. -/
-private lemma integral_exp_gaussianReal (m : ℝ) (v : ℝ≥0) (c : ℝ) :
-    ∫ z, Real.exp (c * z) ∂(gaussianReal m v) = Real.exp (m * c + v * c ^ 2 / 2) := by
-  rw [show (∫ z, Real.exp (c * z) ∂(gaussianReal m v))
-      = mgf (fun z : ℝ ↦ z) (gaussianReal m v) c from rfl,
-    mgf_fun_id_gaussianReal]
-
-/-- The standard-normal MGF under its own law: `∫ z, exp(c·z) ∂N(0, 1) = exp(c²/2)`. -/
-private lemma integral_exp_stdGaussian (c : ℝ) :
-    ∫ z, Real.exp (c * z) ∂(gaussianReal 0 1) = Real.exp (c ^ 2 / 2) := by
-  rw [integral_exp_gaussianReal]
-  norm_num
-
-/-- The MGF at exponent `1`: `∫ z, exp z ∂N(m, v) = exp(m + v/2)`. -/
-private lemma integral_exp_id_gaussianReal (m : ℝ) (v : ℝ≥0) :
-    ∫ z, Real.exp z ∂(gaussianReal m v) = Real.exp (m + v / 2) := by
-  rw [integral_congr_ae (ae_of_all _ (fun z : ℝ ↦
-    show Real.exp z = Real.exp (1 * z) by rw [one_mul])),
-    show (∫ z, Real.exp (1 * z) ∂(gaussianReal m v))
-      = mgf (fun z : ℝ ↦ z) (gaussianReal m v) 1 from rfl,
-    mgf_fun_id_gaussianReal]
-  norm_num
-
-/-- `exp(c·z)` is square-integrable against the standard normal, for every `c`. -/
-private lemma memLp_exp_gaussianReal (c : ℝ) :
+/-- `exp(c·z)` is square-integrable against the standard normal, for every `c`: the lognormal
+is in every $L^p$. -/
+lemma memLp_exp_gaussianReal (c : ℝ) :
     MemLp (fun z : ℝ ↦ Real.exp (c * z)) 2 (gaussianReal 0 1) := by
   rw [memLp_two_iff_integrable_sq (by fun_prop)]
   have hsq : (fun z : ℝ ↦ (Real.exp (c * z)) ^ 2) = fun z : ℝ ↦ Real.exp ((2 * c) * z) := by
@@ -113,35 +108,10 @@ private lemma memLp_exp_gaussianReal (c : ℝ) :
   rw [hsq]
   exact integrable_exp_mul_gaussianReal (μ := 0) (v := 1) (2 * c)
 
-private lemma exp_le_exp_iff' {a b : ℝ} : Real.exp a ≤ Real.exp b ↔ a ≤ b :=
-  Real.exp_strictMono.le_iff_le
-
-private lemma one_lt_exp_of_pos {x : ℝ} (hx : 0 < x) : 1 < Real.exp x := by
-  have h := Real.exp_strictMono.lt_iff_lt.mpr hx
-  rwa [Real.exp_zero] at h
-
 /-! ### Moments along a coupling with standard-normal margins -/
 
-/-- The law of a function of the first coordinate is the pushforward of the first margin. -/
-private lemma map_exp_fst_eq {P : Measure (ℝ × ℝ)} (h : P.map Prod.fst = gaussianReal 0 1)
-    (σ : ℝ) :
-    P.map (fun q : ℝ × ℝ ↦ Real.exp (σ * q.1))
-      = (gaussianReal 0 1).map (fun z : ℝ ↦ Real.exp (σ * z)) := by
-  have hf : (fun q : ℝ × ℝ ↦ Real.exp (σ * q.1))
-      = (fun z : ℝ ↦ Real.exp (σ * z)) ∘ Prod.fst := rfl
-  rw [hf, ← Measure.map_map (by fun_prop) (by fun_prop), h]
-
-/-- The law of a function of the second coordinate is the pushforward of the second margin. -/
-private lemma map_exp_snd_eq {P : Measure (ℝ × ℝ)} (h : P.map Prod.snd = gaussianReal 0 1)
-    (σ : ℝ) :
-    P.map (fun q : ℝ × ℝ ↦ Real.exp (σ * q.2))
-      = (gaussianReal 0 1).map (fun z : ℝ ↦ Real.exp (σ * z)) := by
-  have hf : (fun q : ℝ × ℝ ↦ Real.exp (σ * q.2))
-      = (fun z : ℝ ↦ Real.exp (σ * z)) ∘ Prod.snd := rfl
-  rw [hf, ← Measure.map_map (by fun_prop) (by fun_prop), h]
-
 /-- `exp(σ·X)` is square-integrable whenever the margin of `X` is standard normal. -/
-private lemma memLp_exp_fst_of_margin {P : Measure (ℝ × ℝ)}
+lemma memLp_exp_fst_of_margin {P : Measure (ℝ × ℝ)}
     (h : P.map Prod.fst = gaussianReal 0 1) (σ : ℝ) :
     MemLp (fun q : ℝ × ℝ ↦ Real.exp (σ * q.1)) 2 P := by
   have hg : (fun q : ℝ × ℝ ↦ Real.exp (σ * q.1))
@@ -150,7 +120,7 @@ private lemma memLp_exp_fst_of_margin {P : Measure (ℝ × ℝ)}
   exact memLp_exp_gaussianReal σ
 
 /-- `exp(σ·Y)` is square-integrable whenever the margin of `Y` is standard normal. -/
-private lemma memLp_exp_snd_of_margin {P : Measure (ℝ × ℝ)}
+lemma memLp_exp_snd_of_margin {P : Measure (ℝ × ℝ)}
     (h : P.map Prod.snd = gaussianReal 0 1) (σ : ℝ) :
     MemLp (fun q : ℝ × ℝ ↦ Real.exp (σ * q.2)) 2 P := by
   have hg : (fun q : ℝ × ℝ ↦ Real.exp (σ * q.2))
@@ -158,16 +128,18 @@ private lemma memLp_exp_snd_of_margin {P : Measure (ℝ × ℝ)}
   rw [hg, ← memLp_map_measure_iff (by fun_prop) (by fun_prop), h]
   exact memLp_exp_gaussianReal σ
 
-/-- `E[X]` for `X = exp(σ·q.1)` under a coupling with standard-normal first margin. -/
-private lemma integral_exp_fst_of_margin {P : Measure (ℝ × ℝ)}
+/-- The lognormal mean along a coupling: `E[exp(σ·X)] = exp(σ²/2)` whenever the margin of `X`
+is standard normal. -/
+lemma integral_exp_fst_of_margin {P : Measure (ℝ × ℝ)}
     (h : P.map Prod.fst = gaussianReal 0 1) (σ : ℝ) :
     ∫ q : ℝ × ℝ, Real.exp (σ * q.1) ∂P = Real.exp (σ ^ 2 / 2) := by
   have key : ∫ y, Real.exp (σ * y) ∂(P.map Prod.fst)
       = ∫ q : ℝ × ℝ, Real.exp (σ * q.1) ∂P := integral_map (by fun_prop) (by fun_prop)
-  rw [← key, h, integral_exp_stdGaussian]
+  rw [← key, h, integral_exp_mul_gaussianReal σ 0 1]
+  norm_num
 
-/-- `E[X²]` for `X = exp(σ·q.1)` under a coupling with standard-normal first margin. -/
-private lemma integral_exp_sq_fst_of_margin {P : Measure (ℝ × ℝ)}
+/-- The lognormal second moment along a coupling: `E[exp(σ·X)²] = exp(2σ²)`. -/
+lemma integral_exp_sq_fst_of_margin {P : Measure (ℝ × ℝ)}
     (h : P.map Prod.fst = gaussianReal 0 1) (σ : ℝ) :
     ∫ q : ℝ × ℝ, Real.exp (σ * q.1) ^ 2 ∂P = Real.exp (2 * σ ^ 2) := by
   have hsq : (fun q : ℝ × ℝ ↦ Real.exp (σ * q.1) ^ 2)
@@ -177,20 +149,23 @@ private lemma integral_exp_sq_fst_of_margin {P : Measure (ℝ × ℝ)}
     ring
   have key : ∫ y, Real.exp ((2 * σ) * y) ∂(P.map Prod.fst)
       = ∫ q : ℝ × ℝ, Real.exp ((2 * σ) * q.1) ∂P := integral_map (by fun_prop) (by fun_prop)
-  rw [hsq, ← key, h, integral_exp_stdGaussian]
+  rw [hsq, ← key, h, integral_exp_mul_gaussianReal (2 * σ) 0 1]
+  simp only [NNReal.coe_one]
   congr 1
   ring
 
-/-- `E[Y]` for `Y = exp(σ·q.2)` under a coupling with standard-normal second margin. -/
-private lemma integral_exp_snd_of_margin {P : Measure (ℝ × ℝ)}
+/-- The lognormal mean along a coupling: `E[exp(σ·Y)] = exp(σ²/2)` whenever the margin of `Y`
+is standard normal. -/
+lemma integral_exp_snd_of_margin {P : Measure (ℝ × ℝ)}
     (h : P.map Prod.snd = gaussianReal 0 1) (σ : ℝ) :
     ∫ q : ℝ × ℝ, Real.exp (σ * q.2) ∂P = Real.exp (σ ^ 2 / 2) := by
   have key : ∫ y, Real.exp (σ * y) ∂(P.map Prod.snd)
       = ∫ q : ℝ × ℝ, Real.exp (σ * q.2) ∂P := integral_map (by fun_prop) (by fun_prop)
-  rw [← key, h, integral_exp_stdGaussian]
+  rw [← key, h, integral_exp_mul_gaussianReal σ 0 1]
+  norm_num
 
-/-- `E[Y²]` for `Y = exp(σ·q.2)` under a coupling with standard-normal second margin. -/
-private lemma integral_exp_sq_snd_of_margin {P : Measure (ℝ × ℝ)}
+/-- The lognormal second moment along a coupling: `E[exp(σ·Y)²] = exp(2σ²)`. -/
+lemma integral_exp_sq_snd_of_margin {P : Measure (ℝ × ℝ)}
     (h : P.map Prod.snd = gaussianReal 0 1) (σ : ℝ) :
     ∫ q : ℝ × ℝ, Real.exp (σ * q.2) ^ 2 ∂P = Real.exp (2 * σ ^ 2) := by
   have hsq : (fun q : ℝ × ℝ ↦ Real.exp (σ * q.2) ^ 2)
@@ -200,13 +175,14 @@ private lemma integral_exp_sq_snd_of_margin {P : Measure (ℝ × ℝ)}
     ring
   have key : ∫ y, Real.exp ((2 * σ) * y) ∂(P.map Prod.snd)
       = ∫ q : ℝ × ℝ, Real.exp ((2 * σ) * q.2) ∂P := integral_map (by fun_prop) (by fun_prop)
-  rw [hsq, ← key, h, integral_exp_stdGaussian]
+  rw [hsq, ← key, h, integral_exp_mul_gaussianReal (2 * σ) 0 1]
+  simp only [NNReal.coe_one]
   congr 1
   ring
 
 /-- The variance of the lognormal margin `exp(σ·q.1)`: `exp(σ²)·(exp(σ²) − 1)`, positive for
 `σ ≠ 0`. -/
-private lemma variance_exp_fst_of_margin {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
+lemma variance_exp_fst_of_margin {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
     (h : P.map Prod.fst = gaussianReal 0 1) (σ : ℝ) :
     Var[fun q : ℝ × ℝ ↦ Real.exp (σ * q.1); P]
       = Real.exp (σ ^ 2) * (Real.exp (σ ^ 2) - 1) := by
@@ -225,7 +201,7 @@ private lemma variance_exp_fst_of_margin {P : Measure (ℝ × ℝ)} [IsProbabili
   ring
 
 /-- The variance of the lognormal margin `exp(σ·q.2)`. -/
-private lemma variance_exp_snd_of_margin {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
+lemma variance_exp_snd_of_margin {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
     (h : P.map Prod.snd = gaussianReal 0 1) (σ : ℝ) :
     Var[fun q : ℝ × ℝ ↦ Real.exp (σ * q.2); P]
       = Real.exp (σ ^ 2) * (Real.exp (σ ^ 2) - 1) := by
@@ -245,37 +221,60 @@ private lemma variance_exp_snd_of_margin {P : Measure (ℝ × ℝ)} [IsProbabili
 
 /-! ### The two extreme couplings of two standard normals -/
 
-/-- The diagonal coupling `(Z, Z)`: the comonotone coupling of two standard normals. Its first
-margin is the standard normal. -/
-private lemma diagCoupling_map_fst :
-    ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))).map Prod.fst = gaussianReal 0 1 := by
+/-- The **comonotone pair of standard normals**: the law of `(Z, Z)` for `Z ~ N(0, 1)`, whose
+distribution function is the upper Fréchet–Hoeffding bound $\min(\Phi(c), \Phi(d))$
+(`comonotonePair_real_Iic_prod`). Both margins are the standard normal
+(`comonotonePair_map_fst`, `comonotonePair_map_snd`). -/
+noncomputable abbrev comonotoneStdNormalPair : Measure (ℝ × ℝ) :=
+  (gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))
+
+/-- The **countermonotone pair of standard normals**: the law of `(Z, -Z)` for `Z ~ N(0, 1)`,
+whose distribution function is the lower Fréchet–Hoeffding bound
+$\max(\Phi(c) + \Phi(d) - 1, 0)$ (`countermonotonePair_real_Iic_prod`). Both margins are the
+standard normal (`countermonotonePair_map_fst`, `countermonotonePair_map_snd`). -/
+noncomputable abbrev countermonotoneStdNormalPair : Measure (ℝ × ℝ) :=
+  (gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z))
+
+/-- The comonotone pair's first margin is the standard normal. -/
+private lemma comonotonePair_map_fst :
+    comonotoneStdNormalPair.map Prod.fst = gaussianReal 0 1 := by
+  have hunfold : comonotoneStdNormalPair = (gaussianReal 0 1).map (fun z : ℝ ↦ (z, z)) := rfl
+  rw [hunfold]
   have hid : (Prod.fst ∘ (fun z : ℝ ↦ (z, z))) = id := rfl
   rw [Measure.map_map (by fun_prop) (by fun_prop), hid, Measure.map_id]
 
-/-- The diagonal coupling `(Z, Z)`: its second margin is the standard normal. -/
-private lemma diagCoupling_map_snd :
-    ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))).map Prod.snd = gaussianReal 0 1 := by
+/-- The comonotone pair's second margin is the standard normal. -/
+private lemma comonotonePair_map_snd :
+    comonotoneStdNormalPair.map Prod.snd = gaussianReal 0 1 := by
+  have hunfold : comonotoneStdNormalPair = (gaussianReal 0 1).map (fun z : ℝ ↦ (z, z)) := rfl
+  rw [hunfold]
   have hid : (Prod.snd ∘ (fun z : ℝ ↦ (z, z))) = id := rfl
   rw [Measure.map_map (by fun_prop) (by fun_prop), hid, Measure.map_id]
 
-/-- The anti-diagonal coupling `(Z, −Z)`: the countermonotone coupling of two standard normals.
-Its first margin is the standard normal. -/
-private lemma dualCoupling_map_fst :
-    ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z))).map Prod.fst = gaussianReal 0 1 := by
+/-- The countermonotone pair's first margin is the standard normal. -/
+private lemma countermonotonePair_map_fst :
+    countermonotoneStdNormalPair.map Prod.fst = gaussianReal 0 1 := by
+  have hunfold : countermonotoneStdNormalPair = (gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)) := rfl
+  rw [hunfold]
   have hid : (Prod.fst ∘ (fun z : ℝ ↦ (z, -z))) = id := rfl
   rw [Measure.map_map (by fun_prop) (by fun_prop), hid, Measure.map_id]
 
-/-- The anti-diagonal coupling `(Z, −Z)`: its second margin is the standard normal. -/
-private lemma dualCoupling_map_snd :
-    ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z))).map Prod.snd = gaussianReal 0 1 := by
+/-- The countermonotone pair's second margin is the standard normal: the law of `-Z` for
+standard-normal `Z` is the standard normal itself. -/
+private lemma countermonotonePair_map_snd :
+    countermonotoneStdNormalPair.map Prod.snd = gaussianReal 0 1 := by
+  have hunfold : countermonotoneStdNormalPair = (gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)) := rfl
+  rw [hunfold]
   have hid : (Prod.snd ∘ (fun z : ℝ ↦ (z, -z))) = (fun z : ℝ ↦ -z) := rfl
   rw [Measure.map_map (by fun_prop) (by fun_prop), hid, gaussianReal_map_neg, neg_zero]
 
-/-- Joint distribution function of the diagonal coupling: the upper Fréchet–Hoeffding bound
+/-- Joint distribution function of the comonotone pair: the upper Fréchet–Hoeffding bound
 $\min(\Phi(c), \Phi(d))$, exactly. -/
-private lemma diagCoupling_real_Iic_prod (c d : ℝ) :
-    ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))).real (Set.Iic c ×ˢ Set.Iic d)
+private lemma comonotonePair_real_Iic_prod (c d : ℝ) :
+    comonotoneStdNormalPair.real (Set.Iic c ×ˢ Set.Iic d)
       = min ((gaussianReal 0 1).real (Set.Iic c)) ((gaussianReal 0 1).real (Set.Iic d)) := by
+  have hunfold : comonotoneStdNormalPair = (gaussianReal 0 1).map (fun z : ℝ ↦ (z, z)) := rfl
+  rw [hunfold]
   have hpre : ((fun z : ℝ ↦ (z, z)) ⁻¹' (Set.Iic c ×ˢ Set.Iic d)) = Set.Iic c ∩ Set.Iic d := rfl
   rw [map_measureReal_apply (by fun_prop) (measurableSet_Iic.prod measurableSet_Iic), hpre]
   rcases le_total c d with h | h
@@ -284,12 +283,14 @@ private lemma diagCoupling_real_Iic_prod (c d : ℝ) :
   · rw [Set.inter_eq_self_of_subset_right (Set.Iic_subset_Iic.2 h)]
     exact (min_eq_right (measureReal_mono (Set.Iic_subset_Iic.2 h))).symm
 
-/-- Joint distribution function of the anti-diagonal coupling: the lower Fréchet–Hoeffding bound
+/-- Joint distribution function of the countermonotone pair: the lower Fréchet–Hoeffding bound
 $\max(\Phi(c) + \Phi(d) - 1, 0)$, exactly. The proof uses that the standard normal puts no mass
 on singletons and that $\Phi$ is nondecreasing (`Phi_neg`). -/
-private lemma dualCoupling_real_Iic_prod (c d : ℝ) :
-    ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z))).real (Set.Iic c ×ˢ Set.Iic d)
+private lemma countermonotonePair_real_Iic_prod (c d : ℝ) :
+    countermonotoneStdNormalPair.real (Set.Iic c ×ˢ Set.Iic d)
       = max ((gaussianReal 0 1).real (Set.Iic c) + (gaussianReal 0 1).real (Set.Iic d) - 1) 0 := by
+  have hunfold : countermonotoneStdNormalPair = (gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)) := rfl
+  rw [hunfold]
   have hns : NullSingletonClass (gaussianReal 0 (1 : ℝ≥0)) :=
     nullSingletonClass_gaussianReal one_ne_zero
   have hpre : ((fun z : ℝ ↦ (z, -z)) ⁻¹' (Set.Iic c ×ˢ Set.Iic d)) = Set.Icc (-d) c := by
@@ -325,7 +326,6 @@ private lemma dualCoupling_real_Iic_prod (c d : ℝ) :
       linarith
     rw [hA, hIio, hPhi (-d), hPhi c, hPhi d, Phi_neg, max_eq_left (by linarith)]
     ring
-
   · -- `c < −d`: the quadrant is empty and `Φ(c) + Φ(d) − 1 < 0`
     have hmono : (gaussianReal 0 1).real (Set.Iic c) ≤ (gaussianReal 0 1).real (Set.Iic (-d)) :=
       measureReal_mono (Set.Iic_subset_Iic.2 (by linarith))
@@ -333,15 +333,17 @@ private lemma dualCoupling_real_Iic_prod (c d : ℝ) :
     rw [Set.Icc_eq_empty (by linarith), measureReal_empty, hPhi c, hPhi d,
       max_eq_right (by linarith)]
 
-/-- Covariance of the exponential pair under the diagonal coupling: the printed upper extreme
+/-- Covariance of the exponential pair under the comonotone pair: the printed upper extreme
 $e^{(\sigma_1+\sigma_2)^2/2} - e^{(\sigma_1^2+\sigma_2^2)/2}$ (Bagaria, Thm 18.2, the
 $Z_2 = Z_1$ computation). -/
-private lemma cov_exp_pair_diagCoupling (σ₁ σ₂ : ℝ) :
+private lemma cov_exp_pair_comonotonePair (σ₁ σ₂ : ℝ) :
     cov[fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1), fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2);
-        (gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))]
-      = Real.exp ((σ₁ - σ₂) ^ 2 / 2) - Real.exp ((σ₁ ^ 2 + σ₂ ^ 2) / 2) := by
-  rw [covariance_eq_sub (memLp_exp_fst_of_margin diagCoupling_map_fst σ₁)
-    (memLp_exp_snd_of_margin diagCoupling_map_snd σ₂)]
+        comonotoneStdNormalPair]
+      = Real.exp ((σ₁ + σ₂) ^ 2 / 2) - Real.exp ((σ₁ ^ 2 + σ₂ ^ 2) / 2) := by
+  have hunfold : comonotoneStdNormalPair = (gaussianReal 0 1).map (fun z : ℝ ↦ (z, z)) := rfl
+  rw [hunfold]
+  rw [covariance_eq_sub (memLp_exp_fst_of_margin comonotonePair_map_fst σ₁)
+    (memLp_exp_snd_of_margin comonotonePair_map_snd σ₂)]
   simp only [Pi.mul_apply]
   have key : ∫ q : ℝ × ℝ, Real.exp (σ₁ * q.1) * Real.exp (σ₂ * q.2)
         ∂((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z)))
@@ -349,24 +351,28 @@ private lemma cov_exp_pair_diagCoupling (σ₁ σ₂ : ℝ) :
     refine Eq.trans (integral_map (by fun_prop) (by fun_prop)) ?_
     rw [integral_congr_ae (ae_of_all _ (fun x : ℝ ↦
       show Real.exp (σ₁ * x) * Real.exp (σ₂ * x) = Real.exp ((σ₁ + σ₂) * x) by
-        rw [← Real.exp_add]; ring)), integral_exp_stdGaussian]
+        rw [← Real.exp_add]; ring)), integral_exp_mul_gaussianReal _ 0 1]
+    norm_num
   have key1 : ∫ q : ℝ × ℝ, Real.exp (σ₁ * q.1) ∂((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z)))
       = ∫ x, Real.exp (σ₁ * x) ∂(gaussianReal 0 1) := integral_map (by fun_prop) (by fun_prop)
   have key2 : ∫ q : ℝ × ℝ, Real.exp (σ₂ * q.2) ∂((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z)))
       = ∫ x, Real.exp (σ₂ * x) ∂(gaussianReal 0 1) := integral_map (by fun_prop) (by fun_prop)
-  rw [key, key1, key2, integral_exp_stdGaussian, integral_exp_stdGaussian]
+  rw [key, key1, key2, integral_exp_mul_gaussianReal _ 0 1, integral_exp_mul_gaussianReal _ 0 1]
+  simp only [NNReal.coe_one, zero_mul, zero_add, one_mul]
   rw [show Real.exp (σ₁ ^ 2 / 2) * Real.exp (σ₂ ^ 2 / 2)
       = Real.exp ((σ₁ ^ 2 + σ₂ ^ 2) / 2) from by rw [← Real.exp_add]; ring]
 
-/-- Covariance of the exponential pair under the anti-diagonal coupling: the printed lower
+/-- Covariance of the exponential pair under the countermonotone pair: the printed lower
 extreme $e^{(\sigma_1-\sigma_2)^2/2} - e^{(\sigma_1^2+\sigma_2^2)/2}$ (the $Z_2 = -Z_1$
 computation). -/
-private lemma cov_exp_pair_dualCoupling (σ₁ σ₂ : ℝ) :
+private lemma cov_exp_pair_countermonotonePair (σ₁ σ₂ : ℝ) :
     cov[fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1), fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2);
-        (gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z))]
+        countermonotoneStdNormalPair]
       = Real.exp ((σ₁ - σ₂) ^ 2 / 2) - Real.exp ((σ₁ ^ 2 + σ₂ ^ 2) / 2) := by
-  rw [covariance_eq_sub (memLp_exp_fst_of_margin dualCoupling_map_fst σ₁)
-    (memLp_exp_snd_of_margin dualCoupling_map_snd σ₂)]
+  have hunfold : countermonotoneStdNormalPair = (gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)) := rfl
+  rw [hunfold]
+  rw [covariance_eq_sub (memLp_exp_fst_of_margin countermonotonePair_map_fst σ₁)
+    (memLp_exp_snd_of_margin countermonotonePair_map_snd σ₂)]
   simp only [Pi.mul_apply]
   have key : ∫ q : ℝ × ℝ, Real.exp (σ₁ * q.1) * Real.exp (σ₂ * q.2)
         ∂((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)))
@@ -374,14 +380,16 @@ private lemma cov_exp_pair_dualCoupling (σ₁ σ₂ : ℝ) :
     refine Eq.trans (integral_map (by fun_prop) (by fun_prop)) ?_
     rw [integral_congr_ae (ae_of_all _ (fun x : ℝ ↦
       show Real.exp (σ₁ * x) * Real.exp (σ₂ * -x) = Real.exp ((σ₁ - σ₂) * x) by
-        rw [← Real.exp_add]; ring)), integral_exp_stdGaussian]
+        rw [← Real.exp_add]; ring)), integral_exp_mul_gaussianReal _ 0 1]
+    norm_num
   have key1 : ∫ q : ℝ × ℝ, Real.exp (σ₁ * q.1) ∂((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)))
       = ∫ x, Real.exp (σ₁ * x) ∂(gaussianReal 0 1) := integral_map (by fun_prop) (by fun_prop)
   have key2 : ∫ q : ℝ × ℝ, Real.exp (σ₂ * q.2) ∂((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)))
       = ∫ x, Real.exp (σ₂ * -x) ∂(gaussianReal 0 1) := integral_map (by fun_prop) (by fun_prop)
   rw [key, key1, key2, integral_congr_ae (ae_of_all _ (fun x : ℝ ↦
-    (show Real.exp (σ₂ * -x) = Real.exp (-σ₂ * x) from by ring))), integral_exp_stdGaussian,
-    integral_exp_stdGaussian]
+    (show Real.exp (σ₂ * -x) = Real.exp (-σ₂ * x) from by ring))),
+    integral_exp_mul_gaussianReal _ 0 1, integral_exp_mul_gaussianReal _ 0 1]
+  simp only [NNReal.coe_one, zero_mul, zero_add, one_mul]
   rw [show Real.exp ((-σ₂) ^ 2 / 2) = Real.exp (σ₂ ^ 2 / 2) from by congr 1; ring,
     show Real.exp (σ₁ ^ 2 / 2) * Real.exp (σ₂ ^ 2 / 2)
       = Real.exp ((σ₁ ^ 2 + σ₂ ^ 2) / 2) from by rw [← Real.exp_add]; ring]
@@ -390,7 +398,7 @@ private lemma cov_exp_pair_dualCoupling (σ₁ σ₂ : ℝ) :
 
 /-- The Fréchet–Hoeffding upper bound in coordinates: a coupling of two standard normals assigns
 at most $\min(\Phi(c), \Phi(d))$ to the quadrant $(-\infty, c] \times (-\infty, d]$. -/
-private lemma real_quadrant_le_min {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
+lemma real_quadrant_le_min {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
     (h₁ : P.map Prod.fst = gaussianReal 0 1) (h₂ : P.map Prod.snd = gaussianReal 0 1) (c d : ℝ) :
     P.real (Prod.fst ⁻¹' (Set.Iic c) ∩ Prod.snd ⁻¹' (Set.Iic d))
       ≤ min ((gaussianReal 0 1).real (Set.Iic c)) ((gaussianReal 0 1).real (Set.Iic d)) := by
@@ -408,7 +416,7 @@ private lemma real_quadrant_le_min {P : Measure (ℝ × ℝ)} [IsProbabilityMeas
 
 /-- The Fréchet–Hoeffding lower bound in coordinates: a coupling of two standard normals assigns
 at least $\max(\Phi(c) + \Phi(d) - 1, 0)$ to the quadrant. -/
-private lemma max_le_real_quadrant {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
+lemma max_le_real_quadrant {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
     (h₁ : P.map Prod.fst = gaussianReal 0 1) (h₂ : P.map Prod.snd = gaussianReal 0 1) (c d : ℝ) :
     max ((gaussianReal 0 1).real (Set.Iic c) + (gaussianReal 0 1).real (Set.Iic d) - 1) 0
       ≤ P.real (Prod.fst ⁻¹' (Set.Iic c) ∩ Prod.snd ⁻¹' (Set.Iic d)) := by
@@ -440,7 +448,7 @@ private lemma max_le_real_quadrant {P : Measure (ℝ × ℝ)} [IsProbabilityMeas
 
 /-- The exponential quadrant `{q | exp(σ₁·q.1) ≤ s ∧ exp(σ₂·q.2) ≤ t}`, for positive
 volatilities and positive levels, is the Gaussian quadrant at `(log s / σ₁, log t / σ₂)`. -/
-private lemma real_exp_quadrant_eq {σ₁ σ₂ s t : ℝ} (hσ₁ : 0 < σ₁) (hσ₂ : 0 < σ₂) (hs : 0 < s)
+lemma real_exp_quadrant_eq {σ₁ σ₂ s t : ℝ} (hσ₁ : 0 < σ₁) (hσ₂ : 0 < σ₂) (hs : 0 < s)
     (ht : 0 < t) :
     {q : ℝ × ℝ | Real.exp (σ₁ * q.1) ≤ s ∧ Real.exp (σ₂ * q.2) ≤ t}
       = Prod.fst ⁻¹' (Set.Iic (Real.log s / σ₁)) ∩ Prod.snd ⁻¹' (Set.Iic (Real.log t / σ₂)) := by
@@ -448,122 +456,180 @@ private lemma real_exp_quadrant_eq {σ₁ σ₂ s t : ℝ} (hσ₁ : 0 < σ₁) 
   simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Set.mem_Iic]
   constructor
   · rintro ⟨ha, hb⟩
-    rw [← Real.exp_log hs, exp_le_exp_iff', mul_comm σ₁ q.1, ← le_div_iff₀ hσ₁] at ha
-    rw [← Real.exp_log ht, exp_le_exp_iff', mul_comm σ₂ q.2, ← le_div_iff₀ hσ₂] at hb
+    rw [← Real.exp_log hs, Real.exp_le_exp, mul_comm σ₁ q.1, ← le_div_iff₀ hσ₁] at ha
+    rw [← Real.exp_log ht, Real.exp_le_exp, mul_comm σ₂ q.2, ← le_div_iff₀ hσ₂] at hb
     exact ⟨ha, hb⟩
   · rintro ⟨ha, hb⟩
     have ha' : Real.exp (σ₁ * q.1) ≤ s := by
-      rw [← Real.exp_log hs, exp_le_exp_iff', mul_comm σ₁ q.1]
+      rw [← Real.exp_log hs, Real.exp_le_exp, mul_comm σ₁ q.1]
       exact (le_div_iff₀ hσ₁).mp ha
     have hb' : Real.exp (σ₂ * q.2) ≤ t := by
-      rw [← Real.exp_log ht, exp_le_exp_iff', mul_comm σ₂ q.2]
+      rw [← Real.exp_log ht, Real.exp_le_exp, mul_comm σ₂ q.2]
       exact (le_div_iff₀ hσ₂).mp hb
     exact ⟨ha', hb'⟩
 
-/-- The exponential quadrant is empty when the first level is nonpositive. -/
-private lemma real_exp_quadrant_eq_empty_left {σ₁ σ₂ s t : ℝ} (hs : s ≤ 0) :
-    {q : ℝ × ℝ | Real.exp (σ₁ * q.1) ≤ s ∧ Real.exp (σ₂ * q.2) ≤ t} = ∅ :=
-  Set.eq_empty_iff_forall_notMem.2 fun _q hq =>
-    absurd hq.1 (not_le.2 (lt_of_le_of_lt hs (Real.exp_pos _)))
-
-/-- The exponential quadrant is empty when the second level is nonpositive. -/
-private lemma real_exp_quadrant_eq_empty_right {σ₁ σ₂ s t : ℝ} (ht : t ≤ 0) :
-    {q : ℝ × ℝ | Real.exp (σ₁ * q.1) ≤ s ∧ Real.exp (σ₂ * q.2) ≤ t} = ∅ :=
-  Set.eq_empty_iff_forall_notMem.2 fun _q hq =>
-    absurd hq.2 (not_le.2 (lt_of_le_of_lt ht (Real.exp_pos _)))
-
 /-- **The comonotone covariance bound** (eq. (18.3), upper): under any coupling of two standard
-normals, the covariance of the exponential pair is at most the diagonal-coupling value. The
-log-transform needs positive volatilities. -/
+normals, the covariance of the exponential pair is at most the diagonal-coupling value, the
+covariance under `comonotoneStdNormalPair` (`cov_exp_pair_comonotonePair`). The log-transform
+needs positive volatilities. -/
 theorem cov_exp_pair_le_diagCoupling {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
     (h₁ : P.map Prod.fst = gaussianReal 0 1) (h₂ : P.map Prod.snd = gaussianReal 0 1)
     {σ₁ σ₂ : ℝ} (hσ₁ : 0 < σ₁) (hσ₂ : 0 < σ₂) :
     cov[fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1), fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2); P]
-      ≤ Real.exp ((σ₁ - σ₂) ^ 2 / 2) - Real.exp ((σ₁ ^ 2 + σ₂ ^ 2) / 2) := by
+      ≤ Real.exp ((σ₁ + σ₂) ^ 2 / 2) - Real.exp ((σ₁ ^ 2 + σ₂ ^ 2) / 2) := by
+  have hf : (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1))
+      = (fun z : ℝ ↦ Real.exp (σ₁ * z)) ∘ Prod.fst := rfl
+  have e1 : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1)) P
+      = Measure.map (fun z : ℝ ↦ Real.exp (σ₁ * z)) (gaussianReal 0 1) := by
+    rw [hf, ← Measure.map_map (by fun_prop) (by fun_prop), h₁]
+  have e2 : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1))
+        ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z)))
+      = Measure.map (fun z : ℝ ↦ Real.exp (σ₁ * z)) (gaussianReal 0 1) := by
+    rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    rfl
   have hlawX : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1)) P
       = Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1))
-          ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))) := by
-    rw [map_exp_fst_eq h₁ σ₁]
-    have hf : (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1))
-        = (fun z : ℝ ↦ Real.exp (σ₁ * z)) ∘ Prod.fst := rfl
-    rw [hf, ← Measure.map_map (by fun_prop) (by fun_prop), diagCoupling_map_fst]
+          ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))) := e1.trans e2.symm
+  have hf' : (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2))
+      = (fun z : ℝ ↦ Real.exp (σ₂ * z)) ∘ Prod.snd := rfl
+  have e3 : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2)) P
+      = Measure.map (fun z : ℝ ↦ Real.exp (σ₂ * z)) (gaussianReal 0 1) := by
+    rw [hf', ← Measure.map_map (by fun_prop) (by fun_prop), h₂]
+  have e4 : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2))
+        ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z)))
+      = Measure.map (fun z : ℝ ↦ Real.exp (σ₂ * z)) (gaussianReal 0 1) := by
+    rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    rfl
   have hlawY : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2)) P
       = Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2))
-          ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))) := by
-    rw [map_exp_snd_eq h₂ σ₂]
-    have hf : (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2))
-        = (fun z : ℝ ↦ Real.exp (σ₂ * z)) ∘ Prod.snd := rfl
-    rw [hf, ← Measure.map_map (by fun_prop) (by fun_prop), diagCoupling_map_snd]
+          ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))) := e3.trans e4.symm
   refine le_trans (covariance_le_covariance_of_cdf_le
     (memLp_exp_fst_of_margin h₁ σ₁) (memLp_exp_snd_of_margin h₂ σ₂)
-    (memLp_exp_fst_of_margin diagCoupling_map_fst σ₁)
-    (memLp_exp_snd_of_margin diagCoupling_map_snd σ₂) hlawX hlawY ?_) ?_
+    (memLp_exp_fst_of_margin comonotonePair_map_fst σ₁)
+    (memLp_exp_snd_of_margin comonotonePair_map_snd σ₂) hlawX hlawY ?_) ?_
   · intro s t
     rcases le_or_gt 0 s with hs | hs
     · rcases le_or_gt 0 t with ht | ht
       · rcases eq_or_lt_of_le hs with heq | hs'
-        · rw [real_exp_quadrant_eq_empty_left heq.symm.le, measureReal_empty,
-            measureReal_empty]
+        · have hE : {q : ℝ × ℝ | Real.exp (σ₁ * q.1) ≤ s ∧ Real.exp (σ₂ * q.2) ≤ t} = ∅ :=
+            Set.eq_empty_iff_forall_notMem.2 fun _q hq =>
+              absurd hq.1 (not_le.2 (lt_of_le_of_lt heq.symm.le (Real.exp_pos _)))
+          rw [hE, measureReal_empty, measureReal_empty]
         · rcases eq_or_lt_of_le ht with heqt | ht'
-          · rw [real_exp_quadrant_eq_empty_right heqt.symm.le, measureReal_empty,
-            measureReal_empty]
+          · have hE : {q : ℝ × ℝ | Real.exp (σ₁ * q.1) ≤ s ∧ Real.exp (σ₂ * q.2) ≤ t} = ∅ :=
+              Set.eq_empty_iff_forall_notMem.2 fun _q hq =>
+                absurd hq.2 (not_le.2 (lt_of_le_of_lt heqt.symm.le (Real.exp_pos _)))
+            rw [hE, measureReal_empty, measureReal_empty]
           · rw [real_exp_quadrant_eq hσ₁ hσ₂ hs' ht']
-            show P.real (Prod.fst ⁻¹' (Set.Iic (Real.log s / σ₁))
+            have hsets : ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))).real
+                (Prod.fst ⁻¹' (Set.Iic (Real.log s / σ₁))
                   ∩ Prod.snd ⁻¹' (Set.Iic (Real.log t / σ₂)))
-              ≤ ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))).real
-                  (Set.Iic (Real.log s / σ₁) ×ˢ Set.Iic (Real.log t / σ₂))
-            refine le_trans (real_quadrant_le_min h₁ h₂ _ _) ?_
-            exact (diagCoupling_real_Iic_prod _ _).ge
-      · rw [real_exp_quadrant_eq_empty_right (le_of_lt ht), measureReal_empty,
-          measureReal_empty]
-    · rw [real_exp_quadrant_eq_empty_left (le_of_lt hs), measureReal_empty,
-        measureReal_empty]
-  · rw [cov_exp_pair_diagCoupling σ₁ σ₂]
+              = ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, z))).real
+                  (Set.Iic (Real.log s / σ₁) ×ˢ Set.Iic (Real.log t / σ₂)) := rfl
+            rw [hsets]
+            exact le_trans (real_quadrant_le_min h₁ h₂ _ _)
+              (comonotonePair_real_Iic_prod _ _).ge
+      · have hE : {q : ℝ × ℝ | Real.exp (σ₁ * q.1) ≤ s ∧ Real.exp (σ₂ * q.2) ≤ t} = ∅ :=
+          Set.eq_empty_iff_forall_notMem.2 fun _q hq =>
+            absurd hq.2 (not_le.2 (lt_of_le_of_lt (le_of_lt ht) (Real.exp_pos _)))
+        rw [hE, measureReal_empty, measureReal_empty]
+    · have hE : {q : ℝ × ℝ | Real.exp (σ₁ * q.1) ≤ s ∧ Real.exp (σ₂ * q.2) ≤ t} = ∅ :=
+        Set.eq_empty_iff_forall_notMem.2 fun _q hq =>
+          absurd hq.1 (not_le.2 (lt_of_le_of_lt (le_of_lt hs) (Real.exp_pos _)))
+      rw [hE, measureReal_empty, measureReal_empty]
+  · rw [cov_exp_pair_comonotonePair σ₁ σ₂]
 
 /-- **The countermonotone covariance bound** (eq. (18.3), lower): under any coupling of two
-standard normals, the covariance of the exponential pair is at least the anti-diagonal value. -/
+standard normals, the covariance of the exponential pair is at least the anti-diagonal value,
+the covariance under `countermonotoneStdNormalPair` (`cov_exp_pair_countermonotonePair`). -/
 theorem dualCoupling_le_cov_exp_pair {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
     (h₁ : P.map Prod.fst = gaussianReal 0 1) (h₂ : P.map Prod.snd = gaussianReal 0 1)
     {σ₁ σ₂ : ℝ} (hσ₁ : 0 < σ₁) (hσ₂ : 0 < σ₂) :
     Real.exp ((σ₁ - σ₂) ^ 2 / 2) - Real.exp ((σ₁ ^ 2 + σ₂ ^ 2) / 2)
       ≤ cov[fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1), fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2); P] := by
+  have hf : (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1))
+      = (fun z : ℝ ↦ Real.exp (σ₁ * z)) ∘ Prod.fst := rfl
+  have e1 : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1))
+        ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)))
+      = Measure.map (fun z : ℝ ↦ Real.exp (σ₁ * z)) (gaussianReal 0 1) := by
+    rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    rfl
+  have e2 : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1)) P
+      = Measure.map (fun z : ℝ ↦ Real.exp (σ₁ * z)) (gaussianReal 0 1) := by
+    rw [hf, ← Measure.map_map (by fun_prop) (by fun_prop), h₁]
   have hlawX : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1))
       ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)))
-      = Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1)) P := by
-    rw [map_exp_fst_eq dualCoupling_map_fst σ₁, map_exp_fst_eq h₁ σ₁]
+      = Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1)) P := e1.trans e2.symm
+  have hf' : (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2))
+      = (fun z : ℝ ↦ Real.exp (σ₂ * z)) ∘ Prod.snd := rfl
+  have e3 : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2))
+        ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)))
+      = Measure.map (fun z : ℝ ↦ Real.exp (σ₂ * z)) (gaussianReal 0 1) := by
+    have e3a : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2))
+          ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)))
+        = Measure.map (fun z : ℝ ↦ Real.exp (σ₂ * -z)) (gaussianReal 0 1) := by
+      rw [Measure.map_map (by fun_prop) (by fun_prop)]
+      rfl
+    have e3b : Measure.map (fun z : ℝ ↦ Real.exp (σ₂ * -z)) (gaussianReal 0 1)
+        = Measure.map (fun z : ℝ ↦ Real.exp (σ₂ * z)) (gaussianReal 0 1) := by
+      have hcomp : ((fun z : ℝ ↦ Real.exp (σ₂ * -z)) ∘ fun z : ℝ ↦ -z)
+          = fun z : ℝ ↦ Real.exp (σ₂ * z) := by
+        funext z
+        exact congrArg (fun s : ℝ ↦ Real.exp (σ₂ * s)) (neg_neg z)
+      have h1 : Measure.map (fun z : ℝ ↦ Real.exp (σ₂ * -z))
+            ((gaussianReal 0 1).map (fun z : ℝ ↦ -z))
+          = Measure.map ((fun z : ℝ ↦ Real.exp (σ₂ * -z)) ∘ fun z : ℝ ↦ -z)
+              (gaussianReal 0 1) :=
+        (Measure.map_map (g := fun z : ℝ ↦ Real.exp (σ₂ * -z))
+            (f := fun z : ℝ ↦ -z)
+            (by fun_prop) (by fun_prop))
+      rw [gaussianReal_map_neg, neg_zero] at h1
+      rw [h1, hcomp]
+    exact e3a.trans e3b
+  have e4 : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2)) P
+      = Measure.map (fun z : ℝ ↦ Real.exp (σ₂ * z)) (gaussianReal 0 1) := by
+    rw [hf', ← Measure.map_map (by fun_prop) (by fun_prop), h₂]
   have hlawY : Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2))
       ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z)))
-      = Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2)) P := by
-    rw [map_exp_snd_eq dualCoupling_map_snd σ₂, map_exp_snd_eq h₂ σ₂]
+      = Measure.map (fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2)) P := e3.trans e4.symm
   refine le_trans ?_ (covariance_le_covariance_of_cdf_le
-    (memLp_exp_fst_of_margin dualCoupling_map_fst σ₁)
-    (memLp_exp_snd_of_margin dualCoupling_map_snd σ₂)
+    (memLp_exp_fst_of_margin countermonotonePair_map_fst σ₁)
+    (memLp_exp_snd_of_margin countermonotonePair_map_snd σ₂)
     (memLp_exp_fst_of_margin h₁ σ₁) (memLp_exp_snd_of_margin h₂ σ₂) hlawX hlawY ?_)
-  · rw [cov_exp_pair_dualCoupling σ₁ σ₂]
+  · rw [cov_exp_pair_countermonotonePair σ₁ σ₂]
   · intro s t
     rcases le_or_gt 0 s with hs | hs
     · rcases le_or_gt 0 t with ht | ht
       · rcases eq_or_lt_of_le hs with heq | hs'
-        · rw [real_exp_quadrant_eq_empty_left heq.symm.le, measureReal_empty,
-            measureReal_empty]
+        · have hE : {q : ℝ × ℝ | Real.exp (σ₁ * q.1) ≤ s ∧ Real.exp (σ₂ * q.2) ≤ t} = ∅ :=
+            Set.eq_empty_iff_forall_notMem.2 fun _q hq =>
+              absurd hq.1 (not_le.2 (lt_of_le_of_lt heq.symm.le (Real.exp_pos _)))
+          rw [hE, measureReal_empty, measureReal_empty]
         · rcases eq_or_lt_of_le ht with heqt | ht'
-          · rw [real_exp_quadrant_eq_empty_right heqt.symm.le, measureReal_empty,
-            measureReal_empty]
+          · have hE : {q : ℝ × ℝ | Real.exp (σ₁ * q.1) ≤ s ∧ Real.exp (σ₂ * q.2) ≤ t} = ∅ :=
+              Set.eq_empty_iff_forall_notMem.2 fun _q hq =>
+                absurd hq.2 (not_le.2 (lt_of_le_of_lt heqt.symm.le (Real.exp_pos _)))
+            rw [hE, measureReal_empty, measureReal_empty]
           · rw [real_exp_quadrant_eq hσ₁ hσ₂ hs' ht']
-            show ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z))).real
-                (Set.Iic (Real.log s / σ₁) ×ˢ Set.Iic (Real.log t / σ₂))
-              ≤ P.real (Prod.fst ⁻¹' (Set.Iic (Real.log s / σ₁))
+            have hsets : ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z))).real
+                (Prod.fst ⁻¹' (Set.Iic (Real.log s / σ₁))
                   ∩ Prod.snd ⁻¹' (Set.Iic (Real.log t / σ₂)))
-            rw [dualCoupling_real_Iic_prod]
+              = ((gaussianReal 0 1).map (fun z : ℝ ↦ (z, -z))).real
+                  (Set.Iic (Real.log s / σ₁) ×ˢ Set.Iic (Real.log t / σ₂)) := rfl
+            rw [hsets, countermonotonePair_real_Iic_prod]
             exact max_le_real_quadrant h₁ h₂ _ _
-      · rw [real_exp_quadrant_eq_empty_right (le_of_lt ht), measureReal_empty,
-          measureReal_empty]
-    · rw [real_exp_quadrant_eq_empty_left (le_of_lt hs), measureReal_empty,
-        measureReal_empty]
+      · have hE : {q : ℝ × ℝ | Real.exp (σ₁ * q.1) ≤ s ∧ Real.exp (σ₂ * q.2) ≤ t} = ∅ :=
+          Set.eq_empty_iff_forall_notMem.2 fun _q hq =>
+            absurd hq.2 (not_le.2 (lt_of_le_of_lt (le_of_lt ht) (Real.exp_pos _)))
+        rw [hE, measureReal_empty, measureReal_empty]
+    · have hE : {q : ℝ × ℝ | Real.exp (σ₁ * q.1) ≤ s ∧ Real.exp (σ₂ * q.2) ≤ t} = ∅ :=
+        Set.eq_empty_iff_forall_notMem.2 fun _q hq =>
+          absurd hq.1 (not_le.2 (lt_of_le_of_lt (le_of_lt hs) (Real.exp_pos _)))
+      rw [hE, measureReal_empty, measureReal_empty]
 
 /-- The standard deviation of the exponential pair under a coupling with standard-normal
 margins: $e^{(\sigma_1^2+\sigma_2^2)/2}\sqrt{(e^{\sigma_1^2}-1)(e^{\sigma_2^2}-1)}$. -/
-private lemma sqrt_variance_exp_pair {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
+lemma sqrt_variance_exp_pair {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
     (h₁ : P.map Prod.fst = gaussianReal 0 1) (h₂ : P.map Prod.snd = gaussianReal 0 1)
     {σ₁ σ₂ : ℝ} (hσ₁ : 0 < σ₁) (hσ₂ : 0 < σ₂) :
     Real.sqrt (Var[fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1); P]
@@ -573,11 +639,11 @@ private lemma sqrt_variance_exp_pair {P : Measure (ℝ × ℝ)} [IsProbabilityMe
   have hpos₁ : 0 < σ₁ ^ 2 := sq_pos_of_ne_zero hσ₁.ne'
   have hpos₂ : 0 < σ₂ ^ 2 := sq_pos_of_ne_zero hσ₂.ne'
   have hgt1₁ : 0 < Real.exp (σ₁ ^ 2) - 1 := by
-    have := one_lt_exp_of_pos hpos₁
-    linarith
+    rw [sub_pos, ← Real.exp_zero]
+    exact Real.exp_lt_exp.2 hpos₁
   have hgt1₂ : 0 < Real.exp (σ₂ ^ 2) - 1 := by
-    have := one_lt_exp_of_pos hpos₂
-    linarith
+    rw [sub_pos, ← Real.exp_zero]
+    exact Real.exp_lt_exp.2 hpos₂
   rw [variance_exp_fst_of_margin h₁ σ₁, variance_exp_snd_of_margin h₂ σ₂,
     Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity),
     ← Real.exp_half (σ₁ ^ 2), ← Real.exp_half (σ₂ ^ 2), Real.sqrt_mul hgt1₁.le]
@@ -609,11 +675,11 @@ theorem corr_exp_stdNormalPair_bounds {P : Measure (ℝ × ℝ)} [IsProbabilityM
   have hpos₁ : 0 < σ₁ ^ 2 := sq_pos_of_ne_zero hσ₁.ne'
   have hpos₂ : 0 < σ₂ ^ 2 := sq_pos_of_ne_zero hσ₂.ne'
   have hgt1₁ : 0 < Real.exp (σ₁ ^ 2) - 1 := by
-    have := one_lt_exp_of_pos hpos₁
-    linarith
+    rw [sub_pos, ← Real.exp_zero]
+    exact Real.exp_lt_exp.2 hpos₁
   have hgt1₂ : 0 < Real.exp (σ₂ ^ 2) - 1 := by
-    have := one_lt_exp_of_pos hpos₂
-    linarith
+    rw [sub_pos, ← Real.exp_zero]
+    exact Real.exp_lt_exp.2 hpos₂
   have hD := sqrt_variance_exp_pair h₁ h₂ hσ₁ hσ₂
   have hDpos : 0 < Real.sqrt (Var[fun q : ℝ × ℝ ↦ Real.exp (σ₁ * q.1); P]
       * Var[fun q : ℝ × ℝ ↦ Real.exp (σ₂ * q.2); P]) := by
@@ -674,17 +740,21 @@ private lemma cov_exp_pair_bivariateNormalLaw {r σ₁ σ₂ : ℝ} (hr : r ^ 2 
     have hm : ∫ y, Real.exp y ∂((bivariateNormalLaw r).map (fun q : ℝ × ℝ ↦ σ₁ * q.1 + σ₂ * q.2))
         = ∫ q : ℝ × ℝ, Real.exp (σ₁ * q.1 + σ₂ * q.2) ∂(bivariateNormalLaw r) :=
       integral_map (by fun_prop) (by fun_prop)
-    rw [hfun, ← hm, map_linear_bivariateNormalLaw hr σ₁ σ₂, integral_exp_id_gaussianReal,
-      Real.coe_toNNReal _ hw]
-    rw [zero_add]
+    rw [hfun, ← hm, map_linear_bivariateNormalLaw hr σ₁ σ₂,
+      integral_congr_ae (ae_of_all _ (fun y : ℝ ↦
+        show Real.exp y = Real.exp (1 * y) by rw [one_mul])),
+      integral_exp_mul_gaussianReal _ _ _]
+    rw [Real.coe_toNNReal _ hw]
+    norm_num
   have key1 : ∫ y, Real.exp (σ₁ * y) ∂((bivariateNormalLaw r).map Prod.fst)
       = ∫ q : ℝ × ℝ, Real.exp (σ₁ * q.1) ∂(bivariateNormalLaw r) :=
     integral_map (by fun_prop) (by fun_prop)
   have key2 : ∫ y, Real.exp (σ₂ * y) ∂((bivariateNormalLaw r).map Prod.snd)
       = ∫ q : ℝ × ℝ, Real.exp (σ₂ * q.2) ∂(bivariateNormalLaw r) :=
     integral_map (by fun_prop) (by fun_prop)
-  rw [key, ← key1, map_fst_bivariateNormalLaw hr, integral_exp_stdGaussian,
-    ← key2, map_snd_bivariateNormalLaw, integral_exp_stdGaussian]
+  rw [key, ← key1, map_fst_bivariateNormalLaw hr, integral_exp_mul_gaussianReal _ 0 1,
+    ← key2, map_snd_bivariateNormalLaw, integral_exp_mul_gaussianReal _ 0 1]
+  simp only [NNReal.coe_one, zero_mul, zero_add, one_mul]
   rw [show Real.exp (σ₁ ^ 2 / 2) * Real.exp (σ₂ ^ 2 / 2)
       = Real.exp ((σ₁ ^ 2 + σ₂ ^ 2) / 2) from by rw [← Real.exp_add]; ring,
     show (σ₁ ^ 2 + 2 * σ₁ * σ₂ * r + σ₂ ^ 2) / 2
@@ -704,11 +774,11 @@ theorem corr_lognormal_gaussianCoupling {r σ₁ σ₂ : ℝ} (hr : r ^ 2 ≤ 1)
   have hpos₁ : 0 < σ₁ ^ 2 := sq_pos_of_ne_zero hσ₁
   have hpos₂ : 0 < σ₂ ^ 2 := sq_pos_of_ne_zero hσ₂
   have hgt1₁ : 0 < Real.exp (σ₁ ^ 2) - 1 := by
-    have := one_lt_exp_of_pos hpos₁
-    linarith
+    rw [sub_pos, ← Real.exp_zero]
+    exact Real.exp_lt_exp.2 hpos₁
   have hgt1₂ : 0 < Real.exp (σ₂ ^ 2) - 1 := by
-    have := one_lt_exp_of_pos hpos₂
-    linarith
+    rw [sub_pos, ← Real.exp_zero]
+    exact Real.exp_lt_exp.2 hpos₂
   have hS : 0 < Real.sqrt ((Real.exp (σ₁ ^ 2) - 1) * (Real.exp (σ₂ ^ 2) - 1)) := by
     refine Real.sqrt_pos.2 ?_
     exact mul_pos hgt1₁ hgt1₂
