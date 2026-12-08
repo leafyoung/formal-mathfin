@@ -61,7 +61,7 @@ private.
 ## Tags
 
 finite pool, loss distribution, binomial mixture, Vasicek model, variance decomposition,
-granularity, one-factor model, credit portfolio, MSC 91G40, MSC 62E05, JEL G32
+granularity, one-factor model, credit portfolio, MSC 91G40, JEL G32
 -/
 
 @[expose] public section
