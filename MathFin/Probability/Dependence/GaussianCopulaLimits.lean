@@ -53,7 +53,7 @@ namespace MathFin
 
 open MeasureTheory ProbabilityTheory Set Filter Topology
 
-variable {n : ℕ} {ρ : ℝ}
+variable {n : ℕ} {ρ : ℝ} {u : Fin n → ℝ}
 
 /-! ### Tail estimates for `Φ` used by the no-upper-tail-dependence proof -/
 
@@ -63,7 +63,7 @@ private lemma antitone_gaussianPDFReal_zero_one :
   intro x hx y hy hxy
   have hxy2 : x ^ 2 ≤ y ^ 2 := by nlinarith [mem_Ici.1 hx, hxy]
   have hπ : 0 < (2 * Real.pi * (1:ℝ)) := by linarith [Real.pi_pos]
-  show (√(2 * Real.pi * 1))⁻¹ * Real.exp (-(y - 0) ^ 2 / (2 * 1)) ≤
+  change (√(2 * Real.pi * 1))⁻¹ * Real.exp (-(y - 0) ^ 2 / (2 * 1)) ≤
     (√(2 * Real.pi * 1))⁻¹ * Real.exp (-(x - 0) ^ 2 / (2 * 1))
   have hexp : -(y - 0) ^ 2 / (2 * 1) ≤ -(x - 0) ^ 2 / (2 * 1) := by
     have e1 : (-(y - 0) ^ 2 / (2 * 1) : ℝ) = -(y ^ 2) / 2 := by ring
@@ -115,19 +115,23 @@ private theorem real_stdNormalPair_survival_quadrant {r : ℝ} (hr2 : r ^ 2 < 1)
     (measurableSet_lt measurable_const measurable_snd).inter
       (measurableSet_lt measurable_const
         ((measurable_snd.const_mul r).add (measurable_fst.const_mul (√(1 - r ^ 2)))))
-  have hint1 : stdNormalPair.real t = ∫ z, t.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z ∂stdNormalPair := by
+  have hint1 : stdNormalPair.real t
+      = ∫ z, t.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z ∂stdNormalPair := by
     rw [integral_indicator hmeasT]
     simp
   have hint2 : ∫ z, t.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z ∂stdNormalPair
-      = ∫ x, ∫ y, A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) (x, y) ∂(gaussianReal 0 1) ∂(gaussianReal 0 1) := by
-    have hcomm : ∀ z : ℝ × ℝ, t.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z = A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z.swap := by
+      = ∫ x, ∫ y, A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) (x, y) ∂(gaussianReal 0 1)
+          ∂(gaussianReal 0 1) := by
+    have hcomm : ∀ z : ℝ × ℝ, t.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z
+        = A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z.swap := by
       intro z
       have hmem : z ∈ t ↔ z.swap ∈ A := by
         rw [htd, hAd]
         simp
       by_cases hz : z ∈ t
       · rw [Set.indicator_of_mem hz, Set.indicator_of_mem (hmem.1 hz)]
-      · rw [Set.indicator_of_notMem hz, Set.indicator_of_notMem (fun h : z.swap ∈ A ↦ hz (hmem.1 h))]
+      · rw [Set.indicator_of_notMem hz,
+          Set.indicator_of_notMem (fun h : z.swap ∈ A ↦ hz (hmem.1 h))]
     have key : ∫ z, t.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z ∂stdNormalPair
         = ∫ z, A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z ∂stdNormalPair := by
       rw [← integral_prod_swap (f := A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)))]
@@ -268,9 +272,9 @@ private theorem survival_quadrant_le {r : ℝ} (hr : 0 ≤ r) (hr2 : r ^ 2 < 1) 
 
 /-- The inverse standard normal CDF tends to `+∞` as the argument tends to `1` from below. -/
 private theorem tendsto_PhiInv_nhdsWithin_one_atTop :
-    Tendsto (fun q : ℝ ↦ PhiInv q) (𝓝[Ioo (0:ℝ) 1] 1) Filter.atTop := by
+    Tendsto (fun q : ℝ ↦ PhiInv q) (𝓝[Ioo (0 : ℝ) 1] 1) Filter.atTop := by
   refine tendsto_atTop.mpr fun b ↦ ?_
-  have hS : {q : ℝ | q ∈ Ioo (0:ℝ) 1 ∧ b ≤ PhiInv q} ∈ 𝓝[Ioo (0:ℝ) 1] 1 := by
+  have hS : {q : ℝ | q ∈ Ioo (0 : ℝ) 1 ∧ b ≤ PhiInv q} ∈ 𝓝[Ioo (0 : ℝ) 1] 1 := by
     refine mem_nhdsWithin.2 ⟨Ioo (Phi b) (1 + 1), isOpen_Ioo, ?_, ?_⟩
     · exact Set.mem_Ioo.2 ⟨(Phi_mem_Ioo b).2, by norm_num⟩
     · intro t ht
@@ -413,9 +417,9 @@ coefficient is `1`. -/
 public theorem tendsto_gaussianFactorCopula_upperTail (hρ : ρ ∈ Icc (-1) 1) (hρ2 : ρ ^ 2 < 1)
     {i j : Fin n} (hij : i ≠ j) :
     Tendsto (fun q : ℝ ↦ (gaussianFactorCopula n ρ).real {u | q < u i ∧ q < u j} / (1 - q))
-      (𝓝[Ioo (0:ℝ) 1] 1) (𝓝 0) := by
+      (𝓝[Ioo (0 : ℝ) 1] 1) (𝓝 0) := by
   have hΦ := tendsto_gaussianFactorVec_upperTail hρ2 hij
-  have hgt : ∀ q ∈ Ioo (0:ℝ) 1, ∀ x : ℝ, PhiInv q < x ↔ q < Phi x := fun q hq x => by
+  have hgt : ∀ q ∈ Ioo (0 : ℝ) 1, ∀ x : ℝ, PhiInv q < x ↔ q < Phi x := fun q hq x => by
     constructor
     · intro h
       have h2 := strictMono_Phi h
@@ -451,7 +455,7 @@ public theorem tendsto_gaussianFactorCopula_upperTail (hρ : ρ ∈ Icc (-1) 1) 
 `C_ρ(u) = ∫ ∏ᵢ Φ((Φ⁻¹(uᵢ) − ρ x)/√(1−ρ²)) dγ(x)`: conditioning on the systematic factor makes
 the names independent, each conditional margin being the normal CDF at the shifted, rescaled
 threshold. -/
-private lemma real_gaussianFactorCopula_Iic (hρ : ρ ∈ Ioo (-1) 1) (hu : ∀ i, u i ∈ Ioo (0:ℝ) 1) :
+private lemma real_gaussianFactorCopula_Iic (hρ : ρ ∈ Ioo (-1) 1) (hu : ∀ i, u i ∈ Ioo (0 : ℝ) 1) :
     (gaussianFactorCopula n ρ).real (Iic u)
       = ∫ x : ℝ, ∏ i, Phi ((PhiInv (u i) - ρ * x) / √(1 - ρ ^ 2)) ∂(gaussianReal 0 1) := by
   have hρσ : 0 < √(1 - ρ ^ 2) := Real.sqrt_pos.2 (by nlinarith [hρ.1, hρ.2])
@@ -480,13 +484,17 @@ private lemma real_gaussianFactorCopula_Iic (hρ : ρ ∈ Ioo (-1) 1) (hu : ∀ 
           (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ)) z ∂(stdNormalFactors n) := by
     rw [integral_indicator hmeasS]
     simp
-  have hint2 : ∫ z, {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
-        (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ)) z ∂(stdNormalFactors n)
-      = ∫ x, ∫ w, {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
-          (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ)) (x, w) ∂(stdNormalVec (Fin n)) ∂(gaussianReal 0 1) := by
+  have hint2 : ∫ z,
+        {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
+          (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ)) z ∂(stdNormalFactors n)
+      = ∫ x, ∫ w,
+          {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
+            (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ)) (x, w) ∂(stdNormalVec (Fin n))
+            ∂(gaussianReal 0 1) := by
     rw [stdNormalFactors]
-    exact integral_prod ({z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
-      (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ))) ((integrable_const (1:ℝ)).indicator hmeasS)
+    exact integral_prod
+      ({z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
+        (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ))) ((integrable_const (1:ℝ)).indicator hmeasS)
   have hsec : ∀ x : ℝ,
       ∫ w, {z : ℝ × (Fin n → ℝ) | ∀ i, ρ * z.1 + √(1 - ρ ^ 2) * z.2 i ≤ PhiInv (u i)}.indicator
           (fun _ : ℝ × (Fin n → ℝ) ↦ (1:ℝ)) (x, w) ∂(stdNormalVec (Fin n))
@@ -500,7 +508,8 @@ private lemma real_gaussianFactorCopula_Iic (hρ : ρ ∈ Ioo (-1) 1) (hu : ∀ 
       intro w
       by_cases hw : ∀ i, ρ * x + √(1 - ρ ^ 2) * w i ≤ PhiInv (u i)
       · rw [Set.indicator_of_mem (by simpa using hw), Set.indicator_of_mem (by simpa using hw)]
-      · rw [Set.indicator_of_notMem (by simpa using hw), Set.indicator_of_notMem (by simpa using hw)]
+      · rw [Set.indicator_of_notMem (by simpa using hw),
+          Set.indicator_of_notMem (by simpa using hw)]
     rw [integral_congr_ae (Eventually.of_forall hpt)]
     have hSx : {w : Fin n → ℝ | ∀ i, ρ * x + √(1 - ρ ^ 2) * w i ≤ PhiInv (u i)}
         = Set.pi univ (fun i ↦ Iic ((PhiInv (u i) - ρ * x) / √(1 - ρ ^ 2))) := by
@@ -530,7 +539,7 @@ private lemma real_gaussianFactorCopula_Iic (hρ : ρ ∈ Ioo (-1) 1) (hu : ∀ 
 
 /-- `Φ(minᵢ Φ⁻¹(uᵢ)) = minᵢ uᵢ` on `(0,1)ⁿ`: the normal CDF commutes with finite minima of
 quantiles. -/
-private lemma Phi_inf_inv_min [Nonempty (Fin n)] (hu : ∀ i, u i ∈ Ioo (0:ℝ) 1) :
+private lemma Phi_inf_inv_min [Nonempty (Fin n)] (hu : ∀ i, u i ∈ Ioo (0 : ℝ) 1) :
     Phi (Finset.univ.inf' (Finset.univ_nonempty (α := Fin n)) (fun i : Fin n ↦ PhiInv (u i)))
       = Finset.univ.inf' (Finset.univ_nonempty (α := Fin n)) u := by
   obtain ⟨i₁, -, ht₁⟩ := Finset.exists_mem_eq_inf' (Finset.univ_nonempty (α := Fin n))
@@ -555,7 +564,7 @@ private lemma tendsto_inv_sqrt_sub_sq_atTop {c : ℝ} (hc2 : c ^ 2 = 1) :
   have hσ0 : Tendsto (fun ρ : ℝ ↦ √(1 - ρ ^ 2)) (𝓝[Ioo (-1) 1] c) (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
     · exact (((Real.continuous_sqrt).comp (continuous_const.sub (continuous_pow 2))).tendsto'
-          c 0 (by show Real.sqrt (1 - c ^ 2) = 0; rw [hc2, sub_self]; exact
+          c 0 (by change Real.sqrt (1 - c ^ 2) = 0; rw [hc2, sub_self]; exact
             Real.sqrt_zero)).mono_left (nhdsWithin_le_nhds)
     · exact Filter.eventually_of_mem self_mem_nhdsWithin
         (fun ρ hρ ↦ Set.mem_Ioi.2 (Real.sqrt_pos.2 (by nlinarith [hρ.1, hρ.2])))
@@ -592,7 +601,7 @@ private lemma tendsto_Phi_div_atBot_atEnd {c x : ℝ} (hc2 : c ^ 2 = 1) (t : ℝ
 /-- **The independence limit** (`BagariaFIDP`, ch. 18): the one-factor Gaussian copula's
 distribution function tends to the independence copula's, `C_ρ(u) → ∏ᵢ uᵢ`, as the loading
 `ρ → 0`. -/
-public theorem tendsto_gaussianFactorCopula_real_Iic_zero (hu : ∀ i, u i ∈ Ioo (0:ℝ) 1) :
+public theorem tendsto_gaussianFactorCopula_real_Iic_zero (hu : ∀ i, u i ∈ Ioo (0 : ℝ) 1) :
     Tendsto (fun r : ℝ ↦ (gaussianFactorCopula n r).real (Iic u)) (𝓝[Ioo (-1) 1] 0)
       (𝓝 ((independenceCopula (Fin n)).real (Iic u))) := by
   have huIcc : ∀ i, u i ∈ Icc 0 1 := fun i ↦ ⟨le_of_lt (hu i).1, le_of_lt (hu i).2⟩
@@ -636,7 +645,7 @@ public theorem tendsto_gaussianFactorCopula_real_Iic_zero (hu : ∀ i, u i ∈ I
     (Filter.eventually_of_mem self_mem_nhdsWithin fun r hρ ↦ hmeasF r hρ)
     (Filter.eventually_of_mem self_mem_nhdsWithin fun r _ ↦
       Eventually.of_forall fun x ↦ by
-        show ‖(∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)) : ℝ)‖ ≤ 1
+        change ‖(∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)) : ℝ)‖ ≤ 1
         rw [Real.norm_eq_abs, abs_of_nonneg (Finset.prod_nonneg fun i _ ↦ Phi_nonneg _)]
         exact Finset.prod_le_one₀ (fun i _ ↦ Phi_nonneg _) fun i _ ↦ Phi_le_one _)
     (integrable_const (1:ℝ)) hlim
@@ -647,7 +656,7 @@ public theorem tendsto_gaussianFactorCopula_real_Iic_zero (hu : ∀ i, u i ∈ I
 pointwise on the distribution function as the loading `ρ → 1`. At `ρ = 1` the copula is
 comonotone, so the limit is the upper Fréchet–Hoeffding bound. -/
 public theorem tendsto_gaussianFactorCopula_real_Iic_one [Nonempty (Fin n)]
-    (hu : ∀ i, u i ∈ Ioo (0:ℝ) 1) :
+    (hu : ∀ i, u i ∈ Ioo (0 : ℝ) 1) :
     Tendsto (fun r : ℝ ↦ (gaussianFactorCopula n r).real (Iic u)) (𝓝[Ioo (-1) 1] 1)
       (𝓝 ((comonotoneCopula (Fin n)).real (Iic u))) := by
   have huIcc : ∀ i, u i ∈ Icc 0 1 := fun i ↦ ⟨le_of_lt (hu i).1, le_of_lt (hu i).2⟩
@@ -723,10 +732,11 @@ public theorem tendsto_gaussianFactorCopula_real_Iic_one [Nonempty (Fin n)]
             continuous_Phi.comp
               (Continuous.div (continuous_const.sub (continuous_const.mul continuous_id))
                 continuous_const
-                (fun x ↦ ne_of_gt (Real.sqrt_pos.2 (by nlinarith [hρ.1, hρ.2]))))))).aestronglyMeasurable)
+                (fun x ↦ ne_of_gt
+                  (Real.sqrt_pos.2 (by nlinarith [hρ.1, hρ.2]))))))).aestronglyMeasurable)
     (Filter.eventually_of_mem self_mem_nhdsWithin fun r _ ↦
       Eventually.of_forall fun x ↦ by
-        show ‖(∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)) : ℝ)‖ ≤ 1
+        change ‖(∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)) : ℝ)‖ ≤ 1
         rw [Real.norm_eq_abs, abs_of_nonneg (Finset.prod_nonneg fun i _ ↦ Phi_nonneg _)]
         exact Finset.prod_le_one₀ (fun i _ ↦ Phi_nonneg _) fun i _ ↦ Phi_le_one _)
     (integrable_const (1:ℝ)) hlim
@@ -737,7 +747,7 @@ public theorem tendsto_gaussianFactorCopula_real_Iic_one [Nonempty (Fin n)]
 /-- **The comonotone limit from below**: `C_ρ(u) → M(u) = minᵢ uᵢ` pointwise on the
 distribution function as the loading `ρ → −1`; the copula sees only `ρ²`. -/
 public theorem tendsto_gaussianFactorCopula_real_Iic_neg_one [Nonempty (Fin n)]
-    (hu : ∀ i, u i ∈ Ioo (0:ℝ) 1) :
+    (hu : ∀ i, u i ∈ Ioo (0 : ℝ) 1) :
     Tendsto (fun r : ℝ ↦ (gaussianFactorCopula n r).real (Iic u)) (𝓝[Ioo (-1) 1] (-1))
       (𝓝 ((comonotoneCopula (Fin n)).real (Iic u))) := by
   have huIcc : ∀ i, u i ∈ Icc 0 1 := fun i ↦ ⟨le_of_lt (hu i).1, le_of_lt (hu i).2⟩
@@ -793,10 +803,11 @@ public theorem tendsto_gaussianFactorCopula_real_Iic_neg_one [Nonempty (Fin n)]
             continuous_Phi.comp
               (Continuous.div (continuous_const.sub (continuous_const.mul continuous_id))
                 continuous_const
-                (fun x ↦ ne_of_gt (Real.sqrt_pos.2 (by nlinarith [hρ.1, hρ.2]))))))).aestronglyMeasurable)
+                (fun x ↦ ne_of_gt
+                  (Real.sqrt_pos.2 (by nlinarith [hρ.1, hρ.2]))))))).aestronglyMeasurable)
     (Filter.eventually_of_mem self_mem_nhdsWithin fun r _ ↦
       Eventually.of_forall fun x ↦ by
-        show ‖(∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)) : ℝ)‖ ≤ 1
+        change ‖(∏ i, Phi ((PhiInv (u i) - r * x) / √(1 - r ^ 2)) : ℝ)‖ ≤ 1
         rw [Real.norm_eq_abs, abs_of_nonneg (Finset.prod_nonneg fun i _ ↦ Phi_nonneg _)]
         exact Finset.prod_le_one₀ (fun i _ ↦ Phi_nonneg _) fun i _ ↦ Phi_le_one _)
     (integrable_const (1:ℝ)) hlim
@@ -823,12 +834,14 @@ private lemma cov_dual_eq {μ : Measure (Fin n → ℝ)} [IsProbabilityMeasure �
     exact h1.comp_of_map
       ((by fun_prop : Measurable (ContinuousLinearMap.proj (R := ℝ)
           (φ := fun _ : Fin n ↦ ℝ) i))).aemeasurable
-  have hfunL : (L : (Fin n → ℝ) → ℝ) = fun a ↦ ∑ i, (L fun j : Fin n => if i = j then 1 else 0) * a i := by
+  have hfunL : (L : (Fin n → ℝ) → ℝ)
+      = fun a ↦ ∑ i, (L fun j : Fin n => if i = j then 1 else 0) * a i := by
     funext a
     rw [show L a = ∑ i, a i • (L fun j : Fin n => if i = j then 1 else 0) from
       LinearMap.pi_apply_eq_sum_univ (ι := Fin n) (R := ℝ) (M₂ := ℝ) L.toLinearMap a]
     simp [smul_eq_mul, mul_comm]
-  have hfunL' : (L' : (Fin n → ℝ) → ℝ) = fun a ↦ ∑ i, (L' fun j : Fin n => if i = j then 1 else 0) * a i := by
+  have hfunL' : (L' : (Fin n → ℝ) → ℝ)
+      = fun a ↦ ∑ i, (L' fun j : Fin n => if i = j then 1 else 0) * a i := by
     funext a
     rw [show L' a = ∑ i, a i • (L' fun j : Fin n => if i = j then 1 else 0) from
       LinearMap.pi_apply_eq_sum_univ (ι := Fin n) (R := ℝ) (M₂ := ℝ) L'.toLinearMap a]
@@ -855,7 +868,8 @@ public theorem map_gaussianFactorVec_eq_of_equicorrelated (P : Measure (Fin n �
     P = (stdNormalFactors n).map fun z i ↦ gaussianFactorVec (√r) z i := by
   have hρnn : 0 ≤ √r := Real.sqrt_nonneg r
   have hr' : (√r) ^ 2 ≤ 1 := by rw [Real.sq_sqrt hr]; exact hr1
-  have hρIcc : √r ∈ Icc (-1) 1 := ⟨by linarith, (Real.sqrt_le_left (y := 1) (by norm_num)).2 (by simpa using hr1)⟩
+  have hρIcc : √r ∈ Icc (-1) 1 :=
+    ⟨by linarith, (Real.sqrt_le_left (y := 1) (by norm_num)).2 (by simpa using hr1)⟩
   set g : (ℝ × (Fin n → ℝ)) →L[ℝ] (Fin n → ℝ) :=
     ContinuousLinearMap.pi fun i ↦
       ((√r) • ContinuousLinearMap.fst ℝ ℝ (Fin n → ℝ) +
