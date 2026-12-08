@@ -5144,9 +5144,9 @@
     "mf-rank-correlation-attainable": {
       "benchmark_file": "credit.json",
       "date": "2026-12-08",
-      "elapsed_s": 4.0,
-      "input_hash": "ee32718554937f7c5ba9f85305c0498053f46b66e7700ac413fc2b04ea18e0f1",
-      "verified_at_commit": "b52849d"
+      "elapsed_s": 3.5,
+      "input_hash": "c725e6d25efd3ca8dc5161ee17333c0a115cba57f83477025230f02a2dbceb94",
+      "verified_at_commit": "ab925df"
     },
     "mf-reflection-principle-counting": {
       "benchmark_file": "binomial.json",
