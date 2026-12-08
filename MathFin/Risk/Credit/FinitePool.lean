@@ -260,4 +260,351 @@ private theorem measureReal_defaultCount_eq_choose_mul {ι : Type*} [Fintype ι]
       obtain ⟨-, hsc⟩ := Finset.mem_filter.1 hs'
       rw [hsc], Finset.sum_const, nsmul_eq_mul _ _, hcardt]
 
+
+/-! ### Independence of a family restricted to `Fin m` -/
+
+omit [IsProbabilityMeasure P] in
+/-- An independent family indexed by `ℕ` stays independent when restricted to the first `m`
+indices. -/
+private lemma iIndepFun_finRestrict {ε : ℕ → Ω → ℝ} (hind : iIndepFun ε P) (m : ℕ) :
+    iIndepFun (fun i : Fin m ↦ ε (i : ℕ)) P :=
+  hind.precomp (g := fun i : Fin m ↦ (i : ℕ)) Fin.val_injective
+
+/-- Independence of a two-block family survives the restriction of the second block to its
+first `m` coordinates. -/
+private lemma indepFun_finRestrict {F : Ω → ℝ} {ε : ℕ → Ω → ℝ}
+    (hF : AEMeasurable F P) (hε : ∀ i, AEMeasurable (ε i) P)
+    (hFε : F ⟂ᵢ[P] fun (ω : Ω) (i : ℕ) ↦ ε i ω) (m : ℕ) :
+    F ⟂ᵢ[P] fun (ω : Ω) (i : Fin m) ↦ ε (i : ℕ) ω := by
+  obtain ⟨F', hF'm, hF'ae⟩ := id hF
+  choose W hWm hWae using fun i : ℕ ↦ hε i
+  have hWaeF : (fun (ω : Ω) (i : ℕ) ↦ ε i ω) =ᵐ[P] fun (ω : Ω) (i : ℕ) ↦ W i ω := by
+    filter_upwards [(ae_all_iff).2 hWae] with ω h
+    exact funext fun i ↦ h i
+  have hWaeF' : (fun (ω : Ω) (i : Fin m) ↦ ε (i : ℕ) ω) =ᵐ[P]
+      fun (ω : Ω) (i : Fin m) ↦ W (i : ℕ) ω := by
+    filter_upwards [(ae_all_iff).2 fun i ↦ hWae (i : ℕ)] with ω h
+    exact funext fun i ↦ h i
+  have hUv : Measurable (fun (ω : Ω) (i : ℕ) ↦ W i ω) := Measurable.of_eval hWm
+  have hUv' : Measurable (fun (ω : Ω) (i : Fin m) ↦ W (i : ℕ) ω) :=
+    Measurable.of_eval fun i ↦ hWm (i : ℕ)
+  have hpair : (fun (ω : Ω) ↦ (F ω, fun (i : ℕ) ↦ ε i ω)) =ᵐ[P]
+      fun (ω : Ω) ↦ (F' ω, fun (i : ℕ) ↦ W i ω) := by
+    filter_upwards [hF'ae, hWaeF] with ω h1 h2
+    simp [h1, h2]
+  have hpair' : (fun (ω : Ω) ↦ (F ω, fun (i : Fin m) ↦ ε (i : ℕ) ω)) =ᵐ[P]
+      fun (ω : Ω) ↦ (F' ω, fun (i : Fin m) ↦ W (i : ℕ) ω) := by
+    filter_upwards [hF'ae, hWaeF'] with ω h1 h2
+    simp [h1, h2]
+  have hcomp : ∀ i : Fin m, Measurable fun p : ℝ × (ℕ → ℝ) ↦ p.2 (i : ℕ) := fun i ↦
+    (measurable_pi_apply (i : ℕ)).comp measurable_snd
+  have hdrop : Measurable fun p : ℝ × (ℕ → ℝ) ↦ (p.1, fun i : Fin m ↦ p.2 (i : ℕ)) :=
+    Measurable.prodMk measurable_fst (Measurable.of_eval hcomp)
+  have hdrop2 : Measurable (fun (v : ℕ → ℝ) (i : Fin m) ↦ v (i : ℕ)) :=
+    Measurable.of_eval fun i ↦ measurable_pi_apply (i : ℕ)
+  have hc1 : (fun (ω : Ω) ↦ (F' ω, fun (i : Fin m) ↦ W (i : ℕ) ω)) =
+      (fun (p : ℝ × (ℕ → ℝ)) ↦ (p.1, fun i : Fin m ↦ p.2 (i : ℕ))) ∘
+        (fun (ω : Ω) ↦ (F' ω, fun (i : ℕ) ↦ W i ω)) := rfl
+  have hc2 : (fun (ω : Ω) (i : Fin m) ↦ W (i : ℕ) ω) =
+      (fun (v : ℕ → ℝ) (i : Fin m) ↦ v (i : ℕ)) ∘ (fun (ω : Ω) (i : ℕ) ↦ W i ω) := rfl
+  have hpm : Prod.map id (fun (v : ℕ → ℝ) (i : Fin m) ↦ v (i : ℕ))
+      = fun (p : ℝ × (ℕ → ℝ)) ↦ (p.1, fun i : Fin m ↦ p.2 (i : ℕ)) := rfl
+  have hjoint := (indepFun_iff_map_prod_eq_prod_map_map hF (AEMeasurable.of_eval hε)).1 hFε
+  rw [Measure.map_congr hpair, Measure.map_congr hF'ae, Measure.map_congr hWaeF] at hjoint
+  rw [indepFun_iff_map_prod_eq_prod_map_map hF (AEMeasurable.of_eval fun i : Fin m ↦ hε (i : ℕ)),
+    Measure.map_congr hpair', Measure.map_congr hF'ae, Measure.map_congr hWaeF', hc1,
+    ← Measure.map_map hdrop (hF'm.prodMk hUv), hjoint, hc2,
+    ← Measure.map_map hdrop2 hUv, ← hpm,
+    ← Measure.map_prod_map (Measure.map F' P)
+      (Measure.map (fun (ω : Ω) (i : ℕ) ↦ W i ω) P) measurable_id hdrop2]
+  rw [Measure.map_id]
+
+/-! ### The finite-pool law -/
+
+/-- The number of defaulters of a mixture family, written as the sum of its pointwise
+indicators, equals the card of the defaulting set. -/
+private lemma realSum_indicator_eq_card {ι : Type*} [Fintype ι] (q : ℝ) (v : ι → ℝ) :
+    (∑ i ∈ Finset.univ, (Iic q).indicator 1 (v i)) =
+      ((Finset.univ.filter fun i ↦ v i ≤ q).card : ℝ) := by
+  simp only [indicator_apply, mem_Iic, Pi.one_apply]
+  rw [Finset.sum_boole]
+
+/-- **The finite-pool law** (Vasicek's finite-portfolio correction of his loss-distribution law;
+the binomial-with-conditional-probability mixture over the factor, printed as the Vasicek limit
+of the finite-portfolio binomial in van der Burgt 2026, eq. (4)): given the factor, defaults are
+binomial with conditional probability `p(F)`, so the loss fraction of `m` obligors takes the
+value `k / m` with probability
+`m.choose k * ∫ p(x) ^ k * (1 - p(x)) ^ (m - k) dN(0,1)(x)`. -/
+theorem oneFactor_measureReal_lossFraction_eq_choose_integral_pow {π ρ : ℝ} {F : Ω → ℝ}
+    {ε : ℕ → Ω → ℝ} {m k : ℕ}
+    (hF : HasLaw F (gaussianReal 0 1) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 1) P)
+    (hεind : iIndepFun ε P) (hFε : F ⟂ᵢ[P] fun ω i ↦ ε i ω) (hρ : ρ < 1) (hm : 0 < m) :
+    P.real {ω | oneFactorLossFraction π ρ F ε m ω = k / m} =
+      (m.choose k) * ∫ x, oneFactorPD π ρ x ^ k * (1 - oneFactorPD π ρ x) ^ (m - k)
+        ∂gaussianReal 0 1 := by
+  classical
+  obtain ⟨hQ, hQ01, hU, hUind, hQU⟩ := oneFactor_bernoulliMixture (ι := Fin m) (π := π) (ρ := ρ)
+    hF (fun i ↦ hε (i : ℕ)) (iIndepFun_finRestrict hεind m)
+    (indepFun_finRestrict hF.aemeasurable (fun i ↦ (hε (i : ℕ)).aemeasurable) hFε m)
+  have hsum : ∀ ω : Ω, ∑ i ∈ Finset.range m,
+      (Iic (PhiInv π)).indicator (1 : ℝ → ℝ) (√ρ * F ω + √(1 - ρ) * ε i ω) =
+      ∑ i ∈ Finset.range m, (Iic (oneFactorPD π ρ (F ω))).indicator (1 : ℝ → ℝ)
+        (Phi (ε i ω)) := by
+    intro ω
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    by_cases hc : √ρ * F ω + √(1 - ρ) * ε i ω ≤ PhiInv π
+    · simp only [indicator_apply, mem_Iic, ite_eq_left hc,
+        ite_eq_left ((oneFactor_default_iff hρ _ _).1 hc), Pi.one_apply]
+    · simp only [indicator_apply, mem_Iic, ite_eq_right hc,
+        ite_eq_right (fun hc2 ↦ hc ((oneFactor_default_iff hρ _ _).2 hc2)),
+        Pi.one_apply]
+  have hset : {ω | oneFactorLossFraction π ρ F ε m ω = k / m} =
+      {ω | (Finset.univ.filter (fun i : Fin m ↦ Phi (ε (i : ℕ) ω)
+        ≤ oneFactorPD π ρ (F ω))).card = k} := by
+    ext ω
+    simp only [mem_ofPred_eq, oneFactorLossFraction]
+    rw [div_eq_inv_mul, hsum ω,
+      Finset.sum_range (f := fun i : ℕ ↦ (Iic (oneFactorPD π ρ (F ω))).indicator 1
+        (Phi (ε i ω))), realSum_indicator_eq_card]
+    exact ⟨fun hh ↦ Nat.cast_inj.1 (mul_left_cancel₀ (inv_ne_zero
+      (by exact_mod_cast hm.ne')) hh), fun hh ↦ by rw [hh]⟩
+  have hg : Measurable fun x ↦ oneFactorPD π ρ x ^ k *
+      (1 - oneFactorPD π ρ x) ^ (m - k) :=
+    ((measurable_oneFactorPD π ρ).pow_const k).mul
+      ((measurable_const.sub (measurable_oneFactorPD π ρ)).pow_const (m - k))
+  rw [hset, measureReal_defaultCount_eq_choose_mul hQ hQ01 hU hUind hQU k, Fintype.card_fin,
+    ← integral_map hF.aemeasurable hg.aestronglyMeasurable, hF.map_eq]
+
+/-! ### The variance decomposition -/
+
+/-- A finite sum of measurable functions is measurable. -/
+private lemma measurable_sum {ι : Type*} (s : Finset ι) {f : ι → Ω → ℝ}
+    (h : ∀ i ∈ s, Measurable (f i)) :
+    Measurable (∑ i ∈ s, f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty]; exact measurable_const
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    exact (h a (by simp)).add (ih fun i hi ↦ h i (by simp [hi]))
+
+omit [IsProbabilityMeasure P] in
+/-- A finite sum of integrable functions is integrable. -/
+private lemma sum_integrable {ι : Type*} (s : Finset ι) {f : ι → Ω → ℝ}
+    (h : ∀ i ∈ s, Integrable (f i) P) :
+    Integrable (∑ i ∈ s, f i) P := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    exact (h a (by simp)).add (ih fun i hi ↦ h i (by simp [hi]))
+
+omit [IsProbabilityMeasure P] in
+/-- The expectation of a finite sum of integrable functions is the sum of the expectations. -/
+private lemma sum_expectation {ι : Type*} (s : Finset ι) {f : ι → Ω → ℝ}
+    (h : ∀ i ∈ s, Integrable (f i) P) :
+    P[∑ i ∈ s, f i] = ∑ i ∈ s, P[f i] := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    simp only [Pi.add_apply]
+    rw [integral_add (h a (by simp)) (sum_integrable s fun i hi ↦ h i (by simp [hi])),
+      ih fun i hi ↦ h i (by simp [hi])]
+
+/-- **The variance decomposition of a Bernoulli mixture.** The fraction of obligors that default
+has variance `Var[Q] + (E[Q] - E[Q ^ 2]) / n`: the systematic variance of the mixing variable
+plus a granularity term of order `1 / n`. -/
+private theorem var_lossFraction_eq {ι : Type*} [Fintype ι] [Nonempty ι] {Q : Ω → ℝ}
+    {U : ι → Ω → ℝ}
+    (hQ : AEMeasurable Q P) (hQ01 : ∀ᵐ ω ∂P, Q ω ∈ Icc 0 1)
+    (hU : ∀ i, HasLaw (U i) (volume.restrict (Ioo 0 1)) P) (hUind : iIndepFun U P)
+    (hQU : Q ⟂ᵢ[P] fun ω i ↦ U i ω) :
+    Var[(fun ω ↦ (Fintype.card ι : ℝ)⁻¹ * ∑ i ∈ Finset.univ, (Iic (Q ω)).indicator 1 (U i ω)); P] =
+      Var[Q; P] + (P[Q] - P[Q ^ 2]) / (Fintype.card ι : ℝ) := by
+  classical
+  obtain ⟨Q', hQ'm, hQ'ae⟩ := id hQ
+  choose g hgmeas hgae using fun i : ι ↦ (hU i).aemeasurable
+  have haeU : ∀ᵐ ω ∂P, ∀ i, U i ω = g i ω := (ae_all_iff).2 fun i ↦ hgae i
+  have haeUeq : (fun (ω : Ω) (i : ι) ↦ U i ω) =ᵐ[P] fun (ω : Ω) (i : ι) ↦ g i ω := by
+    filter_upwards [haeU] with ω h
+    exact funext fun i ↦ h i
+  have hQ01' : ∀ᵐ ω ∂P, Q' ω ∈ Icc 0 1 := by
+    filter_upwards [hQ01, hQ'ae] with ω h1 h2
+    rwa [← h2]
+  have hgU : ∀ i, HasLaw (g i) (volume.restrict (Ioo 0 1)) P := fun i ↦
+    ⟨(hgmeas i).aemeasurable, by
+      rw [Measure.map_congr (hgae i).symm]
+      exact (hU i).map_eq⟩
+  have hgUind : iIndepFun g P := (iIndepFun_congr fun i ↦ hgae i).1 hUind
+  have hmix' : AEMeasurable Q' P ∧ (∀ᵐ ω ∂P, Q' ω ∈ Icc 0 1) ∧
+      (∀ i, HasLaw (g i) (volume.restrict (Ioo 0 1)) P) ∧ iIndepFun g P ∧
+      (Q' ⟂ᵢ[P] fun ω i ↦ g i ω) :=
+    ⟨hQ'm.aemeasurable, hQ01', hgU, hgUind, by
+      have hUv : AEMeasurable (fun ω i ↦ U i ω) P := .of_eval fun i ↦ (hU i).aemeasurable
+      have hUv' : AEMeasurable (fun ω i ↦ g i ω) P := .of_eval fun i ↦ (hgmeas i).aemeasurable
+      have h1 : (fun ω ↦ (Q' ω, fun i ↦ g i ω)) =ᵐ[P] fun ω ↦ (Q ω, fun i ↦ U i ω) := by
+        filter_upwards [hQ'ae, haeU] with ω h1 h2
+        simp [h1, fun i ↦ h2 i]
+      rw [indepFun_iff_map_prod_eq_prod_map_map hQ'm.aemeasurable hUv',
+        Measure.map_congr h1, (indepFun_iff_map_prod_eq_prod_map_map hQ hUv).1 hQU,
+        Measure.map_congr hQ'ae.symm,
+        Measure.map_congr haeUeq.symm]⟩
+  set n : ℕ := Fintype.card ι with hn
+  have hnR : (n : ℝ) ≠ 0 := by
+    rw [hn]
+    exact Nat.cast_ne_zero.mpr (ne_of_gt Fintype.card_pos)
+  -- the loss fraction of the representative family
+  set D : ι → Ω → ℝ := fun i ω ↦ ({y | g i y ≤ Q' y}).indicator (1 : Ω → ℝ) ω with hD
+  have hDm (i : ι) : Measurable (D i) := measurable_const.indicator
+    (measurableSet_le (hgmeas i) hQ'm)
+  have hDint (i : ι) : Integrable (D i) P :=
+    .of_bound (hDm i).aestronglyMeasurable 1 <|
+      Filter.Eventually.of_forall fun ω ↦ by
+        simp only [hD, indicator_apply, Pi.one_apply, Real.norm_eq_abs]
+        split_ifs <;> simp
+  have hDijint {i j : ι} : Integrable (fun ω : Ω ↦ D i ω * D j ω) P :=
+    .of_bound ((hDm i).aestronglyMeasurable.mul (hDm j).aestronglyMeasurable) 1 <|
+      Filter.Eventually.of_forall fun ω ↦ by
+        simp only [hD, indicator_apply, Pi.one_apply, Real.norm_eq_abs]
+        split_ifs <;> simp
+  -- moments of a default indicator
+  have hQU' : Q' ⟂ᵢ[P] fun ω i ↦ g i ω := hmix'.2.2.2.2
+  have hseti (i : ι) : {y | g i y ≤ Q' y}
+      = ⋂ x ∈ ({i} : Finset ι), {ω | g x ω ≤ Q' ω} :=
+    (Finset.set_biInter_singleton i fun x ↦ {ω | g x ω ≤ Q' ω}).symm
+  have hED (i : ι) : P[D i] = P[Q'] := by
+    rw [hD, integral_indicator_one (measurableSet_le (hgmeas i) hQ'm), hseti,
+      measureReal_iInter_default_eq_integral_pow hQ'm.aemeasurable hQ01' hgU hgUind hQU' {i}]
+    simp
+  have hsetij {i j : ι} : {y | g i y ≤ Q' y} ∩ {y | g j y ≤ Q' y}
+      = ⋂ x ∈ ({i, j} : Finset ι), {ω | g x ω ≤ Q' ω} := by
+    ext y
+    simp
+  have hEDij {i j : ι} (hij : i ≠ j) : P[D i * D j] = P[Q' ^ 2] := by
+    have hfun : ∀ ω : Ω, (D i * D j) ω =
+        ({y | g i y ≤ Q' y} ∩ {y | g j y ≤ Q' y}).indicator (1 : Ω → ℝ) ω := by
+      intro ω
+      by_cases h1 : g i ω ≤ Q' ω <;> by_cases h2 : g j ω ≤ Q' ω <;>
+        simp [h1, h2, hD, mem_inter_iff]
+    rw [integral_congr_ae (Filter.Eventually.of_forall hfun),
+      integral_indicator_one (MeasurableSet.inter
+        (measurableSet_le (hgmeas i) hQ'm) (measurableSet_le (hgmeas j) hQ'm)), hsetij,
+      measureReal_iInter_default_eq_integral_pow hQ'm.aemeasurable hQ01' hgU hgUind hQU' {i, j}]
+    simp [Finset.card_pair hij]
+  -- moments of the unnormalized sum
+  have hEsum : P[∑ i ∈ Finset.univ, D i] = (n : ℝ) * P[Q'] := by
+    rw [sum_expectation Finset.univ fun i _ ↦ hDint i,
+      Finset.sum_congr rfl fun i _ ↦ hED i, Finset.sum_const, nsmul_eq_mul,
+      Finset.card_univ, hn]
+  have hEsum2 : P[(∑ i ∈ Finset.univ, D i) ^ 2]
+      = (n : ℝ) * P[Q'] + (n : ℝ) * ((n : ℝ) - 1) * P[Q' ^ 2] := by
+    have hsq : (∑ i ∈ Finset.univ, D i) ^ 2
+        = ∑ i ∈ Finset.univ, ∑ j ∈ Finset.univ, D i * D j := by
+      rw [sq, Finset.sum_mul_sum]
+    have hdiag (i : ι) : P[D i * D i] = P[Q'] := by
+      have hcong : D i * D i =
+          fun ω ↦ ({y | g i y ≤ Q' y}).indicator (1 : Ω → ℝ) ω := by
+        funext ω
+        by_cases h : g i ω ≤ Q' ω <;> simp [h, hD]
+      rw [integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ by rw [hcong]),
+        integral_indicator_one (measurableSet_le (hgmeas i) hQ'm), hseti,
+        measureReal_iInter_default_eq_integral_pow hQ'm.aemeasurable hQ01' hgU hgUind hQU' {i}]
+      simp
+    have hD2 (i : ι) : Integrable (∑ j ∈ Finset.univ, D i * D j) P :=
+      sum_integrable Finset.univ fun j _ ↦ hDijint (i := i) (j := j)
+    have hspl (i : ι) : P[∑ j ∈ Finset.univ, D i * D j]
+        = P[D i * D i] + ∑ j ∈ Finset.univ.erase i, P[D i * D j] := by
+      have hDi : Integrable (D i * D i) P := hDijint (i := i) (j := i)
+      have hE : Integrable (∑ j ∈ Finset.univ.erase i, D i * D j) P :=
+        sum_integrable (Finset.univ.erase i) fun j _ ↦ hDijint (i := i) (j := j)
+      conv_lhs =>
+        rw [show Finset.univ = insert i (Finset.univ.erase i) from by
+          rw [Finset.insert_erase (Finset.mem_univ i)]]
+      have hE' : ∀ j ∈ Finset.univ.erase i, Integrable (D i * D j) P :=
+        fun j _ ↦ hDijint (i := i) (j := j)
+      rw [Finset.sum_insert (by simp)]
+      simp only [Pi.add_apply]
+      rw [integral_add hDi hE, sum_expectation (Finset.univ.erase i) hE']
+    rw [hsq, sum_expectation Finset.univ fun i _ ↦ hD2 i,
+      Finset.sum_congr rfl fun i _ ↦ hspl i, Finset.sum_add_distrib]
+    have hoff (i : ι) : ∑ j ∈ Finset.univ.erase i, P[D i * D j]
+        = ((n : ℝ) - 1) * P[Q' ^ 2] := by
+      rw [Finset.sum_congr rfl fun j hj ↦ hEDij (i := i) (j := j)
+        (Ne.symm (Finset.mem_erase.1 hj).1), Finset.sum_const, nsmul_eq_mul,
+        Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, hn,
+        Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr (ne_of_gt Fintype.card_pos)),
+        Nat.cast_one]
+    rw [Finset.sum_congr rfl fun i _ ↦ hdiag i, Finset.sum_congr rfl fun i _ ↦ hoff i]
+    rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, hn]
+    rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
+    ring
+  -- the loss fraction and its variance
+  set L : Ω → ℝ := fun ω ↦ (n : ℝ)⁻¹ * ∑ i ∈ Finset.univ, D i ω with hL
+  have hLf : (fun ω ↦ (Fintype.card ι : ℝ)⁻¹ * ∑ i ∈ Finset.univ,
+      (Iic (Q ω)).indicator 1 (U i ω)) =ᵐ[P] L := by
+    filter_upwards [hQ'ae, haeU] with ω h1 h2
+    rw [hL, hn, hD]
+    simp only [h1, fun i ↦ h2 i, indicator_apply, mem_Iic, mem_ofPred_eq, Pi.one_apply]
+  have hLeq : L =ᵐ[P] fun ω ↦ (n : ℝ)⁻¹ * ∑ i ∈ Finset.univ, D i ω :=
+    Filter.Eventually.of_forall fun ω ↦ by rw [hL]
+  have hDsum : Measurable (∑ i ∈ Finset.univ, D i) :=
+    measurable_sum Finset.univ fun i _ ↦ hDm i
+  have hDfun : (∑ i ∈ Finset.univ, D i) = fun ω ↦ ∑ i ∈ Finset.univ, D i ω := by
+    funext ω
+    exact Finset.sum_apply ω Finset.univ D
+  have hDsum' : Measurable fun ω ↦ ∑ i ∈ Finset.univ, D i ω := by
+    rw [← hDfun]
+    exact hDsum
+  have hDcong : (fun ω ↦ ∑ i ∈ Finset.univ, D i ω) = ∑ i ∈ Finset.univ, D i := hDfun.symm
+  have hLm : MemLp L 2 P := by
+    rw [hL]
+    have hnnp : 0 < (n : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+    have hb' : ∀ ω : Ω, |∑ i ∈ Finset.univ, D i ω| ≤ (n : ℝ) := fun ω ↦
+      calc |∑ i ∈ Finset.univ, D i ω| ≤ ∑ i ∈ Finset.univ, |D i ω| :=
+          Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ _i ∈ Finset.univ, (1 : ℝ) :=
+          Finset.sum_le_sum fun i _ ↦ by
+            simp only [hD, indicator_apply, Pi.one_apply]
+            split_ifs <;> simp
+        _ = (n : ℝ) := by
+            rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, hn, mul_one]
+    refine MemLp.of_bound (p := 2) (measurable_const.mul hDsum').aestronglyMeasurable 1 ?_
+    refine Filter.Eventually.of_forall fun ω ↦ ?_
+    calc |(n : ℝ)⁻¹ * ∑ i ∈ Finset.univ, D i ω|
+        = (n : ℝ)⁻¹ * |∑ i ∈ Finset.univ, D i ω| := by
+          rw [abs_mul, abs_of_pos (inv_pos.2 hnnp)]
+      _ ≤ (n : ℝ)⁻¹ * (n : ℝ) :=
+          mul_le_mul_of_nonneg_left (hb' ω) (inv_nonneg.2 hnnp.le)
+      _ = 1 := inv_mul_cancel₀ hnnp.ne'
+  have hLsqL : ∀ ω : Ω, (L ^ 2) ω
+      = (n : ℝ)⁻¹ ^ 2 * (∑ i ∈ Finset.univ, D i ω) ^ 2 := by
+    intro ω
+    rw [hL]
+    simp only [Pi.pow_apply]
+    rw [mul_pow]
+  have hLcong : (fun ω ↦ (∑ i ∈ Finset.univ, D i ω) ^ 2)
+      = fun ω ↦ ((∑ i ∈ Finset.univ, D i) ^ 2) ω := by
+    funext ω
+    simp [Finset.sum_apply]
+  have hQ2 : MemLp Q 2 P := .of_bound hQ.aestronglyMeasurable 1 <| by
+    filter_upwards [hQ01] with ω hω
+    rw [Real.norm_eq_abs, abs_of_nonneg hω.1]
+    exact hω.2
+  rw [variance_congr hLf, variance_eq_sub hLm, variance_eq_sub hQ2]
+  rw [integral_congr_ae (Filter.Eventually.of_forall hLsqL), integral_const_mul, hLcong, hEsum2,
+    integral_congr_ae hLeq, integral_const_mul, hDcong, hEsum]
+  have hA : P[Q] = P[Q'] := by rw [integral_congr_ae hQ'ae]
+  have hB : P[Q ^ 2] = P[Q' ^ 2] := by
+    have h2 : (fun ω ↦ (Q ^ 2) ω) =ᵐ[P] fun ω ↦ (Q' ^ 2) ω := by
+      filter_upwards [hQ'ae] with ω hω
+      show Q ω ^ 2 = Q' ω ^ 2
+      rw [hω]
+    rw [integral_congr_ae h2]
+  rw [hA, hB]
+  field_simp [hnR]
+  ring
+
 end MathFin
