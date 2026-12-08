@@ -804,6 +804,122 @@ public theorem tendsto_gaussianFactorCopula_real_Iic_neg_one [Nonempty (Fin n)]
   refine Tendsto.congr' (Filter.eventually_of_mem self_mem_nhdsWithin fun r hρ ↦
     (real_gaussianFactorCopula_Iic hρ hu).symm) hdct
 
+/-! ### The equicorrelated law is the latent law -/
+
+/-- The covariance of two dual linear forms is the double sum of the coordinate covariances:
+`cov[L, L'] = ∑ᵢ ∑ⱼ cᵢ cⱼ Cov(Xᵢ, Xⱼ)` with `cᵢ = L(1ᵢ)`. -/
+private lemma cov_dual_eq {μ : Measure (Fin n → ℝ)} [IsProbabilityMeasure μ] [IsGaussian μ]
+    (L L' : StrongDual ℝ (Fin n → ℝ)) :
+    cov[L, L'; μ] = ∑ i, ∑ j, (L fun k : Fin n => if i = k then 1 else 0) *
+      (L' fun k : Fin n => if j = k then 1 else 0) *
+      cov[(fun a : Fin n → ℝ ↦ a i), (fun a : Fin n → ℝ ↦ a j); μ] := by
+  have hmem : MemLp id 2 μ := IsGaussian.memLp_two_id
+  have hcoord : ∀ i : Fin n, MemLp (fun a : Fin n → ℝ ↦ a i) 2 μ := by
+    intro i
+    have h1 : MemLp id 2
+        (Measure.map (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) i) μ) := by
+      rw [IsGaussian.map_eq_gaussianReal]
+      exact memLp_id_gaussianReal _
+    exact h1.comp_of_map
+      ((by fun_prop : Measurable (ContinuousLinearMap.proj (R := ℝ)
+          (φ := fun _ : Fin n ↦ ℝ) i))).aemeasurable
+  have hfunL : (L : (Fin n → ℝ) → ℝ) = fun a ↦ ∑ i, (L fun j : Fin n => if i = j then 1 else 0) * a i := by
+    funext a
+    rw [show L a = ∑ i, a i • (L fun j : Fin n => if i = j then 1 else 0) from
+      LinearMap.pi_apply_eq_sum_univ (ι := Fin n) (R := ℝ) (M₂ := ℝ) L.toLinearMap a]
+    simp [smul_eq_mul, mul_comm]
+  have hfunL' : (L' : (Fin n → ℝ) → ℝ) = fun a ↦ ∑ i, (L' fun j : Fin n => if i = j then 1 else 0) * a i := by
+    funext a
+    rw [show L' a = ∑ i, a i • (L' fun j : Fin n => if i = j then 1 else 0) from
+      LinearMap.pi_apply_eq_sum_univ (ι := Fin n) (R := ℝ) (M₂ := ℝ) L'.toLinearMap a]
+    simp [smul_eq_mul, mul_comm]
+  have hmemL : ∀ i : Fin n,
+      MemLp (fun a : Fin n → ℝ ↦ (L fun k : Fin n => if i = k then 1 else 0) * a i) 2 μ :=
+    fun i ↦ (hcoord i).const_mul _
+  have hmemL' : ∀ i : Fin n,
+      MemLp (fun a : Fin n → ℝ ↦ (L' fun k : Fin n => if i = k then 1 else 0) * a i) 2 μ :=
+    fun i ↦ (hcoord i).const_mul _
+  conv_lhs => rw [hfunL, hfunL']
+  rw [covariance_fun_sum_fun_sum' (fun i _ ↦ hmemL i) (fun i _ ↦ hmemL' i)]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [covariance_const_mul_left, covariance_const_mul_right, mul_assoc]
+
+set_option linter.style.haveILetI false in
+/-- **The equicorrelated law is the latent law**: a centred Gaussian law on `Fin n → ℝ` with unit
+variances and pairwise covariances `r` is the law of the latent vector at loading `√r`. -/
+public theorem map_gaussianFactorVec_eq_of_equicorrelated (P : Measure (Fin n → ℝ))
+    [IsProbabilityMeasure P] [IsGaussian P] {r : ℝ} (hr : 0 ≤ r) (hr1 : r ≤ 1)
+    (hmean : ∫ (x : Fin n → ℝ), (fun w : Fin n → ℝ ↦ w) x ∂P = 0)
+    (hvar : ∀ i, Var[(fun a : Fin n → ℝ ↦ a i); P] = 1)
+    (hcov : ∀ i j, i ≠ j → cov[(fun a : Fin n → ℝ ↦ a i), (fun a : Fin n → ℝ ↦ a j); P] = r) :
+    P = (stdNormalFactors n).map fun z i ↦ gaussianFactorVec (√r) z i := by
+  have hρnn : 0 ≤ √r := Real.sqrt_nonneg r
+  have hr' : (√r) ^ 2 ≤ 1 := by rw [Real.sq_sqrt hr]; exact hr1
+  have hρIcc : √r ∈ Icc (-1) 1 := ⟨by linarith, (Real.sqrt_le_left (y := 1) (by norm_num)).2 (by simpa using hr1)⟩
+  set g : (ℝ × (Fin n → ℝ)) →L[ℝ] (Fin n → ℝ) :=
+    ContinuousLinearMap.pi fun i ↦
+      ((√r) • ContinuousLinearMap.fst ℝ ℝ (Fin n → ℝ) +
+        Real.sqrt (1 - (√r) ^ 2) •
+          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) i).comp
+            (ContinuousLinearMap.snd ℝ ℝ (Fin n → ℝ))) with hgdef
+  have hgf : ⇑g = fun z i ↦ gaussianFactorVec (√r) z i := by
+    funext z i
+    simp [hgdef, gaussianFactorVec]
+  have hgm : Measurable g := by fun_prop
+  have hgm2 : Measurable (fun (z : ℝ × (Fin n → ℝ)) (i : Fin n) ↦
+      gaussianFactorVec (√r) z i) := by fun_prop
+  haveI : IsGaussian ((stdNormalFactors n).map fun z i ↦ gaussianFactorVec (√r) z i) := by
+    rw [← hgf]
+    exact isGaussian_map_of_measurable hgm
+  have hcoordmeas : ∀ i : Fin n, AEStronglyMeasurable
+      (fun a : Fin n → ℝ ↦ a i) ((stdNormalFactors n).map fun z i ↦ gaussianFactorVec (√r) z i) :=
+    fun i ↦ (by fun_prop : Measurable fun a : Fin n → ℝ ↦ a i) |>.aestronglyMeasurable
+  have hcoordP : ∀ i : Fin n, AEStronglyMeasurable (fun a : Fin n → ℝ ↦ a i) P :=
+    fun i ↦ (by fun_prop : Measurable fun a : Fin n → ℝ ↦ a i) |>.aestronglyMeasurable
+  have hcovν : ∀ i j : Fin n,
+      cov[(fun a : Fin n → ℝ ↦ a i), (fun a : Fin n → ℝ ↦ a j);
+          (stdNormalFactors n).map fun z i ↦ gaussianFactorVec (√r) z i]
+        = cov[(fun a : Fin n → ℝ ↦ a i), (fun a : Fin n → ℝ ↦ a j); P] := by
+    intro i j
+    by_cases hij : i = j
+    · subst hij
+      rw [covariance_self (hcoordmeas i).aemeasurable,
+        variance_map (hcoordmeas i).aemeasurable hgm2.aemeasurable,
+        show ((fun a : Fin n → ℝ ↦ a i) ∘ fun z i ↦ gaussianFactorVec (√r) z i)
+            = fun z ↦ gaussianFactorVec (√r) z i from rfl,
+        variance_gaussianFactorVec hρIcc i,
+        covariance_self (μ := P) (hcoordP i).aemeasurable, hvar i]
+    · rw [covariance_map_fun (hcoordmeas i) (hcoordmeas j) hgm2.aemeasurable,
+        covariance_gaussianFactorVec (√r) hij, Real.sq_sqrt hr, hcov i j hij]
+  have hmeanν : ∫ (x : Fin n → ℝ), (fun w : Fin n → ℝ ↦ w) x
+      ∂((stdNormalFactors n).map fun z i ↦ gaussianFactorVec (√r) z i :
+        Measure (Fin n → ℝ)) = 0 := by
+    rw [integral_map hgm2.aemeasurable
+      ((by fun_prop : Measurable (fun w : Fin n → ℝ ↦ w))).aestronglyMeasurable]
+    funext i
+    have hv : ((∫ (x : ℝ × (Fin n → ℝ)) (i : Fin n), gaussianFactorVec (√r) x i
+          ∂stdNormalFactors n) i
+        = (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) i)
+            (∫ (x : ℝ × (Fin n → ℝ)) (i : Fin n), gaussianFactorVec (√r) x i
+              ∂stdNormalFactors n)) := rfl
+    have hmemB : MemLp (fun (x : ℝ × (Fin n → ℝ)) (i : Fin n) =>
+        gaussianFactorVec (√r) x i) 2 (stdNormalFactors n) :=
+      (IsGaussian.memLp_two_id (μ := (stdNormalFactors n).map fun z i ↦
+        gaussianFactorVec (√r) z i)).comp_of_map hgm2.aemeasurable
+    have hig : Integrable (fun (x : ℝ × (Fin n → ℝ)) (i : Fin n) =>
+        gaussianFactorVec (√r) x i) (stdNormalFactors n) := MemLp.integrable (by norm_num) hmemB
+    rw [hv, ← ContinuousLinearMap.integral_comp_comm
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) i) hig]
+    exact integral_gaussianFactorVec hρIcc i
+  refine IsGaussian.ext_covarianceBilinDual (μ := P)
+    (ν := (stdNormalFactors n).map fun z i ↦ gaussianFactorVec (√r) z i)
+    (by exact hmean.trans hmeanν.symm) ?_
+  refine ContinuousLinearMap.ext fun L ↦ ContinuousLinearMap.ext fun L' ↦ ?_
+  rw [covarianceBilinDual_eq_covariance IsGaussian.memLp_two_id,
+    covarianceBilinDual_eq_covariance IsGaussian.memLp_two_id, cov_dual_eq, cov_dual_eq]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [hcovν i j]
+
 end MathFin
 
 
