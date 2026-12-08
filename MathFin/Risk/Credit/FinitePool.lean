@@ -600,7 +600,7 @@ private theorem var_lossFraction_eq {ι : Type*} [Fintype ι] [Nonempty ι] {Q :
   have hB : P[Q ^ 2] = P[Q' ^ 2] := by
     have h2 : (fun ω ↦ (Q ^ 2) ω) =ᵐ[P] fun ω ↦ (Q' ^ 2) ω := by
       filter_upwards [hQ'ae] with ω hω
-      show Q ω ^ 2 = Q' ω ^ 2
+      change Q ω ^ 2 = Q' ω ^ 2
       rw [hω]
     rw [integral_congr_ae h2]
   rw [hA, hB]
@@ -663,7 +663,7 @@ theorem variance_oneFactorLossFraction_eq_add {π ρ : ℝ} {F : Ω → ℝ} {ε
         - ((fun v : Ω ↦ oneFactorPD π ρ (F v)) ^ 2) ω)
       =ᵐ[P] fun ω ↦ oneFactorPD π ρ (F ω) * (1 - oneFactorPD π ρ (F ω)) := by
     refine Filter.Eventually.of_forall fun ω ↦ ?_
-    show oneFactorPD π ρ (F ω) - oneFactorPD π ρ (F ω) ^ 2 =
+    change oneFactorPD π ρ (F ω) - oneFactorPD π ρ (F ω) ^ 2 =
       oneFactorPD π ρ (F ω) * (1 - oneFactorPD π ρ (F ω))
     rw [mul_sub, mul_one, sq]
   rw [← integral_sub hQint hQ2int, integral_congr_ae hpt]
