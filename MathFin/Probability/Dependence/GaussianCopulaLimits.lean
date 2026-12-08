@@ -94,4 +94,97 @@ private lemma gaussianPDFReal_one_add_le_one_sub_Phi {b : ℝ} (hb : 0 ≤ b) :
     _ ≤ (gaussianReal 0 1).real (Ioi b) := measureReal_mono Ioc_subset_Ioi_self
     _ = 1 - Phi b := by rw [measureReal_def, gaussianReal_Ioi_toReal, Phi_neg]
 
+/-! ### The upper-tail quadrant of the Cholesky pair, as a conditional integral -/
+
+/-- **Slice form of the upper-tail quadrant**: for `r² < 1` and threshold `b`, the probability
+that both coordinates of the Cholesky pair exceed `b` is the integral, over the second coordinate
+beyond `b`, of the probability that the first does:
+`P(X > b ∧ Y > b) = ∫_{b}^{∞} Φ((r·y − b)/√(1 − r²)) dγ(y)` — conditioning the first coordinate
+on the second. -/
+private theorem real_stdNormalPair_survival_quadrant {r : ℝ} (hr2 : r ^ 2 < 1) (b : ℝ) :
+    stdNormalPair.real {p : ℝ × ℝ | b < p.2 ∧ b < r * p.2 + √(1 - r ^ 2) * p.1}
+      = ∫ y in Ioi b, Phi ((r * y - b) / √(1 - r ^ 2)) ∂(gaussianReal 0 1) := by
+  have hσ : 0 < √(1 - r ^ 2) := Real.sqrt_pos.2 (by linarith)
+  set t : Set (ℝ × ℝ) := {p : ℝ × ℝ | b < p.2 ∧ b < r * p.2 + √(1 - r ^ 2) * p.1} with htd
+  set A : Set (ℝ × ℝ) := {p : ℝ × ℝ | b < p.1 ∧ b < r * p.1 + √(1 - r ^ 2) * p.2} with hAd
+  have hmeas : MeasurableSet A :=
+    (measurableSet_lt measurable_const measurable_fst).inter
+      (measurableSet_lt measurable_const
+        ((measurable_fst.const_mul r).add (measurable_snd.const_mul (√(1 - r ^ 2)))))
+  have hmeasT : MeasurableSet t :=
+    (measurableSet_lt measurable_const measurable_snd).inter
+      (measurableSet_lt measurable_const
+        ((measurable_snd.const_mul r).add (measurable_fst.const_mul (√(1 - r ^ 2)))))
+  have hint1 : stdNormalPair.real t = ∫ z, t.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z ∂stdNormalPair := by
+    rw [integral_indicator hmeasT]
+    simp
+  have hint2 : ∫ z, t.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z ∂stdNormalPair
+      = ∫ x, ∫ y, A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) (x, y) ∂(gaussianReal 0 1) ∂(gaussianReal 0 1) := by
+    have hcomm : ∀ z : ℝ × ℝ, t.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z = A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z.swap := by
+      intro z
+      have hmem : z ∈ t ↔ z.swap ∈ A := by
+        rw [htd, hAd]
+        simp
+      by_cases hz : z ∈ t
+      · rw [Set.indicator_of_mem hz, Set.indicator_of_mem (hmem.1 hz)]
+      · rw [Set.indicator_of_notMem hz, Set.indicator_of_notMem (fun h : z.swap ∈ A ↦ hz (hmem.1 h))]
+    have key : ∫ z, t.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z ∂stdNormalPair
+        = ∫ z, A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) z ∂stdNormalPair := by
+      rw [← integral_prod_swap (f := A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)))]
+      exact integral_congr_ae (Eventually.of_forall hcomm)
+    rw [key, integral_prod (A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)))
+      ((integrable_const (1:ℝ)).indicator hmeas)]
+  -- the inner integral is the section probability: the fixed coordinate is the second one of the
+  -- original event, the section runs over the first
+  have hsec : ∀ x : ℝ, ∫ y, A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) (x, y) ∂(gaussianReal 0 1)
+      = if b < x then Phi ((r * x - b) / √(1 - r ^ 2)) else 0 := by
+    intro x
+    have hpt : ∀ y : ℝ, A.indicator (fun _ : ℝ × ℝ ↦ (1:ℝ)) (x, y)
+        = ({y : ℝ | b < x ∧ b < r * x + √(1 - r ^ 2) * y}).indicator (fun _ : ℝ ↦ (1:ℝ)) y := by
+      intro y
+      by_cases hy : b < x ∧ b < r * x + √(1 - r ^ 2) * y
+      · rw [Set.indicator_of_mem (by rw [hAd]; simpa using hy),
+          Set.indicator_of_mem (by simpa using hy)]
+      · rw [Set.indicator_of_notMem (by rw [hAd]; simpa using hy),
+          Set.indicator_of_notMem (by simpa using hy)]
+    by_cases hx : b < x
+    · have hset : {y : ℝ | b < x ∧ b < r * x + √(1 - r ^ 2) * y}
+          = Ioi ((b - r * x) / √(1 - r ^ 2)) := by
+        ext y
+        simp only [Set.mem_ofPred_eq, mem_Ioi]
+        constructor
+        · rintro ⟨-, h2⟩
+          refine (div_lt_iff₀ hσ).2 ?_
+          linarith
+        · intro h2
+          have h3 := (div_lt_iff₀ hσ).1 h2
+          exact ⟨hx, by linarith⟩
+      have hI : ∫ y, ({y : ℝ | b < x ∧ b < r * x + √(1 - r ^ 2) * y}).indicator
+            (fun _ : ℝ ↦ (1:ℝ)) y ∂(gaussianReal 0 1)
+          = Phi ((r * x - b) / √(1 - r ^ 2)) := by
+        rw [hset, integral_indicator measurableSet_Ioi]
+        simp only [setIntegral_const, smul_eq_mul, mul_one]
+        rw [measureReal_def, gaussianReal_Ioi_toReal]
+        congr 1
+        ring
+      rw [integral_congr_ae (Eventually.of_forall hpt), hI]
+      simp [hx]
+    · have hset : {y : ℝ | b < x ∧ b < r * x + √(1 - r ^ 2) * y} = (∅ : Set ℝ) := by
+        ext y
+        simp only [Set.mem_ofPred_eq, mem_empty_iff_false]
+        constructor
+        · rintro ⟨h1, -⟩
+          linarith
+        · exact fun h => h.elim
+      have hI : ∫ y, ({y : ℝ | b < x ∧ b < r * x + √(1 - r ^ 2) * y}).indicator
+            (fun _ : ℝ ↦ (1:ℝ)) y ∂(gaussianReal 0 1) = 0 := by
+        rw [hset, integral_indicator MeasurableSet.empty, setIntegral_empty]
+      rw [integral_congr_ae (Eventually.of_forall hpt), hI]
+      simp [hx]
+  rw [hint1, hint2, ← integral_indicator measurableSet_Ioi]
+  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+  simp only
+  rw [hsec y]
+  by_cases hy : b < y <;> simp [hy]
+
 end MathFin
