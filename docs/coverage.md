@@ -219,6 +219,26 @@ in the entry's statement. Not proved: the exact `τ`-dated accrual, the leading 
 eq. (16.5), protection paid at `τ` combined with the accrual premium, and the index-level
 intrinsic-spread rows.
 
+### The finite-pool law and the variance decomposition (2026-12-09)
+
+One `full` entry, `mf-finite-pool-law` (`MathFin/Risk/Credit/FinitePool.lean`, beside
+`VasicekIRB.lean` and `BernoulliMixture.lean`). The module derives, for the one-factor Gaussian
+threshold model at any fixed pool size `m`: the exact law of the loss fraction —
+`P[L_m = k/m] = m.choose k · ∫ p(x)^k (1 − p(x))^(m−k) dN(0,1)(x)` with
+`p = oneFactorPD π ρ` (`oneFactor_measureReal_lossFraction_eq_choose_integral_pow`; given the
+factor the defaults are binomial, and the law integrates the binomial over the factor); the
+variance decomposition `Var[L_m] = Var[p(F)] + (∫ p (1 − p) dN(0,1)) / m`
+(`variance_oneFactorLossFraction_eq_add`, the systematic term plus the granularity term); and
+the granularity limit `Var[L_m] → Var[p(F)]` as `m → ∞`
+(`tendsto_variance_oneFactorLossFraction`). Both rest on the Bernoulli-mixture representation
+(`oneFactor_bernoulliMixture`) and the joint-default moment formula
+(`measureReal_iInter_default_eq_integral_pow`). No constraint on `π` is needed: the statements
+are about the model's threshold, whatever `π` encodes. Not proved: the Vasicek (2002) large-pool
+limiting density itself (that is the substrate's `tendsto_oneFactorLossFraction_ae` route), the
+third and higher moments of `L_m`, and percentiles of the finite-pool law (van der Burgt's
+§4). The printed equations of Vasicek (2002) were not consulted; the mixture form was verified
+against the van der Burgt preprint (2026), his eq. (4) and (9).
+
 ### The two-equation Merton calibration: existence and reduction to one equation (2026-12-01)
 
 One `reduced_core` entry, `mf-merton-two-equation-calibration`

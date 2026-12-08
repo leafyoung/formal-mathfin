@@ -4004,3 +4004,20 @@ Classical.choice, Quot.sound] -/
 Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.cramerLundberg_ruin_le
+
+/-! ### The finite-pool law and the variance decomposition (2026-12-09) -/
+
+/-- info: 'MathFin.oneFactor_measureReal_lossFraction_eq_choose_integral_pow' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.oneFactor_measureReal_lossFraction_eq_choose_integral_pow
+
+/-- info: 'MathFin.variance_oneFactorLossFraction_eq_add' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.variance_oneFactorLossFraction_eq_add
+
+/-- info: 'MathFin.tendsto_variance_oneFactorLossFraction' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.tendsto_variance_oneFactorLossFraction
