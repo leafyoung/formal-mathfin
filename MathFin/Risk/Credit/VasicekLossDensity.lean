@@ -265,8 +265,10 @@ private theorem modeExponentDiffDiv (hρ : ρ ∈ Ioo 0 (1 / 2)) (u : ℝ) :
       (-(√(1 - ρ) * u - PhiInv π) ^ 2 / (2 * ρ) + u ^ 2 / 2) =
       (1 - 2 * ρ) * ((1 - 2 * ρ) * u - √(1 - ρ) * PhiInv π) ^ 2 /
         (2 * ρ * (1 - 2 * ρ) ^ 2) := by
-  have hC : (0:ℝ) < 2 * ρ * (1 - 2 * ρ) ^ 2 :=
-    mul_pos (by linarith [hρ.1]) (by rw [pow_two]; exact mul_pos (by linarith [hρ.2]) (by linarith [hρ.2]))
+  have hs2 : (0:ℝ) < (1 - 2 * ρ) ^ 2 := by
+    rw [pow_two]
+    exact mul_pos (by linarith [hρ.2]) (by linarith [hρ.2])
+  have hC : (0:ℝ) < 2 * ρ * (1 - 2 * ρ) ^ 2 := mul_pos (by linarith [hρ.1]) hs2
   rw [eq_div_iff hC.ne']
   linear_combination modeExponentDiff hρ u
 
