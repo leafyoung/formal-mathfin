@@ -47,6 +47,28 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The horizon migration loss quantile (2026-12-09)
+
+One `full` entry. `mf-migration-loss-horizon-quantile` (`benchmarks/credit.json`) states
+Vasicek's market-value extension of the one-factor loss law: a portfolio of loans with
+remaining life `T`, marked at a shorter horizon `H ≤ T`, loses market value when a
+borrower's asset return falls below its migration trigger. The new module
+`MathFin/Risk/Credit/MigrationLoss.lean` defines the horizon correlation
+`ρ·H/T` (`MathFin.horizonCorrelation`), proves the law of the large-pool horizon loss
+`a·p(F)` — the Vasicek family evaluated at the scaled level `x/a`
+(`MathFin.measureReal_migrationLoss_le`, for `ρ·H/T ∈ (0, 1)`, `x ∈ (0, a)`) — and proves
+its quantile: the `α`-quantile of the horizon migration loss is
+`a·asrfQuantile π (ρ·H/T) α` (`MathFin.valueAtRisk_migrationLoss`), the IRB worst-case
+migration rate at the shifted correlation, scaled by the loss given migration. The loss
+family is derived from the one-factor conditional profile of `Risk/Credit/BernoulliMixture.lean`,
+not transcribed. Not proved: the large-pool loss is the delivered object, so the finite-pool
+Bernoulli mixture and the conditional-LLN reduction from Vasicek's model to it are not
+modelled; the shifted probability `π` and the scale `a` enter as parameters (the
+risk-premium adjustment of the trigger is not transcribed — Vasicek's paper was consulted
+through a secondary source's transcription). At `H = T` with `a = 1` the quantile reduces to
+the default-loss quantile `valueAtRisk_oneFactorPD` of `Risk/Credit/VasicekIRB.lean`. Corpus
+counts: 1004 → 1005 entries, 954 → 955 proved in full. Axiom-clean.
+
 ### Doob's Lᵖ maximal inequality in continuous time (2026-12-03)
 
 Two `full` entries. `cm-doob-lp-right-continuous` (`benchmarks/continuous_martingales.json`)
