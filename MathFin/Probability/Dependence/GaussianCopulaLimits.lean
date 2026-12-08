@@ -373,6 +373,78 @@ private theorem tendsto_survival_quadrant_div {r : ℝ} (hr : 0 ≤ r) (hr2 : r 
       exact Tendsto.congr' (Eventually.of_forall hEq) hlim
     simpa using hterm1.add hterm2
 
+/-! ### No upper tail dependence -/
+
+/-- **The latent pair has no upper tail dependence**: for `ρ² < 1` and `i ≠ j`, the joint upper
+tail of two latent coordinates relative to the single tail tends to `0`,
+`P(Xᵢ > b, Xⱼ > b) / P(Xᵢ > b) → 0` as `b → +∞` (the denominator is `Φ(−b)`). At `ρ² = 1` the
+pair is comonotone and the ratio is identically `1`, so the hypothesis is load-bearing. -/
+public theorem tendsto_gaussianFactorVec_upperTail (hρ2 : ρ ^ 2 < 1) {i j : Fin n} (hij : i ≠ j) :
+    Tendsto (fun b : ℝ ↦ (stdNormalFactors n).real
+          {z | b < gaussianFactorVec ρ z i ∧ b < gaussianFactorVec ρ z j} / Phi (-b))
+      Filter.atTop (𝓝 0) := by
+  refine Tendsto.congr' (Eventually.of_forall fun b ↦ ?_)
+    (tendsto_survival_quadrant_div (by positivity) ((sq_lt_one_iff₀ (sq_nonneg ρ)).2 hρ2))
+  have hρnn : 0 ≤ ρ ^ 2 := sq_nonneg ρ
+  have hρIcc : ρ ∈ Icc (-1) 1 := ⟨by nlinarith, by nlinarith⟩
+  have hmeas : Measurable fun z : ℝ × (Fin n → ℝ) ↦
+      (gaussianFactorVec ρ z i, gaussianFactorVec ρ z j) := by fun_prop
+  simp only []
+  have hSbox : MeasurableSet {p : ℝ × ℝ | b < p.1 ∧ b < p.2} := by
+    have hEq : {p : ℝ × ℝ | b < p.1 ∧ b < p.2} = Ioi b ×ˢ Ioi b := rfl
+    rw [hEq]
+    exact (measurableSet_Ioi (a := b)).prod measurableSet_Ioi
+  rw [show {z : ℝ × (Fin n → ℝ) | b < gaussianFactorVec ρ z i ∧ b < gaussianFactorVec ρ z j}
+      = (fun z ↦ (gaussianFactorVec ρ z i, gaussianFactorVec ρ z j)) ⁻¹'
+        {p : ℝ × ℝ | b < p.1 ∧ b < p.2} from rfl,
+    ← map_measureReal_apply hmeas hSbox,
+    map_pair_gaussianFactorVec (ρ := ρ) hρIcc hij,
+    bivariateNormalLaw,
+    map_measureReal_apply (measurable_choleskyPair (ρ ^ 2)) hSbox]
+  rw [show (choleskyPair (ρ ^ 2)) ⁻¹' {p : ℝ × ℝ | b < p.1 ∧ b < p.2}
+      = {p : ℝ × ℝ | b < p.2 ∧ b < ρ ^ 2 * p.2 + √(1 - (ρ ^ 2) ^ 2) * p.1} from by
+        ext p
+        simp only [Set.mem_preimage, Set.mem_ofPred_eq, choleskyPair_apply, and_comm]]
+
+/-- **The one-factor Gaussian copula has no upper tail dependence** (`BagariaFIDP`, ch. 18,
+Thm 18.4): for `ρ² < 1` and `i ≠ j` the upper tail dependence coefficient vanishes,
+`P(Uᵢ > q, Uⱼ > q) / (1 − q) → 0` as `q → 1⁻`. At `ρ² = 1` the copula is comonotone and the
+coefficient is `1`. -/
+public theorem tendsto_gaussianFactorCopula_upperTail (hρ : ρ ∈ Icc (-1) 1) (hρ2 : ρ ^ 2 < 1)
+    {i j : Fin n} (hij : i ≠ j) :
+    Tendsto (fun q : ℝ ↦ (gaussianFactorCopula n ρ).real {u | q < u i ∧ q < u j} / (1 - q))
+      (𝓝[Ioo (0:ℝ) 1] 1) (𝓝 0) := by
+  have hΦ := tendsto_gaussianFactorVec_upperTail hρ2 hij
+  have hgt : ∀ q ∈ Ioo (0:ℝ) 1, ∀ x : ℝ, PhiInv q < x ↔ q < Phi x := fun q hq x => by
+    constructor
+    · intro h
+      have h2 := strictMono_Phi h
+      rwa [Phi_PhiInv hq] at h2
+    · intro h
+      have h2 : Phi (PhiInv q) < Phi x := by rwa [Phi_PhiInv hq]
+      exact strictMono_Phi.lt_iff_lt (a := PhiInv q) (b := x) |>.mp h2
+  refine Tendsto.congr' ?_ (Tendsto.comp hΦ tendsto_PhiInv_nhdsWithin_one_atTop)
+  filter_upwards [self_mem_nhdsWithin] with q hq
+  have hmeas : Measurable fun z : ℝ × (Fin n → ℝ) ↦ fun i ↦ Phi (gaussianFactorVec ρ z i) := by
+    fun_prop
+  have hS : MeasurableSet {u : Fin n → ℝ | q < u i ∧ q < u j} := by
+    have hmeasE : Measurable fun u : Fin n → ℝ ↦ (u i, u j) := by fun_prop
+    have hpre : {u : Fin n → ℝ | q < u i ∧ q < u j}
+        = (fun u : Fin n → ℝ ↦ (u i, u j)) ⁻¹' {p : ℝ × ℝ | q < p.1 ∧ q < p.2} := rfl
+    rw [hpre]
+    exact hmeasE ((measurableSet_Ioi (a := q)).prod measurableSet_Ioi)
+  have hPhi : Phi (-(PhiInv q)) = 1 - q := by rw [Phi_neg, Phi_PhiInv hq]
+  have hnum : (gaussianFactorCopula n ρ).real {u : Fin n → ℝ | q < u i ∧ q < u j}
+      = (stdNormalFactors n).real
+          {z | PhiInv q < gaussianFactorVec ρ z i ∧ PhiInv q < gaussianFactorVec ρ z j} := by
+    rw [gaussianFactorCopula_eq_map hρ, map_measureReal_apply hmeas hS]
+    congr 1
+    ext z
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq]
+    exact ⟨fun h => ⟨(hgt q hq _).2 h.1, (hgt q hq _).2 h.2⟩,
+      fun h => ⟨(hgt q hq _).1 h.1, (hgt q hq _).1 h.2⟩⟩
+  simp only [Function.comp_apply, hnum, hPhi]
+
 end MathFin
 
 
