@@ -168,9 +168,11 @@ theorem measureReal_migrationLoss_le {F : Ω → ℝ} (hF : HasLaw F (gaussianRe
 /-! ### The quantile of the horizon migration loss -/
 
 /-- **The quantile of the horizon migration loss**: the `α`-quantile of the large-pool
-market-value loss of rating migrations at a horizon `H ≤ T` is
-`a·asrfQuantile π (ρ·H/T) α` — the IRB worst-case migration rate at the shifted
-correlation `ρ·H/T`, scaled by the loss given migration. At `H = T` with `a = 1` this is
+market-value loss of rating migrations marked at a horizon, `a·p(F)` with `p` the
+one-factor profile at the horizon correlation `ρ′ = horizonCorrelation ρ H T`, is
+`a·asrfQuantile π ρ′ α` — the IRB worst-case migration rate at the shifted correlation,
+scaled by the loss given migration. For `ρ < 1` and `0 ≤ H ≤ T` the hypothesis `ρ′ < 1`
+holds by `horizonCorrelation_lt_one`; at `H = T` with `a = 1` the statement is
 `valueAtRisk_oneFactorPD`, the default-loss quantile. -/
 theorem valueAtRisk_migrationLoss {F : Ω → ℝ} (hF : HasLaw F (gaussianReal 0 1) P)
     (hρ'1 : horizonCorrelation ρ H T < 1) (ha : 0 ≤ a) (hα : α ∈ Ioo 0 1) :
