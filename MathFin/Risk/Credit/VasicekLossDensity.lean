@@ -202,67 +202,92 @@ default-probability quantile; at `π ∉ (0, 1)` the value is junk. -/
 noncomputable def largePoolLossMode (π ρ : ℝ) : ℝ :=
   Phi (√(1 - ρ) * PhiInv π / (1 - 2 * ρ))
 
+/-- The density's exponent at `Φ u`, with `Φ⁻¹ (Φ u) = u` folded in. -/
+private theorem densityAtPhi (u : ℝ) : largePoolLossDensity π ρ (Phi u) = √((1 - ρ) / ρ) *
+    Real.exp (-(√(1 - ρ) * u - PhiInv π) ^ 2 / (2 * ρ) + u ^ 2 / 2) := by
+  simp only [largePoolLossDensity, PhiInv_Phi]
+
+/-- The exponent of the density, cleared of its `2 * ρ` denominator. -/
+private theorem modeExpScaled (hρ : ρ ∈ Ioo 0 (1 / 2)) (v : ℝ) :
+    (2 * ρ) * (-(√(1 - ρ) * v - PhiInv π) ^ 2 / (2 * ρ) + v ^ 2 / 2)
+      = -(√(1 - ρ) * v - PhiInv π) ^ 2 + ρ * v ^ 2 := by
+  have hr0 : (0:ℝ) < ρ := hρ.1
+  have hd2 : 1 - 2 * ρ ≠ 0 := by linarith [hρ.2]
+  field_simp
+
+/-- The squared Vasicek argument inside the mode point: the inner factor
+`√(1 − ρ) · Φ⁻¹ π/(1 − 2ρ)` enters the exponent through `A(u*)`. -/
+private theorem modeStarInnerSq (hρ : ρ ∈ Ioo 0 (1 / 2)) :
+    (√(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π) ^ 2
+      = ρ ^ 2 * PhiInv π ^ 2 / (1 - 2 * ρ) ^ 2 := by
+  have hle : (0:ℝ) ≤ 1 - ρ := by linarith [hρ.2]
+  have hd2 : 1 - 2 * ρ ≠ 0 := by linarith [hρ.2]
+  have h0 : √(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π
+      = ρ * PhiInv π / (1 - 2 * ρ) := by
+    rw [eq_div_iff hd2, sub_mul, mul_assoc, div_mul_cancel₀ (√(1 - ρ) * PhiInv π) hd2,
+      ← mul_assoc, Real.mul_self_sqrt hle]
+    ring
+  rw [h0, div_pow, mul_pow]
+
+/-- The squared quantile of the mode point. -/
+private theorem modeStarOuterSq (hρ : ρ ∈ Ioo 0 (1 / 2)) :
+    (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) ^ 2
+      = (1 - ρ) * PhiInv π ^ 2 / (1 - 2 * ρ) ^ 2 := by
+  rw [div_pow, mul_pow, pow_two, Real.mul_self_sqrt (by linarith [hρ.2] : (0:ℝ) ≤ 1 - ρ)]
+
+/-- The completed square: the mode exponent dominates every other exponent, once scaled by
+`2 * ρ` and `(1 − 2ρ)²`. -/
+private theorem modeExponentDiff (hρ : ρ ∈ Ioo 0 (1 / 2)) (u : ℝ) :
+    (1 - 2 * ρ) ^ 2 * ((2 * ρ) *
+      ((-(√(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π) ^ 2 / (2 * ρ)
+            + (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) ^ 2 / 2) -
+          (-(√(1 - ρ) * u - PhiInv π) ^ 2 / (2 * ρ) + u ^ 2 / 2))) =
+      (1 - 2 * ρ) * ((1 - 2 * ρ) * u - √(1 - ρ) * PhiInv π) ^ 2 := by
+  have hle : (0:ℝ) ≤ 1 - ρ := by linarith [hρ.2]
+  have hr0 : (0:ℝ) < ρ := hρ.1
+  have hd2 : 1 - 2 * ρ ≠ 0 := by linarith [hρ.2]
+  have hEu := modeExpScaled (π := π) hρ
+  have hAu := modeStarInnerSq (π := π) hρ
+  have huv := modeStarOuterSq (π := π) hρ
+  rw [mul_sub, hEu (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)), hAu, huv, hEu u]
+  field_simp
+  have hsq2n : √(1 - ρ) ^ 2 = 1 - ρ := by
+    rw [pow_two]
+    exact Real.mul_self_sqrt hle
+  simp only [sub_sq, mul_pow, hsq2n]
+  ring
+
+/-- The difference of the density's exponent at the mode and at a general point, in the
+divided form the two mode theorems read. -/
+private theorem modeExponentDiffDiv (hρ : ρ ∈ Ioo 0 (1 / 2)) (u : ℝ) :
+    (-(√(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π) ^ 2 / (2 * ρ) +
+        (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) ^ 2 / 2) -
+      (-(√(1 - ρ) * u - PhiInv π) ^ 2 / (2 * ρ) + u ^ 2 / 2) =
+      (1 - 2 * ρ) * ((1 - 2 * ρ) * u - √(1 - ρ) * PhiInv π) ^ 2 /
+        (2 * ρ * (1 - 2 * ρ) ^ 2) := by
+  have hC : (0:ℝ) < 2 * ρ * (1 - 2 * ρ) ^ 2 :=
+    mul_pos (by linarith [hρ.1]) (by rw [pow_two]; exact mul_pos (by linarith [hρ.2]) (by linarith [hρ.2]))
+  rw [eq_div_iff hC.ne']
+  linear_combination modeExponentDiff hρ u
+
 /-- **The mode of the large-pool loss density** (Vasicek 2002, after eq. (5)): for `ρ < 1/2` the
 density is at most its value at `largePoolLossMode π ρ` — the Vasicek curve is unimodal. The
 algebra is the completed square of the exponent, which is a quadratic in `Φ⁻¹(x)`. -/
 theorem deriv_largePoolLossCDF_le_at_mode (hρ : ρ ∈ Ioo 0 (1 / 2)) {x : ℝ} (hx : x ∈ Ioo 0 1) :
     deriv (largePoolLossCDF π ρ) x ≤ deriv (largePoolLossCDF π ρ) (largePoolLossMode π ρ) := by
-  have hr0 : 0 < ρ := hρ.1
-  have hpos : 0 < 1 - 2 * ρ := by linarith [hρ.2]
   have hρ01 : ρ ∈ Ioo 0 1 := ⟨hρ.1, by linarith [hρ.2]⟩
   have hxu : x = Phi (PhiInv x) := (Phi_PhiInv hx).symm
   rw [largePoolLossMode, deriv_largePoolLossCDF hρ01 hx,
     deriv_largePoolLossCDF hρ01 (Phi_mem_Ioo _), hxu]
-  have key : ∀ u : ℝ, largePoolLossDensity π ρ (Phi u) = √((1 - ρ) / ρ) *
-      Real.exp (-(√(1 - ρ) * u - PhiInv π) ^ 2 / (2 * ρ) + u ^ 2 / 2) := fun u ↦ by
-    simp only [largePoolLossDensity, PhiInv_Phi]
-  rw [key (PhiInv x), key (√(1 - ρ) * PhiInv π / (1 - 2 * ρ))]
-  have hle : (0:ℝ) ≤ 1 - ρ := by linarith [hρ.2]
-  have hd2 : 1 - 2 * ρ ≠ 0 := by linarith [hρ.2]
-  have hEu : ∀ v : ℝ, (2 * ρ) * (-(√(1 - ρ) * v - PhiInv π) ^ 2 / (2 * ρ) + v ^ 2 / 2)
-      = -(√(1 - ρ) * v - PhiInv π) ^ 2 + ρ * v ^ 2 := by
-    intro v
-    field_simp
-  have hAu : (√(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π) ^ 2
-      = ρ ^ 2 * PhiInv π ^ 2 / (1 - 2 * ρ) ^ 2 := by
-    have h0 : √(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π
-        = ρ * PhiInv π / (1 - 2 * ρ) := by
-      rw [eq_div_iff hd2, sub_mul, mul_assoc, div_mul_cancel₀ (√(1 - ρ) * PhiInv π) hd2,
-        ← mul_assoc, Real.mul_self_sqrt hle]
-      ring
-    rw [h0, div_pow, mul_pow]
-  have huv : (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) ^ 2
-      = (1 - ρ) * PhiInv π ^ 2 / (1 - 2 * ρ) ^ 2 := by
-    rw [div_pow, mul_pow, pow_two, Real.mul_self_sqrt hle]
-  have hs2 : (0:ℝ) < (1 - 2 * ρ) ^ 2 := by
-    rw [pow_two]
-    exact mul_pos (by linarith) (by linarith)
-  have hC : (0:ℝ) < 2 * ρ * (1 - 2 * ρ) ^ 2 := mul_pos (by linarith) hs2
-  have hmain : ∀ u : ℝ, (1 - 2 * ρ) ^ 2 * ((2 * ρ) *
-      ((-(√(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π) ^ 2 / (2 * ρ)
-            + (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) ^ 2 / 2) -
-          (-(√(1 - ρ) * u - PhiInv π) ^ 2 / (2 * ρ) + u ^ 2 / 2))) =
-      (1 - 2 * ρ) * ((1 - 2 * ρ) * u - √(1 - ρ) * PhiInv π) ^ 2 := by
-    intro u
-    rw [mul_sub, hEu (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)), hAu, huv, hEu u]
-    field_simp
-    have hsq2n : √(1 - ρ) ^ 2 = 1 - ρ := by
-      rw [pow_two]
-      exact Real.mul_self_sqrt hle
-    simp only [sub_sq, mul_pow, hsq2n]
-    ring
-  have hD : (-(√(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π) ^ 2 / (2 * ρ) +
-        (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) ^ 2 / 2) -
-      (-(√(1 - ρ) * PhiInv x - PhiInv π) ^ 2 / (2 * ρ) + PhiInv x ^ 2 / 2) =
-      (1 - 2 * ρ) * ((1 - 2 * ρ) * PhiInv x - √(1 - ρ) * PhiInv π) ^ 2 /
-        (2 * ρ * (1 - 2 * ρ) ^ 2) := by
-    rw [eq_div_iff hC.ne']
-    linear_combination hmain (PhiInv x)
+  rw [densityAtPhi (PhiInv x), densityAtPhi (√(1 - ρ) * PhiInv π / (1 - 2 * ρ))]
+  have hD := modeExponentDiffDiv (π := π) hρ (PhiInv x)
   have hDpos : 0 ≤ (-(√(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π) ^ 2 / (2 * ρ) +
         (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) ^ 2 / 2) -
       (-(√(1 - ρ) * PhiInv x - PhiInv π) ^ 2 / (2 * ρ) + PhiInv x ^ 2 / 2) := by
     rw [hD]
-    exact div_nonneg (mul_nonneg (by linarith) (sq_nonneg _)) hC.le
+    refine div_nonneg (mul_nonneg (by linarith [hρ.2]) (sq_nonneg _)) ?_
+    exact mul_nonneg (by linarith [hρ.1])
+      (by rw [pow_two]; exact mul_nonneg (by linarith [hρ.2]) (by linarith [hρ.2]))
   exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith [hDpos]))
     (Real.sqrt_nonneg _)
 
@@ -271,8 +296,6 @@ density is strictly below its value at `largePoolLossMode π ρ`. -/
 theorem deriv_largePoolLossCDF_lt_at_mode (hρ : ρ ∈ Ioo 0 (1 / 2)) {x : ℝ} (hx : x ∈ Ioo 0 1)
     (hne : x ≠ largePoolLossMode π ρ) :
     deriv (largePoolLossCDF π ρ) x < deriv (largePoolLossCDF π ρ) (largePoolLossMode π ρ) := by
-  have hr0 : 0 < ρ := hρ.1
-  have hpos : 0 < 1 - 2 * ρ := by linarith [hρ.2]
   have hρ01 : ρ ∈ Ioo 0 1 := ⟨hρ.1, by linarith [hρ.2]⟩
   have hxu : x = Phi (PhiInv x) := (Phi_PhiInv hx).symm
   have hnu : PhiInv x ≠ √(1 - ρ) * PhiInv π / (1 - 2 * ρ) := by
@@ -280,61 +303,21 @@ theorem deriv_largePoolLossCDF_lt_at_mode (hρ : ρ ∈ Ioo 0 (1 / 2)) {x : ℝ}
     exact hne (by rw [hxu, h, largePoolLossMode])
   rw [largePoolLossMode, deriv_largePoolLossCDF hρ01 hx,
     deriv_largePoolLossCDF hρ01 (Phi_mem_Ioo _), hxu]
-  have key : ∀ u : ℝ, largePoolLossDensity π ρ (Phi u) = √((1 - ρ) / ρ) *
-      Real.exp (-(√(1 - ρ) * u - PhiInv π) ^ 2 / (2 * ρ) + u ^ 2 / 2) := fun u ↦ by
-    simp only [largePoolLossDensity, PhiInv_Phi]
-  rw [key (PhiInv x), key (√(1 - ρ) * PhiInv π / (1 - 2 * ρ))]
-  have hle : (0:ℝ) ≤ 1 - ρ := by linarith [hρ.2]
-  have hd2 : 1 - 2 * ρ ≠ 0 := by linarith [hρ.2]
+  rw [densityAtPhi (PhiInv x), densityAtPhi (√(1 - ρ) * PhiInv π / (1 - 2 * ρ))]
+  have hd2 : 1 - 2 * ρ ≠ 0 := ne_of_gt (by linarith [hρ.2] : (0:ℝ) < 1 - 2 * ρ)
   have hnuN : (1 - 2 * ρ) * PhiInv x - √(1 - ρ) * PhiInv π ≠ 0 := by
     intro h
     refine hnu ?_
     rw [eq_div_iff hd2, mul_comm (PhiInv x) (1 - 2 * ρ)]
     linarith [h]
-  have hEu : ∀ v : ℝ, (2 * ρ) * (-(√(1 - ρ) * v - PhiInv π) ^ 2 / (2 * ρ) + v ^ 2 / 2)
-      = -(√(1 - ρ) * v - PhiInv π) ^ 2 + ρ * v ^ 2 := by
-    intro v
-    field_simp
-  have hAu : (√(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π) ^ 2
-      = ρ ^ 2 * PhiInv π ^ 2 / (1 - 2 * ρ) ^ 2 := by
-    have h0 : √(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π
-        = ρ * PhiInv π / (1 - 2 * ρ) := by
-      rw [eq_div_iff hd2, sub_mul, mul_assoc, div_mul_cancel₀ (√(1 - ρ) * PhiInv π) hd2,
-        ← mul_assoc, Real.mul_self_sqrt hle]
-      ring
-    rw [h0, div_pow, mul_pow]
-  have huv : (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) ^ 2
-      = (1 - ρ) * PhiInv π ^ 2 / (1 - 2 * ρ) ^ 2 := by
-    rw [div_pow, mul_pow, pow_two, Real.mul_self_sqrt hle]
-  have hs2 : (0:ℝ) < (1 - 2 * ρ) ^ 2 := by
-    rw [pow_two]
-    exact mul_pos (by linarith) (by linarith)
-  have hC : (0:ℝ) < 2 * ρ * (1 - 2 * ρ) ^ 2 := mul_pos (by linarith) hs2
-  have hmain : ∀ u : ℝ, (1 - 2 * ρ) ^ 2 * ((2 * ρ) *
-      ((-(√(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π) ^ 2 / (2 * ρ)
-            + (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) ^ 2 / 2) -
-          (-(√(1 - ρ) * u - PhiInv π) ^ 2 / (2 * ρ) + u ^ 2 / 2))) =
-      (1 - 2 * ρ) * ((1 - 2 * ρ) * u - √(1 - ρ) * PhiInv π) ^ 2 := by
-    intro u
-    rw [mul_sub, hEu (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)), hAu, huv, hEu u]
-    field_simp
-    have hsq2n : √(1 - ρ) ^ 2 = 1 - ρ := by
-      rw [pow_two]
-      exact Real.mul_self_sqrt hle
-    simp only [sub_sq, mul_pow, hsq2n]
-    ring
-  have hD : (-(√(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π) ^ 2 / (2 * ρ) +
-        (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) ^ 2 / 2) -
-      (-(√(1 - ρ) * PhiInv x - PhiInv π) ^ 2 / (2 * ρ) + PhiInv x ^ 2 / 2) =
-      (1 - 2 * ρ) * ((1 - 2 * ρ) * PhiInv x - √(1 - ρ) * PhiInv π) ^ 2 /
-        (2 * ρ * (1 - 2 * ρ) ^ 2) := by
-    rw [eq_div_iff hC.ne']
-    linear_combination hmain (PhiInv x)
+  have hD := modeExponentDiffDiv (π := π) hρ (PhiInv x)
   have hDpos : 0 < (-(√(1 - ρ) * (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) - PhiInv π) ^ 2 / (2 * ρ) +
         (√(1 - ρ) * PhiInv π / (1 - 2 * ρ)) ^ 2 / 2) -
       (-(√(1 - ρ) * PhiInv x - PhiInv π) ^ 2 / (2 * ρ) + PhiInv x ^ 2 / 2) := by
     rw [hD]
-    exact div_pos (mul_pos (by linarith) (sq_pos_of_ne_zero hnuN)) hC
+    refine div_pos (mul_pos (by linarith [hρ.2]) (sq_pos_of_ne_zero hnuN)) ?_
+    exact mul_pos (by linarith [hρ.1])
+      (by rw [pow_two]; exact mul_pos (by linarith [hρ.2]) (by linarith [hρ.2]))
   exact mul_lt_mul_of_pos_left (Real.exp_lt_exp.2 (by linarith [hDpos]))
     (Real.sqrt_pos.2 (div_pos (by linarith [hρ.2] : (0:ℝ) < 1 - ρ) hρ.1))
 
