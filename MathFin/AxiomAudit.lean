@@ -390,13 +390,13 @@ Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.FilteredIto.CommonPredictable.generateFrom_predictableRect
 
-/-- info: 'MathFin.FilteredIto.CommonIntegral.assembly_isometry_T' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathFin.FilteredIto.CommonIntegral.norm_itoAssemblyT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFin.FilteredIto.CommonIntegral.assembly_isometry_T
+#print axioms MathFin.FilteredIto.CommonIntegral.norm_itoAssemblyT
 
-/-- info: 'MathFin.FilteredIto.CommonPredictable.simpleAssembly_T_denseRange' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathFin.FilteredIto.CommonPredictable.simpleAssemblyT_denseRange' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFin.FilteredIto.CommonPredictable.simpleAssembly_T_denseRange
+#print axioms MathFin.FilteredIto.CommonPredictable.simpleAssemblyT_denseRange
 
 /-- info: 'MathFin.ItoIntegralCLM.itoIntegralCLM_norm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -3221,6 +3221,10 @@ end MathFin.AxiomAudit
 /-- info: 'MathFin.Contracts.value_trancheLeg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms MathFin.Contracts.value_trancheLeg
+
+/-- info: 'MathFin.Contracts.map_eq_of_trancheLeg_values_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFin.Contracts.map_eq_of_trancheLeg_values_eq
 
 /-- info: 'MathFin.Contracts.BlackScholes.price_europeanPut_le_americanPutValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

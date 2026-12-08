@@ -47,6 +47,40 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The loss distribution implied by the tranche strip (2026-12-08)
+
+One `full` entry, `mf-strip-implied-loss-distribution`
+(`MathFin/Risk/Credit/TrancheStrip.lean`), the credit-side transfer of Breeden–Litzenberger that
+Bagaria ch. 18 §18.4.4 makes: the whole capital structure is a strip of call spreads on the loss
+fraction `L`, and by the Breeden–Litzenberger theorem a strip of call spreads on a variable
+determines that variable's distribution. Proved: two
+probability models whose tranche legs `trancheLeg a d T` have one value on a deterministic
+discount curve give one law to the portfolio loss fraction observed at the payment date,
+`Q₁.map (X () T) = Q₂.map (X () T)` (`MathFin.Contracts.map_eq_of_trancheLeg_values_eq`). The
+proof rests on the leg price itself: `value_trancheLeg` and `tranchePayoff` (eq. 18.9) make each
+leg value the discount factor times a bull-call spread of the loss over `[a, d]` (private
+`integral_tranchePayoff_eq_div`), so equal strips are equal call spreads; `tendsto_call_spread`
+turns equal spreads into equal tails `Q₁ {K < X () T} = Q₂ {K < X () T}`; and tails determine the
+law (`Measure.ext_of_Iic`, the closing step of `measure_eq_of_integral_call_eq`). Hypotheses:
+integrability of the loss fraction under each law (the strike-width limit needs it), positivity of
+the discount curve at the payment date (so the discount factor cancels), measurability of the
+loss, and the strip over all real attachment and detachment levels (`a < d` in `ℝ`, not only the
+capital structure's tranches of a loss range such as `[0, 1 − R]`): a law supported outside
+`[0, 1]` is told apart by the legs at levels below 0 and above 1, which is what frees the
+statement from any support hypothesis on the loss. Not proved, and disclosed: the constructive
+direction (no loss law is built from a strip —
+the theorem is the uniqueness statement only); anything beyond the loss fraction at the strip's
+maturity (which names defaulted, order of default, anything else the dependence structure
+carries — Bagaria's own limitation remark); and the multi-maturity form (equal values at every
+maturity give each maturity's law by applying the theorem once per maturity). The route does not
+pass through the tagged distributional form `breedenLitzenberger_weak`: the first-order
+spread-to-digital limit in `Models/ModelFree/CallSpreadDigital.lean` is what the strip argument
+consumes. Corpus 1004 → **1005** (973 → 974 delivery-ready: 954 → 955 `full`), axioms-clean.
+
+| Benchmark ID | Mathematical conclusion | Lean module and declaration | Faithfulness |
+|---|---|---|---|
+| `mf-strip-implied-loss-distribution` | two laws with one tranche strip on a deterministic discount curve have one loss law at the payment date (pinned: `map_eq_of_trancheLeg_values_eq`) | `MathFin/Risk/Credit/TrancheStrip.lean`, `MathFin.Contracts.map_eq_of_trancheLeg_values_eq`, on `MathFin.Contracts.value_trancheLeg`, `MathFin.tranchePayoff` and `MathFin.tendsto_call_spread` | `full` |
+
 ### Doob's Lᵖ maximal inequality in continuous time (2026-12-03)
 
 Two `full` entries. `cm-doob-lp-right-continuous` (`benchmarks/continuous_martingales.json`)
@@ -2091,17 +2125,16 @@ file has the unnormalized Esscher transform `(∫ e^f dμ)·μ.tilted f = e^f·�
   (`measure_eq_of_integral_call_eq`): the first-order Breeden–Litzenberger, for any law with a
   finite forward. The second-order form is `breedenLitzenberger_jumpDiffusion` for jump-diffusions
   with a Gaussian part (density rung, above) and `breedenLitzenberger` for Black–Scholes.
-- The law determines the drift, the Gaussian variance and the Lévy measure. Wherever
-  `∫ e^{ux} dν < ∞`, `κ(u) = bu + σ²u²/2 + ∫ (e^{ux} − 1) Π(dx)`, with `Π` the Lévy measure `Λν`
-  restricted off `0` (`jumpDiffusionExponent_eq_levy`). For jump laws whose moment-generating
-  functions are finite near `0`, two log-return laws at one date `τ > 0` are equal iff their drifts
-  agree, their Gaussian variances `σ²` agree and their Lévy measures agree off `0`
-  (`jumpDiffusionIncrementLaw_eq_iff`). The sign of `σ`, the rate and the jump law are not
-  determined separately. Second differences of `κ` are the moment-generating function of the
-  finite measure `σ²s²·δ₀ + 2(cosh(sx) − 1)·Λν` (`secondDifferenceMeasure`), so the local
-  uniqueness of the Esscher layer identifies that measure. Its atom at `0` gives `σ²`, and off `0`
-  dividing by the kernel gives `Π`. This is the Lévy–Khintchine uniqueness for compound-Poisson
-  jumps with exponential moments near `0`.
+- The law determines the drift, the Gaussian variance and the Lévy measure. The characteristic
+  exponent is `ψ(u) = ibu − σ²u²/2 + ∫ (e^{iux} − 1) Π(dx)`, with `Π` the Lévy measure `Λν`
+  restricted off `0` (`jumpDiffusionCharExponent_eq_levy`). With no condition on the jump laws, two
+  log-return laws at one date `τ > 0` are equal iff their drifts agree, their Gaussian variances
+  `σ²` agree and their Lévy measures agree off `0` (`jumpDiffusionIncrementLaw_eq_iff`). The sign
+  of `σ`, the rate and the jump law are not determined separately. The proof lifts the equality of
+  `exp(τψ)` to `ψ` (`eq_zero_of_continuous_of_exp_eq_one`), reads `b` and `σ²` off the unbounded
+  polynomial part of `ψ₁ − ψ₂` (`eq_zero_of_abs_le`), and identifies the Lévy measures through the
+  characteristic functions of the finite measures `Λ₁ν₁ + Λ₂δ₀` and `Λ₂ν₂ + Λ₁δ₀`. This is the
+  Lévy–Khintchine uniqueness for compound-Poisson jumps.
 - A change of drift gives an equivalent law. For `σ ≠ 0` and `τ > 0`, log-return laws that differ
   only in the drift are equivalent (`jumpDiffusionIncrementLaw_absolutelyContinuous`): on the
   canonical model a change of drift is a move of the standard normal sample, and the moved
@@ -2109,7 +2142,7 @@ file has the unnormalized Esscher transform `(∫ e^f dμ)·μ.tilted f = e^f·�
   to it. This is static Girsanov on the Gaussian factor (`Models/BlackScholes/GaussianGirsanov.lean`).
 - Incompleteness at one date. The Esscher transform multiplies the Lévy measure by `e^{θx}`
   (`smul_tilted_eq_withDensity`). Suppose `σ ≠ 0`, the jumps are nontrivial (`Λ > 0`, `ν` not the
-  point mass at `0`), the jump law's moment-generating function is finite near `0` and near `θ`
+  point mass at `0`), the jump law's moment-generating function is finite near `θ`
   with finite exponential moments `∫ eˣ dν` and `∫ e^{(1+θ)x} dν`, and the physical drift is off the
   compensated one. Then the Esscher law and the Merton measure's law (the same `σ`, `Λ`, `ν` and
   the compensated drift) are both equivalent to the physical law and both have the forward
@@ -2119,11 +2152,10 @@ file has the unnormalized Esscher transform `(∫ e^f dμ)·μ.tilted f = e^f·�
 
 Safe wording: "call prices at every strike determine the law of the log-return; the law at one
 date of a jump-diffusion determines its drift, its Gaussian variance and its Lévy measure off `0`
-(for jump laws with exponential moments near `0`); and with
+(for every jump law); and with
 `σ ≠ 0`, nontrivial jumps and a physical drift off the compensated one, the Esscher law and the
 Merton measure's law are two compensated laws, both equivalent to the physical law at one date,
 that price some call differently". Not covered:
-- the Lévy–Khintchine uniqueness without moment conditions (by characteristic functions);
 - the process-level changes of measure (equivalent martingale measures for the price process)
   behind the two laws; for `σ = 0` the Merton law need not be equivalent to the physical one (the
   physical law has an atom at `bτ`, which a change of drift moves);
