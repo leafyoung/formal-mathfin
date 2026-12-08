@@ -134,8 +134,9 @@ theorem prob_oneFactorPD_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure
 
 /-- The **density of the large-pool loss**, the derivative of `largePoolLossCDF π ρ` on
 `(0, 1)`: `√((1 − ρ)/ρ) · exp(−(1/(2ρ))·(√(1 − ρ) Φ⁻¹(x) − Φ⁻¹(π))² + ½·Φ⁻¹(x)²)`, the density
-printed after eq. (5) of Vasicek 2002. The credit reading needs `ρ ∈ (0, 1)`; at `ρ ∉ (0, 1)`
-the value is junk. -/
+printed after eq. (5) of Vasicek 2002. The statements hold for every `π`; the credit reading,
+where `π` is a default probability, needs `π ∈ (0, 1)`. At `ρ ∉ (0, 1)` or `x ∉ (0, 1)` the
+value runs through `Φ⁻¹` outside its two-sided-inverse range and is junk. -/
 noncomputable def largePoolLossDensity (π ρ x : ℝ) : ℝ :=
   √((1 - ρ) / ρ) * Real.exp (-(√(1 - ρ) * PhiInv x - PhiInv π) ^ 2 / (2 * ρ) + PhiInv x ^ 2 / 2)
 
@@ -197,9 +198,10 @@ theorem deriv_largePoolLossCDF (hρ : ρ ∈ Ioo 0 1) {x : ℝ} (hx : x ∈ Ioo 
 
 /-- The **mode of the large-pool loss density**: `Φ(√(1 − ρ) Φ⁻¹(π)/(1 − 2ρ))`, the point the
 density of Vasicek 2002 (after eq. (5)) peaks at when `ρ < 1/2`
-(`deriv_largePoolLossCDF_le_at_mode`). At `ρ = 1/2` the denominator vanishes; there the density
-is monotone and has no mode. The statements hold for every `π`; the credit reading, where
-`Φ⁻¹(π)` is the default-probability quantile, needs `π ∈ (0, 1)`. -/
+(`deriv_largePoolLossCDF_le_at_mode`). The shape at `ρ = 1/2`, where the denominator vanishes,
+is not proved in this module, and for `ρ > 1/2` nothing proved here makes the value a mode of
+the density. The statements hold for every `π`; the credit reading, where `Φ⁻¹(π)` is the
+default-probability quantile, needs `π ∈ (0, 1)`. -/
 noncomputable def largePoolLossMode (π ρ : ℝ) : ℝ :=
   Phi (√(1 - ρ) * PhiInv π / (1 - 2 * ρ))
 
