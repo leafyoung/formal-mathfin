@@ -32,9 +32,10 @@ profile `oneFactorPD π (ρ·H/T)` and `F` the standard normal horizon factor. T
    shifted correlation, scaled by the loss given migration. At `H = T` (with `a = 1`)
    this is the default-loss quantile of `Risk/Credit/VasicekIRB.lean`.
 
-As in `VasicekIRB.lean`, the statements hold for every `π` and every `ρ' < 1`, with
-Lean's `√ρ' = 0` for `ρ' < 0`; the credit reading has `π ∈ (0, 1)`, `0 ≤ ρ ≤ 1` and
-`0 < H ≤ T`. The shifted probability `π` and the scale `a` enter as parameters: the
+As in `VasicekIRB.lean`, the quantile holds for every `π` and every `ρ' < 1`, with
+Lean's `√ρ' = 0` for `ρ' < 0`; the loss law needs `ρ' ∈ (0, 1)`. The credit reading
+has `π ∈ (0, 1)`, `0 ≤ ρ ≤ 1` and `0 < H ≤ T`. The shifted probability `π` and the
+scale `a` enter as parameters: the
 risk-premium adjustment of the migration trigger and the discount factor of the source's
 market-value section are not derived here. The loss is the large-pool one, deterministic
 given the factor; the finite-pool Bernoulli mixture behind it is not modelled.
@@ -74,7 +75,7 @@ namespace MathFin
 open MeasureTheory ProbabilityTheory Set Filter Topology
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
-  {π ρ H T : ℝ} {u x a α : ℝ}
+  {π ρ H T : ℝ} {x a α : ℝ}
 
 /-! ### The horizon correlation -/
 
@@ -171,8 +172,8 @@ theorem measureReal_migrationLoss_le {F : Ω → ℝ} (hF : HasLaw F (gaussianRe
 market-value loss of rating migrations marked at a horizon, `a·p(F)` with `p` the
 one-factor profile at the horizon correlation `ρ′ = horizonCorrelation ρ H T`, is
 `a·asrfQuantile π ρ′ α` — the IRB worst-case migration rate at the shifted correlation,
-scaled by the loss given migration. For `ρ < 1` and `0 ≤ H ≤ T` the hypothesis `ρ′ < 1`
-holds by `horizonCorrelation_lt_one`; at `H = T` with `a = 1` the statement is
+scaled by the loss given migration. For `ρ < 1`, `0 ≤ H ≤ T` and `T > 0` the hypothesis
+`ρ′ < 1` holds by `horizonCorrelation_lt_one`; at `H = T` with `a = 1` the statement is
 `valueAtRisk_oneFactorPD`, the default-loss quantile. -/
 theorem valueAtRisk_migrationLoss {F : Ω → ℝ} (hF : HasLaw F (gaussianReal 0 1) P)
     (hρ'1 : horizonCorrelation ρ H T < 1) (ha : 0 ≤ a) (hα : α ∈ Ioo 0 1) :
