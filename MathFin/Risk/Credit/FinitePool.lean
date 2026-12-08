@@ -68,7 +68,7 @@ granularity, one-factor model, credit portfolio, MSC 91G40, MSC 62E05, JEL G32
 
 namespace MathFin
 
-open MeasureTheory ProbabilityTheory Set
+open MeasureTheory ProbabilityTheory Set Filter Topology
 open scoped NNReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
@@ -606,5 +606,90 @@ private theorem var_lossFraction_eq {ι : Type*} [Fintype ι] [Nonempty ι] {Q :
   rw [hA, hB]
   field_simp [hnR]
   ring
+
+/-- **The variance decomposition of the loss fraction.** The variance of the loss fraction of
+`m` obligors is the systematic variance `Var[p(F)]` of the conditional default probability plus
+a granularity term `E[p (1 - p)] / m` that vanishes as the portfolio grows. -/
+theorem variance_oneFactorLossFraction_eq_add {π ρ : ℝ} {F : Ω → ℝ} {ε : ℕ → Ω → ℝ} {m : ℕ}
+    (hF : HasLaw F (gaussianReal 0 1) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 1) P)
+    (hεind : iIndepFun ε P) (hFε : F ⟂ᵢ[P] fun ω i ↦ ε i ω) (hρ : ρ < 1) (hm : 0 < m) :
+    Var[oneFactorLossFraction π ρ F ε m; P] =
+      Var[fun ω ↦ oneFactorPD π ρ (F ω); P] +
+        (∫ x, oneFactorPD π ρ x * (1 - oneFactorPD π ρ x) ∂gaussianReal 0 1) / (m : ℝ) := by
+  classical
+  have : Nonempty (Fin m) := ⟨Fin.mk 0 hm⟩
+  obtain ⟨hQ, hQ01, hU, hUind, hQU⟩ := oneFactor_bernoulliMixture (ι := Fin m) (π := π) (ρ := ρ)
+    hF (fun i ↦ hε (i : ℕ)) (iIndepFun_finRestrict hεind m)
+    (indepFun_finRestrict hF.aemeasurable (fun i ↦ (hε (i : ℕ)).aemeasurable) hFε m)
+  -- the loss fraction is the mixture's loss fraction, pointwise
+  have hX : ∀ ω : Ω, oneFactorLossFraction π ρ F ε m ω =
+      (Fintype.card (Fin m) : ℝ)⁻¹ * ∑ i ∈ (Finset.univ : Finset (Fin m)),
+        (Iic (oneFactorPD π ρ (F ω))).indicator (1 : ℝ → ℝ) (Phi (ε (i : ℕ) ω)) := by
+    have hsum' : ∀ ω : Ω, ∑ i ∈ Finset.range m,
+        (Iic (PhiInv π)).indicator (1 : ℝ → ℝ) (√ρ * F ω + √(1 - ρ) * ε i ω) =
+        ∑ i ∈ Finset.range m, (Iic (oneFactorPD π ρ (F ω))).indicator (1 : ℝ → ℝ)
+          (Phi (ε i ω)) := by
+      intro ω
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      by_cases hc : √ρ * F ω + √(1 - ρ) * ε i ω ≤ PhiInv π
+      · simp only [indicator_apply, mem_Iic, ite_eq_left hc,
+          ite_eq_left ((oneFactor_default_iff hρ _ _).1 hc), Pi.one_apply]
+      · simp only [indicator_apply, mem_Iic, ite_eq_right hc,
+          ite_eq_right (fun hc2 ↦ hc ((oneFactor_default_iff hρ _ _).2 hc2)),
+          Pi.one_apply]
+    intro ω
+    simp only [oneFactorLossFraction]
+    rw [hsum' ω,
+      Finset.sum_range (f := fun i : ℕ ↦ (Iic (oneFactorPD π ρ (F ω))).indicator
+        (1 : ℝ → ℝ) (Phi (ε i ω))), Fintype.card_fin]
+  rw [variance_congr (Filter.Eventually.of_forall hX), var_lossFraction_eq hQ hQ01 hU hUind hQU,
+    Fintype.card_fin]
+  -- the granularity numerator is the expectation of p (1 - p)
+  have hQint : Integrable (fun ω ↦ oneFactorPD π ρ (F ω)) P :=
+    .of_bound hQ.aestronglyMeasurable 1 <| by
+      filter_upwards [hQ01] with ω hω
+      rw [Real.norm_eq_abs, abs_of_nonneg hω.1]
+      exact hω.2
+  have hQ2int : Integrable ((fun ω ↦ oneFactorPD π ρ (F ω)) ^ 2) P := by
+    have hQ2int' : Integrable
+        (fun ω ↦ oneFactorPD π ρ (F ω) * oneFactorPD π ρ (F ω)) P :=
+      .of_bound (hQ.aestronglyMeasurable.mul hQ.aestronglyMeasurable) 1 <| by
+        filter_upwards [hQ01] with ω hω
+        simp only [Real.norm_eq_abs, abs_mul, abs_of_nonneg hω.1]
+        exact le_trans (mul_le_mul hω.2 hω.2 hω.1 zero_le_one) (by norm_num)
+    rw [sq]
+    exact hQ2int'
+  have hpt : (fun ω ↦ oneFactorPD π ρ (F ω)
+        - ((fun v : Ω ↦ oneFactorPD π ρ (F v)) ^ 2) ω)
+      =ᵐ[P] fun ω ↦ oneFactorPD π ρ (F ω) * (1 - oneFactorPD π ρ (F ω)) := by
+    refine Filter.Eventually.of_forall fun ω ↦ ?_
+    show oneFactorPD π ρ (F ω) - oneFactorPD π ρ (F ω) ^ 2 =
+      oneFactorPD π ρ (F ω) * (1 - oneFactorPD π ρ (F ω))
+    rw [mul_sub, mul_one, sq]
+  rw [← integral_sub hQint hQ2int, integral_congr_ae hpt]
+  have hg : Measurable fun x ↦ oneFactorPD π ρ x * (1 - oneFactorPD π ρ x) :=
+    (measurable_oneFactorPD π ρ).mul (measurable_const.sub (measurable_oneFactorPD π ρ))
+  rw [← integral_map hF.aemeasurable hg.aestronglyMeasurable, hF.map_eq]
+
+/-- **The granularity limit.** As the number of obligors grows, the variance of the loss
+fraction converges to the systematic variance `Var[p(F)]`: idiosyncratic risk cancels in the
+pool at the rate `E[p (1 - p)] / m`, leaving exactly the factor risk. -/
+theorem tendsto_variance_oneFactorLossFraction {π ρ : ℝ} {F : Ω → ℝ} {ε : ℕ → Ω → ℝ}
+    (hF : HasLaw F (gaussianReal 0 1) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 1) P)
+    (hεind : iIndepFun ε P) (hFε : F ⟂ᵢ[P] fun ω i ↦ ε i ω) (hρ : ρ < 1) :
+    Tendsto (fun m ↦ Var[oneFactorLossFraction π ρ F ε m; P]) Filter.atTop
+      (𝓝 (Var[fun ω ↦ oneFactorPD π ρ (F ω); P])) := by
+  set C : ℝ := ∫ x, oneFactorPD π ρ x * (1 - oneFactorPD π ρ x) ∂gaussianReal 0 1 with hC
+  have hcongr : (fun m ↦ Var[oneFactorLossFraction π ρ F ε m; P])
+      =ᶠ[Filter.atTop] fun m ↦ Var[fun ω ↦ oneFactorPD π ρ (F ω); P] + (m : ℝ)⁻¹ * C := by
+    filter_upwards [Filter.eventually_ge_atTop 1] with m hm
+    rw [variance_oneFactorLossFraction_eq_add hF hε hεind hFε hρ
+      (lt_of_lt_of_le zero_lt_one hm), div_eq_mul_inv, mul_comm, ← hC]
+  have hmul : Tendsto (fun m : ℕ ↦ (↑m)⁻¹ * C) Filter.atTop (𝓝 0) := by
+    simpa [mul_comm, zero_mul] using
+      Tendsto.mul_const C tendsto_inv_atTop_nhds_zero_nat
+  exact Tendsto.congr' hcongr.symm (by
+    simpa [add_zero] using
+      Tendsto.add tendsto_const_nhds hmul)
 
 end MathFin
