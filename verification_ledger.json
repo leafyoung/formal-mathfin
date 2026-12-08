@@ -3097,6 +3097,13 @@
       "input_hash": "a68aec4189ec47e2732a9e3fede1930ae799aba66edbbb36de4201d813c62f16",
       "verified_at_commit": "972a7e2"
     },
+    "mf-finite-pool-law": {
+      "benchmark_file": "credit.json",
+      "date": "2026-12-08",
+      "elapsed_s": 3.9,
+      "input_hash": "ac8d87809cfbb476d2d8b3972bc2ea88032a966a5d5c3fb722bc059533584635",
+      "verified_at_commit": "63c6810"
+    },
     "mf-first-to-default-spread": {
       "benchmark_file": "credit.json",
       "date": "2026-12-05",
