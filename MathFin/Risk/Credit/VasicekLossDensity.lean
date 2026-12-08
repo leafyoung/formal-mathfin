@@ -276,8 +276,9 @@ private theorem modeExponentDiffDiv (hρ : ρ ∈ Ioo 0 (1 / 2)) (u : ℝ) :
   linear_combination modeExponentDiff hρ u
 
 /-- **The mode of the large-pool loss density** (Vasicek 2002, after eq. (5)): for `ρ < 1/2` the
-density is at most its value at `largePoolLossMode π ρ` — the Vasicek curve is unimodal. The
-algebra is the completed square of the exponent, which is a quadratic in `Φ⁻¹(x)`. -/
+density is at most its value at `largePoolLossMode π ρ`; with the strict form
+`deriv_largePoolLossCDF_lt_at_mode` the Vasicek curve is unimodal. The algebra is the completed
+square of the exponent, which is a quadratic in `Φ⁻¹(x)`. -/
 theorem deriv_largePoolLossCDF_le_at_mode (hρ : ρ ∈ Ioo 0 (1 / 2)) {x : ℝ} (hx : x ∈ Ioo 0 1) :
     deriv (largePoolLossCDF π ρ) x ≤ deriv (largePoolLossCDF π ρ) (largePoolLossMode π ρ) := by
   have hρ01 : ρ ∈ Ioo 0 1 := ⟨hρ.1, by linarith [hρ.2]⟩
