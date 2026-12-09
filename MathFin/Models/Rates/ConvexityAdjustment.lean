@@ -232,11 +232,11 @@ private theorem one_add_delta_mul_cmsCurveRate {δ C x : ℝ} (hδ : δ ≠ 0) (
 
 /-- The formula annuity over the true annuity, in the one-factor setting, is a geometric sum
 in the price: `annCash(S(x))/A(x) = (∑ⱼ₌₀ⁿ⁻¹ ((C+x)/(1+C))ʲ)/(1 + C)`. -/
-private theorem annCash_div_annuity_eq {n : ℕ} {δ C u : ℝ} (hδ : 0 < δ) (hC : 0 < C)
-    (hu : 0 ≤ u) :
+private theorem annCash_div_annuity_eq {n : ℕ} {δ C u : ℝ} (hδ : 0 < δ) (hC : 0 ≤ C)
+    (hu : 0 < u) :
     annCash n δ (CMS.cmsCurveRate 1 δ C u) / (δ * (C + u))
       = (∑ j ∈ Finset.range n, ((C + u) / (1 + C)) ^ (j : ℕ)) / (1 + C) := by
-  have hx : C + u ≠ 0 := ne_of_gt (add_pos_of_pos_of_nonneg hC hu)
+  have hx : C + u ≠ 0 := ne_of_gt (by linarith)
   have h1C : (0 : ℝ) < 1 + C := by linarith
   have h1 := one_add_delta_mul_cmsCurveRate hδ.ne' hx
   have hterm : ∀ i ∈ Finset.range n, (1 + δ * CMS.cmsCurveRate 1 δ C u) ^ (-(↑(i + 1) : ℤ))
@@ -264,7 +264,7 @@ private theorem annCash_div_annuity_eq {n : ℕ} {δ C u : ℝ} (hδ : 0 < δ) (
 `(1 - \delta K C)/(1 + \delta K)`. -/
 private noncomputable def strikePrice (δ C K : ℝ) : ℝ := (1 - δ * K * C) / (1 + δ * K)
 
-private theorem strikePrice_parRate {δ C K : ℝ} (hδ : 0 < δ) (hC : 0 < C)
+private theorem strikePrice_parRate {δ C K : ℝ} (hδ : 0 < δ) (hC : 0 ≤ C)
     (hKp : (0 : ℝ) < 1 + δ * K) :
     CMS.cmsCurveRate 1 δ C (strikePrice δ C K) = K := by
   have hden : δ * (C + (1 - δ * K * C) / (1 + δ * K)) = δ * (1 + C) / (1 + δ * K) := by
@@ -276,8 +276,8 @@ private theorem strikePrice_parRate {δ C K : ℝ} (hδ : 0 < δ) (hC : 0 < C)
   rw [CMS.cmsCurveRate, strikePrice, hden, div_div_eq_mul_div, hnum]
   field_simp
 
-private theorem lt_strikePrice_of_parRate_lt {δ C K u : ℝ} (hC : 0 < C) (hδ : 0 < δ)
-    (hu : 0 ≤ u) (hKp : (0 : ℝ) < 1 + δ * K) (hS : K < CMS.cmsCurveRate 1 δ C u) :
+private theorem lt_strikePrice_of_parRate_lt {δ C K u : ℝ} (hC : 0 ≤ C) (hδ : 0 < δ)
+    (hu : 0 < u) (hKp : (0 : ℝ) < 1 + δ * K) (hS : K < CMS.cmsCurveRate 1 δ C u) :
     u < strikePrice δ C K := by
   have hd : (0 : ℝ) < δ * (C + u) := mul_pos hδ (by linarith)
   rw [CMS.cmsCurveRate, lt_div_iff₀ hd] at hS
@@ -285,7 +285,7 @@ private theorem lt_strikePrice_of_parRate_lt {δ C K u : ℝ} (hC : 0 < C) (hδ 
   ring_nf at hS
   nlinarith
 
-private theorem strikePrice_rid {C K : ℝ} {δ : ℝ} (hC : 0 < C) (hKp : (0 : ℝ) < 1 + δ * K) :
+private theorem strikePrice_rid {C K : ℝ} {δ : ℝ} (hC : 0 ≤ C) (hKp : (0 : ℝ) < 1 + δ * K) :
     (C + strikePrice δ C K) / (1 + C) = 1 / (1 + δ * K) := by
   simp only [strikePrice]
   have h : (1 + δ * K) * (C + (1 - δ * K * C) / (1 + δ * K)) = 1 + C := by
@@ -300,7 +300,7 @@ private theorem strikePrice_rid {C K : ℝ} {δ : ℝ} (hC : 0 < C) (hKp : (0 : 
 divided by the annuity is at most the payer payoff times the deterministic factor
 `(∑ⱼ₌₀ⁿ⁻¹ (1 + δ·K)⁻ʲ)/(1 + C)`. -/
 private theorem annCash_pay_div_annuity_le {n : ℕ} {δ C K u : ℝ} (hδ : 0 < δ)
-    (hC : 0 < C) (hK : 0 ≤ K) (hu : 0 ≤ u) :
+    (hC : 0 ≤ C) (hK : 0 ≤ K) (hu : 0 < u) :
     annCash n δ (CMS.cmsCurveRate 1 δ C u) * max (CMS.cmsCurveRate 1 δ C u - K) 0
         / (δ * (C + u))
       ≤ (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ))) / (1 + C)
@@ -379,12 +379,13 @@ theorem value_cashSettledPayerSwaption (h : CashSettledModel Q 𝓕 D X σ η b 
 
 /-- **The dominance**: the cash-settled swaption is worth at most the physically settled
 payer swaption times the deterministic factor `(∑ⱼ₌₀ⁿ⁻¹ (1 + δ·K)⁻ʲ)/(1 + C)`, in a one-factor
-swap model (the bond prices other than the last known constants `c i`, `C` their sum). The
-factor does not depend on the measure. -/
+swap model (the bond prices other than the last known constants `c i`, their sum `C ≥ 0`; the
+last bond price is positive, which is what the bound needs at `C = 0`). The factor does not
+depend on the measure. -/
 theorem value_cashSettledPayerSwaption_le_mul (h : CashSettledModel Q 𝓕 D X σ η b T n δ)
     {c : ℕ → ℝ}
     (hc : ∀ i ∈ (Finset.Icc 1 n).erase n, ∀ᵐ ω ∂Q, X (b i) (T 0) ω = c i)
-    (hC : 0 < ∑ i ∈ (Finset.Icc 1 n).erase n, c i) (K : ℝ) (hK : 0 ≤ K)
+    (hC : 0 ≤ ∑ i ∈ (Finset.Icc 1 n).erase n, c i) (K : ℝ) (hK : 0 ≤ K)
     (hf : Integrable (fun ω ↦ max (X σ (T 0) ω - K) 0)
       (swapAnnuityMeasure Q D X b T n δ))
     (hg : Integrable (fun ω ↦ annCash n δ (X σ (T 0) ω) * max (X σ (T 0) ω - K) 0
@@ -416,7 +417,7 @@ theorem value_cashSettledPayerSwaption_le_mul (h : CashSettledModel Q 𝓕 D X �
     have hxpos : 0 < X (b n) (T 0) ω :=
       h.swap.bond_pos ω n (Finset.mem_Icc.2 ⟨h.swap.n_pos, le_rfl⟩)
     rw [hω, hAω]
-    exact annCash_pay_div_annuity_le hδ hC hK (le_of_lt hxpos)
+    exact annCash_pay_div_annuity_le hδ hC hK hxpos
   have hmono : ∫ ω, annCash n δ (X σ (T 0) ω) * max (X σ (T 0) ω - K) 0
         / CMS.annuityRandom δ (swapCurve X b (T 0)) (Finset.Icc 1 n) ω
       ∂(swapAnnuityMeasure Q D X b T n δ)
@@ -442,15 +443,16 @@ theorem value_cashSettledPayerSwaption_le_mul (h : CashSettledModel Q 𝓕 D X �
           * ∫ ω, max (X σ (T 0) ω - K) 0 ∂(swapAnnuityMeasure Q D X b T n δ)) := by
       ring
 
-/-- **The cash-settled payer swaption struck at the forward is worth at most the physically
-settled one**, in a one-factor swap model, under the deterministic strike condition
-`∑ⱼ₌₀ⁿ⁻¹ (1 + δ·K)⁻ʲ ≤ 1 + C` — satisfied at every strike for one period (`n = 1`), and for
-every `n` away from near-flat curves. Without the condition the comparison can fail: on a
-near-flat curve at a small strike the dominance factor exceeds one. -/
+/-- **The cash-settled payer swaption is worth at most the physically settled one**, in a
+one-factor swap model, under the deterministic strike condition
+`∑ⱼ₌₀ⁿ⁻¹ (1 + δ·K)⁻ʲ ≤ 1 + C` — satisfied at every strike for one period (`n = 1`, where the
+factor is `1` and the two settlements coincide). The condition is a genuine restriction in
+general: without it the comparison can fail (on a near-flat curve at a small strike the
+dominance factor exceeds one). -/
 theorem value_cashSettledPayerSwaption_le (h : CashSettledModel Q 𝓕 D X σ η b T n δ)
     {c : ℕ → ℝ}
     (hc : ∀ i ∈ (Finset.Icc 1 n).erase n, ∀ᵐ ω ∂Q, X (b i) (T 0) ω = c i)
-    (hC : 0 < ∑ i ∈ (Finset.Icc 1 n).erase n, c i) (K : ℝ) (hK : 0 ≤ K)
+    (hC : 0 ≤ ∑ i ∈ (Finset.Icc 1 n).erase n, c i) (K : ℝ) (hK : 0 ≤ K)
     (hcond : (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ)))
       ≤ 1 + ∑ i ∈ (Finset.Icc 1 n).erase n, c i)
     (hf : Integrable (fun ω ↦ max (X σ (T 0) ω - K) 0)

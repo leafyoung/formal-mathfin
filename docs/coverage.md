@@ -64,7 +64,8 @@ annuity-measure repricing as the physically settled one (`value_cashSettledPayer
 is dominated by the deterministic factor `(∑ⱼ₌₀ⁿ⁻¹(1+δK)^-j)/(1+C)` times it
 (`value_cashSettledPayerSwaption_le_mul`), and is worth at most the physically settled one
 whenever that factor's numerator is at most `1 + C` (`value_cashSettledPayerSwaption_le`;
-automatic for `n = 1`). Not proved: the source exercise's unconditional claim — it is false
+satisfied at every strike for one period `n = 1`, where the factor is `1` and the two
+settlements coincide — the constant-price sum is then `0` and the hypotheses carry it). Not proved: the source exercise's unconditional claim — it is false
 on near-flat low-volatility curves (the failing corner is disclosed in the module docstring;
 the landed statements carry the deterministic strike condition) — and the covariance/
 association route first proposed for this comparison (no rearrangement inequality exists at
