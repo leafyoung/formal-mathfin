@@ -2351,9 +2351,9 @@
     "mf-contract-bond-yield-convexity-adjustment": {
       "benchmark_file": "contracts.json",
       "date": "2026-12-09",
-      "elapsed_s": 2.9,
-      "input_hash": "38e8a0b6144dbb00de026eaefc09f94f84202c8dbfccaceb28ddeaee610e584a",
-      "verified_at_commit": "1d3d68a"
+      "elapsed_s": 2.3,
+      "input_hash": "8e63d742b80afc22c2cd093840bc0b18c4e43a382f77843dc34a4a06bf6d6e97",
+      "verified_at_commit": "aaca493"
     },
     "mf-contract-book-es-subadditive": {
       "benchmark_file": "contracts.json",
@@ -2463,9 +2463,9 @@
     "mf-contract-cash-settled-swaption": {
       "benchmark_file": "contracts.json",
       "date": "2026-12-09",
-      "elapsed_s": 1.9,
-      "input_hash": "f6feabd8a766ea410f9361099a1b3a22d192a7c56440a2659c47c3439abb9915",
-      "verified_at_commit": "1d3d68a"
+      "elapsed_s": 1.6,
+      "input_hash": "181859f06ef80ef432367cea29290c46021719aa848b361549229d5248f26bfb",
+      "verified_at_commit": "aaca493"
     },
     "mf-contract-cds-cox-default-time": {
       "benchmark_file": "contracts.json",
