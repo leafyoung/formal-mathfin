@@ -2641,6 +2641,7 @@ What is not covered:
 | `qrm-fgm-copula` | The function uv + θuv(1 − u)(1 − v) is the distribution function on [0, 1]² of some bivariate copula if and only if |θ| ≤ 1. | `MathFin/Probability/Dependence/CopulaFamilies.lean`, `MathFin.exists_isCopula_fgm_iff` | `full` |
 | `qrm-fgm-spearman` | For |θ| ≤ 1, Spearman's rho (12E[U₀U₁] − 3) of the FGM copula is θ/3, so the family only reaches rank correlations in [−1/3, 1/3]. | `MathFin/Probability/Dependence/CopulaFamilies.lean`, `MathFin.spearmanRho_fgmCopula` | `full` |
 | `qrm-clayton-tail-dependence` | For θ > 0 the Clayton copula function C_θ(u, u) = (2u^(−θ) − 1)^(−1/θ) satisfies C_θ(u, u)/u → 2^(−1/θ) as u → 0⁺ (lower tail dependence coefficient), proved at the level of the copula function. | `MathFin/Probability/Dependence/CopulaFamilies.lean`, `MathFin.tendsto_claytonCopulaFun_diag_div` | `full` |
+| `qrm-clayton-copula` | For θ > 0 the law of ![x, t(x, y)] — (x, y) independent uniforms on (0, 1), t the inverse of the Clayton conditional distribution function — is a bivariate copula, and its distribution function equals the closed form C_θ(u, v) = (u^(−θ) + v^(−θ) − 1)^(−1/θ) on the open square (0, 1]². | `MathFin/Probability/Dependence/ClaytonCopula.lean`, `MathFin.isCopula_claytonCopula` | `full` |
 | `qrm-hoeffding-covariance` | For square-integrable X, Y: cov(X, Y) = ∫∫ (P(X ≤ s, Y ≤ t) − P(X ≤ s)P(Y ≤ t)) ds dt. | `MathFin/Probability/Dependence/HoeffdingCovariance.lean`, `MathFin.covariance_eq_integral_cdf` | `full` |
 | `qrm-covariance-ordering` | For two square-integrable pairs with the same marginal laws whose joint distribution functions are pointwise ordered, their covariances are ordered the same way. | `MathFin/Probability/Dependence/HoeffdingCovariance.lean`, `MathFin.covariance_le_covariance_of_cdf_le` | `full` |
 | `qrm-default-correlation-bound` | For events A, B: cov(1_A, 1_B) ≤ min(P(A), P(B)) − P(A)P(B) (the comonotone Fréchet bound for default indicators). | `MathFin/Probability/Dependence/HoeffdingCovariance.lean`, `MathFin.covariance_indicator_one_le` | `full` |
@@ -3046,6 +3047,28 @@ tagged).
 | Benchmark ID | Mathematical conclusion | Lean module and declaration | Faithfulness |
 |---|---|---|---|
 | `mf-implied-vol-safeguarded-newton` | enclosure, per-step halving and convergence to the unique positive implied volatility for the bracketed iteration, for any proposal (pinned: `bsV_safeguarded_tendsto_root`) and for the vega Newton proposal with limit `impliedVol` (pinned: `impliedVol_safeguardedNewton_converges`) | `MathFin/Models/BlackScholes/ImpliedVolNewton.lean`, `MathFin.bsV_safeguarded_tendsto_root` and `MathFin.impliedVol_safeguardedNewton_converges`; the snippet also pins `hasDerivAt_bsV_sub_bsVega`, and a market-price corollary (`impliedVol_safeguardedNewton_market_thm`, through `MathFin.impliedVol_eq_model_vol`, which needs no range hypothesis on the price) | `reduced_core` |
+
+### The Clayton copula is a copula (2026-12-09)
+
+One new entry, `qrm-clayton-copula`, with `formalization_status: full`. For `θ > 0` the law of
+`![x, t(x, y)]`, where `(x, y)` are independent uniforms on `(0, 1)` and
+`t(x, y) = ((y·x^(θ+1))^(−θ/(θ+1)) + 1 − x^(−θ))^(−1/θ)` is the inverse of the Clayton
+conditional distribution function `G(x, w) = x^(−θ−1)(x^(−θ) + w^(−θ) − 1)^(−1−1/θ)`, is a
+bivariate copula (`MathFin.isCopula_claytonCopula`,
+`MathFin/Probability/Dependence/ClaytonCopula.lean`), and its distribution function equals the
+transcribed closed form `C_θ(u, v) = (u^(−θ) + v^(−θ) − 1)^(−1/θ)` on the open square `(0, 1]²`
+(`MathFin.claytonCopula_real_Iic`, `MathFin.exists_isCopula_claytonCopulaFun`). The rectangle
+mass is read off the subgraph of `G` by Fubini against the primitive
+`∫₀^u G(x, w) dx = C_θ(u, w)`; the margins come from the first-projection identity and, for the
+second coordinate, from the rectangle mass at `u = 1` across the regimes `t ≤ 0`, `0 < t < 1`,
+`1 ≤ t`. The construction is direct: no Archimedean-generator or gamma-frailty machinery is
+derived. At a zero coordinate the closed form leaves the copula boundary `C(0, v) = 0`
+(`MathFin.claytonCopulaFun_zero_coord`, added to `CopulaFamilies.lean`), so the agreement is
+stated on the open square rather than the closed one. Not derived: the conditional
+distribution function `G` is proved to invert on `(0, 1]` and to integrate, but the Archimedean
+generator `φ(t) = (t^{−θ} − 1)/θ` and its failure function are not entered as library objects;
+the parameter limits (`θ → 0⁺`, `θ → ∞`) and the tail dependence of the *measure* (as opposed to
+the function-level statements already in `CopulaFamilies.lean`) are not derived.
 
 > **Live status (2026-09-18):** corpus
 > **373**, **342 full + 18 wrappers = 360/373 delivery-ready**, 13 reduced cores, 0 placeholders.

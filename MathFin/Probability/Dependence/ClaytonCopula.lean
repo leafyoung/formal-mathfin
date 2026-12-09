@@ -100,7 +100,7 @@ variable {θ : ℝ}
 
 /-- The base of `claytonCondInv θ x y` is at least `1`: `y ≤ 1` makes the `y`-power at least `1`,
 which dominates the `−x^{−θ}` term. -/
-private lemma one_le_claytonCondInv_base (hθ : 0 < θ) {x y : ℝ} (hx : 0 < x) (hy : 0 < y)
+lemma one_le_claytonCondInv_base (hθ : 0 < θ) {x y : ℝ} (hx : 0 < x) (hy : 0 < y)
     (hy1 : y ≤ 1) : 1 ≤ (y * x ^ (θ + 1)) ^ (-θ / (θ + 1)) + 1 - x ^ (-θ) := by
   have hθ1 : 0 < θ + 1 := by linarith
   have h1 : 1 ≤ y ^ (-θ / (θ + 1)) :=
@@ -348,17 +348,8 @@ private lemma claytonCondCdf_nonneg (hθ : 0 < θ) {x w : ℝ} (hx : 0 < x) (hw 
 
 /-! ### The copula law: support facts and measurability -/
 
-/-- Almost every point of a uniform law on `(0, 1)` lies in `(0, 1)`. -/
-private lemma ae_mem_Ioo_uniformIoo : ∀ᵐ x ∂(volume.restrict (Ioo (0 : ℝ) 1)),
-    x ∈ Ioo (0 : ℝ) 1 := by
-  have h : (volume.restrict (Ioo (0 : ℝ) 1)) (Ioo (0 : ℝ) 1)ᶜ = 0 := by
-    rw [Measure.restrict_apply measurableSet_Ioo.compl, Set.compl_inter_self, measure_empty]
-  rw [measure_eq_zero_iff_ae_notMem] at h
-  filter_upwards [h] with x hx
-  simpa using hx
-
 /-- The square carries all the mass of the product of two uniform laws on `(0, 1)`. -/
-private lemma prod_uniformIoo_sq_eq_one :
+lemma prod_uniformIoo_sq_eq_one :
     ((volume.restrict (Ioo (0 : ℝ) 1)).prod (volume.restrict (Ioo (0 : ℝ) 1)))
       (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) = 1 := by
   have h1 : (volume.restrict (Ioo (0 : ℝ) 1)) (Ioo (0 : ℝ) 1) = 1 := by
@@ -368,7 +359,7 @@ private lemma prod_uniformIoo_sq_eq_one :
   simp
 
 /-- The square's complement is null for the product of two uniform laws on `(0, 1)`. -/
-private lemma compl_sq_prod_uniformIoo_eq_zero :
+lemma compl_sq_prod_uniformIoo_eq_zero :
     ((volume.restrict (Ioo (0 : ℝ) 1)).prod (volume.restrict (Ioo (0 : ℝ) 1)))
       (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1)ᶜ = 0 := by
   have htop : ((volume.restrict (Ioo (0 : ℝ) 1)).prod (volume.restrict (Ioo (0 : ℝ) 1)))
@@ -379,18 +370,9 @@ private lemma compl_sq_prod_uniformIoo_eq_zero :
     prod_uniformIoo_sq_eq_one]
   simp
 
-/-- Almost every point of the product of two uniform laws on `(0, 1)` lies in the square. -/
-private lemma ae_mem_sq_prod_uniformIoo : ∀ᵐ p : ℝ × ℝ
-    ∂((volume.restrict (Ioo (0 : ℝ) 1)).prod (volume.restrict (Ioo (0 : ℝ) 1))),
-    p ∈ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 := by
-  have hcompl := compl_sq_prod_uniformIoo_eq_zero
-  rw [measure_eq_zero_iff_ae_notMem] at hcompl
-  filter_upwards [hcompl] with p hp
-  simpa [and_assoc] using hp
-
 /-- A property of the first coordinate that holds almost everywhere for one uniform law holds
 almost everywhere on the square for the pair. -/
-private lemma ae_prod_fst {q : ℝ → Prop}
+lemma ae_prod_fst {q : ℝ → Prop}
     (h : ∀ᵐ x ∂(volume.restrict (Ioo (0 : ℝ) 1)), q x) :
     ∀ᵐ p : ℝ × ℝ ∂((volume.restrict (Ioo (0 : ℝ) 1)).prod (volume.restrict (Ioo (0 : ℝ) 1))),
       q p.1 := by
@@ -451,33 +433,8 @@ private lemma aemeasurable_claytonMap (hθ : 0 < θ) :
   rw [← Measure.prod_restrict (Ioo (0 : ℝ) 1) (Ioo (0 : ℝ) 1)] at h
   exact h
 
-/-- The uniform law on `(0, 1)` gives `(-∞, c]` mass `c` for `c ∈ [0, 1]`. -/
-private lemma uniformIooIic_mass {c : ℝ} (h1 : c ≤ 1) :
-    volume (Iic c ∩ Ioo (0 : ℝ) 1) = ENNReal.ofReal c := by
-  rcases h1.lt_or_eq with h1 | rfl
-  · have hset : Iic c ∩ Ioo (0 : ℝ) 1 = Ioc (0 : ℝ) c := by
-      ext p
-      simp only [mem_inter_iff, mem_Iic, mem_Ioo, mem_Ioc]
-      exact ⟨fun h ↦ ⟨h.2.1, h.1⟩, fun h ↦ ⟨h.2, ⟨h.1, h.2.trans_lt h1⟩⟩⟩
-    rw [hset, Real.volume_Ioc, sub_zero]
-  · have hset1 : Iic 1 ∩ Ioo (0 : ℝ) 1 = Ioo (0 : ℝ) 1 := by
-      ext p
-      simp only [mem_inter_iff, mem_Iic, mem_Ioo]
-      exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.2.le, h⟩⟩
-    rw [hset1, Real.volume_Ioo, sub_zero]
-
-/-- The same fact in the plain restricted-measure form. -/
-private lemma uniformIooIic_mass_restrict {c : ℝ} (h1 : c ≤ 1) :
-    volume.restrict (Ioo (0 : ℝ) 1) (Iic c) = ENNReal.ofReal c := by
-  rw [Measure.restrict_apply measurableSet_Iic, uniformIooIic_mass h1]
-
-/-- The real-valued version: the uniform law on `(0, 1)` gives `(-∞, c]` mass `c`. -/
-private lemma uniformIooIic_massReal {c : ℝ} (h0 : 0 ≤ c) (h1 : c ≤ 1) :
-    (volume.restrict (Ioo (0 : ℝ) 1)).real (Iic c) = c := by
-  rw [measureReal_def, uniformIooIic_mass_restrict h1, ENNReal.toReal_ofReal h0]
-
 /-- For `1 ≤ c` the whole support lies in `(-∞, c]`, so the mass is `1`. -/
-private lemma uniformIooIic_massReal_ge {c : ℝ} (h1 : 1 ≤ c) :
+lemma uniformIoo_real_Iic_ge_one {c : ℝ} (h1 : 1 ≤ c) :
     (volume.restrict (Ioo (0 : ℝ) 1)).real (Iic c) = 1 := by
   rw [measureReal_def, Measure.restrict_apply measurableSet_Iic,
     inter_eq_right.2 (Ioo_subset_Ioc_self.trans
@@ -513,7 +470,7 @@ private theorem claytonCopula_mass (hθ : 0 < θ) {u w : ℝ} (hu : 0 < u) (hu1 
       (volume.restrict (Ioo (0 : ℝ) 1)) := by
     refine IntegrableOn.of_bound (by rw [Real.volume_Ioo]; exact ENNReal.ofReal_lt_top)
       ((hGae.indicator measurableSet_Iic).aestronglyMeasurable) 1 ?_
-    filter_upwards [ae_mem_Ioo_uniformIoo] with x hxmem
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hxmem
     by_cases hxu : x ∈ Iic u
     · rw [Set.indicator_of_mem hxu, Real.norm_eq_abs,
         abs_of_nonneg (claytonCondCdf_nonneg hθ hxmem.1 hw hw1)]
@@ -522,7 +479,7 @@ private theorem claytonCopula_mass (hθ : 0 < θ) {u w : ℝ} (hu : 0 < u) (hu1 
       simp
   have hint₁ : ∀ᵐ x : ℝ ∂(volume.restrict (Ioo (0 : ℝ) 1)),
       0 ≤ (Iic u).indicator (fun x ↦ claytonCondCdf θ x w) x := by
-    filter_upwards [ae_mem_Ioo_uniformIoo] with x (hxmem : x ∈ Ioo (0 : ℝ) 1)
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with x (hxmem : x ∈ Ioo (0 : ℝ) 1)
     by_cases hxu : x ∈ Iic u
     · have hIxx : (Iic u).indicator (fun x ↦ claytonCondCdf θ x w) x
           = claytonCondCdf θ x w := Set.indicator_of_mem hxu (fun x ↦ claytonCondCdf θ x w)
@@ -550,7 +507,14 @@ private theorem claytonCopula_mass (hθ : 0 < θ) {u w : ℝ} (hu : 0 < u) (hu1 
         (measurable_snd measurableSet_Ioo))
   have hcongr : {p : ℝ × ℝ | p.1 ≤ u ∧ claytonCondInv θ p.1 p.2 ≤ w}
       =ᵐ[(volume.restrict (Ioo (0 : ℝ) 1)).prod (volume.restrict (Ioo (0 : ℝ) 1))] S := by
-    filter_upwards [ae_mem_sq_prod_uniformIoo, ae_prod_fst hGeq] with p hpSq hpG
+    have hsq : ∀ᵐ p : ℝ × ℝ
+        ∂((volume.restrict (Ioo (0 : ℝ) 1)).prod (volume.restrict (Ioo (0 : ℝ) 1))),
+        p ∈ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 := by
+      have hcompl := compl_sq_prod_uniformIoo_eq_zero
+      rw [measure_eq_zero_iff_ae_notMem] at hcompl
+      filter_upwards [hcompl] with p hp
+      simpa [and_assoc] using hp
+    filter_upwards [hsq, ae_prod_fst hGeq] with p hpSq hpG
     have hx : p.1 ∈ Ioo (0 : ℝ) 1 := hpSq.1
     have hy : p.2 ∈ Ioo (0 : ℝ) 1 := hpSq.2
     constructor
@@ -594,14 +558,16 @@ private theorem claytonCopula_mass (hθ : 0 < θ) {u w : ℝ} (hu : 0 < u) (hu1 
         (Iic u).indicator (fun x ↦ (volume.restrict (Ioo (0 : ℝ) 1))
             (Iic (G x) ∩ Ioo (0 : ℝ) 1)) x
           = ENNReal.ofReal ((Iic u).indicator (fun x ↦ claytonCondCdf θ x w) x) := by
-      filter_upwards [ae_mem_Ioo_uniformIoo, hGeq] with x hxmem hGx
+      filter_upwards [ae_restrict_mem measurableSet_Ioo, hGeq] with x hxmem hGx
       by_cases hxu : x ∈ Iic u
       · rw [Set.indicator_of_mem hxu, Set.indicator_of_mem hxu, ← hGx]
         rw [Measure.restrict_apply (measurableSet_Iic.inter measurableSet_Ioo)]
         rw [show ((Iic (claytonCondCdf θ x w) ∩ Ioo (0 : ℝ) 1) ∩ Ioo (0 : ℝ) 1)
             = Iic (claytonCondCdf θ x w) ∩ Ioo (0 : ℝ) 1 from by
           rw [Set.inter_assoc, Set.inter_self]]
-        exact uniformIooIic_mass (claytonCondCdf_le_one hθ hxmem.1 hw hw1)
+        rw [← Measure.restrict_apply measurableSet_Iic]
+        exact uniformIoo_Iic (claytonCondCdf_nonneg hθ hxmem.1 hw hw1)
+          (claytonCondCdf_le_one hθ hxmem.1 hw hw1)
       · rw [Set.indicator_of_notMem hxu, Set.indicator_of_notMem hxu]
         simp
     rw [← lintegral_indicator_one hSm,
@@ -671,7 +637,7 @@ private lemma claytonCopula_map_eval_one (hθ : 0 < θ) :
       · exact Or.inl hp1
     · -- `0 < t < 1`: the rectangle mass at `u = 1` reads both sides
       have hae1 : ∀ᵐ x ∂(volume.restrict (Ioo (0 : ℝ) 1)), x ≤ 1 := by
-        filter_upwards [ae_mem_Ioo_uniformIoo] with x hx
+        filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
         exact hx.2.le
       have hcongrT : {p : ℝ × ℝ | p.1 ≤ 1 ∧ claytonCondInv θ p.1 p.2 ≤ t}
           =ᵐ[(volume.restrict (Ioo (0 : ℝ) 1)).prod (volume.restrict (Ioo (0 : ℝ) 1))]
@@ -684,8 +650,8 @@ private lemma claytonCopula_map_eval_one (hθ : 0 < θ) :
           (by rw [IsProbabilityMeasure.measure_univ]; exact ENNReal.one_lt_top))
       conv_lhs => rw [← ofReal_measureReal hne]
       conv_rhs => rw [← ofReal_measureReal
-        (by rw [uniformIooIic_mass_restrict (le_of_lt h1t)]; simp)]
-      conv_rhs => rw [uniformIooIic_massReal (le_of_lt ht0) (le_of_lt h1t)]
+        (by rw [uniformIoo_Iic (le_of_lt ht0) (le_of_lt h1t)]; simp)]
+      conv_rhs => rw [uniformIoo_real_Iic (le_of_lt ht0) (le_of_lt h1t)]
       rw [measureReal_congr hcongrT.symm,
         claytonCopula_mass hθ one_pos le_rfl ht0 (le_of_lt h1t),
         claytonCopulaFun_one_left hθ ht0]
@@ -695,7 +661,7 @@ private lemma claytonCopula_map_eval_one (hθ : 0 < θ) :
         rw [Measure.restrict_apply measurableSet_Iic]
         exact ne_of_lt (lt_of_le_of_lt (measure_mono Set.inter_subset_right) (by
           rw [Real.volume_Ioo]; exact ENNReal.ofReal_lt_top)))]
-    conv_rhs => rw [uniformIooIic_massReal_ge h1t]
+    conv_rhs => rw [uniformIoo_real_Iic_ge_one h1t]
     conv_rhs => rw [ENNReal.ofReal_one]
     refine le_antisymm (measure_mono (subset_univ _) |>.trans (by
       rw [IsProbabilityMeasure.measure_univ])) ?_

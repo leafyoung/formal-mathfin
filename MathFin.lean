@@ -145,6 +145,7 @@ public import MathFin.Probability.Laws.BernoulliCount
 public import MathFin.Probability.Dependence.Copula
 public import MathFin.Probability.Dependence.Sklar
 public import MathFin.Probability.Dependence.CopulaFamilies
+public import MathFin.Probability.Dependence.ClaytonCopula
 public import MathFin.Probability.Dependence.GaussianCopula
 public import MathFin.Probability.Dependence.HoeffdingCovariance
 public import MathFin.Probability.Dependence.MarshallOlkin

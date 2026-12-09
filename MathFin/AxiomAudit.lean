@@ -2437,6 +2437,18 @@ than definitionally, since `driftContinuousMod 0` is a `limUnder` along a chosen
 #guard_msgs in
 #print axioms MathFin.measureReal_le_eq_copulaOf
 
+/-- info: 'MathFin.isCopula_claytonCopula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFin.isCopula_claytonCopula
+
+/-- info: 'MathFin.claytonCopula_real_Iic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFin.claytonCopula_real_Iic
+
+/-- info: 'MathFin.exists_isCopula_claytonCopulaFun' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFin.exists_isCopula_claytonCopulaFun
+
 /-- info: 'MathFin.covariance_eq_integral_cdf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms MathFin.covariance_eq_integral_cdf
