@@ -120,7 +120,7 @@ theorem discYield_convexOn (n : ℕ) (hn : 0 < n) :
     ConvexOn ℝ (Set.Ioi 0) (discYield n) := by
   refine convexOn_of_deriv2_nonneg' (convex_Ioi (0 : ℝ))
     (fun x hx ↦ ((hasDerivAt_discYield (Set.mem_Ioi.1 hx)).differentiableAt).differentiableWithinAt)
-    (fun x hx ↦ ((hasDerivAt_deriv_discYield (n := n) rfl (Set.mem_Ioi.1 hx)).differentiableAt).differentiableWithinAt)
+    (fun x hx ↦ ((hasDerivAt_deriv_discYield rfl (Set.mem_Ioi.1 hx)).differentiableAt).differentiableWithinAt)
     fun x hx ↦ ?_
   have hdd := (hasDerivAt_deriv_discYield (n := n) rfl (Set.mem_Ioi.1 hx)).deriv
   show 0 ≤ deriv (deriv (discYield n)) x
@@ -164,8 +164,8 @@ theorem discYield_forwardMeasure_integral_ge
     discYield n (zeroCurve Q D T₁ / zeroCurve Q D T₀)
       ≤ ∫ ω, discYield n (X b T₀ ω) ∂(forwardMeasure Q fun ω ↦ 1 / D T₀ ω) := by
   have hμ := integral_discount_mul_eq_forward (D₀ := D T₀) hb.D_pos hDm hDi (X b T₀)
-  haveI hprob : IsProbabilityMeasure (forwardMeasure Q fun ω ↦ 1 / D T₀ ω) :=
-    forwardMeasure_isProbabilityMeasure (fun ω ↦ one_div_pos.2 (hb.D_pos ω)) (by simpa using hDi)
+  have hprob := forwardMeasure_isProbabilityMeasure (fun ω ↦ one_div_pos.2 (hb.D_pos ω))
+    (by simpa using hDi)
   have hZ0 : 0 < zeroCurve Q D T₀ := hμ.1
   have hmean : ∫ ω, X b T₀ ω ∂(forwardMeasure Q fun ω ↦ 1 / D T₀ ω)
       = zeroCurve Q D T₁ / zeroCurve Q D T₀ := by
@@ -173,7 +173,7 @@ theorem discYield_forwardMeasure_integral_ge
     rw [hb.integral_discount, mul_comm] at h2
     exact eq_div_iff hZ0.ne' |>.mpr h2
   have hcon : ContinuousOn (discYield n) (Set.Ici ε) := continuousOn_discYield n hε
-  have hj := ConvexOn.map_integral_le (μ := forwardMeasure Q fun ω ↦ 1 / D T₀ ω)
+  have hj := ConvexOn.map_integral_le
     (f := X b T₀) (g := discYield n) (s := Set.Ici ε)
     ((discYield_convexOn n hn).subset
       (fun x hx' ↦ Set.mem_Ioi.2 (lt_of_lt_of_le hε (Set.mem_Ici.1 hx'))) (convex_Ici ε))
@@ -207,5 +207,273 @@ theorem value_pay_bondYield_ge_forwardYield
     rw [show Payoff.eval (scenarioAt X ω) (.obs c T₀) = X c T₀ ω from rfl, hω]
   rw [Contract.value_pay, integral_congr_ae hae, ← hμ.2]
   exact mul_le_mul_of_nonneg_left hj hZ0.le
+
+/-! ### The cash-settled swaption against the physically settled one -/
+
+/-- The **cash-settled formula annuity** (Bagaria ch. 15 §15.4's `Anncash`): the annuity of a
+flat curve discounted at the swap rate itself, `\delta \cdot \sum_{i=1}^{n} (1 + \delta s)^{-i}` --
+the function of the
+single rate standing in for the sum of discount factors of a cash-settled swaption. -/
+noncomputable def annCash (n : ℕ) (δ s : ℝ) : ℝ :=
+  δ * ∑ i ∈ Finset.range n, (1 + δ * s) ^ (-(↑(i + 1) : ℤ))
+
+/-- **The one-factor par identity**: with `P₀ = 1`, `1 + δ·S(x) = (1 + C)/(C + x)` -- the `δ`
+cancels, which is what makes the formula annuity a closed form in the price. -/
+private theorem one_add_delta_mul_cmsCurveRate {δ C x : ℝ} (hδ : δ ≠ 0) (hx : C + x ≠ 0) :
+    1 + δ * CMS.cmsCurveRate 1 δ C x = (1 + C) / (C + x) := by
+  rw [CMS.cmsCurveRate]
+  field_simp
+  ring
+
+/-- The formula annuity over the true annuity, in the one-factor setting, is a geometric sum
+in the price: `annCash(S(x))/A(x) = (∑ⱼ₌₀ⁿ⁻¹ ((C+x)/(1+C))ʲ)/(1 + C)`. -/
+private theorem annCash_div_annuity_eq {n : ℕ} {δ C u : ℝ} (hδ : 0 < δ) (hC : 0 < C)
+    (hu : 0 ≤ u) :
+    annCash n δ (CMS.cmsCurveRate 1 δ C u) / (δ * (C + u))
+      = (∑ j ∈ Finset.range n, ((C + u) / (1 + C)) ^ (j : ℕ)) / (1 + C) := by
+  have hx : C + u ≠ 0 := ne_of_gt (add_pos_of_pos_of_nonneg hC hu)
+  have h1C : (0 : ℝ) < 1 + C := by linarith
+  have h1 := one_add_delta_mul_cmsCurveRate hδ.ne' hx
+  have hterm : ∀ i ∈ Finset.range n, (1 + δ * CMS.cmsCurveRate 1 δ C u) ^ (-(↑(i + 1) : ℤ))
+      = ((C + u) / (1 + C)) ^ (i + 1 : ℕ) := by
+    intro i _
+    rw [h1, zpow_neg, div_zpow, zpow_natCast, zpow_natCast]
+    have hp1 : (1 + C) ^ (i + 1 : ℕ) ≠ 0 := pow_ne_zero _ h1C.ne'
+    have hp2 : (C + u) ^ (i + 1 : ℕ) ≠ 0 := pow_ne_zero _ hx
+    field_simp [hp1, hp2]
+    rw [div_pow, mul_div_cancel₀ _ hp1]
+  have hdelta : (δ * ∑ i ∈ Finset.range n, (1 + δ * CMS.cmsCurveRate 1 δ C u) ^ (-(↑(i + 1) : ℤ)))
+      / (δ * (C + u))
+      = ∑ i ∈ Finset.range n, ((C + u) / (1 + C)) ^ (i + 1 : ℕ) / (C + u) := by
+    rw [mul_div_mul_left (∑ i ∈ Finset.range n,
+        (1 + δ * CMS.cmsCurveRate 1 δ C u) ^ (-(↑(i + 1) : ℤ)))
+      (C + u) hδ.ne', ← Finset.sum_div, Finset.sum_congr rfl hterm]
+  rw [annCash, hdelta, Finset.sum_div]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have hr : ((C + u) / (1 + C)) / (C + u) = 1 / (1 + C) := by field_simp
+  rw [pow_succ ((C + u) / (1 + C)) (j : ℕ), mul_div_assoc, hr, one_div, ← div_eq_mul_inv]
+
+/-- The geometric-sum factor is increasing in the price. -/
+private theorem annCash_div_annuity_le {n : ℕ} {C x y : ℝ} (hC : 0 < C) (hx : 0 ≤ x)
+    (hxy : x ≤ y) :
+    (∑ j ∈ Finset.range n, ((C + x) / (1 + C)) ^ (j : ℕ)) / (1 + C)
+      ≤ (∑ j ∈ Finset.range n, ((C + y) / (1 + C)) ^ (j : ℕ)) / (1 + C) := by
+  have hden : (0 : ℝ) < 1 + C := by linarith
+  refine (div_le_div_iff_of_pos_right hden).2 (Finset.sum_le_sum fun j _ ↦ ?_)
+  refine pow_le_pow_left₀ (div_nonneg (by linarith) hden.le) ?_ j
+  exact (div_le_div_iff_of_pos_right hden).2 (by linarith)
+
+/-! ### The one-factor strike price and the statewise dominance -/
+
+/-- The one-factor strike price: the bond price whose par rate is the strike `K`,
+`(1 - \delta K C)/(1 + \delta K)`. -/
+private noncomputable def strikePrice (δ C K : ℝ) : ℝ := (1 - δ * K * C) / (1 + δ * K)
+
+private theorem strikePrice_parRate {δ C K : ℝ} (hδ : 0 < δ) (hC : 0 < C)
+    (hKp : (0 : ℝ) < 1 + δ * K) :
+    CMS.cmsCurveRate 1 δ C (strikePrice δ C K) = K := by
+  have hden : δ * (C + (1 - δ * K * C) / (1 + δ * K)) = δ * (1 + C) / (1 + δ * K) := by
+    field_simp
+    ring
+  have hnum : (1 - (1 - δ * K * C) / (1 + δ * K)) * (1 + δ * K) = δ * K * (1 + C) := by
+    field_simp
+    ring
+  rw [CMS.cmsCurveRate, strikePrice, hden, div_div_eq_mul_div, hnum]
+  field_simp
+
+private theorem lt_strikePrice_of_parRate_lt {δ C K u : ℝ} (hC : 0 < C) (hδ : 0 < δ)
+    (hu : 0 ≤ u) (hKp : (0 : ℝ) < 1 + δ * K) (hS : K < CMS.cmsCurveRate 1 δ C u) :
+    u < strikePrice δ C K := by
+  have hd : (0 : ℝ) < δ * (C + u) := mul_pos hδ (by linarith)
+  rw [CMS.cmsCurveRate, lt_div_iff₀ hd] at hS
+  rw [strikePrice, lt_div_iff₀ hKp]
+  ring_nf at hS
+  nlinarith
+
+private theorem strikePrice_rid {C K : ℝ} {δ : ℝ} (hC : 0 < C) (hKp : (0 : ℝ) < 1 + δ * K) :
+    (C + strikePrice δ C K) / (1 + C) = 1 / (1 + δ * K) := by
+  simp only [strikePrice]
+  have h : (1 + δ * K) * (C + (1 - δ * K * C) / (1 + δ * K)) = 1 + C := by
+    field_simp
+    ring
+  rw [div_eq_iff (by linarith : (1:ℝ) + C ≠ 0), mul_comm (1 / (1 + δ * K)) (1 + C),
+    mul_div_assoc' (1 + C), mul_one, eq_comm, div_eq_iff hKp.ne',
+    mul_comm (C + (1 - δ * K * C) / (1 + δ * K)) (1 + δ * K)]
+  exact h.symm
+
+/-- The **statewise dominance**: at every price the formula-annuity-weighted payer payoff
+divided by the annuity is at most the payer payoff times the deterministic factor
+`(∑ⱼ₌₀ⁿ⁻¹ (1 + δ·K)⁻ʲ)/(1 + C)`. -/
+private theorem annCash_pay_div_annuity_le {n : ℕ} {δ C K u : ℝ} (hδ : 0 < δ)
+    (hC : 0 < C) (hK : 0 ≤ K) (hu : 0 ≤ u) :
+    annCash n δ (CMS.cmsCurveRate 1 δ C u) * max (CMS.cmsCurveRate 1 δ C u - K) 0
+        / (δ * (C + u))
+      ≤ (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ))) / (1 + C)
+        * max (CMS.cmsCurveRate 1 δ C u - K) 0 := by
+  have hKp : (0 : ℝ) < 1 + δ * K := by nlinarith
+  rcases le_or_gt (CMS.cmsCurveRate 1 δ C u) K with hSK | hSK
+  · rw [max_eq_right (show CMS.cmsCurveRate 1 δ C u - K ≤ 0 from by linarith), mul_zero,
+      zero_div, mul_zero]
+  · have hfx : max (CMS.cmsCurveRate 1 δ C u - K) 0 = CMS.cmsCurveRate 1 δ C u - K :=
+      max_eq_left (show (0:ℝ) ≤ CMS.cmsCurveRate 1 δ C u - K from by linarith)
+    have hult : u ≤ strikePrice δ C K :=
+      le_of_lt (lt_strikePrice_of_parRate_lt hC hδ hu hKp hSK)
+    have hdiv := annCash_div_annuity_eq (n := n) hδ hC hu
+    have hH : (∑ j ∈ Finset.range n, ((C + strikePrice δ C K) / (1 + C)) ^ (j : ℕ))
+        = (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ))) :=
+      Finset.sum_congr rfl fun j _ ↦ by
+        rw [strikePrice_rid hC hKp, one_div_pow (1 + δ * K) (j : ℕ), one_div,
+          ← zpow_natCast (1 + δ * K) (j : ℕ), ← zpow_neg (1 + δ * K) ((j : ℕ) : ℤ)]
+    calc annCash n δ (CMS.cmsCurveRate 1 δ C u) * max (CMS.cmsCurveRate 1 δ C u - K) 0
+          / (δ * (C + u))
+        = max (CMS.cmsCurveRate 1 δ C u - K) 0
+            * (annCash n δ (CMS.cmsCurveRate 1 δ C u) / (δ * (C + u))) := by
+          rw [mul_comm (annCash n δ (CMS.cmsCurveRate 1 δ C u))
+            (max (CMS.cmsCurveRate 1 δ C u - K) 0), mul_div_assoc, hfx]
+      _ ≤ max (CMS.cmsCurveRate 1 δ C u - K) 0
+            * ((∑ j ∈ Finset.range n, ((C + strikePrice δ C K) / (1 + C)) ^ (j : ℕ))
+              / (1 + C)) := by
+          refine mul_le_mul_of_nonneg_left ?_ (le_max_right _ _)
+          rw [hdiv]
+          exact annCash_div_annuity_le hC hu hult
+      _ ≤ (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ))) / (1 + C)
+            * max (CMS.cmsCurveRate 1 δ C u - K) 0 := by
+          rw [hH, mul_comm (max (CMS.cmsCurveRate 1 δ C u - K) 0)
+            ((∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ))) / (1 + C))]
+
+/-! ### The cash-settled payer swaption -/
+
+/-- A swap model together with an underlying `η` carrying the **cash-settled annuity**: the
+formula annuity `annCash n δ S` of the swap rate observed at the fixing date, standing in
+for the annuity itself. -/
+structure CashSettledModel (Q : Measure Ω) (𝓕 : Filtration ℝ≥0 mΩ) (D : ℝ≥0 → Ω → ℝ)
+    (X : ι → ℝ≥0 → Ω → ℝ) (σ η : ι) (b : ℕ → ι) (T : ℕ → ℝ≥0) (n : ℕ) (δ : ℝ) : Prop where
+  swap : SwapModel Q 𝓕 D X σ b T n δ
+  cash_eq : X η (T 0) =ᵐ[Q] fun ω ↦ annCash n δ (X σ (T 0) ω)
+
+/-- A **cash-settled payer swaption**: pays, at the fixing date `T₀`, the formula-annuity
+weighted payoff `annCash(S)·(S − K)⁺` — the cash amount computed from the swap rate alone.
+The payoff language has no power, so the formula annuity enters through the observed
+underlying `η`, as the swap rate itself does. -/
+noncomputable def cashSettledPayerSwaption (σ η : ι) (T₀ : ℝ≥0) (K : ℝ) : Contract ι :=
+  .pay T₀ (.mul (.obs η T₀) (.max (.sub (.obs σ T₀) (.const K)) (.const 0)))
+
+variable {Q : Measure Ω} [IsProbabilityMeasure Q] {𝓕 : Filtration ℝ≥0 mΩ}
+  {D : ℝ≥0 → Ω → ℝ} {X : ι → ℝ≥0 → Ω → ℝ} {σ η : ι} {b : ℕ → ι} {T : ℕ → ℝ≥0} {n : ℕ}
+  {δ : ℝ}
+
+/-- **The cash-settled swaption's repricing identity**: `A(0) · 𝔼^A[annCash(S)·(S−K)⁺ /
+A(T₀)]` — the same annuity-measure repricing the physically settled swaption satisfies, with
+the formula annuity weighting the payoff. -/
+theorem value_cashSettledPayerSwaption (h : CashSettledModel Q 𝓕 D X σ η b T n δ) (K : ℝ) :
+    (cashSettledPayerSwaption σ η (T 0) K).value Q D X
+      = annuity δ (fun i ↦ zeroCurve Q D (T i)) (Finset.Icc 1 n)
+        * ∫ ω, annCash n δ (X σ (T 0) ω) * max (X σ (T 0) ω - K) 0
+            / CMS.annuityRandom δ (swapCurve X b (T 0)) (Finset.Icc 1 n) ω
+          ∂(swapAnnuityMeasure Q D X b T n δ) := by
+  rw [h.swap.annuity0_mul_integral (fun ω ↦ annCash n δ (X σ (T 0) ω)
+      * max (X σ (T 0) ω - K) 0 / CMS.annuityRandom δ (swapCurve X b (T 0)) (Finset.Icc 1 n) ω)]
+  simp only [cashSettledPayerSwaption, Contract.value_pay, Payoff.eval, scenarioAt]
+  refine integral_congr_ae ?_
+  filter_upwards [h.cash_eq] with ω hω
+  rw [hω, div_mul_cancel₀ _ (h.swap.annuity_pos ω).ne']
+
+/-- **The dominance**: the cash-settled swaption is worth at most the physically settled
+payer swaption times the deterministic factor `(∑ⱼ₌₀ⁿ⁻¹ (1 + δ·K)⁻ʲ)/(1 + C)`, in a one-factor
+swap model (the bond prices other than the last known constants `c i`, `C` their sum). The
+factor does not depend on the measure. -/
+theorem value_cashSettledPayerSwaption_le_mul (h : CashSettledModel Q 𝓕 D X σ η b T n δ)
+    {c : ℕ → ℝ}
+    (hc : ∀ i ∈ (Finset.Icc 1 n).erase n, ∀ᵐ ω ∂Q, X (b i) (T 0) ω = c i)
+    (hC : 0 < ∑ i ∈ (Finset.Icc 1 n).erase n, c i) (K : ℝ) (hK : 0 ≤ K)
+    (hf : Integrable (fun ω ↦ max (X σ (T 0) ω - K) 0)
+      (swapAnnuityMeasure Q D X b T n δ))
+    (hg : Integrable (fun ω ↦ annCash n δ (X σ (T 0) ω) * max (X σ (T 0) ω - K) 0
+        / CMS.annuityRandom δ (swapCurve X b (T 0)) (Finset.Icc 1 n) ω)
+      (swapAnnuityMeasure Q D X b T n δ)) :
+    (cashSettledPayerSwaption σ η (T 0) K).value Q D X
+      ≤ (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ)))
+          / (1 + ∑ i ∈ (Finset.Icc 1 n).erase n, c i)
+        * (payerSwaption b (T 0) n δ K).value Q D X := by
+  have hδ : 0 < δ := h.swap.δ_pos
+  have hapos : (0 : ℝ) < annuity δ (fun i ↦ zeroCurve Q D (T i)) (Finset.Icc 1 n) :=
+    h.swap.annuity0_pos
+  have hac : swapAnnuityMeasure Q D X b T n δ ≪ Q := withDensity_absolutelyContinuous _ _
+  have hSx : X σ (T 0) =ᵐ[swapAnnuityMeasure Q D X b T n δ]
+      fun ω ↦ CMS.cmsCurveRate 1 δ (∑ i ∈ (Finset.Icc 1 n).erase n, c i)
+        (X (b n) (T 0) ω) :=
+    hac.ae_eq (h.swap.rate_eq_cmsCurveRate hc)
+  have hAx : CMS.annuityRandom δ (swapCurve X b (T 0)) (Finset.Icc 1 n)
+      =ᵐ[swapAnnuityMeasure Q D X b T n δ]
+      fun ω ↦ δ * ((∑ i ∈ (Finset.Icc 1 n).erase n, c i) + X (b n) (T 0) ω) :=
+    hac.ae_eq (h.swap.annuity_ae_eq hc)
+  have hbound : ∀ᵐ ω ∂(swapAnnuityMeasure Q D X b T n δ),
+      annCash n δ (X σ (T 0) ω) * max (X σ (T 0) ω - K) 0
+        / CMS.annuityRandom δ (swapCurve X b (T 0)) (Finset.Icc 1 n) ω
+      ≤ (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ)))
+          / (1 + ∑ i ∈ (Finset.Icc 1 n).erase n, c i)
+        * max (X σ (T 0) ω - K) 0 := by
+    filter_upwards [hSx, hAx] with ω hω hAω
+    have hxpos : 0 < X (b n) (T 0) ω :=
+      h.swap.bond_pos ω n (Finset.mem_Icc.2 ⟨h.swap.n_pos, le_rfl⟩)
+    rw [hω, hAω]
+    exact annCash_pay_div_annuity_le hδ hC hK (le_of_lt hxpos)
+  have hmono : ∫ ω, annCash n δ (X σ (T 0) ω) * max (X σ (T 0) ω - K) 0
+        / CMS.annuityRandom δ (swapCurve X b (T 0)) (Finset.Icc 1 n) ω
+      ∂(swapAnnuityMeasure Q D X b T n δ)
+      ≤ (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ)))
+          / (1 + ∑ i ∈ (Finset.Icc 1 n).erase n, c i)
+        * ∫ ω, max (X σ (T 0) ω - K) 0 ∂(swapAnnuityMeasure Q D X b T n δ) := by
+    rw [← integral_const_mul ((∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ)))
+      / (1 + ∑ i ∈ (Finset.Icc 1 n).erase n, c i))]
+    exact integral_mono_ae hg (hf.const_mul _) hbound
+  rw [value_cashSettledPayerSwaption h K, value_payerSwaption h.swap K]
+  calc annuity δ (fun i ↦ zeroCurve Q D (T i)) (Finset.Icc 1 n)
+        * ∫ ω, annCash n δ (X σ (T 0) ω) * max (X σ (T 0) ω - K) 0
+            / CMS.annuityRandom δ (swapCurve X b (T 0)) (Finset.Icc 1 n) ω
+          ∂(swapAnnuityMeasure Q D X b T n δ)
+      ≤ annuity δ (fun i ↦ zeroCurve Q D (T i)) (Finset.Icc 1 n)
+          * ((∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ)))
+              / (1 + ∑ i ∈ (Finset.Icc 1 n).erase n, c i)
+            * ∫ ω, max (X σ (T 0) ω - K) 0 ∂(swapAnnuityMeasure Q D X b T n δ)) :=
+        mul_le_mul_of_nonneg_left hmono hapos.le
+    _ = (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ)))
+          / (1 + ∑ i ∈ (Finset.Icc 1 n).erase n, c i)
+        * (annuity δ (fun i ↦ zeroCurve Q D (T i)) (Finset.Icc 1 n)
+          * ∫ ω, max (X σ (T 0) ω - K) 0 ∂(swapAnnuityMeasure Q D X b T n δ)) := by
+      ring
+
+/-- **The cash-settled payer swaption struck at the forward is worth at most the physically
+settled one**, in a one-factor swap model, under the deterministic strike condition
+`∑ⱼ₌₀ⁿ⁻¹ (1 + δ·K)⁻ʲ ≤ 1 + C` — satisfied at every strike for one period (`n = 1`), and for
+every `n` away from near-flat curves. Without the condition the comparison can fail: on a
+near-flat curve at a small strike the dominance factor exceeds one. -/
+theorem value_cashSettledPayerSwaption_le (h : CashSettledModel Q 𝓕 D X σ η b T n δ)
+    {c : ℕ → ℝ}
+    (hc : ∀ i ∈ (Finset.Icc 1 n).erase n, ∀ᵐ ω ∂Q, X (b i) (T 0) ω = c i)
+    (hC : 0 < ∑ i ∈ (Finset.Icc 1 n).erase n, c i) (K : ℝ) (hK : 0 ≤ K)
+    (hcond : (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ)))
+      ≤ 1 + ∑ i ∈ (Finset.Icc 1 n).erase n, c i)
+    (hf : Integrable (fun ω ↦ max (X σ (T 0) ω - K) 0)
+      (swapAnnuityMeasure Q D X b T n δ))
+    (hg : Integrable (fun ω ↦ annCash n δ (X σ (T 0) ω) * max (X σ (T 0) ω - K) 0
+        / CMS.annuityRandom δ (swapCurve X b (T 0)) (Finset.Icc 1 n) ω)
+      (swapAnnuityMeasure Q D X b T n δ)) :
+    (cashSettledPayerSwaption σ η (T 0) K).value Q D X
+      ≤ (payerSwaption b (T 0) n δ K).value Q D X := by
+  have hd := value_cashSettledPayerSwaption_le_mul h hc hC K hK hf hg
+  refine le_trans hd ?_
+  have hvpos : 0 ≤ (payerSwaption b (T 0) n δ K).value Q D X := by
+    rw [value_payerSwaption h.swap K]
+    refine mul_nonneg h.swap.annuity0_pos.le (integral_nonneg fun _ ↦ le_max_right _ _)
+  have hHle : (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ)))
+        / (1 + ∑ i ∈ (Finset.Icc 1 n).erase n, c i) ≤ 1 :=
+    (div_le_one (show (0:ℝ) < 1 + ∑ i ∈ (Finset.Icc 1 n).erase n, c i from by linarith)).2 hcond
+  calc (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ)))
+        / (1 + ∑ i ∈ (Finset.Icc 1 n).erase n, c i)
+      * (payerSwaption b (T 0) n δ K).value Q D X
+      ≤ 1 * (payerSwaption b (T 0) n δ K).value Q D X :=
+        mul_le_mul_of_nonneg_right hHle hvpos
+    _ = (payerSwaption b (T 0) n δ K).value Q D X := by rw [one_mul]
 
 end MathFin
