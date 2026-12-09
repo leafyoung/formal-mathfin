@@ -47,6 +47,30 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### Convexity adjustments under a forward measure: the bond yield and the cash-settled swaption (2026-12-09)
+
+Two `full` entries, both in `MathFin/Models/Rates/ConvexityAdjustment.lean`
+(`mf-contract-bond-yield-convexity-adjustment`, `mf-contract-cash-settled-swaption` in
+`benchmarks/contracts.json`; corpus 1004 → 1006, full 954 → 956). The bond yield: the
+discretely-compounded yield `discYield n x = x^(-1/n) − 1` is convex in the bond price
+(`discYield_convexOn`), so under the `T₀`-forward measure the mean yield is at least the
+yield of the forward bond price (`discYield_forwardMeasure_integral_ge`, Jensen's integral
+form on a closed price range `[ε, ∞)`), and a contract paying the yield at `T₀` is worth at
+least the discounted forward yield (`value_pay_bondYield_ge_forwardYield`) — Hull ch. 30
+§30.1. The cash-settled swaption: with the formula annuity `annCash` (Bagaria ch. 15 §15.4's
+`Anncash`) carried by an underlying, the cash-settled payer swaption satisfies the same
+annuity-measure repricing as the physically settled one (`value_cashSettledPayerSwaption`),
+is dominated by the deterministic factor `(∑ⱼ₌₀ⁿ⁻¹(1+δK)^-j)/(1+C)` times it
+(`value_cashSettledPayerSwaption_le_mul`), and is worth at most the physically settled one
+whenever that factor's numerator is at most `1 + C` (`value_cashSettledPayerSwaption_le`;
+automatic for `n = 1`). Not proved: the source exercise's unconditional claim — it is false
+on near-flat low-volatility curves (the failing corner is disclosed in the module docstring;
+the landed statements carry the deterministic strike condition) — and the covariance/
+association route the ledger's row F5 first asked for (no rearrangement inequality exists at
+the pin; the statewise dominance replaces it). The forward-measure and change-of-numeraire
+scaffolding is the existing tagged trunk (`thm:forward-measure`,
+`thm:change-of-numeraire`); no new blueprint tag.
+
 ### Doob's Lᵖ maximal inequality in continuous time (2026-12-03)
 
 Two `full` entries. `cm-doob-lp-right-continuous` (`benchmarks/continuous_martingales.json`)

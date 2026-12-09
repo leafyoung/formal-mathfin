@@ -4004,3 +4004,34 @@ Classical.choice, Quot.sound] -/
 Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.cramerLundberg_ruin_le
+
+/-! ## Convexity adjustments under a forward measure: bond yield, cash-settled swaption (2026-12-09) -/
+
+/-- info: 'MathFin.discYield_convexOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.discYield_convexOn
+
+/-- info: 'MathFin.discYield_forwardMeasure_integral_ge' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.discYield_forwardMeasure_integral_ge
+
+/-- info: 'MathFin.value_pay_bondYield_ge_forwardYield' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.value_pay_bondYield_ge_forwardYield
+
+/-- info: 'MathFin.value_cashSettledPayerSwaption' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.value_cashSettledPayerSwaption
+
+/-- info: 'MathFin.value_cashSettledPayerSwaption_le_mul' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.value_cashSettledPayerSwaption_le_mul
+
+/-- info: 'MathFin.value_cashSettledPayerSwaption_le' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.value_cashSettledPayerSwaption_le

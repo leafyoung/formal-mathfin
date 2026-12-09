@@ -68,6 +68,7 @@ covariance form of the cash-settled gap is not either.
 
 ## References
 
+* [P. Bilokon, *The Contract Is Not the Model*][Bilokon2026]
 * [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], ch. 30 §30.1
 * [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], ch. 15 §15.4
 
@@ -253,16 +254,6 @@ private theorem annCash_div_annuity_eq {n : ℕ} {δ C u : ℝ} (hδ : 0 < δ) (
   have hr : ((C + u) / (1 + C)) / (C + u) = 1 / (1 + C) := by field_simp
   rw [pow_succ ((C + u) / (1 + C)) (j : ℕ), mul_div_assoc, hr, one_div, ← div_eq_mul_inv]
 
-/-- The geometric-sum factor is increasing in the price. -/
-private theorem annCash_div_annuity_le {n : ℕ} {C x y : ℝ} (hC : 0 < C) (hx : 0 ≤ x)
-    (hxy : x ≤ y) :
-    (∑ j ∈ Finset.range n, ((C + x) / (1 + C)) ^ (j : ℕ)) / (1 + C)
-      ≤ (∑ j ∈ Finset.range n, ((C + y) / (1 + C)) ^ (j : ℕ)) / (1 + C) := by
-  have hden : (0 : ℝ) < 1 + C := by linarith
-  refine (div_le_div_iff_of_pos_right hden).2 (Finset.sum_le_sum fun j _ ↦ ?_)
-  refine pow_le_pow_left₀ (div_nonneg (by linarith) hden.le) ?_ j
-  exact (div_le_div_iff_of_pos_right hden).2 (by linarith)
-
 /-! ### The one-factor strike price and the statewise dominance -/
 
 /-- The one-factor strike price: the bond price whose par rate is the strike `K`,
@@ -335,7 +326,11 @@ private theorem annCash_pay_div_annuity_le {n : ℕ} {δ C K u : ℝ} (hδ : 0 <
               / (1 + C)) := by
           refine mul_le_mul_of_nonneg_left ?_ (le_max_right _ _)
           rw [hdiv]
-          exact annCash_div_annuity_le hC hu hult
+          refine (div_le_div_iff_of_pos_right (show (0 : ℝ) < 1 + C from by linarith)).2
+            (Finset.sum_le_sum fun j _ ↦ ?_)
+          refine pow_le_pow_left₀ (div_nonneg (by linarith) (by linarith)) ?_ j
+          exact (div_le_div_iff_of_pos_right (show (0 : ℝ) < 1 + C from by linarith)).2
+            (by linarith)
       _ ≤ (∑ j ∈ Finset.range n, (1 + δ * K) ^ (-(j : ℤ))) / (1 + C)
             * max (CMS.cmsCurveRate 1 δ C u - K) 0 := by
           rw [hH, mul_comm (max (CMS.cmsCurveRate 1 δ C u - K) 0)
