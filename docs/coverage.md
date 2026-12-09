@@ -51,7 +51,8 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 Two `full` entries, both in `MathFin/Models/Rates/ConvexityAdjustment.lean`
 (`mf-contract-bond-yield-convexity-adjustment`, `mf-contract-cash-settled-swaption` in
-`benchmarks/contracts.json`; corpus 1004 → 1006, full 954 → 956). The bond yield: the
+`benchmarks/contracts.json`; corpus 1025 → 1027, full 975 → 977 — main's merges landed in the
+branch while this ran, so the baseline is the merged tree's). The bond yield: the
 discretely-compounded yield `discYield n x = x^(-1/n) − 1` is convex in the bond price
 (`discYield_convexOn`), so under the `T₀`-forward measure the mean yield is at least the
 yield of the forward bond price (`discYield_forwardMeasure_integral_ge`, Jensen's integral
@@ -66,7 +67,7 @@ whenever that factor's numerator is at most `1 + C` (`value_cashSettledPayerSwap
 automatic for `n = 1`). Not proved: the source exercise's unconditional claim — it is false
 on near-flat low-volatility curves (the failing corner is disclosed in the module docstring;
 the landed statements carry the deterministic strike condition) — and the covariance/
-association route the ledger's row F5 first asked for (no rearrangement inequality exists at
+association route first proposed for this comparison (no rearrangement inequality exists at
 the pin; the statewise dominance replaces it). The forward-measure and change-of-numeraire
 scaffolding is the existing tagged trunk (`thm:forward-measure`,
 `thm:change-of-numeraire`); no new blueprint tag.

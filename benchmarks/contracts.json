@@ -1542,7 +1542,7 @@
     },
     {
       "id": "mf-contract-cash-settled-swaption",
-      "name": "The Cash-Settled Payer Swaption Struck at the Forward Is Worth at Most the Physically Settled One",
+      "name": "The Cash-Settled Payer Swaption Is Worth at Most the Physically Settled One Under the Deterministic Strike Condition",
       "description": "In a CashSettledModel (a SwapModel in which an underlying eta carries the formula annuity annCash(n, delta, S) = delta * sum_{i=1..n} (1 + delta*S)^(-i) of the swap rate S at the fixing date): the bond prices other than the last are deterministic constants c i with positive sum C, the strike K is nonnegative, the geometric sum sum_{j<n} (1 + delta*K)^(-j) is at most 1 + C, and the payoff (S - K)+ and its annuity-weighted version are integrable under the annuity measure. Then the cash-settled payer swaption, paying annCash(S) * (S - K)+ at T0, is worth at most the physically settled payer swaption. Without the geometric-sum condition the comparison can fail (on near-flat curves the dominance factor exceeds one); the statewise dominance by the factor (sum_{j<n} (1 + delta*K)^(-j)) / (1 + C) holds unconditionally and is the module's value_cashSettledPayerSwaption_le_mul (Bagaria ch. 15 sec. 15.4, the exercise).",
       "domain": "mathematical_finance",
       "code": {
@@ -1550,7 +1550,7 @@
       },
       "metadata": {
         "chapter": 15,
-        "reference": "Cash-settled swaptions and the formula annuity Anncash: the exercise of comparing cash and physical settlement at the forward strike (Bagaria, Fixed-Income Derivative Pricing Notes, ch. 15 sec. 15.4). Contract-reification framing after P. Bilokon, The Contract Is Not the Model (working paper, 2026), github.com/thalesians/lean_contracts (Apache-2.0); no code copied.",
+        "reference": "Cash-settled swaptions and the formula annuity Anncash: the exercise of comparing cash and physical settlement at the forward strike (Bagaria, Notes on Fixed Income Derivative Pricing, ch. 15 sec. 15.4). Contract-reification framing after P. Bilokon, The Contract Is Not the Model (working paper, 2026), github.com/thalesians/lean_contracts (Apache-2.0); no code copied.",
         "citations": [
           {
             "key": "BagariaFIDP",

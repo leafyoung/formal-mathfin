@@ -91,7 +91,9 @@ variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω}
 
 /-- The **discretely-compounded yield** of an `n`-period zero-coupon bond priced `x`:
 `y = x^(-1/n) - 1`, the inverse of the price map `y ↦ (1 + y)^(-n)`. At `n = 0` the exponent
-is `0` and the value is the junk `0`; the theorems take `0 < n`. -/
+is `0` and the value is the junk `0`; at `x ≤ 0` the total `Real.rpow` also carries no
+financial meaning (the price-yield map is defined on positive prices only); the theorems take
+`0 < n` and `x > 0`. -/
 noncomputable def discYield (n : ℕ) (x : ℝ) : ℝ := x ^ (-(1 / (n : ℝ))) - 1
 
 /-- The yield has first derivative `-(1/n)·x^(-1/n-1)` at a positive price. -/
@@ -214,7 +216,9 @@ theorem value_pay_bondYield_ge_forwardYield
 /-- The **cash-settled formula annuity** (Bagaria ch. 15 §15.4's `Anncash`): the annuity of a
 flat curve discounted at the swap rate itself, `\delta \cdot \sum_{i=1}^{n} (1 + \delta s)^{-i}` --
 the function of the
-single rate standing in for the sum of discount factors of a cash-settled swaption. -/
+single rate standing in for the sum of discount factors of a cash-settled swaption. At
+`s = -1/δ` the base vanishes and the value is the junk `0`; on the one-factor region the rate
+gives `1 + δ·s = (1+C)/(C+u) > 0`, and the theorems carry positivity. -/
 noncomputable def annCash (n : ℕ) (δ s : ℝ) : ℝ :=
   δ * ∑ i ∈ Finset.range n, (1 + δ * s) ^ (-(↑(i + 1) : ℤ))
 
