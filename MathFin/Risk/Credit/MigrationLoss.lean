@@ -37,8 +37,10 @@ Lean's `√ρ' = 0` for `ρ' < 0`; the loss law needs `ρ' ∈ (0, 1)`. The cred
 has `π ∈ (0, 1)`, `0 ≤ ρ ≤ 1` and `0 < H ≤ T`. The shifted probability `π` and the
 scale `a` enter as parameters: the
 risk-premium adjustment of the migration trigger and the discount factor of the source's
-market-value section are not derived here. The loss is the large-pool one, deterministic
-given the factor; the finite-pool Bernoulli mixture behind it is not modelled.
+market-value section are not derived here. Every migrated borrower carries the same loss
+`a`: a per-state value schedule over the credit states at `T` is not modelled — one
+trigger, one severity. The loss is the large-pool one, deterministic given the factor;
+the finite-pool Bernoulli mixture behind it is not modelled.
 
 ## Main definitions
 
@@ -54,7 +56,7 @@ given the factor; the finite-pool Bernoulli mixture behind it is not modelled.
 
 ## References
 
-* [O. Vasicek, *Loan portfolio value*][Vasicek2002], "The portfolio market value"
+* [O. Vasicek, *Loan portfolio value*][Vasicek2002], the portfolio market value
   section. Consulted through a secondary source's transcription: the primary text was
   not opened, its printed risk-premium adjustment of the trigger is not transcribed, and
   the loss family is re-derived here from the one-factor profile of

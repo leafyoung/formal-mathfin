@@ -65,7 +65,9 @@ not transcribed. Not proved: the large-pool loss is the delivered object, so the
 Bernoulli mixture and the conditional-LLN reduction from Vasicek's model to it are not
 modelled; the shifted probability `π` and the scale `a` enter as parameters (the
 risk-premium adjustment of the trigger is not transcribed — Vasicek's paper was consulted
-through a secondary source's transcription). At `H = T` with `a = 1` the quantile reduces to
+through a secondary source's transcription). Every migration carries the same loss `a`: a
+per-state value schedule over the credit states at `T` is not modelled — one trigger, one
+severity. At `H = T` with `a = 1` the quantile reduces to
 the default-loss quantile `valueAtRisk_oneFactorPD` of `Risk/Credit/VasicekIRB.lean`. Corpus
 counts: 1004 → 1005 entries, 954 → 955 proved in full. Axiom-clean.
 
