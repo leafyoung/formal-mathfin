@@ -98,10 +98,6 @@ lemma horizonCorrelation_lt_one (hρ1 : ρ < 1) (hH : 0 ≤ H) (hHT : H ≤ T) (
     have h0 : ρ * H ≤ 0 := by nlinarith
     exact (div_lt_one hT).2 (lt_of_le_of_lt h0 hT)
 
-lemma horizonCorrelation_pos (hρ : 0 < ρ) (hH : 0 < H) (hT : 0 < T) :
-    0 < horizonCorrelation ρ H T :=
-  div_pos (mul_pos hρ hH) hT
-
 /-! ### The law of the horizon migration loss -/
 
 /-- The law of the conditional default probability of the one-factor model: for a standard
