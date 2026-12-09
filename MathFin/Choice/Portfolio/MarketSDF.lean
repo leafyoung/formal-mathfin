@@ -234,11 +234,10 @@ mean:
 with the numerator identified with the deflated price by `IsPricingMeasure.integral_sdf_mul`.
 The chapter puts it: "Nothing about the size or sign of the shift is a fact about the payoff
 alone; it is a fact about how the payoff lines up with the kernel." In this normalization the
-shift has the covariance's
-sign: a payoff that is high where the kernel is high is priced above its physical mean. `hmean`
-says the kernel's mean is positive, the deflated value of the unit payoff; at the excluded value
-the normalized statement is junk (the quotient is `0` and the covariance vanishes, so the display
-would claim `0 = E_P[X]`). -/
+shift has the covariance's sign: a payoff that is high where the kernel is high is priced above
+its physical mean. `hmean` says the kernel's mean is positive, the deflated value of the unit
+payoff; at the excluded value the normalized statement is junk (the quotient is `0` and the
+covariance vanishes, so the display would claim `0 = E_P[X]`). -/
 theorem IsPricingMeasure.price_div_sdf_eq_expectation_add_cov [IsProbabilityMeasure M.P]
     (hQ : M.IsPricingMeasure T Q) {X : Ω → ℝ} (hX : StronglyMeasurable[M.𝓕 T] X)
     (hsdf : MemLp (M.sdf Q T) 2 M.P) (hX2 : MemLp X 2 M.P)
