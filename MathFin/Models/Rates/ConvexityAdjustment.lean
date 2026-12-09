@@ -352,8 +352,8 @@ structure CashSettledModel (Q : Measure Ω) (𝓕 : Filtration ℝ≥0 mΩ) (D :
 
 /-- A **cash-settled payer swaption**: pays, at the fixing date `T₀`, the formula-annuity
 weighted payoff `annCash(S)·(S − K)⁺` — the cash amount computed from the swap rate alone.
-The payoff language has no power, so the formula annuity enters through the observed
-underlying `η`, as the swap rate itself does. -/
+The payoff language has no division (and no negative powers), so the formula annuity enters
+through the observed underlying `η`, as the swap rate itself does. -/
 noncomputable def cashSettledPayerSwaption (σ η : ι) (T₀ : ℝ≥0) (K : ℝ) : Contract ι :=
   .pay T₀ (.mul (.obs η T₀) (.max (.sub (.obs σ T₀) (.const K)) (.const 0)))
 
