@@ -4856,10 +4856,10 @@
     },
     "mf-migration-loss-horizon-quantile": {
       "benchmark_file": "credit.json",
-      "date": "2026-12-08",
-      "elapsed_s": 3.6,
-      "input_hash": "b3d50d30a81369f12a6a69312e8867fc3ab071d7333bcfca890f6ea0d64aa2e5",
-      "verified_at_commit": "35e8708"
+      "date": "2026-12-09",
+      "elapsed_s": 4.1,
+      "input_hash": "5f99959eb2b3a5a2563db2365e5d2a3203630d846c27c0b29c4dc4dee339c7b0",
+      "verified_at_commit": "d71d170"
     },
     "mf-mixed-hazard-jensen": {
       "benchmark_file": "credit.json",
