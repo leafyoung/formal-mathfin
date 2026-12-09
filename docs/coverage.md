@@ -69,7 +69,7 @@ positivity is a hypothesis (the deflated value of the unit payoff; the pricing-m
 alone does not give the integrability), and the ratio is not tied to the library's forward-price
 object — the chapter's "forward" reading is prose. The change-of-measure instance of the same
 ratio at a numéraire reciprocal is `MathFin.Inflation.KernelGap.forwardMeasure_mean_eq_add_cov`
-(2026-12-02), which this entry does not import.
+(2026-12-05), which this entry does not import.
 
 ### Doob's Lᵖ maximal inequality in continuous time (2026-12-03)
 
