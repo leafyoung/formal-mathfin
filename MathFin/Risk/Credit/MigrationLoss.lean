@@ -141,14 +141,15 @@ private lemma measureReal_oneFactorPD_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
 
 omit [IsProbabilityMeasure P] in
 /-- **The law of the horizon migration loss**: with the horizon correlation
-`ρ' = ρ·H/T ∈ (0, 1)`, loss scale `a > 0` and level `x ∈ (0, a)`,
+`ρ' = ρ·H/T ∈ (0, 1)` and level `x ∈ (0, a)`,
 `P[a·p(F) ≤ x] = Φ((√(1−ρ')·Φ⁻¹(x/a) − Φ⁻¹(π))/√ρ')`, the Vasicek loss-distribution
 family evaluated at the scaled level `x/a`. -/
 theorem measureReal_migrationLoss_le {F : Ω → ℝ} (hF : HasLaw F (gaussianReal 0 1) P)
-    (hρ' : horizonCorrelation ρ H T ∈ Ioo 0 1) (ha : 0 < a) (hx : x ∈ Ioo 0 a) :
+    (hρ' : horizonCorrelation ρ H T ∈ Ioo 0 1) (hx : x ∈ Ioo 0 a) :
     P.real {ω | a * oneFactorPD π (horizonCorrelation ρ H T) (F ω) ≤ x} =
       Phi ((√(1 - horizonCorrelation ρ H T) * PhiInv (x / a) - PhiInv π)
         / √(horizonCorrelation ρ H T)) := by
+  have ha : 0 < a := hx.1.trans hx.2
   have hscaled : {ω | a * oneFactorPD π (horizonCorrelation ρ H T) (F ω) ≤ x} =
       {ω | oneFactorPD π (horizonCorrelation ρ H T) (F ω) ≤ x / a} := by
     ext ω
