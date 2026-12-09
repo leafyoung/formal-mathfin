@@ -1495,11 +1495,11 @@
         "citations": [
           {
             "key": "BagariaFIDP",
-            "locator": "ch. 6"
+            "locator": "ch. 6, eq. 6.17-6.18"
           },
           {
             "key": "Cochrane2005",
-            "locator": "1.2"
+            "locator": "§1.2"
           }
         ],
         "difficulty": "beginner",
