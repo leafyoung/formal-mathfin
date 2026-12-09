@@ -812,9 +812,9 @@ name = "European swaption"
 class = "rates"
 pays = "annuity × (S_{T₀} − K)⁺"
 status = ["W"]
-lean = ["MathFin.Contracts.payerSwaption"]
+lean = ["MathFin.Contracts.payerSwaption", "MathFin.cashSettledPayerSwaption"]
 library = ["MathFin.Contracts.value_payerSwaption_black", "MathFin.swaption_payer_receiver_parity"]
-have = "`value_payerSwaption_black`, `swaption_payer_receiver_parity`"
+have = "`value_payerSwaption_black`, `swaption_payer_receiver_parity`; the cash-settled payer swaption reprices under the annuity measure and is worth at most the physically settled one under a deterministic strike condition (`Models/Rates/ConvexityAdjustment.lean`)"
 targets = "payer − receiver = forward swap (parity); Black under the annuity measure"
 nodes = ["thm:change-of-numeraire"]
 
