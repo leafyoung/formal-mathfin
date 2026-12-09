@@ -1482,6 +1482,32 @@
       }
     },
     {
+      "id": "mf-market-pricing-kernel-covariance",
+      "name": "The Forward Price Is a Mean Plus a Covariance",
+      "description": "For a market with a pricing measure Q up to T, a payoff X known at T, and the kernel M.sdf Q T (the density of Q against P on the events known at T, times the deflator N_0/N_T), with X and the kernel square-integrable under P and the kernel mean E_P[sdf] positive: the deflated price E_Q[(N_0/N_T) X] divided by the kernel mean equals E_P[X] + Cov_P(sdf, X)/E_P[sdf], the physical mean shifted by the covariance of the payoff with the kernel. With the kernel proportional to marginal utility, u'(W) = mu*sdf with mu > 0, the same price equals E_P[X] + Cov_P(u'(W), X)/E_P[u'(W)].",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.Choice.Portfolio.MarketSDF\n\nopen MeasureTheory ProbabilityTheory MathFin\nopen scoped NNReal\n\ntheorem market_forward_mean_covariance {ι Ω : Type*} {mΩ : MeasurableSpace Ω} (M : Market ι Ω)\n    [IsProbabilityMeasure M.P] {T : ℝ≥0} {Q : Measure Ω} (hQ : M.IsPricingMeasure T Q)\n    {X : Ω → ℝ} (hX : StronglyMeasurable[M.𝓕 T] X) (hsdf : MemLp (M.sdf Q T) 2 M.P)\n    (hX2 : MemLp X 2 M.P) (hmean : 0 < ∫ ω, M.sdf Q T ω ∂M.P) :\n    (∫ ω, M.deflator T ω * X ω ∂Q) / ∫ ω, M.sdf Q T ω ∂M.P\n      = ∫ ω, X ω ∂M.P + cov[M.sdf Q T, X; M.P] / ∫ ω, M.sdf Q T ω ∂M.P :=\n  MathFin.Market.IsPricingMeasure.price_div_sdf_eq_expectation_add_cov hQ hX hsdf hX2 hmean\n\ntheorem market_forward_mean_covariance_marginalUtility {ι Ω : Type*} {mΩ : MeasurableSpace Ω}\n    (M : Market ι Ω) [IsProbabilityMeasure M.P] {T : ℝ≥0} {Q : Measure Ω}\n    (hQ : M.IsPricingMeasure T Q) {X : Ω → ℝ} (hX : StronglyMeasurable[M.𝓕 T] X)\n    (hsdf : MemLp (M.sdf Q T) 2 M.P) (hX2 : MemLp X 2 M.P)\n    (hmean : 0 < ∫ ω, M.sdf Q T ω ∂M.P) {u : ℝ → ℝ} {W : Ω → ℝ} {μ : ℝ} (hμ : 0 < μ)\n    (hu : ∀ ω, deriv u (W ω) = μ * M.sdf Q T ω) :\n    (∫ ω, M.deflator T ω * X ω ∂Q) / ∫ ω, M.sdf Q T ω ∂M.P\n      = ∫ ω, X ω ∂M.P\n        + cov[fun ω ↦ deriv u (W ω), X; M.P] / ∫ ω, deriv u (W ω) ∂M.P :=\n  MathFin.Market.IsPricingMeasure.price_div_sdf_eq_expectation_add_cov_of_marginalUtility hQ hX\n    hsdf hX2 hmean hμ hu\n"
+      },
+      "metadata": {
+        "chapter": 6,
+        "reference": "Pricing kernel (Bagaria ch. 6, eq. 6.17-6.18; Cochrane, Asset Pricing, 1.2)",
+        "citations": [
+          {
+            "key": "BagariaFIDP",
+            "locator": "ch. 6"
+          },
+          {
+            "key": "Cochrane2005",
+            "locator": "1.2"
+          }
+        ],
+        "difficulty": "beginner",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. MathFin.Market.IsPricingMeasure.price_div_sdf_eq_expectation_add_cov and ..._of_marginalUtility in MathFin/Choice/Portfolio/MarketSDF.lean: the change of measure on the events known at T (integral_sdf_mul) identifies the numerator E_P[sdf*X] with the deflated price E_Q[(N_0/N_T)*X], and Mathlib's covariance_eq_sub turns the difference of integrals into the covariance. SCOPE: the kernel mean being positive (the deflated value of the unit payoff) and the two square-integrability conditions are hypotheses; the price is the deflated integral E_Q[(N_0/N_T)*X], not the Contract.value functional; the marginal-utility corollary takes the proportionality u'(W) = mu*sdf as a hypothesis (the finite-market conclusion of IsPricingMeasure.exists_deriv_eq_mul_sdf_of_isLocalMaxOn); the chapter's reading of the ratio as a forward price is prose, not a forward-price object. No axioms beyond Mathlib defaults."
+      }
+    },
+    {
       "id": "mf-marginal-utility-is-sdf",
       "name": "Marginal Utility Is the Stochastic Discount Factor of a Complete Market",
       "description": "In a market on a finite sample space Fin N with a pricing measure Q up to T, a probability measure P charging every state, deterministic initial prices pr and terminal payoffs spanning the states (no nonzero x has Σ_ω x_ω S_k(T)(ω) = 0 for every asset k): at a portfolio θ of cost w₀ > 0 with terminal wealth W > 0, u'(W) > 0 and Σ_ω P{ω} u'(W_ω) W^d_ω = 0 for every budget-neutral d, there is μ > 0 with μ w₀ = E_P[u'(W) W] and u'(W_ω) = μ·sdf(ω) in every state. Local maxima of ∫ u(W) dP on the budget set are stationary (a sibling theorem). The Euler equation is the library's finite one; completeness is a hypothesis; global optimality and incomplete markets are not covered.",

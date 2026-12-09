@@ -47,6 +47,30 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The forward price is a mean plus a covariance (2026-12-09)
+
+One `full` entry, `mf-market-pricing-kernel-covariance`
+(`MathFin/Choice/Portfolio/MarketSDF.lean` extended; corpus counts 1004 to 1005, full 954 to
+955), the pricing-kernel form of Bagaria ch. 6's eq. 6.18. At the library's kernel
+`Market.sdf Q T` (the density of `Q` against `P` on the events known at `T`, times the deflator
+`N 0 / N T` — eq. 6.17's `M = D·L`), `IsPricingMeasure.price_eq_expectation_add_cov` proves the
+deflated price of a payoff known at `T` decomposes as
+`E_Q[(N 0 / N T) X] = E_P[sdf] · E_P[X] + Cov_P(sdf, X)`, and
+`IsPricingMeasure.price_div_sdf_eq_expectation_add_cov` normalizes it:
+`E_Q[(N 0 / N T) X] / E_P[sdf] = E_P[X] + Cov_P(sdf, X) / E_P[sdf]` — the printed form
+`E_P[M_T X_T] / E_P[M_T] = E_P[X_T] + Cov_P(M_T, X_T) / E_P[M_T]`, with the numerator identified
+by `integral_sdf_mul`. The proof is the change of measure on `𝓕 T` and Mathlib's
+`covariance_eq_sub`. `IsPricingMeasure.price_div_sdf_eq_expectation_add_cov_of_marginalUtility`
+carries the chapter's closing reading: with the kernel proportional to marginal utility
+(`u'(W) = μ · sdf`, the finite-market conclusion of
+`IsPricingMeasure.exists_deriv_eq_mul_sdf_of_isLocalMaxOn` taken as a hypothesis), the shift is
+`Cov_P(u'(W), X) / E_P[u'(W)]`, unchanged by the scaling. Not proved: the kernel mean's
+positivity is a hypothesis (the deflated value of the unit payoff; the pricing-measure property
+alone does not give the integrability), and the ratio is not tied to the library's forward-price
+object — the chapter's "forward" reading is prose. The change-of-measure instance of the same
+ratio at a numéraire reciprocal is `MathFin.Inflation.KernelGap.forwardMeasure_mean_eq_add_cov`
+(2026-12-02), which this entry does not import.
+
 ### Doob's Lᵖ maximal inequality in continuous time (2026-12-03)
 
 Two `full` entries. `cm-doob-lp-right-continuous` (`benchmarks/continuous_martingales.json`)
