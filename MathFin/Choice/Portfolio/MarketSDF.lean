@@ -204,7 +204,6 @@ theorem IsPricingMeasure.capm_of_affine_sdf [IsProbabilityMeasure M.P]
     (hQ.integral_sdf_mul_grossReturn hN₀ i hci0 hci)
     (hQ.integral_sdf_mul_grossReturn hN₀ j hcj0 hcj) hvar
 
-
 /-- **The price is a discounted mean plus a covariance.** Let `Q` price the market up to `T` and
 let `X` be a payoff known at `T`, with the kernel `M.sdf Q T` (the deflator times the density of
 `Q` against `P` on `𝓕 T`) and `X` square-integrable under `P`. The deflated expectation of the
@@ -215,8 +214,8 @@ covariance of the payoff with the kernel:
   `E_P[M.sdf Q T · X] = E_P[M.sdf Q T] · E_P[X] + Cov_P(M.sdf Q T, X)`.
 
 The kernel's mean is the deflated value of the unit payoff, `E_Q[N 0 / N T]`, and the covariance
-term is the risk adjustment: a payoff that is high where the kernel is high is priced above its
-physical mean and earns less than the riskless rate. -/
+term is the risk adjustment: a payoff that is high where the kernel is high is priced above
+its physical mean. -/
 theorem IsPricingMeasure.price_eq_expectation_add_cov [IsProbabilityMeasure M.P]
     (hQ : M.IsPricingMeasure T Q) {X : Ω → ℝ} (hX : StronglyMeasurable[M.𝓕 T] X)
     (hsdf : MemLp (M.sdf Q T) 2 M.P) (hX2 : MemLp X 2 M.P) :
@@ -247,12 +246,13 @@ theorem IsPricingMeasure.price_div_sdf_eq_expectation_add_cov [IsProbabilityMeas
   field_simp
 
 /-- **The kernel is marginal utility.** With the kernel proportional to marginal utility,
-`deriv u (W ω) = μ * M.sdf Q T ω` with `μ > 0` — the conclusion of
-`IsPricingMeasure.exists_deriv_eq_mul_sdf_of_isLocalMaxOn` for a market on a finite sample space at
-a local optimum of expected utility, and the chapter's own closing reading that the kernel "is the
-same object economics calls the marginal utility of wealth" — the covariance shift of
+`deriv u (W ω) = μ * M.sdf Q T ω` with `μ > 0`, the covariance shift of
 `IsPricingMeasure.price_div_sdf_eq_expectation_add_cov` is the covariance of the payoff with
-marginal utility over the mean of marginal utility: the ratio is unchanged by the scaling. -/
+marginal utility over the mean of marginal utility: the ratio is unchanged by the scaling. The
+proportionality is the conclusion of `IsPricingMeasure.exists_deriv_eq_mul_sdf_of_isLocalMaxOn`
+for a market on a finite sample space at a local optimum of expected utility, and the chapter's
+own closing reading that the kernel "is the same object economics calls the marginal utility of
+wealth". -/
 theorem IsPricingMeasure.price_div_sdf_eq_expectation_add_cov_of_marginalUtility
     [IsProbabilityMeasure M.P] (hQ : M.IsPricingMeasure T Q) {X : Ω → ℝ}
     (hX : StronglyMeasurable[M.𝓕 T] X) (hsdf : MemLp (M.sdf Q T) 2 M.P) (hX2 : MemLp X 2 M.P)
