@@ -118,13 +118,13 @@ private theorem hasDerivAt_deriv_discYield {n : ℕ} {x p : ℝ}
 there. This is the non-linearity behind the bond-yield convexity adjustment. -/
 theorem discYield_convexOn (n : ℕ) (hn : 0 < n) :
     ConvexOn ℝ (Set.Ioi 0) (discYield n) := by
-  refine convexOn_of_deriv2_nonneg' (convex_Ioi (0 : ℝ))
-    (fun x hx ↦ ((hasDerivAt_discYield (Set.mem_Ioi.1 hx)).differentiableAt).differentiableWithinAt)
-    (fun x hx ↦ ((hasDerivAt_deriv_discYield rfl (Set.mem_Ioi.1 hx)).differentiableAt).differentiableWithinAt)
-    fun x hx ↦ ?_
-  have hdd := (hasDerivAt_deriv_discYield (n := n) rfl (Set.mem_Ioi.1 hx)).deriv
-  show 0 ≤ deriv (deriv (discYield n)) x
-  rw [hdd]
+  have hf' : DifferentiableOn ℝ (discYield n) (Set.Ioi 0) := fun x hx ↦
+    ((hasDerivAt_discYield (Set.mem_Ioi.1 hx)).differentiableAt).differentiableWithinAt
+  have hf'' : DifferentiableOn ℝ (deriv (discYield n)) (Set.Ioi 0) := fun x hx ↦
+    ((hasDerivAt_deriv_discYield rfl (Set.mem_Ioi.1 hx)).differentiableAt).differentiableWithinAt
+  refine convexOn_of_deriv2_nonneg' (convex_Ioi (0 : ℝ)) hf' hf'' fun x hx ↦ ?_
+  change 0 ≤ deriv (deriv (discYield n)) x
+  rw [(hasDerivAt_deriv_discYield (n := n) rfl (Set.mem_Ioi.1 hx)).deriv]
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have h1 : 0 < 1 / (n : ℝ) := one_div_pos.2 hn'
   have hpp : 0 < -(1 / (n : ℝ)) * (-(1 / (n : ℝ)) - 1) := by
