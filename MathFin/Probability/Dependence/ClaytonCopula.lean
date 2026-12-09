@@ -48,12 +48,12 @@ agreement is stated on `(0, 1]²` and not on `[0, 1]²`.
 * [A. J. McNeil, R. Frey and P. Embrechts, *Quantitative Risk Management: Concepts, Techniques and
   Tools*][McNeilFreyEmbrechts], Chapter 7 (Archimedean copulas)
 * [C. Genest and J. Mackay, *The Joy of Copulas*][GenestMackay1986]
-* [S. Bagaria, *Fixed Income Derivative Pricing Notes*][BagariaFIDP], §18.4.2
 
 The closed form `claytonCopulaFun` is transcribed in `CopulaFamilies.lean` with its sources; this
 file proves the family fact that it is a copula, by a direct construction on the library's objects.
-The McNeil–Frey–Embrechts locator is at chapter level: the book was not opened for this module, and
-the printed sources checked here are Bagaria §18.4.2 and the library's own transcription.
+The McNeil–Frey–Embrechts locator is at chapter level: the book was not opened for this module. The
+printed source checked here is Genest and Mackay (1986), whose conditional-inverse construction
+this file formalizes.
 
 ## Tags
 
@@ -89,7 +89,7 @@ private noncomputable def claytonCondCdf (θ x w : ℝ) : ℝ :=
 independent uniforms `(x, y)` on `(0, 1)`, where `t = claytonCondInv θ` is the inverse of the
 Clayton conditional distribution function. It is a copula for `θ > 0` (`isCopula_claytonCopula`),
 and its distribution function is `claytonCopulaFun θ` on `(0, 1]²` (`claytonCopula_real_Iic`).
-For `θ ≤ 0` the inverse conditional map is junk on the square and the law is not a copula. -/
+The construction covers `θ > 0`; the `θ ≤ 0` regime is outside its scope. -/
 noncomputable def claytonCopula (θ : ℝ) : Measure (Fin 2 → ℝ) :=
   ((volume.restrict (Ioo (0 : ℝ) 1)).prod (volume.restrict (Ioo (0 : ℝ) 1))).map
     fun p : ℝ × ℝ ↦ ![p.1, claytonCondInv θ p.1 p.2]
@@ -254,7 +254,7 @@ private lemma continuousOn_claytonCondCdf_fst (hθ : 0 < θ) {w : ℝ} (hw : 0 <
 
 /-- For fixed `w ∈ (0, 1]`, `claytonCopulaFun θ · w` has derivative `G(·, w)`: it is a primitive
 of the conditional distribution function. -/
-private lemma hasDerivAt_claytonCopulaFun_snd (hθ : 0 < θ) {w x : ℝ} (hw : 0 < w) (hw1 : w ≤ 1)
+private lemma hasDerivAt_claytonCopulaFun_fst (hθ : 0 < θ) {w x : ℝ} (hw : 0 < w) (hw1 : w ≤ 1)
     (hx : 0 < x) : HasDerivAt (fun z ↦ claytonCopulaFun θ z w) (claytonCondCdf θ x w) x := by
   set s : ℝ → ℝ := fun z ↦ z ^ (-θ) + w ^ (-θ) - 1 with hs_def
   have h1w : 1 ≤ w ^ (-θ) :=
@@ -275,7 +275,7 @@ private lemma hasDerivAt_claytonCopulaFun_snd (hθ : 0 < θ) {w x : ℝ} (hw : 0
   exact houter.comp x hS
 
 /-- For fixed `w ∈ (0, 1]` the primitive `claytonCopulaFun θ · w` tends to `0` at the origin. -/
-private lemma tendsto_claytonCopulaFun_snd_zero (hθ : 0 < θ) {w : ℝ} (hw : 0 < w) (hw1 : w ≤ 1) :
+private lemma tendsto_claytonCopulaFun_fst_zero (hθ : 0 < θ) {w : ℝ} (hw : 0 < w) (hw1 : w ≤ 1) :
     Tendsto (fun z ↦ claytonCopulaFun θ z w) (𝓝[>] 0) (𝓝 0) := by
   have hpow : Tendsto (fun z : ℝ ↦ z ^ (-θ)) (𝓝[>] 0) atTop :=
     tendsto_rpow_neg_nhdsGT_zero (by linarith)
@@ -294,7 +294,7 @@ endpoint: `∫₀^u G(x, w) dx = C_θ(u, w)`. -/
 private lemma intervalIntegral_claytonCondCdf (hθ : 0 < θ) {u w : ℝ} (hu : 0 < u) (hw : 0 < w)
     (hw1 : w ≤ 1) : ∫ x in (0 : ℝ)..u, claytonCondCdf θ x w = claytonCopulaFun θ u w := by
   have hderiv : ∀ x ∈ Ioo (0 : ℝ) u, HasDerivAt (fun z ↦ claytonCopulaFun θ z w)
-      (claytonCondCdf θ x w) x := fun x hx ↦ hasDerivAt_claytonCopulaFun_snd hθ hw hw1 hx.1
+      (claytonCondCdf θ x w) x := fun x hx ↦ hasDerivAt_claytonCopulaFun_fst hθ hw hw1 hx.1
   have hcont := continuousOn_claytonCondCdf_fst hθ hw hw1
   have hint : IntervalIntegrable (fun x ↦ claytonCondCdf θ x w) volume (0 : ℝ) u := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hu.le]
@@ -333,7 +333,7 @@ private lemma intervalIntegral_claytonCondCdf (hθ : 0 < θ) {u w : ℝ} (hu : 0
     exact (Real.continuousAt_rpow_const (u ^ (-θ) + w ^ (-θ) - 1) (-1 / θ)
       (Or.inl hne)).tendsto.comp h2
   have hres := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto hu hderiv hint
-    (tendsto_claytonCopulaFun_snd_zero hθ hw hw1) hb
+    (tendsto_claytonCopulaFun_fst_zero hθ hw hw1) hb
   rwa [sub_zero] at hres
 
 

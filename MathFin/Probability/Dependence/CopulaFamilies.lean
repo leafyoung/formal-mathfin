@@ -379,8 +379,8 @@ theorem spearmanRho_fgmCopula (hθ : |θ| ≤ 1) : spearmanRho (fgmCopula θ) = 
 
 /-- The **Clayton copula function** `C_θ(u, v) = (u^{−θ} + v^{−θ} − 1)^{−1/θ}`. That it is the
 distribution function of a copula is proved in `ClaytonCopula.lean`
-(`isCopula_claytonCopula`), where the agreement with this closed form is stated on the open
-square `(0, 1]²`: at a zero coordinate the closed form leaves the copula boundary
+(`isCopula_claytonCopula`), where the agreement with this closed form is stated on the
+nondegenerate square `(0, 1]²`: at a zero coordinate the closed form leaves the copula boundary
 (`claytonCopulaFun_zero_coord`). -/
 noncomputable def claytonCopulaFun (θ u v : ℝ) : ℝ :=
   (u ^ (-θ) + v ^ (-θ) - 1) ^ (-1 / θ)
@@ -388,15 +388,15 @@ noncomputable def claytonCopulaFun (θ u v : ℝ) : ℝ :=
 /-- At a zero first coordinate the bare closed form leaves the copula boundary: for
 `0 < v < 1` it evaluates to a positive number instead of the copula value `C(0, v) = 0`
 (`claytonCopulaFun` carries `0^{−θ} = 0` into the base, not a zero). The distribution-function
-agreement `claytonCopula_real_Iic` is therefore stated on the open square. -/
+agreement `claytonCopula_real_Iic` is therefore stated on the nondegenerate square. -/
 lemma claytonCopulaFun_zero_coord (hθ : 0 < θ) {v : ℝ} (hv : 0 < v) (hv1 : v < 1) :
-    claytonCopulaFun θ 0 v ≠ 0 := by
+    0 < claytonCopulaFun θ 0 v := by
   have hbase : 0 < v ^ (-θ) - 1 := by
     have h1 : 1 < v ^ (-θ) :=
       Real.one_lt_rpow_of_pos_of_lt_one_of_neg hv hv1 (by linarith : (-θ : ℝ) < 0)
     linarith
   rw [claytonCopulaFun, Real.zero_rpow (by linarith : (-θ : ℝ) ≠ 0), zero_add]
-  exact ne_of_gt (Real.rpow_pos_of_pos hbase (-1 / θ))
+  exact Real.rpow_pos_of_pos hbase (-1 / θ)
 
 /-- On the diagonal, `C_θ(u, u) = u (2 − u^θ)^{−1/θ}`. -/
 lemma claytonCopulaFun_diag (hθ : 0 < θ) {u : ℝ} (hu : 0 < u) (hu1 : u ≤ 1) :
