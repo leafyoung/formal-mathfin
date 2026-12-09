@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -46,6 +46,14 @@ the gross return `R = S_i(T) / S_i(0)` (`integral_sdf_mul_grossReturn`). So the 
   measure, an instance of `abs_sharpeRatio_le_of_discountFactor`.
 * `Market.IsPricingMeasure.capm_of_affine_sdf`: the security market line for a market whose `sdf`
   is affine in the return of one of its assets, an instance of `capm_of_affine_discountFactor`.
+* `Market.IsPricingMeasure.price_eq_expectation_add_cov`: the deflated price of a payoff known at
+  `T` is the kernel's mean times the physical mean plus the covariance of the payoff with the
+  kernel, the covariance risk adjustment.
+* `Market.IsPricingMeasure.price_div_sdf_eq_expectation_add_cov`: the same price normalized by the
+  kernel's mean, the chapter's forward price, `E_P[X] + Cov_P(M_T, X) / E_P[M_T]`.
+* `Market.IsPricingMeasure.price_div_sdf_eq_expectation_add_cov_of_marginalUtility`: with the
+  kernel proportional to marginal utility, the shift is the covariance of the payoff with marginal
+  utility over the mean of marginal utility.
 
 The moments are taken under the reference measure `P`. The riskless return `r_f` is a number with
 `r_f * E[sdf] = 1`: the market need not contain a riskless asset. That the `sdf` is square
@@ -53,6 +61,8 @@ integrable is a hypothesis.
 
 ## References
 
+* [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], ch. 6, the pricing
+  kernel (eq. 6.17, 6.18)
 * [L. P. Hansen and R. Jagannathan, *Implications of security market data for models of dynamic
   economies*][HansenJagannathan1991]
 * [J. H. Cochrane, *Asset Pricing*][Cochrane2005], §1.2, §6.3 and §9.1
@@ -122,8 +132,8 @@ theorem IsPricingMeasure.sdf_mul_real_singleton [IsFiniteMeasure M.P] [Measurabl
         (fun _ ↦ ((Q.trim (M.𝓕.le T)).rnDeriv (M.P.trim (M.𝓕.le T)) ω).toReal) x := by
     by_cases hx : x = ω
     · subst hx
-      simp [Set.indicator_apply]
-    · simp [Set.indicator_apply, hx]
+      simp
+    · simp [hx]
   simp_rw [e] at h
   rw [integral_indicator_const _ (measurableSet_singleton ω),
     integral_indicator_const _ (measurableSet_singleton ω)] at h
@@ -193,5 +203,70 @@ theorem IsPricingMeasure.capm_of_affine_sdf [IsProbabilityMeasure M.P]
   capm_of_affine_discountFactor hm hRj hRi hrf
     (hQ.integral_sdf_mul_grossReturn hN₀ i hci0 hci)
     (hQ.integral_sdf_mul_grossReturn hN₀ j hcj0 hcj) hvar
+
+
+/-- **The price is a discounted mean plus a covariance.** Let `Q` price the market up to `T` and
+let `X` be a payoff known at `T`, with the kernel `M.sdf Q T` (the deflator times the density of
+`Q` against `P` on `𝓕 T`) and `X` square-integrable under `P`. The deflated expectation of the
+payoff under `Q`, which is the real-world expectation weighted by the kernel by
+`IsPricingMeasure.integral_sdf_mul`, is the kernel's mean times the physical mean plus the
+covariance of the payoff with the kernel:
+
+  `E_P[M.sdf Q T · X] = E_P[M.sdf Q T] · E_P[X] + Cov_P(M.sdf Q T, X)`.
+
+The kernel's mean is the deflated value of the unit payoff, `E_Q[N 0 / N T]`, and the covariance
+term is the risk adjustment: a payoff that is high where the kernel is high is priced above its
+physical mean and earns less than the riskless rate. -/
+theorem IsPricingMeasure.price_eq_expectation_add_cov [IsProbabilityMeasure M.P]
+    (hQ : M.IsPricingMeasure T Q) {X : Ω → ℝ} (hX : StronglyMeasurable[M.𝓕 T] X)
+    (hsdf : MemLp (M.sdf Q T) 2 M.P) (hX2 : MemLp X 2 M.P) :
+    ∫ ω, M.deflator T ω * X ω ∂Q
+      = (∫ ω, M.sdf Q T ω ∂M.P) * ∫ ω, X ω ∂M.P + cov[M.sdf Q T, X; M.P] := by
+  rw [← hQ.integral_sdf_mul hX]
+  linear_combination -(covariance_eq_sub hsdf hX2)
+
+/-- **The forward price is a mean plus a covariance.** The deflated price of the payoff `X`
+normalized by the kernel's mean, the chapter's forward `F = E_P[M_T · X_T] / E_P[M_T]`, is the
+physical mean of `X` shifted by the covariance of the payoff with the kernel over the kernel's
+mean:
+
+  `E_P[M_T · X_T] / E_P[M_T] = E_P[X_T] + Cov_P(M_T, X_T) / E_P[M_T]`,
+
+with the numerator identified with the deflated price by `IsPricingMeasure.integral_sdf_mul`.
+Nothing about the size or sign of the shift is a fact about the payoff alone; it is a fact about
+how the payoff lines up with the kernel. `hmean` says the kernel's mean is positive, the deflated
+value of the unit payoff; at the excluded value the normalized statement is junk (the quotient is
+`0` and the covariance vanishes, so the display would claim `0 = E_P[X]`). -/
+theorem IsPricingMeasure.price_div_sdf_eq_expectation_add_cov [IsProbabilityMeasure M.P]
+    (hQ : M.IsPricingMeasure T Q) {X : Ω → ℝ} (hX : StronglyMeasurable[M.𝓕 T] X)
+    (hsdf : MemLp (M.sdf Q T) 2 M.P) (hX2 : MemLp X 2 M.P)
+    (hmean : 0 < ∫ ω, M.sdf Q T ω ∂M.P) :
+    (∫ ω, M.deflator T ω * X ω ∂Q) / ∫ ω, M.sdf Q T ω ∂M.P
+      = ∫ ω, X ω ∂M.P + cov[M.sdf Q T, X; M.P] / ∫ ω, M.sdf Q T ω ∂M.P := by
+  rw [IsPricingMeasure.price_eq_expectation_add_cov hQ hX hsdf hX2]
+  field_simp
+
+/-- **The kernel is marginal utility.** With the kernel proportional to marginal utility,
+`deriv u (W ω) = μ * M.sdf Q T ω` with `μ > 0` — the conclusion of
+`IsPricingMeasure.exists_deriv_eq_mul_sdf_of_isLocalMaxOn` for a market on a finite sample space at
+a local optimum of expected utility, and the chapter's own closing reading that the kernel "is the
+same object economics calls the marginal utility of wealth" — the covariance shift of
+`IsPricingMeasure.price_div_sdf_eq_expectation_add_cov` is the covariance of the payoff with
+marginal utility over the mean of marginal utility: the ratio is unchanged by the scaling. -/
+theorem IsPricingMeasure.price_div_sdf_eq_expectation_add_cov_of_marginalUtility
+    [IsProbabilityMeasure M.P] (hQ : M.IsPricingMeasure T Q) {X : Ω → ℝ}
+    (hX : StronglyMeasurable[M.𝓕 T] X) (hsdf : MemLp (M.sdf Q T) 2 M.P) (hX2 : MemLp X 2 M.P)
+    (hmean : 0 < ∫ ω, M.sdf Q T ω ∂M.P) {u : ℝ → ℝ} {W : Ω → ℝ} {μ : ℝ} (hμ : 0 < μ)
+    (hu : ∀ ω, deriv u (W ω) = μ * M.sdf Q T ω) :
+    (∫ ω, M.deflator T ω * X ω ∂Q) / ∫ ω, M.sdf Q T ω ∂M.P
+      = ∫ ω, X ω ∂M.P
+        + cov[fun ω ↦ deriv u (W ω), X; M.P] / ∫ ω, deriv u (W ω) ∂M.P := by
+  have heq : (fun ω ↦ deriv u (W ω)) = fun ω ↦ μ * M.sdf Q T ω := funext hu
+  have hcov : cov[fun ω ↦ deriv u (W ω), X; M.P] = μ * cov[M.sdf Q T, X; M.P] := by
+    rw [heq, covariance_const_mul_left]
+  have hint : ∫ ω, deriv u (W ω) ∂M.P = μ * ∫ ω, M.sdf Q T ω ∂M.P := by
+    rw [heq, integral_const_mul]
+  rw [IsPricingMeasure.price_div_sdf_eq_expectation_add_cov hQ hX hsdf hX2 hmean, hcov, hint]
+  field_simp
 
 end MathFin.Market
