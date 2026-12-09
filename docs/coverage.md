@@ -3066,7 +3066,7 @@ derived. At a zero coordinate the closed form leaves the copula boundary `C(0, v
 (`MathFin.claytonCopulaFun_zero_coord`, added to `CopulaFamilies.lean`), so the agreement is
 stated on the nondegenerate square rather than the closed one. Not derived: the conditional
 distribution function `G` is proved to invert on `(0, 1]` and to integrate, but the Archimedean
-generator `φ(t) = (t^{−θ} − 1)/θ` and its failure function are not entered as library objects;
+generator `φ(t) = (t^{−θ} − 1)/θ` and its inverse are not entered as library objects;
 the parameter limits (`θ → 0⁺`, `θ → ∞`) and the tail dependence of the *measure* (as opposed to
 the function-level statements already in `CopulaFamilies.lean`) are not derived.
 
