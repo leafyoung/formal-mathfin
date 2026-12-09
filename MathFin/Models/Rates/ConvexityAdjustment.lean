@@ -30,7 +30,7 @@ engine (`ConvexOn.map_integral_le`, the engine behind the CMS Jensen gap of
 * **The cash-settled swaption.** A cash-settled payer swaption pays
   `annCash n δ S · (S - K)⁺` at the fixing date, `annCash` the formula annuity
   `δ · ∑ᵢ₌₁ⁿ (1 + δ·S)⁻ⁱ`, in place of the physically settled payer swaption's
-  `A(T₀)·(S - K)⁺`. In a one-factor swap model (the bond prices other than the last known
+  `A(T₀)·(S - K)⁺`. In a one-factor swap model (the bond prices other than the last are known
   constants, `C` their sum) the annuity-measure value of the cash-settled swaption is at most
   the physically settled value times the deterministic factor
   `(∑ⱼ₌₀ⁿ⁻¹ (1 + δ·K)⁻ʲ) / (1 + C)` (`value_cashSettledPayerSwaption_le_mul`), so at a strike
@@ -264,18 +264,6 @@ private theorem annCash_div_annuity_eq {n : ℕ} {δ C u : ℝ} (hδ : 0 < δ) (
 `(1 - \delta K C)/(1 + \delta K)`. -/
 private noncomputable def strikePrice (δ C K : ℝ) : ℝ := (1 - δ * K * C) / (1 + δ * K)
 
-private theorem strikePrice_parRate {δ C K : ℝ} (hδ : 0 < δ) (hC : 0 ≤ C)
-    (hKp : (0 : ℝ) < 1 + δ * K) :
-    CMS.cmsCurveRate 1 δ C (strikePrice δ C K) = K := by
-  have hden : δ * (C + (1 - δ * K * C) / (1 + δ * K)) = δ * (1 + C) / (1 + δ * K) := by
-    field_simp
-    ring
-  have hnum : (1 - (1 - δ * K * C) / (1 + δ * K)) * (1 + δ * K) = δ * K * (1 + C) := by
-    field_simp
-    ring
-  rw [CMS.cmsCurveRate, strikePrice, hden, div_div_eq_mul_div, hnum]
-  field_simp
-
 private theorem lt_strikePrice_of_parRate_lt {δ C K u : ℝ} (hC : 0 ≤ C) (hδ : 0 < δ)
     (hu : 0 < u) (hKp : (0 : ℝ) < 1 + δ * K) (hS : K < CMS.cmsCurveRate 1 δ C u) :
     u < strikePrice δ C K := by
@@ -379,9 +367,9 @@ theorem value_cashSettledPayerSwaption (h : CashSettledModel Q 𝓕 D X σ η b 
 
 /-- **The dominance**: the cash-settled swaption is worth at most the physically settled
 payer swaption times the deterministic factor `(∑ⱼ₌₀ⁿ⁻¹ (1 + δ·K)⁻ʲ)/(1 + C)`, in a one-factor
-swap model (the bond prices other than the last known constants `c i`, their sum `C ≥ 0`; the
-last bond price is positive, which is what the bound needs at `C = 0`). The factor does not
-depend on the measure. -/
+swap model (the bond prices other than the last are known constants `c i`, their sum
+`C ≥ 0`; the last bond price is positive, which is what the bound needs at `C = 0`). The
+factor does not depend on the measure. -/
 theorem value_cashSettledPayerSwaption_le_mul (h : CashSettledModel Q 𝓕 D X σ η b T n δ)
     {c : ℕ → ℝ}
     (hc : ∀ i ∈ (Finset.Icc 1 n).erase n, ∀ᵐ ω ∂Q, X (b i) (T 0) ω = c i)
