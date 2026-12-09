@@ -232,8 +232,9 @@ mean:
   `E_P[M_T · X_T] / E_P[M_T] = E_P[X_T] + Cov_P(M_T, X_T) / E_P[M_T]`,
 
 with the numerator identified with the deflated price by `IsPricingMeasure.integral_sdf_mul`.
-Nothing about the size or sign of the shift is a fact about the payoff alone; it is a fact about
-how the payoff lines up with the kernel. In this normalization the shift has the covariance's
+The chapter puts it: "Nothing about the size or sign of the shift is a fact about the payoff
+alone; it is a fact about how the payoff lines up with the kernel." In this normalization the
+shift has the covariance's
 sign: a payoff that is high where the kernel is high is priced above its physical mean. `hmean`
 says the kernel's mean is positive, the deflated value of the unit payoff; at the excluded value
 the normalized statement is junk (the quotient is `0` and the covariance vanishes, so the display
