@@ -71,7 +71,6 @@ Brownian motion (the generic half of G-F3) — it needs a stochastic integral tr
 Girsanov measure, which the library does not have; that `pathAssets` is the unique SDE solution
 (pathwise or Picard); and nothing about a dividend yield or a second asset.
 
-
 ### Dupire's formula on the discounted call surface (2026-12-10)
 
 One `full` entry, `mf-dupire-local-vol-discounted` (benchmarks/black_scholes.json), module
