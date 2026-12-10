@@ -95,6 +95,7 @@ public import MathFin.Probability.Martingales.LevyExpMartingale
 public import MathFin.Probability.Brownian.ExpMartingaleBrownian
 public import MathFin.Probability.Martingales.StoppedProcessPaths
 public import MathFin.Probability.Martingales.BoundedLocalMartingale
+public import MathFin.Probability.Martingales.NonnegLocalMartingale
 public import MathFin.Probability.Martingales.FiniteVariationLocalMartingale
 public import MathFin.Probability.Brownian.LevyCharacterization
 public import MathFin.Probability.Brownian.Girsanov.GirsanovConstantTheta
@@ -257,6 +258,7 @@ public import MathFin.Probability.Brownian.Ito.ItoFormulaAdaptedTD
 public import MathFin.Probability.Brownian.Ito.ItoIntegralLocalised
 -- The Itô integral of an unbounded continuous adapted integrand is a local martingale
 public import MathFin.Probability.Brownian.Ito.ItoIntegralLocalisedLocalMartingale
+public import MathFin.Probability.Brownian.Ito.AdmissibleWealth
 -- Itô's formula along an Itô process with unbounded adapted coefficients
 public import MathFin.Probability.Brownian.Ito.ItoFormulaAdaptedUnbounded
 -- Riemann sums of a bounded predictable integrand with almost surely continuous paths

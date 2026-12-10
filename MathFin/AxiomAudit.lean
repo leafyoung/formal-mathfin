@@ -4238,3 +4238,20 @@ Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.ItoFormulaAdapted.isLocalMartingale_localItoProcess_iff_drift_eq_zero
+
+/-! ### Admissible wealth and the conditional-Fatou supermartingale (2026-12-10) -/
+
+/-- info: 'MathFin.nonneg_localMartingale_supermartingale' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFin.nonneg_localMartingale_supermartingale
+
+/-- info: 'MathFin.boundedBelow_localMartingale_supermartingale' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFin.boundedBelow_localMartingale_supermartingale
+
+/-- info: 'MathFin.admissibleWealth_supermartingale' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFin.admissibleWealth_supermartingale

@@ -29,6 +29,10 @@ every lemma states the integrability it consumes.
 
 ## Main results
 
+* `condExp_tendsto_of_monotone`: conditional monotone convergence for real conditional
+  expectations (the convergence step of the engine).
+* `isLocalMartingale_const_add`: a local martingale shifted by a constant stays a local
+  martingale (the shift step of the admissibility argument).
 * `nonneg_localMartingale_supermartingale`: a non-negative local martingale that is adapted and
   integrable at each time is a supermartingale.
 * `boundedBelow_localMartingale_supermartingale`: a local martingale that is adapted, integrable
@@ -39,7 +43,7 @@ every lemma states the integrability it consumes.
 
 ## References
 
-* [F. Bagaria, *Fixed Income Derivative Pricing*][BagariaNotes], Lemma 1.16, Definition 4.7,
+* [F. Bagaria, *Fixed Income Derivative Pricing*][BagariaFIDP], Lemma 1.16, Definition 4.7,
   Lemma 4.8
 * [I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*][KaratzasShreve1991],
   1.5
@@ -60,11 +64,6 @@ open scoped NNReal ENNReal Topology
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
   {𝓕 : Filtration ℝ≥0 mΩ} {X : ℝ≥0 → Ω → ℝ} {m : MeasurableSpace Ω}
 
-/-- A non-negative function family over `ℕ` is bounded below by `0`. -/
-private theorem range_bddBelow_of_nonneg {f : ℕ → ℝ} (h : ∀ k, 0 ≤ f k) :
-    BddBelow (range f) :=
-  ⟨0, fun b ⟨k, hb⟩ => by rw [← hb]; exact h k⟩
-
 /-- **Conditional monotone convergence** (real-valued form): if `Z n` is an almost-surely
 monotone sequence of integrable functions increasing almost surely to the integrable `Zf`, then
 `P[Z n | m]` converges almost surely to `P[Zf | m]`. Proof: the residual `w n = P[Zf | m] −
@@ -72,7 +71,8 @@ P[Z n | m]` is a non-negative, almost-surely decreasing sequence of `m`-measurab
 functions; its pointwise infimum `L` is `m`-measurable, non-negative, satisfies `∫ L ≤ ∫ w n`
 for every `n`, and `∫ w n = ∫ Zf − ∫ Z n → 0`; so `L =ᵐ 0`, and an almost-surely decreasing
 sequence with zero infimum tends to zero. -/
-private theorem condExp_tendsto_of_monotone (hm : m ≤ mΩ) {Z : ℕ → Ω → ℝ} {Zf : Ω → ℝ}
+
+theorem condExp_tendsto_of_monotone (hm : m ≤ mΩ) {Z : ℕ → Ω → ℝ} {Zf : Ω → ℝ}
     (hZ : ∀ n, Integrable (Z n) P) (hZf : Integrable Zf P)
     (hmono : ∀ᵐ ω ∂P, Monotone fun n ↦ Z n ω)
     (htend : ∀ᵐ ω ∂P, Tendsto (fun n ↦ Z n ω) atTop (𝓝 (Zf ω))) :
@@ -123,7 +123,7 @@ private theorem condExp_tendsto_of_monotone (hm : m ≤ mΩ) {Z : ℕ → Ω →
   have hLle : ∀ n, L ≤ᵐ[P] w n := by
     intro n
     filter_upwards [ae_all_iff.2 fun k => hwnn k] with ω hω
-    exact ciInf_le (range_bddBelow_of_nonneg fun k => hω k) n
+    exact ciInf_le ⟨0, fun b ⟨k, hb⟩ => by rw [← hb]; exact hω k⟩ n
   have hLint : Integrable L P :=
     Integrable.mono' (hwint 0) ((hLsm.mono hm).aestronglyMeasurable) <| by
       filter_upwards [hLnn, hLle 0] with ω h1 h2
@@ -149,8 +149,10 @@ private theorem condExp_tendsto_of_monotone (hm : m ≤ mΩ) {Z : ℕ → Ω →
   have hwnTend : ∀ᵐ ω ∂P, Tendsto (fun n ↦ w n ω) atTop (𝓝 0) := by
     filter_upwards [hLae, hwantiPtω, ae_all_iff.2 fun n => hwnn n] with ω hL hanti hnn
     have hwt : Tendsto (fun n ↦ w n ω) atTop (𝓝 (L ω)) :=
+      have hbdd : ∀ f : ℕ → ℝ, (∀ k, 0 ≤ f k) → BddBelow (range f) :=
+        fun f h => ⟨0, fun b ⟨k, hb⟩ => by rw [← hb]; exact h k⟩
       tendsto_atTop_ciInf (fun n k hnk => hanti n k hnk)
-        (range_bddBelow_of_nonneg fun k => hnn k)
+        (hbdd _ fun k => hnn k)
     rwa [hL] at hwt
   filter_upwards [hwnTend] with ω hwn
   have hsub : Tendsto (fun n ↦ P[Zf | m] ω - w n ω) atTop (𝓝 (P[Zf | m] ω)) := by
@@ -162,7 +164,7 @@ localizing sequence, the shifted stopped process is the stopped process plus the
 constant, and both summands are martingales; the stopped constant is a martingale because its
 indicator set is measurable at every time, and the shifted stopped path is càdlàg as the sum of
 a càdlàg path and a time-constant one. -/
-private theorem isLocalMartingale_const_add (hX : IsLocalMartingale X 𝓕 P) (a : ℝ) :
+theorem isLocalMartingale_const_add (hX : IsLocalMartingale X 𝓕 P) (a : ℝ) :
     IsLocalMartingale (fun t ω ↦ X t ω + a) 𝓕 P := by
   obtain ⟨τ, hτseq, hloc⟩ := hX
   refine ⟨τ, hτseq, fun n ↦ ⟨?_, fun ω ↦ ?_⟩⟩
@@ -255,7 +257,9 @@ theorem nonneg_localMartingale_supermartingale (hX : IsLocalMartingale X 𝓕 P)
   have hZle : ∀ n ω, Z n ω ≤ Y n j ω := by
     intro n ω
     simp only [hZdef]
-    simpa using ciInf_le (range_bddBelow_of_nonneg fun k => hYnn (k + n) j ω) 0
+    have hbdd : ∀ f : ℕ → ℝ, (∀ k, 0 ≤ f k) → BddBelow (range f) :=
+      fun f h => ⟨0, fun b ⟨k, hb⟩ => by rw [← hb]; exact h k⟩
+    simpa using ciInf_le (hbdd _ fun k => hYnn (k + n) j ω) 0
   have hZint : ∀ n, Integrable (Z n) P := by
     intro n
     refine Integrable.mono' ((hYm n).integrable j) (hZmeas n).aestronglyMeasurable ?_
@@ -269,8 +273,10 @@ theorem nonneg_localMartingale_supermartingale (hX : IsLocalMartingale X 𝓕 P)
     simp only [hZdef]
     exact le_ciInf fun l =>
       (by
+        have hbdd : ∀ f : ℕ → ℝ, (∀ k, 0 ≤ f k) → BddBelow (range f) :=
+          fun f h => ⟨0, fun b ⟨k, hb⟩ => by rw [← hb]; exact h k⟩
         rw [show l + k = l + (k - n) + n from by omega]
-        exact ciInf_le (range_bddBelow_of_nonneg fun i => hYnn (i + n) j ω) (l + (k - n)))
+        exact ciInf_le (hbdd _ fun i => hYnn (i + n) j ω) (l + (k - n)))
   have hZtend : ∀ᵐ ω ∂P, Tendsto (fun n ↦ Z n ω) atTop (𝓝 (X j ω)) := by
     filter_upwards [hlim j] with ω hlimω
     refine Metric.tendsto_atTop.mpr fun ε ε0 => ?_

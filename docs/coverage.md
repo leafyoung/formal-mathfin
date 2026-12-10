@@ -47,6 +47,29 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### Admissible wealth is a supermartingale (2026-12-10)
+
+One `full` entry, `mf-admissible-wealth-supermartingale`
+(benchmarks/continuous_martingales.json), modules
+`MathFin/Probability/Martingales/NonnegLocalMartingale.lean` and
+`MathFin/Probability/Brownian/Ito/AdmissibleWealth.lean`
+(`admissibleWealth_supermartingale`). No upstream issue: the gap is F07/F47 of the
+foundations scan.
+
+Proved: conditional monotone convergence and the tail-infima localization argument give
+`nonneg_localMartingale_supermartingale` (a non-negative local martingale, adapted and
+integrable at each time, is a supermartingale) and, by the constant shift,
+`boundedBelow_localMartingale_supermartingale`; then `admissibleWealth_supermartingale`:
+the wealth of a continuous adapted holding against a Brownian-driven discounted price —
+the continuous representative of the localised Itô integral, a local martingale of the
+null-augmented Brownian filtration, `0` at time `0` — is a supermartingale when integrable
+at each time and bounded below by a constant, and `E[X_T] ≤ 0`. Conditional Fatou for real
+conditional expectations was not in Mathlib, BrownianMotion or MathFin before this module.
+Corpus counts before/after: 1028 → 1029 entries, 978 → 979 `full`. Not proved: the lemma
+for a wealth against an arbitrary continuous local martingale (the price here is the
+Brownian-driven one), the Delbaen–Schachermayer converse, and the FTAP no-arbitrage
+corollary as a separate statement (the expectation clause is the E-form only).
+
 ### Dupire's formula on the discounted call surface (2026-12-10)
 
 One `full` entry, `mf-dupire-local-vol-discounted` (benchmarks/black_scholes.json), module

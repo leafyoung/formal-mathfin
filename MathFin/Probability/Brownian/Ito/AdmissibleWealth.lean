@@ -38,7 +38,7 @@ horizon, against the null-augmented Brownian filtration.
 
 ## References
 
-* [F. Bagaria, *Fixed Income Derivative Pricing*][BagariaNotes], Definition 4.7, Lemma 4.8,
+* [F. Bagaria, *Fixed Income Derivative Pricing*][BagariaFIDP], Definition 4.7, Lemma 4.8,
   Lemma 4.9, §4.2
 * [I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*][KaratzasShreve1991],
   1.5

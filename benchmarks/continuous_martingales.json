@@ -1,143 +1,174 @@
 {
-  "description": "Continuous-time martingale theorems from Saporito Ch 4.3 — routed to Lean (Mathlib MeasureTheory.Martingale)",
-  "theorems": [
-    {
-      "id": "cm-thm-4.3.7",
-      "name": "Stopped Continuous Martingale is Martingale",
-      "description": "Theorem 4.3.7: for a right-continuous martingale M and a stopping time τ, the stopped process M_{t∧τ} (restricted to {τ > ⊥}) is again a martingale. The MARTINGALE property is what is delivered; continuity of the stopped process is not part of the statement.",
-      "domain": "martingales",
-      "code": {
-        "lean": "import Mathlib\nimport BrownianMotion.StochasticIntegral.LocalMartingale\n\nopen MeasureTheory ProbabilityTheory\nopen scoped NNReal ENNReal\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω}\n\n/-- Theorem 4.3.7 (continuous-time stopped martingale, library wrapper). Direct\n    one-line re-export of Degenne's `Martingale.stoppedProcess_indicator` from\n    `BrownianMotion/StochasticIntegral/LocalMartingale.lean`. The textbook\n    conclusion that `M_{t∧τ}` is a martingale w.r.t. the same filtration is\n    formalised as `Martingale (stoppedProcess (indicator {τ > ⊥} M) τ) 𝓕 P`:\n    the indicator wrapping is Degenne's canonical form. It coincides with\n    `stoppedProcess M τ` on `{τ > ⊥}` and is `0` on `{τ = ⊥}` (here `⊥ = 0`),\n    so the two agree when `τ > 0` a.s. or `M 0 = 0`. -/\ntheorem stopped_continuous_martingale\n    {P : Measure Ω} [IsFiniteMeasure P]\n    {𝓕 : Filtration ℝ≥0 mΩ} {M : ℝ≥0 → Ω → ℝ} {τ : Ω → WithTop ℝ≥0}\n    (hM : Martingale M 𝓕 P)\n    (hM_cont : ∀ ω, _root_.IsRightContinuous (M · ω))\n    (hτ : IsStoppingTime 𝓕 τ) :\n    Martingale (stoppedProcess (fun i ↦ {ω | ⊥ < τ ω}.indicator (M i)) τ) 𝓕 P :=\n  hM.stoppedProcess_indicator hM_cont hτ\n"
-      },
-      "metadata": {
-        "chapter": 4,
-        "reference": "Theorem 4.3.7",
-        "citations": [
-          {
-            "key": "Saporito",
-            "locator": "Theorem 4.3.7"
-          }
-        ],
-        "difficulty": "intermediate",
-        "formalization_status": "library_wrapper",
-        "formalization_scope": "Lean library wrapper of Degenne MeasureTheory.Martingale.stoppedProcess_indicator from BrownianMotion/StochasticIntegral/LocalMartingale.lean in RemyDegenne/brownian-motion. For a continuous-time martingale M with right-continuous paths under a finite measure, indexed by NNReal (so the Approximable instance fires), the stopped process stoppedProcess (indicator {tau > bot} M) tau is a martingale w.r.t. the same filtration for every stopping time tau. The indicator wrapping is Degenne's canonical form: it agrees with the textbook stopped process M_{t and tau} on {tau > 0} and is 0 on {tau = 0}, so the two coincide when tau > 0 a.s. or M_0 = 0. Its axioms are pinned in MathFin/AxiomAuditGen.lean (`#print axioms MeasureTheory.Martingale.stoppedProcess_indicator`): propext, Classical.choice, Quot.sound, checked at every build. So it uses no `sorry`, although another declaration in the same module (isStable_submartingale) does at the current BrownianMotion pin.",
-        "v430_recovery": {
-          "from": "reduced_core",
-          "to": "library_wrapper",
-          "recorded_on": "2026-05-13",
-          "note": "Promoted via Degenne Martingale.stoppedProcess_indicator after NNReal restructure (Filtration R -> Filtration NNReal)."
-        }
-      }
-    },
-    {
-      "id": "cm-thm-4.3.9",
-      "name": "Doob Maximal Inequality (Continuous Time)",
-      "description": "Theorem 4.3.9, sharp form: for a right-continuous, non-negative submartingale (Y_t) under a finite measure and any ε ≥ 0, ε P(sup_{s≤t} Y_s ≥ ε) ≤ ∫_{sup_{s≤t} Y_s ≥ ε} Y_t dP. The textbook bound λ P(sup_{s≤t} Y_s ≥ λ) ≤ E[Y_t] follows because Y_t ≥ 0; this entry does not state it.",
-      "domain": "martingales",
-      "code": {
-        "lean": "import Mathlib\nimport BrownianMotion.StochasticIntegral.DoobLp\n\nopen MeasureTheory ProbabilityTheory\nopen scoped NNReal ENNReal\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω}\n\n/-- Hypotheses for Theorem 4.3.9: a non-negative submartingale with\n    right-continuous paths, indexed by `ℝ`. The theorem below also assumes\n    that `P` is a finite measure. -/\nstructure DoobMaximalContinuousHyp\n    (P : Measure Ω) (𝓕 : Filtration ℝ mΩ) (Y : ℝ → Ω → ℝ) : Prop where\n  is_submartingale : Submartingale Y 𝓕 P\n  Y_nonneg : 0 ≤ Y\n  right_continuous_paths : ∀ ω, _root_.IsRightContinuous (Y · ω)\n\n/-- Theorem 4.3.9 (continuous-time Doob L¹ maximal inequality, sharp form):\n    for a non-negative right-continuous submartingale `Y`, every level\n    `ε ≥ 0`, and every terminal time `n`,\n        ε · P({ω | ε ≤ sup_{s ≤ n} Y_s ω}) ≤ ∫_{ω in that set} Y_n ω dP.\n    Direct wrap of Degenne `maximal_ineq_nonneg` from\n    `BrownianMotion/StochasticIntegral/DoobLp.lean`. The textbook\n    formulation \"λ · P(sup_{s ≤ t} M_s ≥ λ) ≤ E[M_t]\" is the immediate\n    corollary by bounding the right-hand integral against `∫ Y_n dP`\n    (using `Y_n ≥ 0`). -/\ntheorem DoobMaximalContinuousHyp.doob_max\n    {P : Measure Ω} [IsFiniteMeasure P]\n    {𝓕 : Filtration ℝ mΩ} {Y : ℝ → Ω → ℝ}\n    (h : DoobMaximalContinuousHyp P 𝓕 Y) (ε : ℝ≥0) (n : ℝ) :\n    ε * P.real {ω | (ε : ℝ) ≤ ⨆ i : Set.Iic n, Y i ω} ≤\n      ∫ ω in {ω | (ε : ℝ) ≤ ⨆ i : Set.Iic n, Y i ω}, Y n ω ∂P :=\n  maximal_ineq_nonneg h.is_submartingale h.Y_nonneg ε n h.right_continuous_paths\n"
-      },
-      "metadata": {
-        "chapter": 4,
-        "reference": "Theorem 4.3.9",
-        "citations": [
-          {
-            "key": "Saporito",
-            "locator": "Theorem 4.3.9"
-          }
-        ],
-        "difficulty": "intermediate",
-        "formalization_status": "library_wrapper",
-        "formalization_scope": "Lean library wrapper of Degenne maximal_ineq_nonneg from BrownianMotion/StochasticIntegral/DoobLp.lean in RemyDegenne/brownian-motion. The textbook continuous-time Doob L^1 maximal inequality in its sharp form: for a non-negative right-continuous submartingale Y, ε * P({sup_{s leq n} Y_s >= ε}) <= integral over that set of Y_n. The classical textbook bound λ * P(sup >= λ) <= E[M_t] is the immediate corollary by bounding the right-side set integral against E[Y_n] using Y_n >= 0. The wrap reads the conclusion off Degenne directly. Its axioms are pinned in MathFin/AxiomAuditGen.lean (`#print axioms ProbabilityTheory.maximal_ineq_nonneg`): propext, Classical.choice, Quot.sound, checked at every build. So it uses no `sorry`, although two later declarations in the same module (integral_iSup_le_norm_rpow_le, integral_iSup_norm_rpow_le) do at the current BrownianMotion pin. Their statements, Doob's L^p inequality for right-continuous martingales, are proved in MathFin (Probability/Martingales/DoobLp.lean): entry cm-doob-lp-right-continuous.",
-        "v430_recovery": {
-          "from": "reduced_core",
-          "to": "library_wrapper",
-          "recorded_on": "2026-05-09",
-          "note": "Promoted via Degenne maximal_ineq_nonneg (StochasticIntegral/DoobLp.lean) - continuous-time L1 Doob max inequality, sharp form."
-        }
-      }
-    },
-    {
-      "id": "cm-doob-lp-right-continuous",
-      "name": "Doob's L^p Maximal Inequality for Right-Continuous Submartingales",
-      "description": "For p > 1 and a non-negative submartingale (Y_t) with right-continuous paths under a finite measure, indexed by any second-countable linearly ordered time set (ℕ, ℝ≥0, ℝ): E[(sup_{t ≤ T} Y_t)^p] ≤ (p/(p−1))^p E[Y_T^p] for every time T, and E[(sup_t Y_t)^p] ≤ (p/(p−1))^p sup_t E[Y_t^p] over all times. Both expectations are lower integrals in [0, ∞], so no integrability is assumed and either side may be infinite. Discrete-time Doob L^p is the case ℕ.",
-      "domain": "martingales",
-      "code": {
-        "lean": "import MathFin.Probability.Martingales.DoobLp\n\nopen MeasureTheory ProbabilityTheory\nopen scoped ENNReal NNReal\n\nvariable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]\n  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]\n  {𝓕 : Filtration ι mΩ} {Y : ι → Ω → ℝ}\n\n/-- Doob's `Lᵖ` maximal inequality for a non-negative submartingale with right-continuous paths:\nup to every time `T`, and over all times, as lower integrals. -/\ntheorem doob_lp_right_continuous (hsub : Submartingale Y 𝓕 P) (hnonneg : 0 ≤ Y)\n    (hY_cont : ∀ ω, IsRightContinuous (Y · ω)) {p : ℝ} (hp : 1 < p) :\n    (∀ T : ι, ∫⁻ ω, (⨆ t ≤ T, ENNReal.ofReal (Y t ω)) ^ p ∂P ≤\n      ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ ω, ENNReal.ofReal (Y T ω) ^ p ∂P) ∧\n    ∫⁻ ω, (⨆ t, ENNReal.ofReal (Y t ω)) ^ p ∂P ≤\n      ENNReal.ofReal ((p / (p - 1)) ^ p) * ⨆ t, ∫⁻ ω, ENNReal.ofReal (Y t ω) ^ p ∂P :=\n  ⟨fun T ↦ Submartingale.lintegral_iSup_le_rpow_le hsub hnonneg T hY_cont hp,\n    Submartingale.lintegral_iSup_rpow_le hsub hnonneg hY_cont hp⟩\n"
-      },
-      "metadata": {
-        "chapter": 4,
-        "reference": "Karatzas–Shreve, Theorem 1.3.8 (iv)",
-        "citations": [
-          {
-            "key": "KaratzasShreve1991",
-            "locator": "Theorem 1.3.8 (iv)"
-          }
-        ],
-        "difficulty": "advanced",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof of both inequalities, MeasureTheory.Submartingale.lintegral_iSup_le_rpow_le and MeasureTheory.Submartingale.lintegral_iSup_rpow_le (MathFin/Probability/Martingales/DoobLp.lean). The weak-type inequality is BrownianMotion's maximal_ineq_ennreal; the step to strong type p is lintegral_rpow_le_of_weak_of_bounded (layer cake, Tonelli, Hölder with exponent p/(p−1)) applied to the supremum truncated at N, with N → ∞ by monotone convergence; the supremum over all times goes through a countable cofinal set of times. The proof is Anoop R. Menon's, written for MindFormal and ported here. The same module states, for a martingale with values in a Banach space, the two inequalities BrownianMotion's StochasticIntegral/DoobLp leaves sorry at the pinned commit (integral_iSup_le_norm_rpow_le, integral_iSup_norm_rpow_le), as Martingale.lintegral_iSup_le_enorm_rpow_le and Martingale.lintegral_iSup_enorm_rpow_le. Karatzas–Shreve state the bound on an interval [σ, τ] of ℝ≥0 for a submartingale with E[X_τ^p] < ∞; this entry states it from the start of an arbitrary second-countable linear order, with no integrability hypothesis.",
-        "provenance": {
-          "source": "mindformal",
-          "upstream": "Anoop R. Menon, MindFormal v1.0.0 (vendor/BrownianMotion/StochasticIntegral/DoobLp.lean, commit f21542b), Apache-2.0: the proof of BrownianMotion's two sorried Doob L^p statements, ported to MathFin and stated for non-negative right-continuous submartingales"
-        }
-      }
-    },
-    {
-      "id": "cm-thm-4.3.10",
-      "name": "L^p-Bounded Right-Continuous Martingale: Convergence a.s. Along ℕ and in Measure",
-      "description": "Theorem 4.3.10, DELIVERED form: a right-continuous martingale bounded in L^p (p > 1) converges a.s. along the integers to an integrable M_∞, and in measure in real time. The textbook statement's L^p-convergence half is not delivered.",
-      "domain": "martingales",
-      "code": {
-        "lean": "import MathFin.Probability.Martingales.LpContinuousMartingaleConvergence\n\nopen MeasureTheory ProbabilityTheory Filter\nopen scoped Topology ENNReal NNReal\nopen MathFin\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω}\n\n/-- Theorem 4.3.10 (Saporito Ch 4.3) — combined natural-a.s. + real-time-in-measure.\n\n    For an L^p-bounded continuous-time martingale `(M_t)` with `p > 1` and\n    right-continuous paths on a finite probability space, there exists an\n    integrable limit `M_∞` to which the process converges:\n      (i)  almost surely at natural times `n : ℕ`,\n      (ii) in measure as `t → ∞` along all reals.\n\n    Wraps `MathFin.lp_continuous_martingale_full`, which derives this\n    end-to-end from foundational primitives:\n      (a) Natural-time a.s. convergence: dyadic-natural sampling + Mathlib's\n          `Submartingale.ae_tendsto_limitProcess` + Hölder L^p → L^1.\n      (b) Natural-time L^p convergence (used implicitly via uniform integrability\n          + Vitali) is `lp_continuous_martingale_tendsto_eLpNorm_at_naturals`.\n      (c) Real-time in-measure convergence: increment martingale `Y_n(s) =\n          M(n+s) - M(n)` on `ℝ≥0`, its right-continuity, the eLpNorm-triangle\n          bound `‖M_(n+1) - M_n‖_p → 0`, Hölder lifting to L^1, Degenne's\n          `maximal_ineq_norm` + `rightCont_iSup_ofReal_ne_top` for the running\n          max bounded a.s., and a `Nat.floor`-based set-inclusion argument\n          (modulo a μ-null set where the trajectory is unbounded).\n\n    The textbook also asserts continuous-time a.s. convergence and L^p\n    convergence in real time; both require path cadlag (not just right\n    continuity) and uniform integrability lifted to real time. Those are\n    not needed for the in-measure form stated here.\n\n    Axioms-clean per `#print axioms`: depends only on `propext`,\n    `Classical.choice`, `Quot.sound`. -/\ntheorem lp_continuous_martingale_full\n    {μ : Measure Ω} [IsFiniteMeasure μ] {𝓕 : Filtration ℝ mΩ}\n    {M : ℝ → Ω → ℝ} {p : ℝ} (hp : 1 < p)\n    (hM : Martingale M 𝓕 μ)\n    (hM_cont : ∀ ω, _root_.IsRightContinuous (fun t : ℝ => M t ω))\n    (hbound : ∃ R : ℝ,\n      ∀ t, eLpNorm (M t) (ENNReal.ofReal p) μ ≤ ENNReal.ofReal R) :\n    ∃ (M_inf : Ω → ℝ), Integrable M_inf μ ∧\n      (∀ᵐ ω ∂μ, Tendsto (fun n : ℕ => M (n : ℝ) ω) atTop (𝓝 (M_inf ω))) ∧\n      TendstoInMeasure μ M atTop M_inf :=\n  MathFin.lp_continuous_martingale_full hp hM hM_cont hbound\n"
-      },
-      "metadata": {
-        "chapter": 4,
-        "reference": "Theorem 4.3.10",
-        "citations": [
-          {
-            "key": "Saporito",
-            "locator": "Theorem 4.3.10"
-          }
-        ],
-        "difficulty": "advanced",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the combined natural-a.s. + real-time-in-measure form of Theorem 4.3.10. Wraps MathFin.lp_continuous_martingale_full, which assembles: (a) natural-time a.s. convergence via dyadic sampling + Mathlib Submartingale.ae_tendsto_limitProcess + Hölder L^p → L^1; (b) sup_increment_measure_tendsto_zero via Degenne maximal_ineq_norm + eLpNorm-triangle + Hölder + integral conversion; (c) BddAbove of the increment running max a.s. via Degenne Submartingale.rightCont_iSup_ofReal_ne_top; (d) Nat.floor set-inclusion argument. Lives at MathFin/Probability/Martingales/LpContinuousMartingaleConvergence.lean (640 lines, 8 helpers + 3 public theorems). Textbook also asserts real-time a.s. + real-time L^p which require cadlag paths (stronger than right-continuous); not claimed here. Axioms-clean per #print axioms: depends only on propext, Classical.choice, Quot.sound.",
-        "v430_recovery": {
-          "from": "reduced_core",
-          "to": "library_wrapper",
-          "recorded_on": "2026-05-14",
-          "note": "Promoted via MathFin.lp_continuous_martingale_converges_at_naturals - dyadic sampling + Mathlib discrete-time convergence + Hölder L^p-to-L^1 bound. Continuous-time bridge and L^p convergence (p > 1) extensions are documented follow-on."
-        }
-      }
-    },
-    {
-      "id": "cm-prop-4.3.6",
-      "name": "Hitting Time of an Open Set is a Stopping Time",
-      "description": "Proposition 4.3.6: For a continuous adapted process X and an open set A, the hitting time τ_A = inf{t ≥ 0 : X_t ∈ A} is a stopping time",
-      "domain": "stopping_times",
-      "code": {
-        "lean": "import MathFin.Probability.Brownian.BrownianMartingale\n\nopen MeasureTheory ProbabilityTheory\nopen MathFin\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω}\n\n/-- Proposition 4.3.6 (full formal proof). For a continuous adapted process\n    `X` taking values in a topological space `β` with Borel σ-algebra, and\n    an open set `A ⊆ β`, the hitting time `hittingAfter X A 0` is a stopping\n    time w.r.t. any right-continuous filtration.\n\n    Direct re-export of `MathFin.isStoppingTime_hittingAfter_of_open`,\n    proved end-to-end via the classical rationals-density argument:\n       `{ω | τ < i} = ⋃_{q ∈ ℚ ∩ [0, i)} {ω | X_q ω ∈ A}`\n    is a countable union of `𝓕 i`-measurable sets (using openness of `A`,\n    continuity of `X(·, ω)`, and adaptedness of `X`). Then apply\n    `isStoppingTime_of_measurableSet_lt_of_isRightContinuous`. Axioms-clean\n    per `#print axioms`: depends only on `propext`, `Classical.choice`,\n    `Quot.sound`. -/\ntheorem hitting_time_open_is_stopping_time\n    {β : Type*} [TopologicalSpace β] [MeasurableSpace β] [BorelSpace β]\n    {𝓕 : Filtration ℝ mΩ} [𝓕.IsRightContinuous]\n    {X : ℝ → Ω → β} {A : Set β}\n    (hX_cont : ∀ ω, Continuous (fun t => X t ω)) (hX_adapted : Adapted 𝓕 X)\n    (hA_open : IsOpen A) :\n    IsStoppingTime 𝓕 (hittingAfter X A 0) :=\n  isStoppingTime_hittingAfter_of_open hX_cont hX_adapted hA_open\n"
-      },
-      "metadata": {
-        "chapter": 4,
-        "reference": "Proposition 4.3.6",
-        "citations": [
-          {
-            "key": "Saporito",
-            "locator": "Proposition 4.3.6"
-          }
-        ],
-        "difficulty": "intermediate",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof of Proposition 4.3.6. Derives the conclusion from first principles using the classical rationals-density argument: {omega | tau_A omega < i} = union over rationals q in [0, i) of {omega | X_q omega in A}, where the non-trivial inclusion uses continuity of X(*, omega) and openness of A to upgrade an arbitrary real witness to a rational witness via Real.exists_rat_btwn. Each {omega | X_q omega in A} is in F_q (by adaptedness + measurability of open sets) and hence in F_i by monotonicity of the filtration. Countable union of F_i-measurable sets is F_i-measurable. Then apply Mathlib's isStoppingTime_of_measurableSet_lt_of_isRightContinuous (for right-continuous filtrations). The proof avoids Degenne's Choquet/Debut machinery (which has transitive sorryAx through Choquet/CompactSystem.lean) and lives at MathFin/Probability/Brownian/BrownianMartingale.lean (3 lemmas + main theorem). Axioms-clean per #print axioms: depends only on propext, Classical.choice, Quot.sound.",
-        "v430_recovery": {
-          "from": "reduced_core",
-          "to": "full",
-          "recorded_on": "2026-05-13",
-          "note": "Promoted to full via fresh classical rationals-density proof, bypassing Degenne Choquet/CompactSystem sorryAx dependency. #print axioms confirmed clean."
-        }
-      }
+ "description": "Continuous-time martingale theorems from Saporito Ch 4.3 — routed to Lean (Mathlib MeasureTheory.Martingale)",
+ "theorems": [
+  {
+   "id": "cm-thm-4.3.7",
+   "name": "Stopped Continuous Martingale is Martingale",
+   "description": "Theorem 4.3.7: for a right-continuous martingale M and a stopping time τ, the stopped process M_{t∧τ} (restricted to {τ > ⊥}) is again a martingale. The MARTINGALE property is what is delivered; continuity of the stopped process is not part of the statement.",
+   "domain": "martingales",
+   "code": {
+    "lean": "import Mathlib\nimport BrownianMotion.StochasticIntegral.LocalMartingale\n\nopen MeasureTheory ProbabilityTheory\nopen scoped NNReal ENNReal\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω}\n\n/-- Theorem 4.3.7 (continuous-time stopped martingale, library wrapper). Direct\n    one-line re-export of Degenne's `Martingale.stoppedProcess_indicator` from\n    `BrownianMotion/StochasticIntegral/LocalMartingale.lean`. The textbook\n    conclusion that `M_{t∧τ}` is a martingale w.r.t. the same filtration is\n    formalised as `Martingale (stoppedProcess (indicator {τ > ⊥} M) τ) 𝓕 P`:\n    the indicator wrapping is Degenne's canonical form. It coincides with\n    `stoppedProcess M τ` on `{τ > ⊥}` and is `0` on `{τ = ⊥}` (here `⊥ = 0`),\n    so the two agree when `τ > 0` a.s. or `M 0 = 0`. -/\ntheorem stopped_continuous_martingale\n    {P : Measure Ω} [IsFiniteMeasure P]\n    {𝓕 : Filtration ℝ≥0 mΩ} {M : ℝ≥0 → Ω → ℝ} {τ : Ω → WithTop ℝ≥0}\n    (hM : Martingale M 𝓕 P)\n    (hM_cont : ∀ ω, _root_.IsRightContinuous (M · ω))\n    (hτ : IsStoppingTime 𝓕 τ) :\n    Martingale (stoppedProcess (fun i ↦ {ω | ⊥ < τ ω}.indicator (M i)) τ) 𝓕 P :=\n  hM.stoppedProcess_indicator hM_cont hτ\n"
+   },
+   "metadata": {
+    "chapter": 4,
+    "reference": "Theorem 4.3.7",
+    "citations": [
+     {
+      "key": "Saporito",
+      "locator": "Theorem 4.3.7"
+     }
+    ],
+    "difficulty": "intermediate",
+    "formalization_status": "library_wrapper",
+    "formalization_scope": "Lean library wrapper of Degenne MeasureTheory.Martingale.stoppedProcess_indicator from BrownianMotion/StochasticIntegral/LocalMartingale.lean in RemyDegenne/brownian-motion. For a continuous-time martingale M with right-continuous paths under a finite measure, indexed by NNReal (so the Approximable instance fires), the stopped process stoppedProcess (indicator {tau > bot} M) tau is a martingale w.r.t. the same filtration for every stopping time tau. The indicator wrapping is Degenne's canonical form: it agrees with the textbook stopped process M_{t and tau} on {tau > 0} and is 0 on {tau = 0}, so the two coincide when tau > 0 a.s. or M_0 = 0. Its axioms are pinned in MathFin/AxiomAuditGen.lean (`#print axioms MeasureTheory.Martingale.stoppedProcess_indicator`): propext, Classical.choice, Quot.sound, checked at every build. So it uses no `sorry`, although another declaration in the same module (isStable_submartingale) does at the current BrownianMotion pin.",
+    "v430_recovery": {
+     "from": "reduced_core",
+     "to": "library_wrapper",
+     "recorded_on": "2026-05-13",
+     "note": "Promoted via Degenne Martingale.stoppedProcess_indicator after NNReal restructure (Filtration R -> Filtration NNReal)."
     }
-  ]
+   }
+  },
+  {
+   "id": "cm-thm-4.3.9",
+   "name": "Doob Maximal Inequality (Continuous Time)",
+   "description": "Theorem 4.3.9, sharp form: for a right-continuous, non-negative submartingale (Y_t) under a finite measure and any ε ≥ 0, ε P(sup_{s≤t} Y_s ≥ ε) ≤ ∫_{sup_{s≤t} Y_s ≥ ε} Y_t dP. The textbook bound λ P(sup_{s≤t} Y_s ≥ λ) ≤ E[Y_t] follows because Y_t ≥ 0; this entry does not state it.",
+   "domain": "martingales",
+   "code": {
+    "lean": "import Mathlib\nimport BrownianMotion.StochasticIntegral.DoobLp\n\nopen MeasureTheory ProbabilityTheory\nopen scoped NNReal ENNReal\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω}\n\n/-- Hypotheses for Theorem 4.3.9: a non-negative submartingale with\n    right-continuous paths, indexed by `ℝ`. The theorem below also assumes\n    that `P` is a finite measure. -/\nstructure DoobMaximalContinuousHyp\n    (P : Measure Ω) (𝓕 : Filtration ℝ mΩ) (Y : ℝ → Ω → ℝ) : Prop where\n  is_submartingale : Submartingale Y 𝓕 P\n  Y_nonneg : 0 ≤ Y\n  right_continuous_paths : ∀ ω, _root_.IsRightContinuous (Y · ω)\n\n/-- Theorem 4.3.9 (continuous-time Doob L¹ maximal inequality, sharp form):\n    for a non-negative right-continuous submartingale `Y`, every level\n    `ε ≥ 0`, and every terminal time `n`,\n        ε · P({ω | ε ≤ sup_{s ≤ n} Y_s ω}) ≤ ∫_{ω in that set} Y_n ω dP.\n    Direct wrap of Degenne `maximal_ineq_nonneg` from\n    `BrownianMotion/StochasticIntegral/DoobLp.lean`. The textbook\n    formulation \"λ · P(sup_{s ≤ t} M_s ≥ λ) ≤ E[M_t]\" is the immediate\n    corollary by bounding the right-hand integral against `∫ Y_n dP`\n    (using `Y_n ≥ 0`). -/\ntheorem DoobMaximalContinuousHyp.doob_max\n    {P : Measure Ω} [IsFiniteMeasure P]\n    {𝓕 : Filtration ℝ mΩ} {Y : ℝ → Ω → ℝ}\n    (h : DoobMaximalContinuousHyp P 𝓕 Y) (ε : ℝ≥0) (n : ℝ) :\n    ε * P.real {ω | (ε : ℝ) ≤ ⨆ i : Set.Iic n, Y i ω} ≤\n      ∫ ω in {ω | (ε : ℝ) ≤ ⨆ i : Set.Iic n, Y i ω}, Y n ω ∂P :=\n  maximal_ineq_nonneg h.is_submartingale h.Y_nonneg ε n h.right_continuous_paths\n"
+   },
+   "metadata": {
+    "chapter": 4,
+    "reference": "Theorem 4.3.9",
+    "citations": [
+     {
+      "key": "Saporito",
+      "locator": "Theorem 4.3.9"
+     }
+    ],
+    "difficulty": "intermediate",
+    "formalization_status": "library_wrapper",
+    "formalization_scope": "Lean library wrapper of Degenne maximal_ineq_nonneg from BrownianMotion/StochasticIntegral/DoobLp.lean in RemyDegenne/brownian-motion. The textbook continuous-time Doob L^1 maximal inequality in its sharp form: for a non-negative right-continuous submartingale Y, ε * P({sup_{s leq n} Y_s >= ε}) <= integral over that set of Y_n. The classical textbook bound λ * P(sup >= λ) <= E[M_t] is the immediate corollary by bounding the right-side set integral against E[Y_n] using Y_n >= 0. The wrap reads the conclusion off Degenne directly. Its axioms are pinned in MathFin/AxiomAuditGen.lean (`#print axioms ProbabilityTheory.maximal_ineq_nonneg`): propext, Classical.choice, Quot.sound, checked at every build. So it uses no `sorry`, although two later declarations in the same module (integral_iSup_le_norm_rpow_le, integral_iSup_norm_rpow_le) do at the current BrownianMotion pin. Their statements, Doob's L^p inequality for right-continuous martingales, are proved in MathFin (Probability/Martingales/DoobLp.lean): entry cm-doob-lp-right-continuous.",
+    "v430_recovery": {
+     "from": "reduced_core",
+     "to": "library_wrapper",
+     "recorded_on": "2026-05-09",
+     "note": "Promoted via Degenne maximal_ineq_nonneg (StochasticIntegral/DoobLp.lean) - continuous-time L1 Doob max inequality, sharp form."
+    }
+   }
+  },
+  {
+   "id": "cm-doob-lp-right-continuous",
+   "name": "Doob's L^p Maximal Inequality for Right-Continuous Submartingales",
+   "description": "For p > 1 and a non-negative submartingale (Y_t) with right-continuous paths under a finite measure, indexed by any second-countable linearly ordered time set (ℕ, ℝ≥0, ℝ): E[(sup_{t ≤ T} Y_t)^p] ≤ (p/(p−1))^p E[Y_T^p] for every time T, and E[(sup_t Y_t)^p] ≤ (p/(p−1))^p sup_t E[Y_t^p] over all times. Both expectations are lower integrals in [0, ∞], so no integrability is assumed and either side may be infinite. Discrete-time Doob L^p is the case ℕ.",
+   "domain": "martingales",
+   "code": {
+    "lean": "import MathFin.Probability.Martingales.DoobLp\n\nopen MeasureTheory ProbabilityTheory\nopen scoped ENNReal NNReal\n\nvariable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]\n  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]\n  {𝓕 : Filtration ι mΩ} {Y : ι → Ω → ℝ}\n\n/-- Doob's `Lᵖ` maximal inequality for a non-negative submartingale with right-continuous paths:\nup to every time `T`, and over all times, as lower integrals. -/\ntheorem doob_lp_right_continuous (hsub : Submartingale Y 𝓕 P) (hnonneg : 0 ≤ Y)\n    (hY_cont : ∀ ω, IsRightContinuous (Y · ω)) {p : ℝ} (hp : 1 < p) :\n    (∀ T : ι, ∫⁻ ω, (⨆ t ≤ T, ENNReal.ofReal (Y t ω)) ^ p ∂P ≤\n      ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ ω, ENNReal.ofReal (Y T ω) ^ p ∂P) ∧\n    ∫⁻ ω, (⨆ t, ENNReal.ofReal (Y t ω)) ^ p ∂P ≤\n      ENNReal.ofReal ((p / (p - 1)) ^ p) * ⨆ t, ∫⁻ ω, ENNReal.ofReal (Y t ω) ^ p ∂P :=\n  ⟨fun T ↦ Submartingale.lintegral_iSup_le_rpow_le hsub hnonneg T hY_cont hp,\n    Submartingale.lintegral_iSup_rpow_le hsub hnonneg hY_cont hp⟩\n"
+   },
+   "metadata": {
+    "chapter": 4,
+    "reference": "Karatzas–Shreve, Theorem 1.3.8 (iv)",
+    "citations": [
+     {
+      "key": "KaratzasShreve1991",
+      "locator": "Theorem 1.3.8 (iv)"
+     }
+    ],
+    "difficulty": "advanced",
+    "formalization_status": "full",
+    "formalization_scope": "Full formal proof of both inequalities, MeasureTheory.Submartingale.lintegral_iSup_le_rpow_le and MeasureTheory.Submartingale.lintegral_iSup_rpow_le (MathFin/Probability/Martingales/DoobLp.lean). The weak-type inequality is BrownianMotion's maximal_ineq_ennreal; the step to strong type p is lintegral_rpow_le_of_weak_of_bounded (layer cake, Tonelli, Hölder with exponent p/(p−1)) applied to the supremum truncated at N, with N → ∞ by monotone convergence; the supremum over all times goes through a countable cofinal set of times. The proof is Anoop R. Menon's, written for MindFormal and ported here. The same module states, for a martingale with values in a Banach space, the two inequalities BrownianMotion's StochasticIntegral/DoobLp leaves sorry at the pinned commit (integral_iSup_le_norm_rpow_le, integral_iSup_norm_rpow_le), as Martingale.lintegral_iSup_le_enorm_rpow_le and Martingale.lintegral_iSup_enorm_rpow_le. Karatzas–Shreve state the bound on an interval [σ, τ] of ℝ≥0 for a submartingale with E[X_τ^p] < ∞; this entry states it from the start of an arbitrary second-countable linear order, with no integrability hypothesis.",
+    "provenance": {
+     "source": "mindformal",
+     "upstream": "Anoop R. Menon, MindFormal v1.0.0 (vendor/BrownianMotion/StochasticIntegral/DoobLp.lean, commit f21542b), Apache-2.0: the proof of BrownianMotion's two sorried Doob L^p statements, ported to MathFin and stated for non-negative right-continuous submartingales"
+    }
+   }
+  },
+  {
+   "id": "cm-thm-4.3.10",
+   "name": "L^p-Bounded Right-Continuous Martingale: Convergence a.s. Along ℕ and in Measure",
+   "description": "Theorem 4.3.10, DELIVERED form: a right-continuous martingale bounded in L^p (p > 1) converges a.s. along the integers to an integrable M_∞, and in measure in real time. The textbook statement's L^p-convergence half is not delivered.",
+   "domain": "martingales",
+   "code": {
+    "lean": "import MathFin.Probability.Martingales.LpContinuousMartingaleConvergence\n\nopen MeasureTheory ProbabilityTheory Filter\nopen scoped Topology ENNReal NNReal\nopen MathFin\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω}\n\n/-- Theorem 4.3.10 (Saporito Ch 4.3) — combined natural-a.s. + real-time-in-measure.\n\n    For an L^p-bounded continuous-time martingale `(M_t)` with `p > 1` and\n    right-continuous paths on a finite probability space, there exists an\n    integrable limit `M_∞` to which the process converges:\n      (i)  almost surely at natural times `n : ℕ`,\n      (ii) in measure as `t → ∞` along all reals.\n\n    Wraps `MathFin.lp_continuous_martingale_full`, which derives this\n    end-to-end from foundational primitives:\n      (a) Natural-time a.s. convergence: dyadic-natural sampling + Mathlib's\n          `Submartingale.ae_tendsto_limitProcess` + Hölder L^p → L^1.\n      (b) Natural-time L^p convergence (used implicitly via uniform integrability\n          + Vitali) is `lp_continuous_martingale_tendsto_eLpNorm_at_naturals`.\n      (c) Real-time in-measure convergence: increment martingale `Y_n(s) =\n          M(n+s) - M(n)` on `ℝ≥0`, its right-continuity, the eLpNorm-triangle\n          bound `‖M_(n+1) - M_n‖_p → 0`, Hölder lifting to L^1, Degenne's\n          `maximal_ineq_norm` + `rightCont_iSup_ofReal_ne_top` for the running\n          max bounded a.s., and a `Nat.floor`-based set-inclusion argument\n          (modulo a μ-null set where the trajectory is unbounded).\n\n    The textbook also asserts continuous-time a.s. convergence and L^p\n    convergence in real time; both require path cadlag (not just right\n    continuity) and uniform integrability lifted to real time. Those are\n    not needed for the in-measure form stated here.\n\n    Axioms-clean per `#print axioms`: depends only on `propext`,\n    `Classical.choice`, `Quot.sound`. -/\ntheorem lp_continuous_martingale_full\n    {μ : Measure Ω} [IsFiniteMeasure μ] {𝓕 : Filtration ℝ mΩ}\n    {M : ℝ → Ω → ℝ} {p : ℝ} (hp : 1 < p)\n    (hM : Martingale M 𝓕 μ)\n    (hM_cont : ∀ ω, _root_.IsRightContinuous (fun t : ℝ => M t ω))\n    (hbound : ∃ R : ℝ,\n      ∀ t, eLpNorm (M t) (ENNReal.ofReal p) μ ≤ ENNReal.ofReal R) :\n    ∃ (M_inf : Ω → ℝ), Integrable M_inf μ ∧\n      (∀ᵐ ω ∂μ, Tendsto (fun n : ℕ => M (n : ℝ) ω) atTop (𝓝 (M_inf ω))) ∧\n      TendstoInMeasure μ M atTop M_inf :=\n  MathFin.lp_continuous_martingale_full hp hM hM_cont hbound\n"
+   },
+   "metadata": {
+    "chapter": 4,
+    "reference": "Theorem 4.3.10",
+    "citations": [
+     {
+      "key": "Saporito",
+      "locator": "Theorem 4.3.10"
+     }
+    ],
+    "difficulty": "advanced",
+    "formalization_status": "full",
+    "formalization_scope": "Full formal proof of the combined natural-a.s. + real-time-in-measure form of Theorem 4.3.10. Wraps MathFin.lp_continuous_martingale_full, which assembles: (a) natural-time a.s. convergence via dyadic sampling + Mathlib Submartingale.ae_tendsto_limitProcess + Hölder L^p → L^1; (b) sup_increment_measure_tendsto_zero via Degenne maximal_ineq_norm + eLpNorm-triangle + Hölder + integral conversion; (c) BddAbove of the increment running max a.s. via Degenne Submartingale.rightCont_iSup_ofReal_ne_top; (d) Nat.floor set-inclusion argument. Lives at MathFin/Probability/Martingales/LpContinuousMartingaleConvergence.lean (640 lines, 8 helpers + 3 public theorems). Textbook also asserts real-time a.s. + real-time L^p which require cadlag paths (stronger than right-continuous); not claimed here. Axioms-clean per #print axioms: depends only on propext, Classical.choice, Quot.sound.",
+    "v430_recovery": {
+     "from": "reduced_core",
+     "to": "library_wrapper",
+     "recorded_on": "2026-05-14",
+     "note": "Promoted via MathFin.lp_continuous_martingale_converges_at_naturals - dyadic sampling + Mathlib discrete-time convergence + Hölder L^p-to-L^1 bound. Continuous-time bridge and L^p convergence (p > 1) extensions are documented follow-on."
+    }
+   }
+  },
+  {
+   "id": "cm-prop-4.3.6",
+   "name": "Hitting Time of an Open Set is a Stopping Time",
+   "description": "Proposition 4.3.6: For a continuous adapted process X and an open set A, the hitting time τ_A = inf{t ≥ 0 : X_t ∈ A} is a stopping time",
+   "domain": "stopping_times",
+   "code": {
+    "lean": "import MathFin.Probability.Brownian.BrownianMartingale\n\nopen MeasureTheory ProbabilityTheory\nopen MathFin\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω}\n\n/-- Proposition 4.3.6 (full formal proof). For a continuous adapted process\n    `X` taking values in a topological space `β` with Borel σ-algebra, and\n    an open set `A ⊆ β`, the hitting time `hittingAfter X A 0` is a stopping\n    time w.r.t. any right-continuous filtration.\n\n    Direct re-export of `MathFin.isStoppingTime_hittingAfter_of_open`,\n    proved end-to-end via the classical rationals-density argument:\n       `{ω | τ < i} = ⋃_{q ∈ ℚ ∩ [0, i)} {ω | X_q ω ∈ A}`\n    is a countable union of `𝓕 i`-measurable sets (using openness of `A`,\n    continuity of `X(·, ω)`, and adaptedness of `X`). Then apply\n    `isStoppingTime_of_measurableSet_lt_of_isRightContinuous`. Axioms-clean\n    per `#print axioms`: depends only on `propext`, `Classical.choice`,\n    `Quot.sound`. -/\ntheorem hitting_time_open_is_stopping_time\n    {β : Type*} [TopologicalSpace β] [MeasurableSpace β] [BorelSpace β]\n    {𝓕 : Filtration ℝ mΩ} [𝓕.IsRightContinuous]\n    {X : ℝ → Ω → β} {A : Set β}\n    (hX_cont : ∀ ω, Continuous (fun t => X t ω)) (hX_adapted : Adapted 𝓕 X)\n    (hA_open : IsOpen A) :\n    IsStoppingTime 𝓕 (hittingAfter X A 0) :=\n  isStoppingTime_hittingAfter_of_open hX_cont hX_adapted hA_open\n"
+   },
+   "metadata": {
+    "chapter": 4,
+    "reference": "Proposition 4.3.6",
+    "citations": [
+     {
+      "key": "Saporito",
+      "locator": "Proposition 4.3.6"
+     }
+    ],
+    "difficulty": "intermediate",
+    "formalization_status": "full",
+    "formalization_scope": "Full formal proof of Proposition 4.3.6. Derives the conclusion from first principles using the classical rationals-density argument: {omega | tau_A omega < i} = union over rationals q in [0, i) of {omega | X_q omega in A}, where the non-trivial inclusion uses continuity of X(*, omega) and openness of A to upgrade an arbitrary real witness to a rational witness via Real.exists_rat_btwn. Each {omega | X_q omega in A} is in F_q (by adaptedness + measurability of open sets) and hence in F_i by monotonicity of the filtration. Countable union of F_i-measurable sets is F_i-measurable. Then apply Mathlib's isStoppingTime_of_measurableSet_lt_of_isRightContinuous (for right-continuous filtrations). The proof avoids Degenne's Choquet/Debut machinery (which has transitive sorryAx through Choquet/CompactSystem.lean) and lives at MathFin/Probability/Brownian/BrownianMartingale.lean (3 lemmas + main theorem). Axioms-clean per #print axioms: depends only on propext, Classical.choice, Quot.sound.",
+    "v430_recovery": {
+     "from": "reduced_core",
+     "to": "full",
+     "recorded_on": "2026-05-13",
+     "note": "Promoted to full via fresh classical rationals-density proof, bypassing Degenne Choquet/CompactSystem sorryAx dependency. #print axioms confirmed clean."
+    }
+   }
+  },
+  {
+   "id": "mf-admissible-wealth-supermartingale",
+   "name": "Admissible Wealth is a Supermartingale",
+   "description": "The wealth process of a continuous adapted holding against a Brownian-driven discounted price has a representative X with continuous paths that is a local martingale of the null-augmented Brownian filtration, almost surely equal to the localised Itô integral of the holding at every time of [0, T], adapted, frozen past T and 0 at time 0. When X is integrable at every time and bounded below by a constant, it is a supermartingale and its expectation at the horizon is at most zero.",
+   "domain": "martingales",
+   "code": {
+    "lean": "import MathFin.Probability.Brownian.Ito.AdmissibleWealth\n\nopen MeasureTheory ProbabilityTheory MathFin\nopen MathFin.ItoIntegralL2 (natFiltration)\nopen scoped NNReal ENNReal\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]\n  {B : ℝ≥0 → Ω → ℝ} {σ : ℝ≥0 → Ω → ℝ}\n\n/-- The wealth of an admissible strategy over a continuous adapted holding: a\n    representative `X` of the localised Itô integral of the holding against the\n    Brownian-driven discounted price — continuous paths, local martingale of the\n    null-augmented Brownian filtration, `0` at time `0` — is, when integrable at\n    each time and bounded below by a constant, a supermartingale, and the\n    expectation of the wealth at the horizon is at most zero. -/\ntheorem admissible_wealth_supermartingale_thm (hB : IsPreBrownianReal B μ) (T : ℝ≥0)\n    (hBmeas : ∀ t, Measurable (B t)) (hBcont : ∀ ω, Continuous fun t : ℝ≥0 ↦ B t ω)\n    (hadap : ∀ t, StronglyMeasurable[(natFiltration hBmeas t : MeasurableSpace Ω)] (σ t))\n    (hcont : ∀ ω, Continuous (fun t : ℝ≥0 ↦ σ t ω)) :\n    ∃ X : ℝ≥0 → Ω → ℝ,\n      (∀ᵐ ω ∂μ, ∀ t ∈ Icc 0 T, X t ω = ItoIntegralLocalised.localItoIntegral (μ := μ) T hBmeas\n        hadap hcont t ω) ∧\n      (∀ ω, Continuous fun t ↦ X t ω) ∧\n      (∀ a : ℝ, (∀ t, Integrable (X t) μ) → (∀ t ω, -a ≤ X t ω) →\n        Supermartingale X (ItoIntegralProcessLocalMartingaleGeneral.augFiltration (μ := μ)\n          hBmeas) μ ∧ ∫ ω, X T ω ∂μ ≤ 0) :=\n  MathFin.admissibleWealth_supermartingale hB T hBmeas hBcont hadap hcont\n"
+   },
+   "metadata": {
+    "chapter": 4,
+    "reference": "Bagaria, Lemma 4.8 (with Definition 4.7; engine: ch. 1, Lemma 1.16)",
+    "citations": [
+     {
+      "key": "BagariaFIDP",
+      "locator": "Lemma 4.8"
+     },
+     {
+      "key": "BagariaFIDP",
+      "locator": "ch. 1, Lemma 1.16"
+     }
+    ],
+    "difficulty": "advanced",
+    "formalization_status": "full",
+    "formalization_scope": "Full formal derivation of the bridge form of Bagaria's Lemma 4.8 for the library's wealth object: the discounted price is the Brownian-driven martingale part (under an equivalent martingale measure the discounted price is a local martingale, which in the library's Itô stack is of the σ●B form), the wealth is the localised Itô integral ∫ σ dB of a continuous adapted holding, and the supermartingale conclusion is stated for its everywhere-continuous representative under the null-augmented Brownian filtration (the representative exists by exists_continuous_localMartingale_localItoIntegral). Bagaria states the lemma for a wealth ∫₀ᵗ Δ d(S/A) against an arbitrary continuous local martingale S/A; here S/A is the Brownian-driven price. Integrability of the wealth at each time is a hypothesis: a wealth need not be integrable, Mathlib's conditional expectation is junk away from integrability, and Bagaria's E[πT/AT] is read with it. The engine (non-negative local martingale is a supermartingale, conditional monotone convergence and conditional Fatou) is proved in MathFin/Probability/Martingales/NonnegLocalMartingale.lean; neither conditional Fatou nor the non-negative-local-martingale supermartingale property was in Mathlib, BrownianMotion or MathFin before.",
+    "provenance": {
+     "source": "study-mathlib",
+     "model": "ZCode/GLM-5.3-flash",
+     "note": "Proof drafted by the model in the study-mathlib off-peak program; statements and prose checked against the cited source"
+    }
+   }
+  }
+ ]
 }
