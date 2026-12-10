@@ -50,8 +50,9 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 ### The forward price solves the forward SDE (2026-12-10)
 
 One `full` entry, `mf-forward-price-sde` (benchmarks/black_scholes.json), module
-`MathFin/Models/BlackScholes/ForwardSDE.lean`. It lands scan rows F20 and the F20 half of the
-foundations-and-rates group G-F3 (no upstream issue).
+`MathFin/Models/BlackScholes/ForwardSDE.lean` (`BlackScholes.forwardPricePath_solves_sde`). No
+upstream issue: the static forward `E_Q[S_T] = S₀ e^{rT}` of `Models/BlackScholes/Forward.lean`
+(`expected_terminal_eq_forward`) had no dynamics beside it.
 
 Proved (`BlackScholes.forwardPricePath_solves_sde`): in the physical Black–Scholes market, where
 the stock is `pathAssets S₀ m σ B` and solves `dS = mS dt + σS dB`
@@ -67,8 +68,8 @@ drift term vanishes (`forwardPricePath_riskNeutral_solves_sde`). The excess drif
 eq. (6.6).
 
 Not proved: the uniqueness of `θ = (m − r)/σ` across every traded Itô process driven by the same
-Brownian motion (the generic half of G-F3) — it needs a stochastic integral transported under the
-Girsanov measure, which the library does not have; that `pathAssets` is the unique SDE solution
+Brownian motion — it needs a stochastic integral transported under the Girsanov measure, which
+the library does not have; that `pathAssets` is the unique SDE solution
 (pathwise or Picard); and nothing about a dividend yield or a second asset.
 
 ### Dupire's formula on the discounted call surface (2026-12-10)
