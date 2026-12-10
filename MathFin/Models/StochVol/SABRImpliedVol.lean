@@ -480,10 +480,6 @@ theorem differentiableAt_sabrImpliedVol_F {K S α β ρ ν tex : ℝ} (hK : 0 < 
       have hfK : S / K ≠ 1 := fun h ↦ hKS ((div_eq_one_iff_eq hK.ne').mp h)
       exact Real.log_ne_zero_of_pos_of_ne_one (div_pos hS hK) hfK
     have hzdiff := differentiableAt_sabrZ (K := K) (α := α) (β := β) (ν := ν) hS hK
-    have hzx : DifferentiableAt ℝ (fun t : ℝ ↦ t / sabrX ρ t) (sabrZ K S α β ν) := by
-      refine differentiableAt_id.div (x := sabrZ K S α β ν) (d := sabrX ρ) ?_
-        (sabrX_ne_zero hρ1 hzS)
-      exact differentiableAt_sabrX hρ1 _
     have hXZ : DifferentiableAt ℝ (fun x ↦ sabrX ρ (sabrZ K x α β ν)) S := by
       exact DifferentiableAt.comp (x := S) (g := sabrX ρ)
         (f := fun x ↦ sabrZ K x α β ν)
@@ -539,10 +535,6 @@ theorem differentiableAt_sabrImpliedVol_alpha {K f α β ρ ν tex : ℝ} (hK : 
           (Real.rpow_pos_of_pos (mul_pos hf hK) _).ne')
         (Real.log_ne_zero_of_pos_of_ne_one (div_pos hf hK)
           (fun h ↦ hKS ((div_eq_one_iff_eq hK.ne').mp h)))
-    have hzx : DifferentiableAt ℝ (fun t : ℝ ↦ t / sabrX ρ t) (sabrZ K f α β ν) := by
-      refine differentiableAt_id.div (x := sabrZ K f α β ν) (d := sabrX ρ) ?_
-        (sabrX_ne_zero hρ1 hzS)
-      exact differentiableAt_sabrX hρ1 _
     have hXZ : DifferentiableAt ℝ (fun a ↦ sabrX ρ (sabrZ K f a β ν)) α := by
       exact DifferentiableAt.comp (x := α) (g := sabrX ρ)
         (f := fun a ↦ sabrZ K f a β ν)

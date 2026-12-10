@@ -10,7 +10,7 @@ public import MathFin.Models.BlackScholes.Market
 public import MathFin.Models.StochVol.SABRImpliedVol
 
 /-!
-# SABR chain-rule Greeks (at-the-money)
+# SABR chain-rule Greeks: at-the-money and fixed-strike
 
 Hagan, Kumar, Lesniewski & Woodward, "Managing Smile Risk," *Wilmott Magazine*,
 September 2002, pp. 84-108, §3.2: a European option `V = BS(f, K, σ_B(K, f), t_ex)` (eq. 3.5)
@@ -39,8 +39,11 @@ fixed at `K = f` and the spot `s` moving, priced at the ATM-vol curve evaluated 
   chain rules (eq. 3.9 and eq. 3.6 at general `K`): the same two identities for the vol read as
   the smile `s ↦ σ_B(K, s)` with the strike `K` held fixed, at a spot `S ≠ K`. They rest on
   `differentiableAt_sabrImpliedVol_F` / `differentiableAt_sabrImpliedVol_alpha`
-  (`StochVol/SABRImpliedVol.lean`), the differentiability of the smile away from the diagonal,
-  and on the derivative pair `hasDerivAt_sabrX` / `hasDerivAt_deriv_sabrX` of Hagan's `x(z)`.
+  (`StochVol/SABRImpliedVol.lean`), the differentiability of the smile away from the diagonal;
+  that differentiability in turn rests on the slope `hasDerivAt_sabrX` of Hagan's `x(z)` and
+  its sign fact `sabrX_ne_zero`. The second derivative `hasDerivAt_deriv_sabrX` is proved in
+  the same file as auxiliary machinery (no proof here consumes it; it is where a second-order
+  fixed-strike calculus would start).
 * `sabrImpliedVol_marketPrice_delta_chainRule`, `sabrImpliedVol_marketPrice_vega_chainRule` — the
   same two fixed-strike derivatives for the Black-Scholes market's call price at rate `0`.
 * `sabrImpliedVol_bsV_price_tendsto_atm` — the diagonal reduction: as the strike `K` tends to
