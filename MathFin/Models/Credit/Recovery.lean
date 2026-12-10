@@ -159,8 +159,10 @@ private theorem integrable_pathPV_treasuryRecoveryBond_principal (hτ : Measurab
 convention a defaulting bond is valued at the fraction `R` of the risk-free present value of its
 remaining cash flows; the zero-coupon form is the contract `treasuryRecoveryBond`. Against a
 default time `τ` with survival function `S` (`Q(τ ≤ u) = 1 − S u`) and a deterministic discount
-curve `D`, it is worth `D(T)·(R + (1 − R)·S(T))`: the recovered fraction `R·(1 − S(T))` plus the
-principal `S(T)`, both discounted at `T` — the convention's value `P(0,T)·(S(T) + R·(1 − S(T)))`. -/
+curve `D`, it is worth `D(T)·(R + (1 − R)·S(T))`: the expected recovery `R·(1 − S(T))` (the
+fraction `R` times the default probability `1 − S(T)`) plus the expected principal `S(T)` (the
+unit principal times the survival probability), both discounted at `T` — the convention's value
+`P(0,T)·(S(T) + R·(1 − S(T)))`. -/
 theorem value_treasuryRecoveryBond (hτ : Measurable τ)
     (hS : ∀ u : ℝ≥0, Q.real {ω | τ ω ≤ u} = 1 - S u) (D : ℝ≥0 → ℝ) (T : ℝ≥0) (R : ℝ) :
     (treasuryRecoveryBond T R).value Q (fun t _ ↦ D t) (defaultIndicator τ)
