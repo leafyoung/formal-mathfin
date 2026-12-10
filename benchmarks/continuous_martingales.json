@@ -1,5 +1,6 @@
 {
- "description": "Continuous-time martingale theorems from Saporito Ch 4.3 — routed to Lean (Mathlib MeasureTheory.Martingale)",
+ "alignment_source": "Several works: each entry's `reference` names its source (textbooks, papers and regulatory texts in mathematical finance)",
+ "description": "Continuous-time martingale theorems from Saporito Ch 4.3 and other works — routed to Lean (Mathlib MeasureTheory.Martingale); each entry's `reference` names its source",
  "theorems": [
   {
    "id": "cm-thm-4.3.7",
@@ -164,9 +165,9 @@
     "formalization_status": "full",
     "formalization_scope": "Full formal derivation of the bridge form of Bagaria's Lemma 4.8 for the library's wealth object: the discounted price is the Brownian-driven martingale part (under an equivalent martingale measure the discounted price is a local martingale, which in the library's Itô stack is of the σ●B form), the wealth is the localised Itô integral ∫ σ dB of a continuous adapted holding, and the supermartingale conclusion is stated for its everywhere-continuous representative under the null-augmented Brownian filtration (the representative exists by exists_continuous_localMartingale_localItoIntegral). Bagaria states the lemma for a wealth ∫₀ᵗ Δ d(S/A) against an arbitrary continuous local martingale S/A; here S/A is the Brownian-driven price. Integrability of the wealth at each time is a hypothesis: a wealth need not be integrable, Mathlib's conditional expectation is junk away from integrability, and Bagaria's E[πT/AT] is read with it. The engine — conditional monotone convergence (the convergence step of Bagaria's conditional-Fatou argument) and the non-negative-local-martingale supermartingale property — is proved in MathFin/Probability/Martingales/NonnegLocalMartingale.lean; neither conditional Fatou nor the non-negative-local-martingale supermartingale property was in Mathlib, BrownianMotion or MathFin before.",
     "provenance": {
-     "source": "study-mathlib",
+     "source": "mathfin",
      "model": "ZCode/GLM-5.3-flash",
-     "note": "Proof drafted by the model in the study-mathlib off-peak program; statements and prose checked against the cited source"
+     "note": "The formalization is new to the library; the proof was drafted by the disclosed model, and the statements and prose were checked against the cited source"
     }
    }
   }

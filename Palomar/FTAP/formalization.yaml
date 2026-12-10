@@ -163,7 +163,7 @@ alignment:
       module: benchmarks/conditional_expectation.json
       status: full 2 · wrapper 5 · reduced 0 · placeholder 0
       note: per-statement map in docs/coverage.md
-    - source: martingales (Saporito, Stochastic Processes)
+    - source: "Several works: each entry's `reference` names its source (textbooks, papers and regulatory texts in mathematical finance)"
       lean: 6 statements
       module: benchmarks/continuous_martingales.json
       status: full 4 · wrapper 2 · reduced 0 · placeholder 0
