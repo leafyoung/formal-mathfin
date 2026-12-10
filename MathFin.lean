@@ -95,6 +95,7 @@ public import MathFin.Probability.Martingales.LevyExpMartingale
 public import MathFin.Probability.Brownian.ExpMartingaleBrownian
 public import MathFin.Probability.Martingales.StoppedProcessPaths
 public import MathFin.Probability.Martingales.BoundedLocalMartingale
+public import MathFin.Probability.Martingales.FiniteVariationLocalMartingale
 public import MathFin.Probability.Brownian.LevyCharacterization
 public import MathFin.Probability.Brownian.Girsanov.GirsanovConstantTheta
 public import MathFin.Probability.Brownian.Girsanov.SimpleDoleansExponential
@@ -118,6 +119,7 @@ public import MathFin.Probability.Brownian.Wiener.WienerIntegralGaussian
 public import MathFin.Probability.Brownian.Wiener.WienerIntegralIndicator
 public import MathFin.Probability.Brownian.Wiener.WienerIntegralIto
 public import MathFin.Probability.Brownian.Wiener.WienerIntegralFiltration
+public import MathFin.Probability.Brownian.Wiener.WienerIntegralIndep
 -- Structural / principle modules:
 public import MathFin.Probability.Gaussian.StandardGaussianMGF
 public import MathFin.Probability.Analysis.ExponentialDiscount
@@ -140,6 +142,7 @@ public import MathFin.Probability.Laws.StudentT
 -- QRM foundations: quantile convergence, copulas and Sklar's theorem, Hoeffding's covariance
 -- identity, Marshall–Olkin common shocks, correlation fallacies, extreme value theory (GEV, GPD,
 -- maxima of Poisson-many losses)
+public import MathFin.Probability.Laws.MonteCarlo
 public import MathFin.Probability.Laws.QuantileConvergence
 public import MathFin.Probability.Laws.BernoulliCount
 public import MathFin.Probability.Dependence.Copula
@@ -194,6 +197,7 @@ public import MathFin.Probability.Brownian.Ito.ItoProcessPredictable
 public import MathFin.Probability.Analysis.FiniteMeasureCauchySchwarz
 public import MathFin.Probability.Analysis.StdSimplexMix
 public import MathFin.Probability.Analysis.StdSimplexProd
+public import MathFin.Probability.Analysis.JointVersion
 public import MathFin.Probability.Brownian.Ito.DriftProcessPredictable
 -- σ-realization: a bounded adapted continuous process as an Itô-integrand L² class (α4 gap)
 public import MathFin.Probability.Brownian.Ito.AdaptedProcessToLp
@@ -271,7 +275,9 @@ public import MathFin.Probability.Brownian.Ito.ItoFormulaTwoFactorLocal
 public import MathFin.Probability.Brownian.Ito.ItoFormulaTwoFactorUnbounded
 -- Deterministic drift Riemann-convergence (α4 brick b-tail): ∑θ(tₖ)²·Δτ → ∫₀ᵀθ²ds
 public import MathFin.Probability.Brownian.Ito.DriftRiemannConvergence
-public import MathFin.Probability.Brownian.Ito.DriftPath
+public import MathFin.Probability.Martingales.DriftPath
+public import MathFin.Probability.Martingales.DriftUniqueness
+public import MathFin.Probability.Brownian.Ito.ItoProcessLocalMartingale
 -- Continuous adapted-θ Girsanov assembly (α4 (c)): convergence core toward
 -- Btheta_isBrownianOn_adapted
 public import MathFin.Probability.Brownian.Girsanov.GirsanovAdaptedTheta
@@ -354,6 +360,11 @@ public import MathFin.Probability.Jumps.CompoundPoissonLaw
 public import MathFin.Probability.Jumps.CompoundPoissonMoments
 public import MathFin.Probability.Gaussian.GaussianPairLinearLaw
 public import MathFin.Probability.Gaussian.GaussianPartialMoments
+-- A one-sided Stein inequality for monotone functions, smoothing by a standard normal, and the
+-- regression of a normal signal on a transform of it plus normal noise
+public import MathFin.Probability.Gaussian.MonotoneStein
+public import MathFin.Probability.Gaussian.GaussianShift
+public import MathFin.Probability.Gaussian.NormalRegression
 public import MathFin.Probability.Brownian.Wiener.WienerIntegralExpMoment
 public import MathFin.Probability.Brownian.Girsanov.WienerIntegralGirsanov
 -- Weak uniqueness for the constant-coefficient integrated weak forward equation, via
@@ -435,12 +446,17 @@ public import MathFin.Pricing.Market
 public import MathFin.Pricing.BondPrice
 public import MathFin.Pricing.AmericanPrice
 public import MathFin.Pricing.OneDateMarket
+public import MathFin.Pricing.StockPriceModel
+public import MathFin.Pricing.RevealedMarket
+public import MathFin.Pricing.RevealedMarketNotIntegrable
 public import MathFin.Pricing.Parity
 public import MathFin.Pricing.StaticHedge
 public import MathFin.Pricing.AutocallValue
 public import MathFin.Pricing.DiscreteMarket
 -- The law of a Wiener-represented rate under the forward measure of a Wiener-represented account
 public import MathFin.Pricing.WienerIntegralForwardMeasure
+-- The change-of-numeraire drift rule for two numeraires whose logarithms are Wiener integrals
+public import MathFin.Pricing.WienerIntegralNumeraireDrift
 
 -- Models
 public import MathFin.Models.BlackScholes.GaussianGirsanov
@@ -480,6 +496,9 @@ public import MathFin.Models.BlackScholes.Forward
 public import MathFin.Models.BlackScholes.ForwardStart
 public import MathFin.Models.BlackScholes.HigherGreeks
 public import MathFin.Models.BlackScholes.VolChainRule
+-- The closed-form ladder of every k-th spot derivative of the call; the differentiated PDE at
+-- the delta and gamma; the same ladder for the call's market price
+public import MathFin.Models.BlackScholes.SpotDerivativeLadder
 public import MathFin.Models.BlackScholes.StrikeGreeks
 -- Local-vol skew of a tilted smile surface via Dupire's ratio; the rule of two
 public import MathFin.Models.LocalVol.ForwardSmile
@@ -600,6 +619,7 @@ public import MathFin.Models.ModelFree.Spreads
 public import MathFin.Models.ModelFree.CallSpreadDigital
 public import MathFin.Models.BlackScholes.DeltaHedge
 public import MathFin.Models.LocalVol.Dupire
+public import MathFin.Models.LocalVol.DupireDiscounted
 -- The Heston 2D affine transform at the generator/PDE level: the rho-shifted Riccati
 -- closed forms, the pricing PDE, and the gated real-moment profile
 public import MathFin.Models.StochVol.Heston
@@ -630,6 +650,7 @@ public import MathFin.Models.BlackScholes.BisectionIV
 -- Structural / principle modules:
 public import MathFin.Models.BlackScholes.StrikeConvexity
 public import MathFin.Models.BlackScholes.SpotConvexity
+public import MathFin.Models.BlackScholes.PayoffFlow
 public import MathFin.Models.ModelFree.PriceBounds
 public import MathFin.Models.ModelFree.CallPriceFunction
 public import MathFin.Models.ModelFree.MarketCallPrice
@@ -643,6 +664,7 @@ public import MathFin.Models.BlackScholes.NewtonConvergence
 public import MathFin.Models.Forwards.Black76
 public import MathFin.Models.Forwards.Black76Greeks
 public import MathFin.Models.Forwards.SchwartzOneFactor
+public import MathFin.Models.Forwards.SchwartzSmith
 -- Phase 13 additions:
 public import MathFin.Models.Binomial.Model
 public import MathFin.Models.Binomial.American
@@ -937,7 +959,10 @@ public import MathFin.Models.Rates.HJMLogBond
 -- The log-bond dynamics at a fixed time: the stochastic bracket is the Itô integral of sigma*
 public import MathFin.Models.Rates.HJMLogBondDynamics
 -- The expected discount factor of an HJM model with deterministic volatility
+public import MathFin.Models.Rates.HJMDeterministicVol
 public import MathFin.Models.Rates.HJMDiscountExpectation
+-- Ho–Lee as an HJM model: expected discount, coupon bond and the short-rate seam
+public import MathFin.Models.Rates.HJMHoLee
 
 -- Risk
 public import MathFin.Risk.Gaussian
@@ -952,6 +977,11 @@ public import MathFin.Risk.UtilityDerivation
 -- state) pointwise monotonicity and continuity
 public import MathFin.Risk.Coherent
 public import MathFin.Risk.CompleteMixability
+public import MathFin.Risk.CompleteMixability.Average
+public import MathFin.Risk.CompleteMixability.LargeN
+public import MathFin.Risk.CompleteMixability.Pairing
+public import MathFin.Risk.CompleteMixability.QuantileGrid
+public import MathFin.Risk.CompleteMixability.UniformPiece
 public import MathFin.Risk.ConvexOrderSums
 -- The positions convention of the ADEH paper is the loss convention at L ↦ ρ(−L)
 public import MathFin.Risk.PositionsConvention
@@ -1011,6 +1041,8 @@ public import MathFin.Risk.ComponentVaR
 public import MathFin.Risk.Credit.CreditRiskPlus
 public import MathFin.Risk.Credit.OneFactorCopula
 public import MathFin.Risk.Credit.OneFactorMerton
+-- The ends of the one-factor family and the risk-neutral probability shift
+public import MathFin.Risk.Credit.OneFactorEnds
 
 -- Choice
 public import MathFin.Choice.Portfolio.Markowitz
@@ -1122,6 +1154,9 @@ public import MathFin.Markets.Microstructure.GlostenMilgromCondExp
 public import MathFin.Markets.Microstructure.GlostenMilgromMarket
 public import MathFin.Markets.Microstructure.GlostenMilgromSequential
 public import MathFin.Markets.Microstructure.Kyle
+-- The one-period Gaussian Kyle equilibrium is unique among Borel strategies and pricing rules
+public import MathFin.Markets.Microstructure.KyleBestResponse
+public import MathFin.Markets.Microstructure.KyleUniqueness
 -- Contributed 2026-11 (#432–#467): lattices, smile interpolation and quoting, SABR Greeks,
 -- lookback and shout options, Marchenko–Pastur edges, concentrated-liquidity VaR
 public import MathFin.Models.Binomial.TrinomialMomentMatching
@@ -1135,3 +1170,15 @@ public import MathFin.Models.BlackScholes.ShoutFloorMonotonicity
 public import MathFin.Choice.Performance.MarchenkoPasturEdge
 public import MathFin.Markets.DeFi.ConcentratedLiquidityVaR
 public import MathFin.Models.ModelFree.BlackFormTail
+-- implied volatility at large strikes, the two exponential-moment indices, Piterbarg's conjecture
+public import MathFin.Probability.Analysis.LogDominated
+public import MathFin.Probability.Analysis.CallPayoff
+public import MathFin.Probability.Laws.CallTransform
+public import MathFin.Probability.Laws.ExpMoment.Indices
+public import MathFin.Probability.Laws.ExpMoment.TriplingScale
+public import MathFin.Probability.Laws.ExpMoment.SharpRises
+public import MathFin.Probability.Laws.ExpMoment.SpreadAtoms
+public import MathFin.Models.BlackScholes.LargeStrikeBounds
+public import MathFin.Models.ModelFree.LargeStrike.ImpliedVolLargeStrike
+public import MathFin.Models.ModelFree.LargeStrike.MarketImpliedVol
+public import MathFin.Models.ModelFree.LargeStrike.PiterbargConjecture
