@@ -21,8 +21,8 @@ diffusion `σF`: almost surely, for every `t ∈ [0, T]` at once,
 
 (`forwardPricePath_solves_sde`), the stochastic integral being `predItoIntegral` of the
 predictable integrand `σF` (`isStronglyPredictable_forwardDiffusion`). At the risk-neutral drift
-`m = r` the drift term vanishes (`forwardPricePath_riskNeutral_solves_sde`). The excess drift
-`(m − r)F = σF · (m − r)/σ` is `σF` times the market price of risk `θ = (m − r)/σ`
+`m = r` the drift term vanishes (`forwardPricePath_riskNeutral_solves_sde`). For `σ ≠ 0`, the
+excess drift `(m − r)F = σF · (m − r)/σ` is `σF` times the market price of risk `θ = (m − r)/σ`
 ([Hull] ch. 28, eq. (28.6); [BagariaFIDP] ch. 6 eq. (6.6)); not here: that `θ` is the same for
 every traded Itô process driven by `B`, which would transport a stochastic integral under the
 Girsanov measure.

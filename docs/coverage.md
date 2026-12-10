@@ -63,7 +63,7 @@ satisfies, almost surely for every `t ∈ [0, T]` at once,
 The shift identity `forwardPricePath_eq_pathAssets_shifted` makes the forward price path
 pointwise the Black–Scholes path of spot `S₀ e^{rT}` and drift rate `m − r`, so the proof is the
 canonical stock SDE instantiated at the shifted parameters. At the risk-neutral drift `m = r` the
-drift term vanishes (`forwardPricePath_riskNeutral_solves_sde`). The excess drift is
+drift term vanishes (`forwardPricePath_riskNeutral_solves_sde`). For `σ ≠ 0` the excess drift is
 `σF · (m − r)/σ`, `σF` times the market price of risk of Hull ch. 28 eq. (28.6) and Bagaria ch. 6
 eq. (6.6).
 
