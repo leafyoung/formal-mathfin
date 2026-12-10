@@ -1099,10 +1099,11 @@ full, 19 library wrappers, 31 reduced cores (the counts of the tree it lands on)
   (`value_treasuryRecoveryBond`); under the Cox default time the value reads off the hazard
   curve, `D(T)·(R + (1 − R)·hazardSurvival h T)` (`value_treasuryRecoveryBond_coxDefaultTime`).
   The convention is commonly read as paying the recovery at the default time; for a discount
-  curve nonzero on
-  `[0, T]` the discounted at-default payment `D(τ⁺)·R·D(T)/D(τ⁺)` is `R·D(T)·1{τ ≤ T}`
-  pointwise (with `D` read at `τ` made nonnegative), so the at-default timing has the value
-  `R·D(T)·(1 − S(T))`, the contract's recovery leg (`value_treasuryRecoveryAtDefault`). For a
+  curve nonzero on `[0, T]` the discounted at-default payment `D(τ⁺)·R·D(T)/D(τ⁺)` is
+  `R·D(T)·1{τ ≤ T}` pointwise (with `D` read at `τ` made nonnegative), so the at-default timing
+  has the value `R·D(T)·(1 − S(T))`, the contract's recovery leg
+  (`value_treasuryRecoveryAtDefault`). The scale `D(T)/D(τ⁺)` is the default-free forward bond
+  price that `bondPrice_deterministic` gives as a ratio `D T / D t`. For a
   constant payment the at-default-versus-maturity gap is `ρ·E[(D(τ) − D(T))·1{τ ≤ T}]`
   (`value_scale_cdsProtectionAtDefault_sub_pay`, `MathFin/Models/Credit/DefaultTime.lean`); the
   treasury recovery's per-path scale is the instance that closes it. Cited:
@@ -1110,10 +1111,11 @@ full, 19 library wrappers, 31 reduced cores (the counts of the tree it lands on)
   the open account in Berd (2009) §4.2, which names each convention's source paper, and the
   closed forms are consequences of those definitions, proved here rather than transcribed — the
   two primaries were not reachable in open access, and the entry discloses this. Section 4.2 is
-  definitional; its own assessment of the conventions (they fit market behaviour poorly when
-  bonds trade at substantial discounts, and recovery of par is advocated instead) concerns
-  market adequacy, which this entry does not formalize. Not proved: stochastic rates, intensity or recovery (the closed forms are the
-  deterministic ones); recovery of par is the existing `Cox.protectionLeg` and is not restated.
+  definitional; its own assessment of the conventions (neither fits market behaviour well when
+  bonds trade at substantial discounts, recovery of treasury is called wholly unsuitable for
+  valuing credit-risky instruments, and recovery of par is advocated instead) concerns market
+  adequacy, which this entry does not formalize. Not proved: stochastic rates, intensity or recovery (the closed forms are the
+  deterministic ones); recovery of par is the existing `Cox.protectionLeg` and is not restated. The split's general form is `thieleFactor_eq_exp_neg_integral` (`MathFin/Insurance/Mortality.lean`), of which `hazardSurvival_lossHazard_split` is the zero-anchored credit instance; a model module does not import a limb, so it is proved in the credit module, and `Funding.fundedDiscount_eq` is its constant-rate form.
   Axioms-clean, `full`.
 
 ### Monte Carlo Greeks and the Euler step (2026-11-28)

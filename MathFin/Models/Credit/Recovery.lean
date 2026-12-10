@@ -63,14 +63,21 @@ recovery's per-path scale `R·D(T)/D(τ⁺)` is the instance that closes it.
 The Duffie–Singleton and Jarrow–Turnbull papers were not reachable in open access; the two
 conventions here follow the account of [Berd2009], §4.2, which
 names each convention's source paper, and the bibliographic data of both primaries is taken from
-that account's reference list, whose printed title for the Jarrow–Turnbull article was corrected
-against publisher metadata. Section 4.2 is definitional: the closed forms here are consequences
-of the definitions it states, proved in this module rather than transcribed, and the section's own
-assessment of the conventions (they fit market behaviour poorly when bonds trade at substantial
-discounts, and recovery of par is advocated instead) concerns market adequacy, which this entry
-does not formalize. A constant-funding-rate cousin of the split exists in the library as the
-private `Funding.fundedDiscount_eq`; `hazardSurvival_lossHazard_split` is its time-varying
-generalization.
+that account's reference list, completed and corrected against publisher metadata (the list
+prints a volume and a first page for each, and a working-paper title for the Jarrow–Turnbull
+article). Section 4.2 is definitional: the closed forms here are consequences of the definitions
+it states, proved in this module rather than transcribed, and the section's own assessment of the
+conventions (neither fits market behaviour well when bonds trade at substantial discounts,
+recovery of treasury is called wholly unsuitable for valuing credit-risky instruments, and
+recovery of par is advocated instead) concerns market adequacy, which this entry does not
+formalize.
+
+Two relatives of the split are in the library. `thieleFactor_eq_exp_neg_integral`
+(`MathFin/Insurance/Mortality.lean`) is its general form: at two integrable forces the Thiele
+factor `exp(−∫ₜˢ δ)·S(s)/S(t)` equals `exp(−∫ₜˢ(δ + μ))`, which at `t = 0`, with `μ` the
+loss-adjusted hazard, is `hazardSurvival_lossHazard_split`. That theorem sits in a limb that
+imports the models, and a model module does not import a limb, so the credit instance is proved
+here. The private `Funding.fundedDiscount_eq` is its constant-rate form.
 
 ## Tags
 
@@ -88,7 +95,8 @@ open Real MeasureTheory intervalIntegral
 fractional-recovery-of-market-value convention a defaulting bond loses the fraction `L` of its
 value just prior to default, so the defaultable discount factor `exp(−∫(r + λ·L))` — the hazard
 survival at the defaultable short rate `r + λ·L` — is the risk-free discount `exp(−∫ r)` times
-the survival at the loss-adjusted hazard `λ·L` (`hazardSurvival` at `lam·L`). -/
+the survival at the loss-adjusted hazard `λ·L` (`hazardSurvival` at `lam·L`). The zero-anchored
+credit instance of `thieleFactor_eq_exp_neg_integral` (`MathFin/Insurance/Mortality.lean`). -/
 theorem hazardSurvival_lossHazard_split {r lam L : ℝ → ℝ} (T : ℝ)
     (hr : IntervalIntegrable r volume 0 T)
     (hlamL : IntervalIntegrable (fun s ↦ lam s * L s) volume 0 T) :
@@ -101,7 +109,9 @@ theorem hazardSurvival_lossHazard_split {r lam L : ℝ → ℝ} (T : ℝ)
 
 /-- **Recovery of market value at constant rates**: the defaultable discount factor at the flat
 defaultable short rate `r + λ·L` is the flat risk-free discount `exp(−r·T)` times the
-constant-hazard survival at `λ·L`. -/
+constant-hazard survival at `λ·L`. It is the public statement, with `L = 1` and the sides
+swapped, of the step that `cdsAnnuity_eq_riskyAnnuity` and `cdsLosses_eq_riskyAnnuity_mul` in
+`Cox.lean` prove inline. -/
 theorem hazardSurvival_const_lossHazard (r lam L T : ℝ) :
     hazardSurvival (fun _ ↦ r + lam * L) T
       = Real.exp (-(r * T)) * survivalProbability (lam * L) 0 T := by
@@ -180,8 +190,10 @@ omit [IsProbabilityMeasure Q] in
 /-- **Recovery of treasury, paid at the default time, has the same value.** The convention pays
 at default the fraction `R` of the risk-free present value of the remaining cash flows; for a
 zero-coupon bond and a discount curve `D` (read at `τ` made nonnegative) that is nonzero on
-`[0, T]`, that payment at the default time `τ` is `R·D(T)/D(τ⁺)`, whose discounted value is
-`R·D(T)·1{τ ≤ T}` pointwise: the discounting and the treasury value cancel. Its value is
+`[0, T]`, that payment at the default time `τ` is `R·D(T)/D(τ⁺)`: `R` times the default-free
+forward bond price, which `bondPrice_deterministic` gives as the ratio `D T / D t`. The payment's
+discounted value is `R·D(T)·1{τ ≤ T}` pointwise: the discounting and the treasury value cancel.
+Its value is
 `R·D(T)·(1 − S(T))`, the value of `treasuryRecoveryBond`'s recovery leg — so the contract's
 maturity-paid form and the convention's at-default form are worth the same. -/
 theorem value_treasuryRecoveryAtDefault (hτ : Measurable τ)
