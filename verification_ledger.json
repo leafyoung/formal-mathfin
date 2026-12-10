@@ -5365,6 +5365,13 @@
       "input_hash": "1078eaabcfc0f47af194c1bad819048fc4584afdf04f9ed3c44ab7c1f7aed5fe",
       "verified_at_commit": "a43e8e4"
     },
+    "mf-sabr-fixed-strike-chain-rule": {
+      "benchmark_file": "black_scholes.json",
+      "date": "2026-12-10",
+      "elapsed_s": 4.2,
+      "input_hash": "1c4b25cc63aa8a84119f79bc916ed6654b4fb8f120894ef8d61ab9b630bc98ea",
+      "verified_at_commit": "c92f8ce"
+    },
     "mf-sabr-fk-omega0-nu-zero-limit": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-12-10",
