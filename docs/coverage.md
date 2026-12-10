@@ -47,6 +47,35 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### SABR fixed-strike chain-rule Greeks (2026-12-11)
+
+One `full` entry, `mf-sabr-fixed-strike-chain-rule` (benchmarks/black_scholes.json), module
+`MathFin/Models/ModelFree/SABRChainRuleGreeks.lean` plus the machinery in
+`MathFin/Models/StochVol/SABRImpliedVol.lean`. It closes the disclosed gap of
+`mf-sabr-atm-chain-rule-delta` (the map's item: the landed ATM chain rule proved
+`σ_B(f, f)`'s chain rule, not Hagan's genuine fixed-strike one).
+
+Proved: the derivative pair of Hagan's `x(z)` — `hasDerivAt_sabrX` (`x'(z) = 1/√(1-2ρz+z²)`)
+and `hasDerivAt_deriv_sabrX` (`x''(z) = -(z-ρ)/(1-2ρz+z²)^{3/2}`), `|ρ| < 1`, with the sign
+fact `sabrX_ne_zero` (`x(z)` has the sign of `z`) and the log-argument positivity
+`sabrX_arg_pos` at every `z`; the smile's differentiability away from the diagonal
+(`differentiableAt_sabrImpliedVol_F`, `differentiableAt_sabrImpliedVol_alpha`, no hypothesis
+on `ν` or `α` needed for the forward case since `ν/α = 0` makes the `z/x(z)` factor constant);
+the fixed-strike chain-rule Delta of eq. 3.9 (`sabrImpliedVol_bsV_delta_chainRule`,
+`sabrImpliedVol_marketPrice_delta_chainRule`) and Vega of eq. 3.6
+(`sabrImpliedVol_bsV_vega_chainRule`, `sabrImpliedVol_marketPrice_vega_chainRule`) at general
+`K ≠ S`, each in `bsV` and market-price form; and the diagonal value reduction
+`sabrImpliedVol_bsV_price_tendsto_atm` (as `K → S` the fixed-strike price family tends to the
+ATM price family the landed ATM chain rule differentiates). The paper prints no derivative of
+`x(z)`; the pair is derived here. Corpus counts: 1028 → 1029 theorems, 978 → 979 `full`.
+
+Not proved: the slope-level diagonal reduction — the limit of the fixed-strike smile slope as
+`K → S` differs from the ATM curve's slope by the smile's strike-slope `∂σ_B/∂K` (the Vega's
+vol-slope does reduce; the difference is disclosed in the module's scope section, not
+formalized as a theorem); eq. 3.10 (the `σ_ATM, β, ρ, ν` parametrization, where `α` re-marks
+to hold `σ_ATM` fixed as `f` moves); and any error bound of the asymptotic smile against the
+true SABR implied volatility.
+
 ### Dupire's formula on the discounted call surface (2026-12-10)
 
 One `full` entry, `mf-dupire-local-vol-discounted` (benchmarks/black_scholes.json), module
