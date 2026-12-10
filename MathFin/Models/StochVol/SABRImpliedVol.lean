@@ -58,6 +58,15 @@ formulas
 
 * `tendsto_sabrImpliedVol_atm` — eq. 2.17a tends to eq. 2.18 as `K → f`
   (for `f > 0`, `α ≠ 0`, `ν ≠ 0`, `ρ ≠ 1`, any `β`, `t_ex`).
+* `hasDerivAt_sabrX`, `hasDerivAt_deriv_sabrX` — the slope and second derivative of
+  `x(z)`: `x'(z) = 1/√(1 - 2ρz + z²)`, `x''(z) = -(z - ρ)/(1 - 2ρz + z²)^{3/2}`
+  (`|ρ| < 1`; not printed in the paper, derived here), with the sign fact
+  `sabrX_ne_zero` (`x(z)` has the sign of `z`).
+* `differentiableAt_sabrImpliedVol_F` — the smile `f ↦ σ_B(K, f)` is differentiable in
+  the forward at `S ≠ K` (`0 < K, 0 < S, |ρ| < 1`); at `S = K` its `z / x(z)` factor is
+  not even continuous. `differentiableAt_sabrImpliedVol_alpha` — differentiable in `α`
+  (`α ≠ 0`). These are the differentiability facts the fixed-strike chain rule
+  (`ModelFree/SABRChainRuleGreeks.lean`) consumes.
 * `hasDerivAt_log_sabrBackbone` — `d/df log (α / f^(1-β)) = (β - 1) / f` (`f, α > 0`).
 * `hasDerivAt_log_sabrBackbone_exp` — the backbone law in log-log form:
   `d/dv log (α / (e^v)^(1-β)) = β - 1` (`α > 0`).
