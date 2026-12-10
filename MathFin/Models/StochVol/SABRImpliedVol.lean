@@ -298,14 +298,19 @@ argument is positive at *every* `z`, so `sabrX ρ` is differentiable on all of `
 `x'(z) = 1/√(1 - 2ρz + z²)` and `x''(z) = -(z - ρ)/(1 - 2ρz + z²)^{3/2}`. Both closed forms
 and the sign fact `x(z)` has the sign of `z` are derived here. -/
 
-private theorem sabrX_radicand_pos {ρ : ℝ} (hρ1 : |ρ| < 1) (z : ℝ) :
+/-- **The radicand of `x(z)`'s square root is positive at every `z`** (`|ρ| < 1`):
+`1 - 2ρz + z² = (z - ρ)² + (1 - ρ²) > 0`, so `sabrX ρ` is defined on all of `ℝ`. -/
+theorem sabrX_radicand_pos {ρ : ℝ} (hρ1 : |ρ| < 1) (z : ℝ) :
     0 < 1 - 2 * ρ * z + z ^ 2 := by
   have hρ2 : (0:ℝ) < 1 - ρ ^ 2 := by obtain ⟨h1, h2⟩ := abs_lt.mp hρ1; nlinarith
   have h : 1 - 2 * ρ * z + z ^ 2 = (z - ρ) ^ 2 + (1 - ρ ^ 2) := by ring
   rw [h]
   exact add_pos_of_nonneg_of_pos (sq_nonneg (z - ρ)) hρ2
 
-private theorem sabrX_sqrt_gt_abs {ρ : ℝ} (hρ1 : |ρ| < 1) (z : ℝ) :
+/-- **The square root in `x(z)` exceeds `|z - ρ|`** (`|ρ| < 1`): the two sides have squares
+differing by `1 - ρ²`. This is what makes the log's argument
+`√(1 - 2ρz + z²) + z - ρ` positive at every `z`. -/
+theorem sabrX_sqrt_gt_abs {ρ : ℝ} (hρ1 : |ρ| < 1) (z : ℝ) :
     |z - ρ| < Real.sqrt (1 - 2 * ρ * z + z ^ 2) := by
   have hρ2 : (0:ℝ) < 1 - ρ ^ 2 := by obtain ⟨h1, h2⟩ := abs_lt.mp hρ1; nlinarith
   have hs : (Real.sqrt (1 - 2 * ρ * z + z ^ 2)) ^ 2 = 1 - 2 * ρ * z + z ^ 2 :=
