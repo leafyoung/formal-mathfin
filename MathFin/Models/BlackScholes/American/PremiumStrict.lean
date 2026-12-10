@@ -79,8 +79,10 @@ variable {Ω : Type*} [MeasurableSpace Ω]
 /-- **The Black–Scholes put closed form is strictly below its intrinsic value in the deep
 in-the-money strip.** For `r > 0`, `T > 0`, `S > 0` with `S < K * (1 - e^{-rT})`, the closed
 form `bsP K r σ S T` is strictly below `K - S`. Only the range `Φ ≤ 1` of the normal CDF
-enters, so no hypothesis on `σ` is needed. The strip is exactly where
-`K - S - bsP = K * (1 - e^{-rT}) + K * e^{-rT} * (1 - Φ(-d₂)) - S * Φ(d₁)` is positive. -/
+enters, so no hypothesis on `σ` is needed: inside the strip the decomposition
+`K - S - bsP = K * (1 - e^{-rT}) + K * e^{-rT} * (1 - Φ(-d₂)) - S * Φ(d₁)` is positive. The
+theorem claims the strip only; it does not locate the full positivity region of the
+decomposition. -/
 theorem bsP_lt_intrinsic_of_deep_in_the_money {K r σ S : ℝ} {T : ℝ≥0}
     (hK : 0 < K) (hr : 0 < r) (hT : 0 < (T : ℝ)) (hS : 0 < S)
     (hregion : S < K * (1 - Real.exp (-(r * T)))) :
