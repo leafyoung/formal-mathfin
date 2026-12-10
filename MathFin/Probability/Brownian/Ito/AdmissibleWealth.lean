@@ -18,8 +18,8 @@ a constant is a supermartingale, so its expectation at the horizon is at most it
 at time zero, which is zero for a wealth that starts from nothing. This is the direction of the
 fundamental theorems that needs no completeness and no uniqueness of the measure: any one
 equivalent martingale measure rules out arbitrage, because an admissible strategy that ends
-non-negative with positive probability would have non-positive expected gains and could not be
-almost surely non-negative unless it were almost surely zero.
+almost surely non-negative has non-positive expected gain, so it is almost surely zero
+whenever it is strictly positive with positive probability.
 
 The wealth here is the Itô integral `∫ σ dB` of a continuous adapted holding against the
 Brownian-driven discounted price (`localItoIntegral`); for a merely locally square-integrable
@@ -90,18 +90,19 @@ theorem admissibleWealth_supermartingale (hB : IsPreBrownianReal B μ) (T : ℝ�
   obtain ⟨X, hXmod, hXcont, hXloc, -, hXad, hXfr, hX0⟩ :=
     ItoIntegralLocalised.exists_continuous_localMartingale_localItoIntegral hB T hBmeas hBcont
       hadap hcont
-  refine ⟨X, hXmod, hXcont, hXloc, hXad, hXfr, hX0, fun a hint hbound => ⟨?_, ?_⟩⟩
-  · exact boundedBelow_localMartingale_supermartingale hXloc hXad hint hbound
+  have hsup : ∀ a : ℝ, (∀ t, Integrable (X t) μ) → (∀ t ω, -a ≤ X t ω) →
+      Supermartingale X (ItoIntegralProcessLocalMartingaleGeneral.augFiltration (μ := μ)
+        hBmeas) μ :=
+    fun a hint hbound => boundedBelow_localMartingale_supermartingale hXloc hXad hint hbound
+  refine ⟨X, hXmod, hXcont, hXloc, hXad, hXfr, hX0, fun a hint hbound => ⟨hsup a hint hbound, ?_⟩⟩
   · set 𝓕 : Filtration ℝ≥0 mΩ :=
       ItoIntegralProcessLocalMartingaleGeneral.augFiltration (μ := μ) hBmeas with hFdef
-    have hsup : Supermartingale X 𝓕 μ :=
-      boundedBelow_localMartingale_supermartingale hXloc hXad hint hbound
     have hsf : SigmaFinite (μ.trim (𝓕.le 0)) := (isFiniteMeasure_trim _).toSigmaFinite
     have hstep : ∫ ω, X T ω ∂μ = ∫ ω, μ[X T | 𝓕 0] ω ∂μ := by
       rw [integral_condExp (𝓕.le 0)]
     rw [hstep]
     calc ∫ ω, μ[X T | 𝓕 0] ω ∂μ ≤ ∫ ω, X 0 ω ∂μ :=
-        integral_mono_ae integrable_condExp (hint 0) (hsup.condExp_ae_le zero_le)
+        integral_mono_ae integrable_condExp (hint 0) ((hsup a hint hbound).condExp_ae_le zero_le)
       _ = 0 := by simp only [hX0]; simp
 
 end MathFin

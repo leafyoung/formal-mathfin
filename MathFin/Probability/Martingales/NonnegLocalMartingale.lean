@@ -237,11 +237,11 @@ theorem nonneg_localMartingale_supermartingale (hX : IsLocalMartingale X 𝓕 P)
     intro n
     filter_upwards with ω
     exact le_ciInf fun k => hYnn (k + n) j ω
+  have hbdd : ∀ f : ℕ → ℝ, (∀ k, 0 ≤ f k) → BddBelow (range f) :=
+    fun f h => ⟨0, fun b ⟨k, hb⟩ => by rw [← hb]; exact h k⟩
   have hZle : ∀ n ω, Z n ω ≤ Y n j ω := by
     intro n ω
     simp only [hZdef]
-    have hbdd : ∀ f : ℕ → ℝ, (∀ k, 0 ≤ f k) → BddBelow (range f) :=
-      fun f h => ⟨0, fun b ⟨k, hb⟩ => by rw [← hb]; exact h k⟩
     simpa using ciInf_le (hbdd _ fun k => hYnn (k + n) j ω) 0
   have hZint : ∀ n, Integrable (Z n) P := by
     intro n
@@ -256,8 +256,6 @@ theorem nonneg_localMartingale_supermartingale (hX : IsLocalMartingale X 𝓕 P)
     simp only [hZdef]
     exact le_ciInf fun l =>
       (by
-        have hbdd : ∀ f : ℕ → ℝ, (∀ k, 0 ≤ f k) → BddBelow (range f) :=
-          fun f h => ⟨0, fun b ⟨k, hb⟩ => by rw [← hb]; exact h k⟩
         rw [show l + k = l + (k - n) + n from by omega]
         exact ciInf_le (hbdd _ fun i => hYnn (i + n) j ω) (l + (k - n)))
   have hZtend : ∀ᵐ ω ∂P, Tendsto (fun n ↦ Z n ω) atTop (𝓝 (X j ω)) := by
