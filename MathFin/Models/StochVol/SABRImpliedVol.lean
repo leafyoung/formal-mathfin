@@ -281,6 +281,153 @@ theorem tendsto_sabrImpliedVol_atm {f α β ρ ν tex : ℝ} (hf : 0 < f) (hα :
     congr 1
     ring
 
+/-! ### The fixed-strike machinery: `x(z)` away from the origin
+
+Hagan et al. print no derivative of `x(z)` (eq. 2.17c); the fixed-strike chain rule needs
+`sabrX`'s slope. For `|ρ| < 1` the square root `√(1 - 2ρz + z²)` is positive and the log's
+argument is positive at *every* `z`, so `sabrX ρ` is differentiable on all of `ℝ`, with
+`x'(z) = 1/√(1 - 2ρz + z²)` and `x''(z) = -(z - ρ)/(1 - 2ρz + z²)^{3/2}`. Both closed forms
+and the sign fact `x(z)` has the sign of `z` are derived here. -/
+
+private theorem sabrX_radicand_pos {ρ : ℝ} (hρ1 : |ρ| < 1) (z : ℝ) :
+    0 < 1 - 2 * ρ * z + z ^ 2 := by
+  have hρ2 : (0:ℝ) < 1 - ρ ^ 2 := by obtain ⟨h1, h2⟩ := abs_lt.mp hρ1; nlinarith
+  have h : 1 - 2 * ρ * z + z ^ 2 = (z - ρ) ^ 2 + (1 - ρ ^ 2) := by ring
+  rw [h]
+  exact add_pos_of_nonneg_of_pos (sq_nonneg (z - ρ)) hρ2
+
+private theorem sabrX_sqrt_gt_abs {ρ : ℝ} (hρ1 : |ρ| < 1) (z : ℝ) :
+    |z - ρ| < Real.sqrt (1 - 2 * ρ * z + z ^ 2) := by
+  have hρ2 : (0:ℝ) < 1 - ρ ^ 2 := by obtain ⟨h1, h2⟩ := abs_lt.mp hρ1; nlinarith
+  have hs : (Real.sqrt (1 - 2 * ρ * z + z ^ 2)) ^ 2 = 1 - 2 * ρ * z + z ^ 2 :=
+    Real.sq_sqrt ((sabrX_radicand_pos hρ1 z).le)
+  have hkey : (z - ρ) ^ 2 < 1 - 2 * ρ * z + z ^ 2 := by nlinarith [hρ2]
+  exact (sq_lt_sq₀ (abs_nonneg _) (Real.sqrt_nonneg _)).mp (by rw [hs, sq_abs]; exact hkey)
+
+/-- **The argument of `sabrX`'s logarithm is positive at every `z`** (`|ρ| < 1`):
+`√(1 - 2ρz + z²) + z - ρ > 0`, since the square root exceeds `|z - ρ|`. -/
+theorem sabrX_arg_pos {ρ : ℝ} (hρ1 : |ρ| < 1) (z : ℝ) :
+    0 < Real.sqrt (1 - 2 * ρ * z + z ^ 2) + z - ρ := by
+  obtain ⟨h1, h2⟩ := abs_lt.mp (sabrX_sqrt_gt_abs hρ1 z)
+  linarith [Real.sqrt_pos.mpr (sabrX_radicand_pos hρ1 z)]
+
+/-- **`sabrX` is positive at positive `z`** (`|ρ| < 1`): `x(z) > 0` for `z > 0`. -/
+theorem sabrX_pos_of_pos {ρ z : ℝ} (hρ1 : |ρ| < 1) (hz : 0 < z) : 0 < sabrX ρ z := by
+  unfold sabrX
+  have h1ρ : (0:ℝ) < 1 - ρ := by linarith [abs_lt.mp hρ1 |>.2]
+  have harg := sabrX_arg_pos hρ1 z
+  have hrad := sabrX_radicand_pos hρ1 z
+  rcases le_total z 1 with hle | hlt
+  · have h1z : (0:ℝ) ≤ 1 - z := by linarith
+    have hkey : 1 - 2 * ρ * z + z ^ 2 > (1 - z) ^ 2 := by
+      have hz2 : z * (1 - ρ) > 0 := mul_pos hz h1ρ
+      nlinarith
+    have hg : Real.sqrt (1 - 2 * ρ * z + z ^ 2) > 1 - z :=
+      (sq_lt_sq₀ h1z (Real.sqrt_nonneg _)).mp (by rw [Real.sq_sqrt hrad.le]; exact hkey)
+    have hratio : (Real.sqrt (1 - 2 * ρ * z + z ^ 2) + z - ρ) / (1 - ρ) > 1 := by
+      rw [gt_iff_lt, one_lt_div h1ρ]
+      linarith
+    exact Real.log_pos hratio
+  · have hs : (0:ℝ) < Real.sqrt (1 - 2 * ρ * z + z ^ 2) := Real.sqrt_pos.mpr hrad
+    have hratio : (Real.sqrt (1 - 2 * ρ * z + z ^ 2) + z - ρ) / (1 - ρ) > 1 := by
+      rw [gt_iff_lt, one_lt_div h1ρ]
+      linarith
+    exact Real.log_pos hratio
+
+/-- **`sabrX` is negative at negative `z`** (`|ρ| < 1`): `x(z) < 0` for `z < 0`. -/
+theorem sabrX_neg_of_neg {ρ z : ℝ} (hρ1 : |ρ| < 1) (hz : z < 0) : sabrX ρ z < 0 := by
+  unfold sabrX
+  have h1ρ : (0:ℝ) < 1 - ρ := by linarith [abs_lt.mp hρ1 |>.2]
+  have harg := sabrX_arg_pos hρ1 z
+  have hrad := sabrX_radicand_pos hρ1 z
+  have h1z : (0:ℝ) < 1 - z := by linarith
+  have hz2 : z * (1 - ρ) < 0 := mul_neg_of_neg_of_pos hz h1ρ
+  have hkey : 1 - 2 * ρ * z + z ^ 2 < (1 - z) ^ 2 := by nlinarith
+  have hg : Real.sqrt (1 - 2 * ρ * z + z ^ 2) < 1 - z :=
+    (sq_lt_sq₀ (Real.sqrt_nonneg _) h1z.le).mp (by rw [Real.sq_sqrt hrad.le]; exact hkey)
+  have hratio : (Real.sqrt (1 - 2 * ρ * z + z ^ 2) + z - ρ) / (1 - ρ) < 1 := by
+    rw [div_lt_one h1ρ]
+    linarith
+  exact Real.log_neg (div_pos harg h1ρ) hratio
+
+/-- **`sabrX` vanishes only at `z = 0`** (`|ρ| < 1`): `x(z) ≠ 0` for `z ≠ 0` — the sign fact
+`x(z)` has the sign of `z`, which is what makes `z / x(z)` differentiable away from the
+origin. -/
+theorem sabrX_ne_zero {ρ z : ℝ} (hρ1 : |ρ| < 1) (hz : z ≠ 0) : sabrX ρ z ≠ 0 := by
+  rcases lt_or_gt_of_ne hz with h | h
+  · exact ne_of_lt (sabrX_neg_of_neg hρ1 h)
+  · exact ne_of_gt (sabrX_pos_of_pos hρ1 h)
+
+/-- **The slope of `x(z)`** (`|ρ| < 1`): `x'(z) = 1/√(1 - 2ρz + z²)`. Hagan et al. print no
+derivative of `x(z)` (eq. 2.17c); this is the machinery the fixed-strike chain rule needs.
+At `z = 0` it reduces to `hasDerivAt_sabrX_zero` (`x'(0) = 1`, the removable singularity of
+`z / x(z)`). -/
+theorem hasDerivAt_sabrX {ρ : ℝ} (hρ1 : |ρ| < 1) (z : ℝ) :
+    HasDerivAt (sabrX ρ) (1 / Real.sqrt (1 - 2 * ρ * z + z ^ 2)) z := by
+  have h1ρ : (1:ℝ) - ρ ≠ 0 := sub_ne_zero.mpr (Ne.symm (ne_of_lt (abs_lt.mp hρ1 |>.2)))
+  have hrad := sabrX_radicand_pos hρ1 z
+  have harg := sabrX_arg_pos hρ1 z
+  have hquad : HasDerivAt (fun w : ℝ ↦ 1 - 2 * ρ * w + w ^ 2) (2 * z - 2 * ρ) z := by
+    refine ((((hasDerivAt_id' z).const_mul (2 * ρ)).const_sub (1:ℝ)).add
+      (hasDerivAt_pow 2 z)).congr_deriv ?_
+    ring
+  have hg := hquad.sqrt (Ne.symm (LT.lt.ne hrad))
+  have hu := ((hg.add (hasDerivAt_id' z)).sub_const ρ).div_const (1 - ρ)
+  have hl := hu.log (div_ne_zero (ne_of_gt harg) h1ρ)
+  refine hl.congr_deriv ?_
+  simp only [Pi.add_apply]
+  have hne : Real.sqrt (1 - 2 * ρ * z + z ^ 2) + z - ρ ≠ 0 := ne_of_gt harg
+  have hgne : Real.sqrt (1 - 2 * ρ * z + z ^ 2) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr hrad)
+  have hsplit : ((2 * z - 2 * ρ) / (2 * Real.sqrt (1 - 2 * ρ * z + z ^ 2)) + 1) / (1 - ρ) /
+      ((Real.sqrt (1 - 2 * ρ * z + z ^ 2) + z - ρ) / (1 - ρ))
+      = ((2 * z - 2 * ρ) / (2 * Real.sqrt (1 - 2 * ρ * z + z ^ 2)) + 1) /
+        (Real.sqrt (1 - 2 * ρ * z + z ^ 2) + z - ρ) := by
+    field_simp [h1ρ, hne]
+  have hnum : (2 * z - 2 * ρ) / (2 * Real.sqrt (1 - 2 * ρ * z + z ^ 2)) + 1
+      = (Real.sqrt (1 - 2 * ρ * z + z ^ 2) + z - ρ) / Real.sqrt (1 - 2 * ρ * z + z ^ 2) := by
+    have h2 : (2 * z - 2 * ρ) / (2 * Real.sqrt (1 - 2 * ρ * z + z ^ 2))
+        = (z - ρ) / Real.sqrt (1 - 2 * ρ * z + z ^ 2) := by
+      field_simp
+    rw [h2, eq_div_iff hgne, add_mul, div_mul_cancel₀ _ hgne, one_mul]
+    ring
+  rw [hsplit, hnum]
+  field_simp [hne, hgne]
+
+/-- `sabrX ρ` is differentiable at every `z` (`|ρ| < 1`). -/
+theorem differentiableAt_sabrX {ρ : ℝ} (hρ1 : |ρ| < 1) (z : ℝ) :
+    DifferentiableAt ℝ (sabrX ρ) z := (hasDerivAt_sabrX hρ1 z).differentiableAt
+
+/-- The derivative of `sabrX ρ` in closed form (`|ρ| < 1`). -/
+theorem deriv_sabrX {ρ : ℝ} (hρ1 : |ρ| < 1) (z : ℝ) :
+    deriv (sabrX ρ) z = 1 / Real.sqrt (1 - 2 * ρ * z + z ^ 2) := (hasDerivAt_sabrX hρ1 z).deriv
+
+/-- **The second derivative of `x(z)`** (`|ρ| < 1`): `x''(z) = -(z - ρ)/(1 - 2ρz + z²)^{3/2}`
+in the form `HasDerivAt (deriv (sabrX ρ))`, stated with the square root cubed. Like `x'`,
+not printed in Hagan et al. At `z = 0`: `x''(0) = ρ` (`hasDerivAt_deriv_sabrX_zero`). -/
+theorem hasDerivAt_deriv_sabrX {ρ : ℝ} (hρ1 : |ρ| < 1) (z : ℝ) :
+    HasDerivAt (deriv (sabrX ρ))
+      (-(z - ρ) / (Real.sqrt (1 - 2 * ρ * z + z ^ 2)) ^ 3) z := by
+  have hrad := sabrX_radicand_pos hρ1 z
+  have hquad : HasDerivAt (fun w : ℝ ↦ 1 - 2 * ρ * w + w ^ 2) (2 * z - 2 * ρ) z := by
+    refine ((((hasDerivAt_id' z).const_mul (2 * ρ)).const_sub (1:ℝ)).add
+      (hasDerivAt_pow 2 z)).congr_deriv ?_
+    ring
+  have hg := hquad.sqrt (Ne.symm (LT.lt.ne hrad))
+  have hgne : Real.sqrt (1 - 2 * ρ * z + z ^ 2) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr hrad)
+  have hinv := hg.inv hgne
+  have hnear : deriv (sabrX ρ) =ᶠ[𝓝 z] fun w ↦ (Real.sqrt (1 - 2 * ρ * w + w ^ 2))⁻¹ := by
+    filter_upwards with w
+    calc deriv (sabrX ρ) w = 1 / Real.sqrt (1 - 2 * ρ * w + w ^ 2) := (hasDerivAt_sabrX hρ1 w).deriv
+      _ = (Real.sqrt (1 - 2 * ρ * w + w ^ 2))⁻¹ := by rw [one_div]
+  refine (hinv.congr_of_eventuallyEq hnear).congr_deriv ?_
+  field_simp [Real.sq_sqrt hrad.le]
+
+/-- At `z = 0` the second derivative is the correlation: `x''(0) = ρ` (`|ρ| < 1`). -/
+theorem hasDerivAt_deriv_sabrX_zero {ρ : ℝ} (hρ1 : |ρ| < 1) :
+    HasDerivAt (deriv (sabrX ρ)) ρ 0 := by
+  refine (hasDerivAt_deriv_sabrX hρ1 0).congr_deriv ?_
+  norm_num
+
 /-! ### The backbone law -/
 
 /-- Along the leading-order ATM curve `σ(f) = α / f^(1-β)`, `d log σ / df = (β - 1) / f`,
