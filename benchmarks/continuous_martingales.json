@@ -159,6 +159,10 @@
      {
       "key": "BagariaFIDP",
       "locator": "ch. 1, Lemma 1.16"
+     },
+     {
+      "key": "BagariaFIDP",
+      "locator": "ch. 1, Lemma 1.14"
      }
     ],
     "difficulty": "advanced",

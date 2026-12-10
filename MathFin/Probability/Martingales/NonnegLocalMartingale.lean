@@ -45,8 +45,8 @@ every lemma states the integrability it consumes.
 
 ## References
 
-* [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], Lemma 1.16,
-  Definition 4.7, Lemma 4.8
+* [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], ch. 1, Lemma 1.14,
+  Lemma 1.16; Definition 4.7, Lemma 4.8
 
 ## Tags
 
