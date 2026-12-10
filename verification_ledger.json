@@ -3167,6 +3167,13 @@
       "input_hash": "4e2fd33417cc48c327cde9e4d96c22c198c68bf3ffaacefc24f3f9c334ac8564",
       "verified_at_commit": "e8eff38"
     },
+    "mf-forward-price-sde": {
+      "benchmark_file": "black_scholes.json",
+      "date": "2026-12-10",
+      "elapsed_s": 7.6,
+      "input_hash": "be59b1d78d763f92f6720364e47c682120b6b8187f18e630c381f6bbad715226",
+      "verified_at_commit": "632f2b2"
+    },
     "mf-forward-rate-nonflat": {
       "benchmark_file": "interest_rates.json",
       "date": "2026-12-05",
