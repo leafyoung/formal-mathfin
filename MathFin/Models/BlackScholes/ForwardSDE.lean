@@ -138,8 +138,8 @@ continuous paths under `μ`, almost surely, for every `t ∈ [0, T]` at once,
   `F_t = S₀ e^{rT} + ∫₀ᵗ (m − r) F_s ds + (∫₀ᵗ σF dB)_t`,
 
 where `F = forwardPricePath S₀ m r σ T B` and the stochastic integral is `predItoIntegral` of
-the predictable integrand `σF`. The stock's physical drift `m` and the rate `r` enter only
-through `m − r`. -/
+the predictable integrand `σF`. The stock's physical drift `m` and the rate `r` enter the
+dynamics only through `m − r`. -/
 theorem forwardPricePath_solves_sde (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t))
     (hBcont : ∀ ω, Continuous fun t : ℝ≥0 ↦ B t ω) (T : ℝ≥0) (S_0 m r σ : ℝ) :
     ∀ᵐ ω ∂μ, ∀ t ∈ Icc (0 : ℝ≥0) T,
