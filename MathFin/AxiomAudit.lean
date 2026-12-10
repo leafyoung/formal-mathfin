@@ -4014,6 +4014,23 @@ Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms MathFin.Contracts.Merton.calibration_curve
 
+/-! ### The forward price SDE (2026-12-10) -/
+
+/-- info: 'MathFin.Contracts.BlackScholes.forwardPricePath_solves_sde' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.Contracts.BlackScholes.forwardPricePath_solves_sde
+
+/-- info: 'MathFin.Contracts.BlackScholes.forwardPricePath_eq_pathAssets_shifted' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.Contracts.BlackScholes.forwardPricePath_eq_pathAssets_shifted
+
+/-- info: 'MathFin.Contracts.BlackScholes.forwardPricePath_riskNeutral_solves_sde' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.Contracts.BlackScholes.forwardPricePath_riskNeutral_solves_sde
+
 /-- info: 'MathFin.ItoIntegralL2.natFiltration' depends on axioms: [propext,
 Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

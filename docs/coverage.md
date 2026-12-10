@@ -47,6 +47,31 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The forward price solves the forward SDE (2026-12-10)
+
+One `full` entry, `mf-forward-price-sde` (benchmarks/black_scholes.json), module
+`MathFin/Models/BlackScholes/ForwardSDE.lean`. It lands scan rows F20 and the F20 half of the
+foundations-and-rates group G-F3 (no upstream issue).
+
+Proved (`BlackScholes.forwardPricePath_solves_sde`): in the physical Black–Scholes market, where
+the stock is `pathAssets S₀ m σ B` and solves `dS = mS dt + σS dB`
+(`BlackScholes.pathAssets_solves_sde` at `r := m`), the forward price `F_t = e^{r(T−t)} S_t`
+satisfies, almost surely for every `t ∈ [0, T]` at once,
+`F_t = S₀ e^{rT} + ∫₀ᵗ (m − r) F_s ds + (∫₀ᵗ σF dB)_t`, the stochastic integral being
+`predItoIntegral` of the predictable integrand `σF` (`isStronglyPredictable_forwardDiffusion`).
+The shift identity `forwardPricePath_eq_pathAssets_shifted` makes the forward price path
+pointwise the Black–Scholes path of spot `S₀ e^{rT}` and drift rate `m − r`, so the proof is the
+canonical stock SDE instantiated at the shifted parameters. At the risk-neutral drift `m = r` the
+drift term vanishes (`forwardPricePath_riskNeutral_solves_sde`). The excess drift is
+`σF · (m − r)/σ`, `σF` times the market price of risk of Hull ch. 28 eq. (28.6) and Bagaria ch. 6
+eq. (6.6).
+
+Not proved: the uniqueness of `θ = (m − r)/σ` across every traded Itô process driven by the same
+Brownian motion (the generic half of G-F3) — it needs a stochastic integral transported under the
+Girsanov measure, which the library does not have; that `pathAssets` is the unique SDE solution
+(pathwise or Picard); and nothing about a dividend yield or a second asset.
+
+
 ### Dupire's formula on the discounted call surface (2026-12-10)
 
 One `full` entry, `mf-dupire-local-vol-discounted` (benchmarks/black_scholes.json), module

@@ -826,6 +826,7 @@ public import MathFin.Models.BlackScholes.BlackScholes
 public import MathFin.Models.BlackScholes.BlackScholesExchange
 public import MathFin.Models.BlackScholes.BlackScholesAsian
 public import MathFin.Models.BlackScholes.BlackScholesSDE
+public import MathFin.Models.BlackScholes.ForwardSDE
 public import MathFin.Models.BlackScholes.BlackScholesChooser
 public import MathFin.Models.BlackScholes.BlackScholesHedge
 public import MathFin.Models.BlackScholes.BlackScholesContractHedge

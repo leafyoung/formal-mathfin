@@ -2965,6 +2965,44 @@
         "formalization_status": "full",
         "formalization_scope": "Real exponent strictly between zero and one, zero terminal variance weight, nonnegative maturity, positive volatility of volatility and absolute correlation at most one. The rate argument of the existing profile is the carry r minus q."
       }
+    },
+    {
+      "id": "mf-forward-price-sde",
+      "name": "The Forward Price Solves dF = (m − r)F dt + σF dB",
+      "description": "In the physical Black–Scholes market — a pre-Brownian motion B with continuous paths, stock S = pathAssets S₀ m σ B (so dS = mS dt + σS dB), financing rate r — the forward price F_t = e^{r(T−t)} S_t satisfies, almost surely for every t ∈ [0, T] at once, F_t = S₀e^{rT} + ∫₀ᵗ (m−r)F_s ds + (∫₀ᵗ σF dB)_t, the stochastic integral being the library's predItoIntegral of the predictable integrand σF. The stock's physical drift m and the rate r enter only through the excess m − r; at m = r the drift term vanishes (the m = r instance is forwardPricePath_riskNeutral_solves_sde). The proof is the pointwise shift identity F = pathAssets (S₀e^{rT}) (m−r) σ B with the canonical stock SDE pathAssets_solves_sde.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.Models.BlackScholes.ForwardSDE\n\nopen MeasureTheory ProbabilityTheory Set\nopen MathFin MathFin.Contracts.BlackScholes MathFin.ItoIntegralL2\n  MathFin.ItoIntegralLocalised\nopen scoped NNReal\n\n/-- In the physical Black–Scholes market the forward price `e^{r(T−t)}S_t` solves\n`dF = (m − r)F dt + σF dB` almost surely on `[0, T]`. -/\ntheorem forwardPrice_solves_sde' {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}\n    [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B μ)\n    (hBmeas : ∀ t, Measurable (B t)) (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω)\n    (T : ℝ≥0) (S_0 m r σ : ℝ) :\n    ∀ᵐ ω ∂μ, ∀ t ∈ Icc (0 : ℝ≥0) T,\n      forwardPricePath S_0 m r σ T B () t ω\n        = S_0 * Real.exp (r * (T : ℝ))\n          + ∫ s in Ioc 0 t, (m - r) * forwardPricePath S_0 m r σ T B () s ω ∂timeMeasure\n          + predItoIntegral (μ := μ) T hBmeas\n              (isStronglyPredictable_forwardDiffusion hBmeas hBcont S_0 m r σ T) t ω :=\n  forwardPricePath_solves_sde hB hBmeas hBcont T S_0 m r σ\n"
+      },
+      "metadata": {
+        "chapter": 14,
+        "reference": "Hull, Options, Futures, and Other Derivatives, 11th ed. (2021), ch. 14 (the forward-price example) and ch. 28 eq. (28.1)–(28.6); Bagaria, Notes on Fixed Income Derivative Pricing, ch. 6 eq. (6.6); printed form verified in Garven (2019). No code copied.",
+        "citations": [
+          {
+            "key": "Hull",
+            "locator": "ch. 14"
+          },
+          {
+            "key": "Hull",
+            "locator": "ch. 28"
+          },
+          {
+            "key": "BagariaFIDP",
+            "locator": "ch. 6, eq. (6.6)"
+          },
+          {
+            "key": "GarvenForwardIto",
+            "locator": "eq. (5)"
+          },
+          {
+            "key": "ShreveSCFII",
+            "locator": "§4.4"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written: MathFin.Contracts.BlackScholes.forwardPricePath_solves_sde in MathFin/Models/BlackScholes/ForwardSDE.lean. The SDE is the integral form F_t = F_0 + ∫(m−r)F ds + (∫σF dB)_t with predItoIntegral, the library's form for an Itô-process SDE (as in BlackScholes.pathAssets_solves_sde); the drift (m−r)F and the diffusion σF are read off that identity. The forward price is the no-arbitrage process e^{r(T−t)}S_t; its t = 0 expectation form E_Q[S_T] = S₀e^{rT} is expected_terminal_eq_forward and is not restated here. Not proved by this entry: the uniqueness of the market price of risk θ = (m−r)/σ across every traded Itô process driven by the same Brownian motion (stating it would transport a stochastic integral under the Girsanov measure, which the library does not yet have), and that the pathAssets path is the unique SDE solution. The theorem assumes a pre-Brownian motion with continuous paths, the same hypothesis as pathAssets_solves_sde."
+      }
     }
   ]
 }
