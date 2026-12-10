@@ -855,6 +855,11 @@ public import MathFin.Models.Credit.DefaultTimeMesh
 -- The accrual convention on the grid CDS: the risky annuity, CS01, jump to default, and the
 -- first-order mesh bounds for the payment-convention cost
 public import MathFin.Models.Credit.DefaultTimeAccrual
+-- The American put's early-exercise premium is strictly positive: the European closed
+-- form is strictly below its intrinsic value in the deep-in-the-money strip, the
+-- stopping-tower value strictly above the closed form at every spot below the exercise
+-- threshold, and the market price of the European put strictly below the tower value
+public import MathFin.Models.BlackScholes.American.PremiumStrict
 -- Continuous-time American put option exercise-boundary geometry
 public import MathFin.Models.BlackScholes.American.Stopping.Regularity.PhysicalBoundaryConvexity
 public import MathFin.Models.BlackScholes.American.Stopping.Verification.PlanePartial

@@ -596,6 +596,39 @@
         "formalization_status": "full",
         "formalization_scope": "Full formal proof. The pricing-measure clause is isPricingMeasure_constGirsanovMeasure (MathFin/Models/BlackScholes/Market.lean). americanPrice_market_europeanPutPayoff and its normalized form in MathFin/Models/BlackScholes/American/AmericanMarketPrice.lean. The path W_u + θ min(u, H) (constBthetaPath) is at each time almost surely the Girsanov Brownian motion B^θ (constBtheta_ae_eq_path: constBtheta_drift_ae up to H, driftContinuousMod_of_ge after), so as an adapted modification it is a filtered pre-Brownian motion under the Girsanov measure (IsFilteredPreBrownian.congr, MathFin/Probability/Brownian/BrownianMartingale.lean). Up to H the deflated exercise value equals the discounted risk-neutral put reward of that path on every path (exerciseValue_europeanPutPayoff_eq_putRewardAt), so the stopping values agree (stoppingValue_congr); law invariance (americanPutValue_eq_brownianAmericanPut) and the normalization (brownianAmericanPut_normalization) finish. SCOPE: the put without dividends, the price at time 0; the American price is not shown to be a superhedging price; hypotheses: W pre-Brownian, each W t measurable, continuous paths, σ > 0, T ≤ H, K > 0, r ≥ 0, S₀ > 0."
       }
+    },
+    {
+      "id": "mf-american-put-premium-strict",
+      "name": "Continuous American Put Early-Exercise Premium Strictness",
+      "description": "For a positive strike K, positive risk-free rate r, positive volatility sigma, positive maturity T and positive spot S, the early-exercise premium of the American put over the European put is strictly positive in three forms. The Black-Scholes put closed form bsP is strictly below its intrinsic value K - S once the spot is below the discount gap K * (1 - exp(-r*T)); the step uses only the range of the normal CDF. The optimal-stopping tower's American put value is strictly above the closed form at every spot strictly below the exercise threshold, from the payoff equality on the exercise region (exerciseSet_eq_interval) and the strict spot-antitonicity of K - S - bsP (derivative -Phi(d1) < 0). And the Black-Scholes market price of the European put equals bsP at the Girsanov pricing measure (the Q-risk-neutral asset B^theta is a pre-Brownian motion under Q, so the maturity exercise evaluates to the closed form) and is strictly below the tower value on the deep-in-the-money strip. The canonical exercise boundary is strictly positive at positive maturities, so the exercise-region strictness is non-vacuous. Strictness at spots of the continuation region above the strip in the priced form, above the exercise threshold or at the threshold spot in the model form, and the Carr-Jarrow-Myneni integral decomposition are not derived here.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.Models.BlackScholes.American.PremiumStrict\n\nopen MeasureTheory ProbabilityTheory MathFin.BlackScholes.AmericanPut.Stopping\nopen scoped NNReal\n\ntheorem american_put_premium_strict {Ω : Type*} [MeasurableSpace Ω]\n    {W : ℝ≥0 → Ω → ℝ} {μ : Measure Ω} [IsProbabilityMeasure μ]\n    (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))\n    {S_0 m r σ K : ℝ} {T H : ℝ≥0} (hσ : 0 < σ) (hTH : T ≤ H)\n    (hB : Measurable (constBtheta (μ := μ) hWmeas ((m - r) / σ) H).uncurry)\n    (hK : 0 < K) (hr : 0 < r) (hS : 0 < S_0) (hT : 0 < (T : ℝ))\n    (hregion : S_0 < K * (1 - Real.exp (-(r * T)))) :\n    (market μ hWmeas S_0 m r σ).price (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)\n        (europeanPut K T) <\n      americanPutValue (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)\n        (natFiltration hWmeas) (constBtheta (μ := μ) hWmeas ((m - r) / σ) H) K r 0 σ S_0 T :=\n  MathFin.Contracts.BlackScholes.price_europeanPut_lt_americanPutValue_of_deep_in_the_money\n    hW hWmeas hσ hTH hB hK hr hS hT hregion\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "P. Carr, R. A. Jarrow and R. Myneni, Alternative characterizations of American put options, Mathematical Finance 2(2) (1992), 87-106; J. C. Hull, Options, Futures, and Other Derivatives, 11th ed., ch. 11 (Early Exercise); I. Karatzas and S. E. Shreve, Methods of Mathematical Finance, Springer (1998), 2.5",
+        "citations": [
+          {
+            "key": "CarrJarrowMyneni1992"
+          },
+          {
+            "key": "Hull",
+            "locator": "ch. 11"
+          },
+          {
+            "key": "KaratzasShreve1998",
+            "locator": "§2.5"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "reduced_core",
+        "formalization_scope": "Reduced core: strictness holds on the named regions only. In the priced (market) form the deep-in-the-money strip S0 < K * (1 - exp(-r*T)); the priced-form strictness at spots of the continuation region above that strip is not derived. In the model (tower) form the exercise region S below the exercise threshold; the continuation region above the threshold and the threshold spot itself are not derived. Not proved: the Carr-Jarrow-Myneni integral decomposition of the premium.",
+        "provenance": {
+          "source": "mathfin",
+          "note": "The strictness statements are classical (Hull ch. 11 early exercise; Carr-Jarrow-Myneni 1992 for the decomposition context). The formalization was substantially AI-assisted (ZCode/GLM-5.3 off-peak run, 2026-12)."
+        }
+      }
     }
   ]
 }

@@ -1285,18 +1285,6 @@
   "file":
   "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Risk/AcceptanceSet.lean"},
  {"uses": [],
-  "title": "Complete mixability",
-  "text":
-  "A law $\\mu$ is $n$-completely mixable when some coupling of $n$ copies of\n  $\\mu$ has an almost surely constant sum. Measure-preserving maps whose values add up to a\n  constant give such a coupling, and mixes concatenate. The uniform law on a simplex with $n$\n  vertices is $n$-completely mixable through the cyclic shifts of its vertices, and the uniform\n  law on a centrally symmetric set is $2k$-completely mixable for every $k \\ge 1$.",
-  "name": "MathFin.CompletelyMixable",
-  "module": "MathFin.Risk.CompleteMixability",
-  "line": 99,
-  "leanOk": true,
-  "latexEnv": "definition",
-  "label": "def:complete-mixability",
-  "file":
-  "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Risk/CompleteMixability.lean"},
- {"uses": [],
   "title": "Survival function",
   "text":
   "$S_X(t) = P(X > t)$, the probability that the age at death $X$ exceeds\n  $t$.",
@@ -1308,6 +1296,18 @@
   "label": "def:survival-function",
   "file":
   "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Insurance/SurvivalModel.lean"},
+ {"uses": [],
+  "title": "Complete mixability",
+  "text":
+  "A law $\\mu$ is $n$-completely mixable when some coupling of $n$ copies of\n  $\\mu$ has an almost surely constant sum. Measure-preserving maps whose values add up to a\n  constant give such a coupling, and mixes concatenate. The uniform law on a simplex with $n$\n  vertices is $n$-completely mixable through the cyclic shifts of its vertices, and the uniform\n  law on a centrally symmetric set is $2k$-completely mixable for every $k \\ge 1$.",
+  "name": "MathFin.CompletelyMixable",
+  "module": "MathFin.Risk.CompleteMixability",
+  "line": 100,
+  "leanOk": true,
+  "latexEnv": "definition",
+  "label": "def:complete-mixability",
+  "file":
+  "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Risk/CompleteMixability.lean"},
  {"uses":
   ["def:canonical-american-price",
    "def:american-put-value",
@@ -2492,18 +2492,6 @@
   "label": "thm:physical-measure-pricing",
   "file":
   "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Models/BlackScholes/BlackScholesPhysical.lean"},
- {"uses": ["def:quantile"],
-  "title": "Quantile transform and probability integral transform",
-  "text":
-  "For a probability measure $\\mu$ on $\\mathbb{R}$ the quantile function\n  pushes the uniform law on $(0,1)$ to $\\mu$. Conversely, if $X$ has law $\\mu$ with continuous\n  distribution function $F$, then $F(X)$ is uniform on $(0,1)$ (`hasLaw_cdf`).",
-  "name": "MathFin.hasLaw_quantile",
-  "module": "MathFin.Probability.Laws.Quantile",
-  "line": 175,
-  "leanOk": true,
-  "latexEnv": "theorem",
-  "label": "thm:quantile-transform",
-  "file":
-  "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Probability/Laws/Quantile.lean"},
  {"uses": [],
   "title": "Marginal utility is a state-price density",
   "text":
@@ -2546,18 +2534,6 @@
   "label": "thm:euler-allocation",
   "file":
   "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Risk/ComponentVaR.lean"},
- {"uses": ["def:market", "def:contract", "def:contract-value"],
-  "title": "The pricing functional",
-  "text":
-  "A market is a filtered space with traded assets and a positive numéraire. A\n  pricing measure up to $T$ is a probability measure equivalent to the reference measure on\n  $\\mathcal F_T$ under which every deflated asset, frozen at $T$, is a martingale, and the price of\n  a contract under it is the expectation of its deflated cash flows. State-price pricing, the\n  change of numéraire, the conditional bond price, superreplication and gains-neutral measures are\n  instances.",
-  "name": "MathFin.Market.price",
-  "module": "MathFin.Pricing.Market",
-  "line": 179,
-  "leanOk": true,
-  "latexEnv": "definition",
-  "label": "def:pricing-functional",
-  "file":
-  "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Pricing/Market.lean"},
  {"uses": ["def:market", "def:pricing-measure", "thm:marginal-utility-is-sdf"],
   "title": "A stationary log portfolio is the numéraire portfolio, one period",
   "text":
@@ -2570,6 +2546,30 @@
   "label": "thm:log-optimal-numeraire-one-period",
   "file":
   "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Choice/Utility/MarketMarginalUtility.lean"},
+ {"uses": ["def:market", "def:contract", "def:contract-value"],
+  "title": "The pricing functional",
+  "text":
+  "A market is a filtered space with traded assets and a positive numéraire. A\n  pricing measure up to $T$ is a probability measure equivalent to the reference measure on\n  $\\mathcal F_T$ under which every deflated asset, frozen at $T$, is a martingale, and the price of\n  a contract under it is the expectation of its deflated cash flows. State-price pricing, the\n  change of numéraire, the conditional bond price, superreplication and gains-neutral measures are\n  instances.",
+  "name": "MathFin.Market.price",
+  "module": "MathFin.Pricing.Market",
+  "line": 179,
+  "leanOk": true,
+  "latexEnv": "definition",
+  "label": "def:pricing-functional",
+  "file":
+  "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Pricing/Market.lean"},
+ {"uses": ["def:quantile"],
+  "title": "Quantile transform and probability integral transform",
+  "text":
+  "For a probability measure $\\mu$ on $\\mathbb{R}$ the quantile function\n  pushes the uniform law on $(0,1)$ to $\\mu$. Conversely, if $X$ has law $\\mu$ with continuous\n  distribution function $F$, then $F(X)$ is uniform on $(0,1)$ (`hasLaw_cdf`).",
+  "name": "MathFin.hasLaw_quantile",
+  "module": "MathFin.Probability.Laws.Quantile",
+  "line": 180,
+  "leanOk": true,
+  "latexEnv": "theorem",
+  "label": "thm:quantile-transform",
+  "file":
+  "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Probability/Laws/Quantile.lean"},
  {"uses": [],
   "title": "Change of numéraire",
   "text":
@@ -3452,7 +3452,7 @@
   "For a price process whose time-$s$ marginal is integrable and any smooth\n  compactly supported $\\psi$, $\\int \\psi''(K)\\,C(s,K)\\,dK = E[\\psi(X_s)]$, where $C(s,K) =\n  E[(X_s - K)^+]$ is the call surface at zero rates: $\\partial_K^2 C(s,\\cdot)$ is the law of\n  $X_s$ as a distribution. The weak form, for an arbitrary law.",
   "name": "MathFin.Dupire.breedenLitzenberger_weak",
   "module": "MathFin.Models.LocalVol.Dupire",
-  "line": 370,
+  "line": 371,
   "leanOk": true,
   "latexEnv": "theorem",
   "label": "thm:breeden-litzenberger",
@@ -3746,6 +3746,18 @@
   "label": "thm:quotes-market-realisation",
   "file":
   "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Models/ModelFree/CallPriceInterpolation.lean"},
+ {"uses": ["def:complete-mixability", "def:convex-order"],
+  "title": "A complete mix is the convex-order minimum of the sum",
+  "text":
+  "If an integrable law $\\mu$ on $\\mathbb R$ is $n$-completely mixable, the\n  complete mix's sum is below, in convex order, the sum under every coupling of $n$ copies of\n  $\\mu$ (`convexOrder_sum_of_completelyMixable`): the constant is the common mean, and Jensen's\n  inequality (`ConvexOrder.dirac_integral_le`) compares it with any law of that mean.",
+  "name": "MathFin.CompletelyMixable.exists_convexOrder_min",
+  "module": "MathFin.Risk.CompleteMixability",
+  "line": 497,
+  "leanOk": true,
+  "latexEnv": "theorem",
+  "label": "thm:complete-mix-convex-order-minimum",
+  "file":
+  "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Risk/CompleteMixability.lean"},
  {"uses": ["thm:expected-utility-axioms", "def:expected-utility"],
   "title": "von Neumann–Morgenstern representation theorem",
   "text":
@@ -3758,18 +3770,6 @@
   "label": "thm:von-neumann-morgenstern",
   "file":
   "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Choice/Utility/VonNeumannMorgensternRepresentation.lean"},
- {"uses": ["def:complete-mixability", "def:convex-order"],
-  "title": "A complete mix is the convex-order minimum of the sum",
-  "text":
-  "If an integrable law $\\mu$ on $\\mathbb R$ is $n$-completely mixable, the\n  complete mix's sum is below, in convex order, the sum under every coupling of $n$ copies of\n  $\\mu$ (`convexOrder_sum_of_completelyMixable`): the constant is the common mean, and Jensen's\n  inequality (`ConvexOrder.dirac_integral_le`) compares it with any law of that mean.",
-  "name": "MathFin.CompletelyMixable.exists_convexOrder_min",
-  "module": "MathFin.Risk.CompleteMixability",
-  "line": 499,
-  "leanOk": true,
-  "latexEnv": "theorem",
-  "label": "thm:complete-mix-convex-order-minimum",
-  "file":
-  "/home/runner/work/formal-mathfin/formal-mathfin/MathFin/Risk/CompleteMixability.lean"},
  {"uses":
   ["def:stock-price-model",
    "def:market",
@@ -3893,7 +3893,7 @@
   "For an Itô process whose local variance $\\sigma_{loc}(K)^2 K^2$ is a\n  continuous version of $E[\\delta_t^2 \\mid X_t = K]$ on a window of strikes, at every strike\n  of the window with $\\partial_K^2 C > 0$: $\\sigma_{loc}(K)^2 = 2\\,\\partial_T C / (K^2\n  \\partial_K^2 C)$. Zero interest rate.",
   "name": "MathFin.Dupire.dupire_pointwise",
   "module": "MathFin.Models.LocalVol.Dupire",
-  "line": 1338,
+  "line": 1340,
   "leanOk": true,
   "latexEnv": "theorem",
   "label": "thm:dupire-zero-rates",
