@@ -275,7 +275,6 @@ theorem sabrImpliedVol_bsV_price_tendsto_atm {S α β ρ ν tex : ℝ} (hS : 0 <
     exact hK.prodMk hσ
   have hcont : ContinuousAt (fun p : ℝ × ℝ ↦ bsV p.1 0 p.2 S tex)
       (S, sabrATMVol S α β ρ ν tex) := by
-    have hpt : (S, sabrATMVol S α β ρ ν tex) = ((S : ℝ), sabrATMVol S α β ρ ν tex) := rfl
     have hp1 : (S, sabrATMVol S α β ρ ν tex).1 ≠ 0 := hS.ne'
     have hSS : S / (S, sabrATMVol S α β ρ ν tex).1 ≠ 0 := div_ne_zero hS.ne' hS.ne'
     have hσ0 : sabrATMVol S α β ρ ν tex ≠ 0 := ne_of_gt hσatm
