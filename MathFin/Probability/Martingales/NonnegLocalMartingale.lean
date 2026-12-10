@@ -45,8 +45,8 @@ every lemma states the integrability it consumes.
 
 ## References
 
-* [F. Bagaria, *Fixed Income Derivative Pricing*][BagariaFIDP], Lemma 1.16, Definition 4.7,
-  Lemma 4.8
+* [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], Lemma 1.16,
+  Definition 4.7, Lemma 4.8
 * [I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*][KaratzasShreve1991],
   1.5
 
@@ -73,14 +73,12 @@ P[Z n | m]` is a non-negative, almost-surely decreasing sequence of `m`-measurab
 functions; its pointwise infimum `L` is `m`-measurable, non-negative, satisfies `∫ L ≤ ∫ w n`
 for every `n`, and `∫ w n = ∫ Zf − ∫ Z n → 0`; so `L =ᵐ 0`, and an almost-surely decreasing
 sequence with zero infimum tends to zero. -/
-
 theorem condExp_tendsto_of_monotone (hm : m ≤ mΩ) {Z : ℕ → Ω → ℝ} {Zf : Ω → ℝ}
     (hZ : ∀ n, Integrable (Z n) P) (hZf : Integrable Zf P)
     (hmono : ∀ᵐ ω ∂P, Monotone fun n ↦ Z n ω)
     (htend : ∀ᵐ ω ∂P, Tendsto (fun n ↦ Z n ω) atTop (𝓝 (Zf ω))) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ P[Z n | m] ω) atTop (𝓝 (P[Zf | m] ω)) := by
   borelize ℝ
-  -- each `Z n` is almost surely at most `Zf`
   have hZle : ∀ n, Z n ≤ᵐ[P] Zf := by
     intro n
     filter_upwards [hmono, htend] with ω hmono htend
@@ -88,20 +86,12 @@ theorem condExp_tendsto_of_monotone (hm : m ≤ mΩ) {Z : ℕ → Ω → ℝ} {Z
       filter_upwards [Filter.eventually_ge_atTop n] with k hk
       exact hmono hk
     exact ge_of_tendsto htend hb
-  -- the residual between the conditional expectations
   set w : ℕ → Ω → ℝ := fun n ↦ P[Zf | m] - P[Z n | m] with hw
   have hwint : ∀ n, Integrable (w n) P := fun n ↦ integrable_condExp.sub integrable_condExp
   have hwnn : ∀ n, 0 ≤ᵐ[P] w n := by
     intro n
     filter_upwards [condExp_mono (hZ n) hZf (hZle n)] with ω hle
     exact sub_nonneg.mpr hle
-  have hwantiPt : ∀ n k, n ≤ k → ∀ᵐ ω ∂P, w k ω ≤ w n ω := by
-    intro n k hnk
-    filter_upwards [hmono, condExp_mono (hZ n) (hZ k) (hmono.mono fun ω hω => hω hnk)]
-      with ω hmonoω hstepω
-    simp only [hw]
-    exact sub_le_sub_left hstepω _
-  -- the integrals of `w n` decrease to `0`
   have hsf : SigmaFinite (P.trim hm) := (isFiniteMeasure_trim hm).toSigmaFinite
   have hwint_eq : ∀ n, ∫ ω, w n ω ∂P = ∫ ω, Zf ω ∂P - ∫ ω, Z n ω ∂P := by
     intro n
@@ -113,7 +103,6 @@ theorem condExp_tendsto_of_monotone (hm : m ≤ mΩ) {Z : ℕ → Ω → ℝ} {Z
   have hwzero : Tendsto (fun n ↦ ∫ ω, w n ω ∂P) atTop (𝓝 0) := by
     refine Tendsto.congr' (Filter.Eventually.of_forall fun n => (hwint_eq n).symm) ?_
     simpa using hZint.const_sub (∫ ω, Zf ω ∂P)
-  -- the pointwise infimum of `w n` has integral `0`, hence vanishes almost surely
   set L : Ω → ℝ := fun ω ↦ ⨅ n, w n ω with hLdef
   have hwsm : ∀ n, StronglyMeasurable[m] (w n) := fun n ↦
     stronglyMeasurable_condExp.sub stronglyMeasurable_condExp
@@ -139,7 +128,6 @@ theorem condExp_tendsto_of_monotone (hm : m ≤ mΩ) {Z : ℕ → Ω → ℝ} {Z
       hLint.integrableOn (hwint n).integrableOn (hLle n)
     rw [setIntegral_univ, setIntegral_univ] at hmono
     exact hmono
-  -- an almost surely decreasing sequence with zero infimum tends to zero
   have hwantiPtω : ∀ᵐ ω ∂P, ∀ n k, n ≤ k → w k ω ≤ w n ω := by
     refine ae_all_iff.2 fun n => ae_all_iff.2 fun k => ?_
     by_cases hnk : n ≤ k
@@ -170,8 +158,7 @@ theorem isLocalMartingale_const_add (hX : IsLocalMartingale X 𝓕 P) (a : ℝ) 
     IsLocalMartingale (fun t ω ↦ X t ω + a) 𝓕 P := by
   obtain ⟨τ, hτseq, hloc⟩ := hX
   refine ⟨τ, hτseq, fun n ↦ ⟨?_, fun ω ↦ ?_⟩⟩
-  · -- the martingale property along the same sequence
-    have hc : Martingale (stoppedProcess (fun i ↦ {ω | ⊥ < τ n ω}.indicator (fun x => a)) (τ n))
+  · have hc : Martingale (stoppedProcess (fun i ↦ {ω | ⊥ < τ n ω}.indicator (fun x => a)) (τ n))
         𝓕 P :=
       (martingale_const 𝓕 P a).stoppedProcess_indicator
         (fun ω ↦ continuous_const.isRightContinuous) (hτseq.isStoppingTime n)
@@ -186,8 +173,7 @@ theorem isLocalMartingale_const_add (hX : IsLocalMartingale X 𝓕 P) (a : ℝ) 
           Set.indicator_of_notMem hω']; simp
     rw [hfun]
     exact (hloc n).1.add hc
-  · -- càdlàg: the shifted stopped path is the stopped path plus a time-constant
-    have hconst : (fun t ↦ stoppedProcess (fun i ↦ {ω | ⊥ < τ n ω}.indicator (fun x => a))
+  · have hconst : (fun t ↦ stoppedProcess (fun i ↦ {ω | ⊥ < τ n ω}.indicator (fun x => a))
           (τ n) t ω) = fun _ ↦ {ω | ⊥ < τ n ω}.indicator (fun _ => a) ω := by
       funext t
       simp only [stoppedProcess, Set.indicator_apply]
@@ -220,7 +206,6 @@ theorem nonneg_localMartingale_supermartingale (hX : IsLocalMartingale X 𝓕 P)
   set Y : ℕ → ℝ≥0 → Ω → ℝ :=
     fun n => stoppedProcess (fun t => {ω | ⊥ < τ n ω}.indicator (X t)) (τ n) with hYdef
   have hYm : ∀ n, Martingale (Y n) 𝓕 P := fun n => (hloc n).1
-  -- the stopped values converge to the process value at every fixed time
   have hlim : ∀ t, ∀ᵐ ω ∂P, Tendsto (fun n => Y n t ω) atTop (𝓝 (X t ω)) := by
     intro t
     filter_upwards [hτseq.tendsto_top] with ω hω
@@ -238,14 +223,12 @@ theorem nonneg_localMartingale_supermartingale (hX : IsLocalMartingale X 𝓕 P)
       exact (stoppedProcess_eq_of_le hle).trans
         (indicator_of_mem (show ω ∈ {ω | ⊥ < τ n ω} from hpos) _)
     exact tendsto_const_nhds.congr' heq.symm
-  -- the stopped values are non-negative
   have hYnn : ∀ (n t) ω, 0 ≤ Y n t ω := by
     intro n t ω
     simp only [hYdef, stoppedProcess, Set.indicator_apply]
     split_ifs with h
     · exact hnn _ _
     · exact le_refl 0
-  -- tail infima of the stopped values at time `j`
   set Z : ℕ → Ω → ℝ := fun n ω => ⨅ k : ℕ, Y (k + n) j ω with hZdef
   have hZmeas : ∀ n, Measurable (Z n) := by
     intro n

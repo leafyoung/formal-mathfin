@@ -53,8 +53,9 @@ One `full` entry, `mf-admissible-wealth-supermartingale`
 (benchmarks/continuous_martingales.json), modules
 `MathFin/Probability/Martingales/NonnegLocalMartingale.lean` and
 `MathFin/Probability/Brownian/Ito/AdmissibleWealth.lean`
-(`admissibleWealth_supermartingale`). No upstream issue: the gap is F07/F47 of the
-foundations scan.
+(`admissibleWealth_supermartingale`). No upstream issue records the gap: before this
+module, neither conditional monotone convergence for conditional expectations nor the
+non-negative-local-martingale supermartingale property existed in the stack.
 
 Proved: conditional monotone convergence and the tail-infima localization argument give
 `nonneg_localMartingale_supermartingale` (a non-negative local martingale, adapted and

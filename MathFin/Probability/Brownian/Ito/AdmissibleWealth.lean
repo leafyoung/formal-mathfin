@@ -38,8 +38,8 @@ horizon, against the null-augmented Brownian filtration.
 
 ## References
 
-* [F. Bagaria, *Fixed Income Derivative Pricing*][BagariaFIDP], Definition 4.7, Lemma 4.8,
-  Lemma 4.9, §4.2
+* [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], Definition 4.7,
+  Lemma 4.8, Lemma 4.9, §4.2
 * [I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*][KaratzasShreve1991],
   1.5
 
@@ -78,15 +78,21 @@ theorem admissibleWealth_supermartingale (hB : IsPreBrownianReal B μ) (T : ℝ�
       (∀ᵐ ω ∂μ, ∀ t ∈ Icc 0 T, X t ω = ItoIntegralLocalised.localItoIntegral (μ := μ) T hBmeas
         hadap hcont t ω) ∧
       (∀ ω, Continuous fun t ↦ X t ω) ∧
+      IsLocalMartingale X (ItoIntegralProcessLocalMartingaleGeneral.augFiltration (μ := μ)
+        hBmeas) μ ∧
+      StronglyAdapted (ItoIntegralProcessLocalMartingaleGeneral.augFiltration (μ := μ)
+        hBmeas) X ∧
+      (∀ t ω, X t ω = X (min t T) ω) ∧
+      (∀ ω, X 0 ω = 0) ∧
       (∀ a : ℝ, (∀ t, Integrable (X t) μ) → (∀ t ω, -a ≤ X t ω) →
         Supermartingale X (ItoIntegralProcessLocalMartingaleGeneral.augFiltration (μ := μ)
           hBmeas) μ ∧
         ∫ ω, X T ω ∂μ ≤ 0) := by
   borelize ℝ
-  obtain ⟨X, hXmod, hXcont, hXloc, -, hXad, -, hX0⟩ :=
+  obtain ⟨X, hXmod, hXcont, hXloc, -, hXad, hXfr, hX0⟩ :=
     ItoIntegralLocalised.exists_continuous_localMartingale_localItoIntegral hB T hBmeas hBcont
       hadap hcont
-  refine ⟨X, hXmod, hXcont, fun a hint hbound => ⟨?_, ?_⟩⟩
+  refine ⟨X, hXmod, hXcont, hXloc, hXad, hXfr, hX0, fun a hint hbound => ⟨?_, ?_⟩⟩
   · exact boundedBelow_localMartingale_supermartingale hXloc hXad hint hbound
   · set 𝓕 : Filtration ℝ≥0 mΩ :=
       ItoIntegralProcessLocalMartingaleGeneral.augFiltration (μ := μ) hBmeas with hFdef
