@@ -47,8 +47,6 @@ every lemma states the integrability it consumes.
 
 * [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], Lemma 1.16,
   Definition 4.7, Lemma 4.8
-* [I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*][KaratzasShreve1991],
-  1.5
 
 ## Tags
 
