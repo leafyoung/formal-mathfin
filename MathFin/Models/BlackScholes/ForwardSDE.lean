@@ -87,7 +87,7 @@ noncomputable def forwardPricePath (S_0 m r σ : ℝ) (T : ℝ) (B : ℝ≥0 →
   fun _ t ω ↦ Real.exp (r * ((T : ℝ) - (t : ℝ))) * pathAssets S_0 m σ B () t ω
 
 /-- **The shift identity**: the forward price path of `(S₀, m, r, σ)` is, pointwise, the
-Black–Scholes path of spot `S₀ e^{rT}` and drift rate `m − r` — the stock's forward price is a
+Black–Scholes path of spot `S₀ e^{rT}` and drift rate `m − r`: the stock's forward price is a
 geometric Brownian motion whose initial value is the forward `S₀ e^{rT}` and whose drift is the
 excess return. -/
 theorem forwardPricePath_eq_pathAssets_shifted (S_0 m r σ T : ℝ) (B : ℝ≥0 → Ω → ℝ)
