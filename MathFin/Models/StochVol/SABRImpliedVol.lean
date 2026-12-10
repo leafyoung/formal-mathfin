@@ -428,6 +428,132 @@ theorem hasDerivAt_deriv_sabrX_zero {ρ : ℝ} (hρ1 : |ρ| < 1) :
   refine (hasDerivAt_deriv_sabrX hρ1 0).congr_deriv ?_
   norm_num
 
+/-! ### The smile is differentiable at fixed strike away from the diagonal -/
+
+/- `sabrZ` is differentiable in the forward, for `f > 0` and `K > 0`. -/
+theorem differentiableAt_sabrZ {K f α β ν : ℝ} (hf : 0 < f) (hK : 0 < K) :
+    DifferentiableAt ℝ (fun x ↦ sabrZ K x α β ν) f := by
+  have hff : f * K ≠ 0 := (mul_pos hf hK).ne'
+  have hf0 : f ≠ 0 := hf.ne'
+  have hK0 : K ≠ 0 := hK.ne'
+  have hdiv : f / K ≠ 0 := div_ne_zero hf0 hK0
+  unfold sabrZ
+  fun_prop (disch := first | assumption | exact Or.inl hff)
+
+/-- **The fixed-strike smile is differentiable in the forward away from the diagonal**
+(`0 < K, 0 < S, S ≠ K, |ρ| < 1`): `f ↦ sabrImpliedVol K f ⋯` is differentiable at
+`S ≠ K`. This is the differentiability the ATM chain-rule module's scope note disclosed
+as missing: at `S = K` the `z / x(z)` factor is not even continuous, but away from the
+diagonal the smile is smooth. No hypothesis on `ν` or `α`: if `ν / α = 0` the `z / x(z)`
+factor is constant `0`. -/
+theorem differentiableAt_sabrImpliedVol_F {K S α β ρ ν tex : ℝ} (hK : 0 < K) (hS : 0 < S)
+    (hKS : S ≠ K) (hρ1 : |ρ| < 1) :
+    DifferentiableAt ℝ (fun x ↦ sabrImpliedVol K x α β ρ ν tex) S := by
+  by_cases hc : ν / α = 0
+  · have hz0 : ∀ x : ℝ, sabrZ K x α β ν = 0 := fun x => by
+      simp only [sabrZ, hc, zero_mul]
+    have hx0 : sabrX ρ 0 = 0 := by
+      have h1ρ : (1:ℝ) - ρ ≠ 0 := sub_ne_zero.mpr (Ne.symm (ne_of_lt (abs_lt.mp hρ1 |>.2)))
+      simp [sabrX, h1ρ]
+    have hzero : (fun x ↦ sabrImpliedVol K x α β ρ ν tex) = fun _ ↦ (0:ℝ) := by
+      funext x
+      simp only [sabrImpliedVol, hz0 x, hx0, div_zero, mul_zero, zero_mul]
+    rw [hzero]
+    exact differentiableAt_const _
+  · have hzS : sabrZ K S α β ν ≠ 0 := by
+      unfold sabrZ
+      refine mul_ne_zero (mul_ne_zero hc (Real.rpow_pos_of_pos (mul_pos hS hK) _).ne') ?_
+      have hfK : S / K ≠ 1 := fun h ↦ hKS ((div_eq_one_iff_eq hK.ne').mp h)
+      exact Real.log_ne_zero_of_pos_of_ne_one (div_pos hS hK) hfK
+    have hzdiff := differentiableAt_sabrZ (K := K) (α := α) (β := β) (ν := ν) hS hK
+    have hzx : DifferentiableAt ℝ (fun t : ℝ ↦ t / sabrX ρ t) (sabrZ K S α β ν) := by
+      refine differentiableAt_id.div (x := sabrZ K S α β ν) (d := sabrX ρ) ?_
+        (sabrX_ne_zero hρ1 hzS)
+      exact differentiableAt_sabrX hρ1 _
+    have hXZ : DifferentiableAt ℝ (fun x ↦ sabrX ρ (sabrZ K x α β ν)) S := by
+      exact DifferentiableAt.comp (x := S) (g := sabrX ρ)
+        (f := fun x ↦ sabrZ K x α β ν)
+        (hg := differentiableAt_sabrX hρ1 (sabrZ K S α β ν)) (hf := hzdiff)
+    have hmid : DifferentiableAt ℝ
+        (fun x ↦ sabrZ K x α β ν / sabrX ρ (sabrZ K x α β ν)) S :=
+      hzdiff.div hXZ (sabrX_ne_zero hρ1 hzS)
+    have hff : S * K ≠ 0 := (mul_pos hS hK).ne'
+    have hs0 : S ≠ 0 := hS.ne'
+    have hK0 : K ≠ 0 := hK.ne'
+    have hdiv : S / K ≠ 0 := div_ne_zero hs0 hK0
+    have hr : S * K ≠ 0 ∨ 0 ≤ (1 - β) / 2 := Or.inl hff
+    have hr' : S * K ≠ 0 ∨ 0 ≤ 1 - β := Or.inl hff
+    have hden : (S * K) ^ ((1 - β) / 2) * (1 + (1 - β) ^ 2 / 24 * Real.log (S / K) ^ 2
+        + (1 - β) ^ 4 / 1920 * Real.log (S / K) ^ 4) ≠ 0 := by
+      refine mul_ne_zero (Real.rpow_pos_of_pos (mul_pos hS hK) _).ne' (ne_of_gt ?_)
+      positivity
+    have hd1 : (S * K) ^ (1 - β) ≠ 0 := Real.rpow_pos_of_pos (mul_pos hS hK) _ |>.ne'
+    have hd2 : (S * K) ^ ((1 - β) / 2) ≠ 0 := Real.rpow_pos_of_pos (mul_pos hS hK) _ |>.ne'
+    have hF1 : DifferentiableAt ℝ (fun x : ℝ ↦ α / ((x * K) ^ ((1 - β) / 2) *
+        (1 + (1 - β) ^ 2 / 24 * Real.log (x / K) ^ 2
+          + (1 - β) ^ 4 / 1920 * Real.log (x / K) ^ 4))) S := by
+      fun_prop (disch := first | assumption | exact Or.inl hff)
+    have hF3 : DifferentiableAt ℝ (fun x : ℝ ↦ 1 + ((1 - β) ^ 2 / 24 * (α ^ 2 / (x * K) ^ (1 - β))
+        + ρ * β * α * ν / 4 / (x * K) ^ ((1 - β) / 2)
+        + (2 - 3 * ρ ^ 2) / 24 * ν ^ 2) * tex) S := by
+      fun_prop (disch := first | assumption | exact Or.inl hff)
+    unfold sabrImpliedVol
+    exact (hF1.mul hmid).mul hF3
+
+/-- **The fixed-strike smile is differentiable in `α`** (`0 < K, 0 < f, f ≠ K, |ρ| < 1,
+α ≠ 0`): `a ↦ sabrImpliedVol K f a β ρ ν tex` is differentiable at `α`. -/
+theorem differentiableAt_sabrImpliedVol_alpha {K f α β ρ ν tex : ℝ} (hK : 0 < K) (hf : 0 < f)
+    (hKS : f ≠ K) (hρ1 : |ρ| < 1) (hα : α ≠ 0) :
+    DifferentiableAt ℝ (fun a ↦ sabrImpliedVol K f a β ρ ν tex) α := by
+  by_cases hν0 : ν = 0
+  · have hz0 : ∀ a : ℝ, sabrZ K f a β ν = 0 := fun a => by
+      simp only [sabrZ, hν0, zero_mul, zero_div]
+    have hx0 : sabrX ρ 0 = 0 := by
+      have h1ρ : (1:ℝ) - ρ ≠ 0 := sub_ne_zero.mpr (Ne.symm (ne_of_lt (abs_lt.mp hρ1 |>.2)))
+      simp [sabrX, h1ρ]
+    have hzero : (fun a ↦ sabrImpliedVol K f a β ρ ν tex) = fun _ ↦ (0:ℝ) := by
+      funext a
+      simp only [sabrImpliedVol, hz0 a, hx0, div_zero, mul_zero, zero_mul]
+    rw [hzero]
+    exact differentiableAt_const _
+  · have hzdiff : DifferentiableAt ℝ (fun a ↦ sabrZ K f a β ν) α := by
+      unfold sabrZ
+      fun_prop (disch := first | assumption | exact Or.inl (mul_pos hf hK |>.ne'))
+    have hzS : sabrZ K f α β ν ≠ 0 := by
+      unfold sabrZ
+      exact mul_ne_zero (mul_ne_zero (div_ne_zero hν0 hα)
+          (Real.rpow_pos_of_pos (mul_pos hf hK) _).ne')
+        (Real.log_ne_zero_of_pos_of_ne_one (div_pos hf hK)
+          (fun h ↦ hKS ((div_eq_one_iff_eq hK.ne').mp h)))
+    have hzx : DifferentiableAt ℝ (fun t : ℝ ↦ t / sabrX ρ t) (sabrZ K f α β ν) := by
+      refine differentiableAt_id.div (x := sabrZ K f α β ν) (d := sabrX ρ) ?_
+        (sabrX_ne_zero hρ1 hzS)
+      exact differentiableAt_sabrX hρ1 _
+    have hXZ : DifferentiableAt ℝ (fun a ↦ sabrX ρ (sabrZ K f a β ν)) α := by
+      exact DifferentiableAt.comp (x := α) (g := sabrX ρ)
+        (f := fun a ↦ sabrZ K f a β ν)
+        (hg := differentiableAt_sabrX hρ1 (sabrZ K f α β ν)) (hf := hzdiff)
+    have hmid : DifferentiableAt ℝ
+        (fun a ↦ sabrZ K f a β ν / sabrX ρ (sabrZ K f a β ν)) α :=
+      hzdiff.div hXZ (sabrX_ne_zero hρ1 hzS)
+    have hden0 : (1:ℝ) + (1 - β) ^ 2 / 24 * Real.log (f / K) ^ 2
+        + (1 - β) ^ 4 / 1920 * Real.log (f / K) ^ 4 > 0 := by positivity
+    have hden0ne : ((f * K) ^ ((1 - β) / 2) * (1 + (1 - β) ^ 2 / 24 * Real.log (f / K) ^ 2
+        + (1 - β) ^ 4 / 1920 * Real.log (f / K) ^ 4)) ≠ 0 :=
+      mul_ne_zero (Real.rpow_pos_of_pos (mul_pos hf hK) _).ne' (ne_of_gt hden0)
+    have hF1 : DifferentiableAt ℝ (fun a : ℝ ↦ a / ((f * K) ^ ((1 - β) / 2) *
+        (1 + (1 - β) ^ 2 / 24 * Real.log (f / K) ^ 2
+          + (1 - β) ^ 4 / 1920 * Real.log (f / K) ^ 4))) α := by
+      fun_prop (disch := first | assumption | exact Or.inl (mul_pos hf hK |>.ne'))
+    have hd1 : (f * K) ^ (1 - β) ≠ 0 := Real.rpow_pos_of_pos (mul_pos hf hK) _ |>.ne'
+    have hd2 : (f * K) ^ ((1 - β) / 2) ≠ 0 := Real.rpow_pos_of_pos (mul_pos hf hK) _ |>.ne'
+    have hF3 : DifferentiableAt ℝ (fun a : ℝ ↦ 1 + ((1 - β) ^ 2 / 24 * (a ^ 2 / (f * K) ^ (1 - β))
+        + ρ * β * a * ν / 4 / (f * K) ^ ((1 - β) / 2)
+        + (2 - 3 * ρ ^ 2) / 24 * ν ^ 2) * tex) α := by
+      fun_prop (disch := first | assumption | exact Or.inl (mul_pos hf hK |>.ne'))
+    unfold sabrImpliedVol
+    exact (hF1.mul hmid).mul hF3
+
 /-! ### The backbone law -/
 
 /-- Along the leading-order ATM curve `σ(f) = α / f^(1-β)`, `d log σ / df = (β - 1) / f`,
