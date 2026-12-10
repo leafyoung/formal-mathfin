@@ -580,9 +580,9 @@
     "mf-admissible-wealth-supermartingale": {
       "benchmark_file": "continuous_martingales.json",
       "date": "2026-12-10",
-      "elapsed_s": 3.2,
-      "input_hash": "6ce9bd33a289e9fbe374c693b3a1cfe33f1510aa8e6ff84ff563ecc5895b491b",
-      "verified_at_commit": "4d39af2"
+      "elapsed_s": 3.4,
+      "input_hash": "9827a915a77e90f41b164f78b1f5d3e42ffcea2815080db4165d6781f3d51ac5",
+      "verified_at_commit": "63afe8e"
     },
     "mf-affine-bond-pde-from-riccati": {
       "benchmark_file": "interest_rates.json",
