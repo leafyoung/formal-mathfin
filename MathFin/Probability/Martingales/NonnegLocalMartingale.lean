@@ -5,6 +5,7 @@ Authors: Yang Ye
 -/
 module
 
+public import MathFin.Init
 public import BrownianMotion.StochasticIntegral.LocalMartingale
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
@@ -36,7 +37,8 @@ every lemma states the integrability it consumes.
 * `nonneg_localMartingale_supermartingale`: a non-negative local martingale that is adapted and
   integrable at each time is a supermartingale.
 * `boundedBelow_localMartingale_supermartingale`: a local martingale that is adapted, integrable
-  at each time, and bounded below by a constant `-a`, `a ≥ 0`, is a supermartingale. This is the
+  at each time, and bounded below by a constant `-a` (no sign constraint on `a`), is a
+  supermartingale. This is the
   process-level content of the admissibility argument: shifting the wealth up by `a` makes it
   non-negative without changing the local martingale property, and shifting back down turns the
   resulting supermartingale back into one.
