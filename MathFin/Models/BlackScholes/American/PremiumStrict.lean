@@ -35,8 +35,8 @@ value equals there (`bsP_lt_americanPutValue_of_lt_exerciseThreshold`,
 constructed Brownian model is strictly positive at positive maturities
 (`canonicalStockBoundary_pos`), so that region is nonempty. Third, the strictness lifts to the
 Black–Scholes market of `Market.lean`: the market price of the European put equals `bsP` at
-the Girsanov pricing measure (`maturityReward_eq_bsPDiv` along `isPreBrownianReal_constBtheta`),
-which is strictly below the intrinsic value that dominates the tower value
+the Girsanov pricing measure (`price_europeanPut_constGirsanovMeasure`), which is strictly
+below the intrinsic value that dominates the tower value
 (`price_europeanPut_lt_americanPutValue_of_deep_in_the_money`).
 
 Not proved here: the Carr–Jarrow–Myneni integral decomposition of the premium; strictness at
@@ -206,11 +206,9 @@ deep-in-the-money strip.** Under the hypotheses of
 below the discount gap `K * (1 - e^{-rT})`, the price of `europeanPut K T` in
 `BlackScholes.market` under the Girsanov measure `Q` of `θ = (m - r)/σ` is strictly below the
 American put value (no dividends) of `B^θ` over the natural filtration of `W`, for the
-stopping rules bounded by `T`. The market price equals the Black–Scholes closed form here:
-the `Q`-risk-neutral asset `B^θ` is a pre-Brownian motion under `Q`
-(`isPreBrownianReal_constBtheta`), so the maturity exercise evaluates to `bsP`
-(`maturityReward_eq_bsPDiv`), which is strictly below the intrinsic value dominating the
-tower value. -/
+stopping rules bounded by `T`. The market price equals the Black–Scholes closed form
+(`price_europeanPut_constGirsanovMeasure`, with `K > 0` strengthening the bound's `0 ≤ K`),
+which is strictly below the intrinsic value dominating the tower value. -/
 theorem price_europeanPut_lt_americanPutValue_of_deep_in_the_money
     (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
     {S_0 m r σ K : ℝ} {T H : ℝ≥0} (hσ : 0 < σ) (hTH : T ≤ H)
@@ -231,18 +229,9 @@ theorem price_europeanPut_lt_americanPutValue_of_deep_in_the_money
   have hprice : (market μ hWmeas S_0 m r σ).price
         (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanPut K T)
       = bsP K r σ S_0 T := by
-    rw [price_market, europeanPut, europeanPutPayoff, Contract.value_pay]
-    have hpr := maturityReward_eq_bsPDiv
-      (P := constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
-      (W := constBtheta (μ := μ) hWmeas ((m - r) / σ) H)
-      (q := 0) (r := r) (σ := σ) (S := S_0)
-      (isPreBrownianReal_constBtheta hW hWmeas ((m - r) / σ) H) hK hσ hS hT
-    rw [show bsPDiv K r 0 σ S_0 (T : ℝ) = bsP K r σ S_0 (T : ℝ) from by simp [bsPDiv]] at hpr
-    refine Eq.trans (integral_congr_ae ?_) hpr
-    filter_upwards [pathAssets_physical_ae_eq hW hWmeas (S_0 := S_0) (m := m) (r := r) hσ.ne'
-      H hTH] with ω hω
-    simp only [Payoff.eval, scenarioAt, putReward, hω]
-    simp only [pathAssets, gbmValue, sub_zero]
+    rw [bsP, ← neg_mul]
+    exact price_europeanPut_constGirsanovMeasure (K := K) (T := T) (H := H) (m := m) (r := r)
+      hW hWmeas hTH hS hK hσ hT
   have h1 := bsP_lt_intrinsic_of_deep_in_the_money (K := K) (r := r) (σ := σ) (S := S_0)
     (T := T) hK hr hT hS hregion
   have hSK : S_0 < K := by

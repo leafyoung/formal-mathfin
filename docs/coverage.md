@@ -68,8 +68,8 @@ Proved:
   (`canonicalStockBoundary_pos`).
 - `MathFin.Contracts.BlackScholes.price_europeanPut_lt_americanPutValue_of_deep_in_the_money`:
   the market price of the European put equals `bsP` at the Girsanov pricing measure
-  (`maturityReward_eq_bsPDiv` along `isPreBrownianReal_constBtheta`) and is strictly below the
-  tower value on the deep-in-the-money strip.
+  (`price_europeanPut_constGirsanovMeasure`) and is strictly below the tower value on the
+  deep-in-the-money strip.
 
 Not proved: strictness at spots of the continuation region above the deep-in-the-money strip in
 the priced form, strictness above the exercise threshold or at the threshold spot in the model
