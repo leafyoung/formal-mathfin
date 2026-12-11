@@ -164,8 +164,8 @@ private lemma garchForecast_eq (om al be v : ℝ) (hp1 : al + be ≠ 1) (n : ℕ
     rw [← add_assoc, key]
     ring
 
-/-- The forecast tends to the long-run variance `ω/(1 − α − β)` when `α, β ≥ 0` and
-`α + β < 1`, the persistence power decaying to zero. -/
+/-- The forecast tends to `ω/(1 − α − β)` when `α, β ≥ 0` and `α + β < 1`, the persistence
+power decaying to zero — the long-run variance when also `ω ≥ 0`. -/
 private lemma garchForecast_tendsto (om al be v : ℝ) (hal : 0 ≤ al) (hbe : 0 ≤ be)
     (hlt : al + be < 1) :
     Tendsto (garchForecast om al be v) atTop (nhds (om / (1 - (al + be)))) := by
@@ -176,8 +176,9 @@ private lemma garchForecast_tendsto (om al be v : ℝ) (hal : 0 ≤ al) (hbe : 0
   simpa using Tendsto.add tendsto_const_nhds
     ((tendsto_pow_atTop_nhds_zero_of_lt_one (add_nonneg hal hbe) hlt).mul tendsto_const_nhds)
 
-/-- The value-at-risk of a standard Gaussian loss scaled by a volatility: the Gaussian scaling
-bridge `valueAtRisk_const_mul_of_hasGaussianLaw` with the standard parameters substituted. -/
+/-- The value-at-risk of a standard Gaussian loss scaled by `√s`: the Gaussian scaling
+bridge `valueAtRisk_const_mul_of_hasGaussianLaw` with the standard parameters substituted;
+for `s < 0` the square root is the junk `0`. -/
 private theorem valueAtRisk_gaussian_scale (hX : HasGaussianLaw X P) (hμ : P[X] = 0)
     (hVar : Var[X; P] = 1) (hα : α ∈ Ioo 0 1) (s : ℝ) :
     valueAtRisk (fun ω ↦ √s * X ω) P α = √s * PhiInv α := by
