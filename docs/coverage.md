@@ -59,12 +59,14 @@ value `I`, the fair forward on the terminal value is `F = (S₀ − I)/DF`
 the dividends' present value as a market price — the `fixedFlows` schedule (the `payFlows` of
 the constant payoffs) is worth `∑ Dᵢ e^{−r tᵢ}` in the deterministic bond market under every
 probability measure (`price_fixedFlows_expNumeraire`, from
-`price_fixedFlows_deterministicMarket`); the ex-date strike map — the call with strike `K` on
-the cum-dividend stock is statically equivalent to the call with strike `K + C` on the
-ex-dividend process, `C` the dividends' value at `T` (`cumDividendCall`,
-`cumDividendCall_equiv`), hence one price in every market under every measure
-(`price_cumDividendCall`), and in the Black–Scholes market it is the Black–Scholes formula at
-the shifted strike (`price_cumDividendCall_eq_bsShiftedStrike`, by
+`price_fixedFlows_deterministicMarket`); the ex-date strike map — with each dividend
+reinvested at `r`, the market's asset is the stock's dividend-free twin at the same spot, the
+stock's terminal price after the ex-dates of the dividends paid up to `T` is the ex-dividend
+price (the twin's terminal less `C`, the dividends' value at `T`), and the call with strike `K`
+on the stock is statically equivalent to the call with strike `K + C` on the twin
+(`cumDividendCall`, `cumDividendCall_equiv`), hence one price in every market under every
+measure (`price_cumDividendCall`), and in the Black–Scholes market it is the Black–Scholes
+formula at the shifted strike (`price_cumDividendCall_eq_bsShiftedStrike`, by
 `price_europeanCall_constGirsanovMeasure`); and the escrowed model — the lognormal model at the
 spot reduced by the schedule's deterministic-market price — has expected terminal price
 `(S₀ − PV) e^{rT}`, exactly the dividend-adjusted forward
