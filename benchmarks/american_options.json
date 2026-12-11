@@ -607,7 +607,7 @@
       },
       "metadata": {
         "chapter": 9,
-        "reference": "P. Carr, R. A. Jarrow and R. Myneni, Alternative characterizations of American put options, Mathematical Finance 2(2) (1992), 87-106; J. C. Hull, Options, Futures, and Other Derivatives, 11th ed., ch. 11 (Early Exercise); I. Karatzas and S. E. Shreve, Methods of Mathematical Finance, Springer (1998), 2.5",
+        "reference": "P. Carr, R. A. Jarrow and R. Myneni, Alternative characterizations of American put options, Mathematical Finance 2(2) (1992), 87–106; J. C. Hull, Options, Futures, and Other Derivatives, 11th ed., ch. 11 (Early Exercise); I. Karatzas and S. E. Shreve, Methods of Mathematical Finance, Springer (1998), §2.5",
         "citations": [
           {
             "key": "CarrJarrowMyneni1992"

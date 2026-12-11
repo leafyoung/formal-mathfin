@@ -73,8 +73,8 @@ Proved:
 
 Not proved: strictness at spots of the continuation region above the deep-in-the-money strip in
 the priced form, strictness above the exercise threshold or at the threshold spot in the model
-form, and the Carr-Jarrow-Myneni integral decomposition (the map's decomposition item remains
-open). Corpus 1028 -> 1029.
+form, and the Carr-Jarrow-Myneni integral decomposition (not on the blueprint; the map's premium
+node is the binomial statement). Corpus 1028 -> 1029.
 
 ### Dupire's formula on the discounted call surface (2026-12-10)
 

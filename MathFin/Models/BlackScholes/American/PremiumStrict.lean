@@ -24,9 +24,10 @@ are exact.
 Three results. First, the closed-form European put is strictly below its intrinsic value
 `K - S` once the spot is below the discount gap `K * (1 - e^{-rT})`
 (`bsP_lt_intrinsic_of_deep_in_the_money`): only the range of the normal CDF enters, so the
-step is elementary. Second, on the model side the same strictness holds on the whole exercise
-region, not only the deep-in-the-money strip: the exercise threshold of the stopping tower
-identifies the region where the value equals the payoff (`exerciseSet_eq_interval`), and
+step is elementary. Second, on the model side the same strictness holds at every spot
+strictly below the exercise threshold, not only the deep-in-the-money strip: the threshold of
+the stopping tower identifies the region where the value equals the payoff
+(`exerciseSet_eq_interval`), and
 `K - S - bsP` is strictly decreasing in the spot (`hasDerivAt_bsP_S`, `Phi_pos`), so at every
 spot below the threshold the European closed form is strictly under the payoff the American
 value equals there (`bsP_lt_americanPutValue_of_lt_exerciseThreshold`,
@@ -38,15 +39,16 @@ the Girsanov pricing measure (`maturityReward_eq_bsPDiv` along `isPreBrownianRea
 which is strictly below the intrinsic value that dominates the tower value
 (`price_europeanPut_lt_americanPutValue_of_deep_in_the_money`).
 
-Not proved here: the Carr–Jarrow–Myneni integral decomposition of the premium, and strictness
-at spots of the continuation region above the deep-in-the-money strip.
+Not proved here: the Carr–Jarrow–Myneni integral decomposition of the premium; strictness at
+spots of the continuation region above the deep-in-the-money strip; and strictness at the
+threshold spot or above, the threshold spot itself being an exercise spot.
 
 ## Main results
 
 * `bsP_lt_intrinsic_of_deep_in_the_money`: the closed form is strictly below `K - S` when
   `S < K * (1 - e^{-rT})`.
 * `bsP_lt_americanPutValue_of_lt_exerciseThreshold`: the tower value is strictly above the
-  closed form at every spot below the exercise threshold.
+  closed form at every spot strictly below the exercise threshold.
 * `bsP_lt_brownianUsualAmericanPut_of_lt_exerciseThreshold`: the same on the constructed
   Brownian model's usual filtration.
 * `brownianUsualExerciseBoundary_canonical_pos`: the canonical exercise boundary is strictly
@@ -111,7 +113,8 @@ variable {P : Measure Ω} [IsProbabilityMeasure P]
   {𝓕 : Filtration ℝ≥0 ‹MeasurableSpace Ω›} {W : ℝ≥0 → Ω → ℝ}
   {K r σ S : ℝ} {T : ℝ≥0}
 
-/-- **The tower value is strictly above the European closed form on the exercise region.**
+/-- **The tower value is strictly above the European closed form at every spot strictly
+below the exercise threshold.**
 For `r > 0`, `σ > 0`, `T > 0`, `S > 0` at any spot below the exercise threshold of the
 `(K, r, q = 0, σ)` tower, the closed form `bsP K r σ S T` is strictly below the American put
 value. The threshold itself is an exercise spot (`exerciseSet_eq_interval`), so the spot
@@ -162,7 +165,7 @@ theorem bsP_lt_americanPutValue_of_lt_exerciseThreshold
   rw [hvalS]; linarith
 
 /-- **The constructed Brownian model's put value is strictly above the European closed form
-on its exercise region.** The instance of
+at every spot strictly below its exercise threshold.** The instance of
 `bsP_lt_americanPutValue_of_lt_exerciseThreshold` at the usual filtration of `brownian`, with
 the pointwise bound `bsP_le_brownianUsualAmericanPut`. -/
 theorem bsP_lt_brownianUsualAmericanPut_of_lt_exerciseThreshold {K r σ S : ℝ} {T : ℝ≥0}
