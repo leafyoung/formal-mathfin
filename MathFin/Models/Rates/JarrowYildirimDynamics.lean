@@ -10,21 +10,13 @@ public import MathFin.Pricing.WienerIntegralNumeraireDrift
 public import MathFin.Models.Rates.Inflation
 
 /-!
-# Jarrow–Yildirim: the identification and the real-rate drift shift
+# Jarrow–Yildirim: the identification and the real-rate mean shift
 
-The two model-level facts that the landed inflation layer
-(`Models/Rates/Inflation.lean`, `Models/Rates/JarrowYildirim.lean`) carries as hypotheses. Both
-are stated here as one-time laws at a horizon `S` (terminal distributions of Wiener integrals
-against one pre-Brownian motion), not as SDE statements: the drift shift keeps its variance and
-moves its mean; the identification is a change-of-measure transport. The SDE shape of Bagaria's
-Calculation 17.7 is not claimed: the library's Itô formulae cover one Brownian driver
-(`MathFin.ItoFormulaAdapted`), two processes on one shared Brownian motion with unbounded
-coefficients and tests (`MathFin.ItoFormulaAdapted.ito_formula_adapted_two_factor_process`,
-which reaches the
-perfectly correlated pair `ρ = ±1` through the shared driver), and an independent Brownian pair
-with bounded spatial derivatives (`MathFin.FilteredIto.CommonIto.ito_formula`), while the product
-`I·Pʳ` rides two independent Brownian motions — correlation strictly between the shared-driver
-and bounded cases — with unbounded (linear) tests.
+Two model-level facts that the inflation layer (`Models/Rates/Inflation.lean`,
+`Models/Rates/JarrowYildirim.lean`) carries as hypotheses are stated here at a single horizon `S`,
+as terminal laws of Wiener integrals against one pre-Brownian motion: a change-of-measure
+identity that holds by the definition of the index, and a Gaussian law whose mean moves while its
+variance stays.
 
 Write `ε = exp(∫₀ˢ g dB − ⟪g,g⟫/2)` for the normalized exponential of the index driver kernel
 `g` (the Doléans exponential of the index's driving Brownian motion), `Bⁿ` and `Bʳ` for the
@@ -32,12 +24,7 @@ nominal and real bank-account terminals, and
 
   `Qʳ := forwardMeasure Qn (fun ω ↦ Real.exp (⟪g,g⟫_ℝ / 2 − ∫₀ˢ g dB))`,
 
-the `S`-forward measure of `1/ε`. Its density is `dQʳ/dQn = ε`. Reading `Qʳ` as the numéraire
-measure of `I·Bʳ` for the index `I = I₀·ε·Bⁿ/Bʳ` — the change of country of Bagaria §17.5
-("What Carries Over"; the identification itself is §17.3), with the price index in the place
-of the exchange rate — is an informal identification, exact
-for `I₀ > 0` and `Bʳ > 0` and not proved here; the theorems below price through
-`forwardMeasure_price` directly.
+the `S`-forward measure of `1/ε`. Its density is `dQʳ/dQn = ε`.
 
 * **The identification** (`indexLinkedBond_realCurve_price`, the `hident` of `Inflation.lean`):
   `jyIndexTerminal` is defined as `I₀·ε·Bⁿ/Bʳ` and `Qʳ` is the forward measure of `1/ε`, so the
@@ -46,14 +33,12 @@ for `I₀ > 0` and `Bʳ > 0` and not proved here; the theorems below price throu
 
   `𝔼^{Qn}[I / Bⁿ] = I₀ · Pʳ`,  where `Pʳ = 𝔼^{Qʳ}[1/Bʳ]`,
 
-  for every positive nominal account `Bⁿ`; the real account enters the identity without
-  hypotheses, and no integrability is assumed beyond what the statement displays. The corollaries
-  `forwardIndex_eq_of_realCurve_price` and `breakeven_eq_of_realCurve_price` run
-  `ZCSwap.forwardIndex_eq` and `ZCSwap.breakeven_eq` in the model, so eqs. (17.6) and (17.7)
-  hold without `hident`; their model reading is the instantiation at `S = T` (with
-  `Bⁿ = Bⁿ(T)`, `Bʳ = Bʳ(T)`, so `Pr0T` is the `T`-maturity real bond price `Pʳ(0,T)`).
-* **The real-rate drift shift** (`realRate_hasLaw_realMeasure`, eq. (17.9)): the real short rate
-  `r = m + σ_r·∫₀ˢ f dB` under `Qn` has, under `Qʳ`, the same variance and a mean shifted by
+  for every positive nominal account `Bⁿ`; no integrability is assumed beyond what the statement
+  displays. The corollaries `forwardIndex_eq_of_realCurve_price` and
+  `breakeven_eq_of_realCurve_price` run `ZCSwap.forwardIndex_eq` and `ZCSwap.breakeven_eq` in the
+  model, so eqs. (17.6) and (17.7) hold without `hident`.
+* **The real-rate mean shift** (`realRate_hasLaw_realMeasure`, eq. (17.9)): the real short rate
+  `r = m + σ_r·∫₀ˢ f dB` under `Qn` has, under `Qʳ`, the same variance and a mean higher by
   `σ_r·⟪f, g⟫`; with the drivers' covariance tied to the correlation and the index volatility by
   `⟪f, g⟫ = ρ_{rI}·σ_I·S`, the shift is `ρ_{rI}σ_rσ_I·S`.
 
@@ -65,41 +50,41 @@ for `I₀ > 0` and `Bʳ > 0` and not proved here; the theorems below price throu
 
 ## Main results
 
-* `integral_jyExchangeDensity_eq_one`: `𝔼[ε] = 1` — the Doléans normalization that pins the
-  density of `Qʳ` to be exactly `ε`, unscaled, with `P = 𝔼[1/(1/ε)] = 1` (`Qʳ` is a probability
-  measure by `forwardMeasure_isProbabilityMeasure`, from positivity and integrability alone).
-* `realRate_hasLaw_realMeasure`: the real rate under `Qʳ`; the drift shift
-  `σ_r·⟪f, g⟫` — `δ = −ρ_{rI}σ_rσ_I` per unit time under
-  `⟪f, g⟫ = ρ_{rI}·σ_I·S` — of eq. (17.9).
+* `integral_jyExchangeDensity_eq_one`: `𝔼[ε] = 1` — the Doléans normalization that makes `Qʳ` a
+  probability measure with `P = 𝔼[1/(1/ε)] = 1`.
+* `realRate_hasLaw_realMeasure`: the real rate under `Qʳ`; the one-horizon mean shift
+  `σ_r·⟪f, g⟫` (`ρ_{rI}σ_rσ_I·S` under `hρ`), the terminal-law form of eq. (17.9).
 * `indexLinkedBond_realCurve_price`: the identification, `𝔼^{Qn}[I/Bⁿ] = I₀·𝔼^{Qʳ}[1/Bʳ]`.
 * `forwardIndex_eq_of_realCurve_price`, `breakeven_eq_of_realCurve_price`: eqs. (17.6)/(17.7)
   hold in the model without the identification hypothesis.
 
 ## Scope
 
-One-time laws only. The drift shift is a statement about the terminal distribution of the real
-rate at `S`; that the rate follows an SDE with the shifted drift at every `t`, and the Itô
-product rule on `I·Pʳ(t,T)`, are not claimed: the library's Itô formulae cover one Brownian
-driver, two processes on one shared Brownian motion with unbounded coefficients and tests (which
-reaches the perfectly correlated pair), and an independent pair with bounded spatial derivatives,
-while `I·Pʳ` rides two independent Brownian motions with unbounded (linear) tests. The
-identification is the terminal-slice form of the
-tradability of `I·Pʳ(t,T)`: the exchange rate ratio `I·Bʳ/Bⁿ = I₀·ε` (at `Bⁿ ≠ 0`, `Bʳ ≠ 0`) is
-a normalized exponential martingale at the horizon, which is what `𝔼^{Qn}[I·Bʳ/Bⁿ] = I₀` says at
-those values; the process-level
-martingale property in `t` is not claimed. The forward-index martingale with `V(0,T)` and the
-exact year-on-year caplet of the frontier node are not here. Junk corners: `jyIndexTerminal`
-at `Bⁿ = 0` or `Bʳ = 0` is junk (`I₀·ε·Bⁿ/Bʳ` by Lean's division convention); the
-identification is stated with `Bⁿ` positive, which is what its proof consumes, and carries no
-hypothesis on `Bʳ` — the identity holds verbatim at `Bʳ = 0`, where both sides are the junk
-value. `realRate_hasLaw_realMeasure`
-needs no `|ρ_{rI}| ≤ 1` bound: `ρ_{rI}` enters only through the covariance hypothesis
-`⟪f, g⟫ = ρ_{rI}·σ_I·S`, not through the two-driver decomposition `ρZ₁ + √(1−ρ²)Z₂` of
-`MathFin.integral_mul_exp_neg_gaussian`, whose correlation reading carries `|ρ| ≤ 1` (its
-identity itself holds verbatim beyond, by cancellation); the
-hypotheses hold jointly with `f` the unit kernel and `g = σ_I·(ρ_{rI}·1 + √(1−ρ_{rI}²)·h)` for
-any `h` orthogonal to `1` of squared norm `S` (e.g. the centred half–half kernel over `(0,S]`),
-so for `σ_I > 0` the parameter `ρ_{rI}` is genuinely the drivers' correlation there.
+One-time laws only; this is not the SDE statement of Bagaria's eq. (17.9) or Calculation 17.7.
+The mean shift is a statement about the terminal distribution of the real rate at `S`: that the
+rate follows an SDE with the shifted drift `δ = −ρ_{rI}σ_rσ_I` per unit time at every `t`, and
+the Itô product rule on `I·Pʳ(t,T)`, are not claimed. The library's Itô formulae cover one
+Brownian driver (`MathFin.ItoFormulaAdapted`) and an independent Brownian pair with bounded
+spatial derivatives (`MathFin.FilteredIto.CommonIto.ito_formula`), while `I·Pʳ` rides correlated
+drivers with unbounded (linear) tests.
+
+The identification holds by construction. It is the terminal-slice form of the tradability of
+`I·Pʳ(t,T)`: the exchange rate `I·Bʳ/Bⁿ = I₀·ε` is a normalized exponential martingale at the
+horizon, which is what `𝔼^{Qn}[I·Bʳ/Bⁿ] = I₀` says; the process-level martingale property in
+`t` is not claimed. Reading `Qʳ` as the numéraire measure of `I·Bʳ` (the change of country of
+Bagaria §17.3, with the price index in the place of the exchange rate) is informal, exact for
+`I₀ > 0` and `Bʳ > 0` and not proved here; the theorems price through `forwardMeasure_price`
+directly. `Bʳ` is an arbitrary account terminal, not tied to the real short rate. The
+forward-index martingale with `V(0,T)` and the exact year-on-year caplet of the frontier node are
+not here.
+
+Junk corners: `jyIndexTerminal` at `Bⁿ = 0` or `Bʳ = 0` is junk (`I₀·ε·Bⁿ/Bʳ` by Lean's division
+convention). The identification takes `Bⁿ` positive, which is what its proof consumes, and no
+hypothesis on `Bʳ`: the identity holds verbatim at `Bʳ = 0`, where both sides are the junk value.
+`realRate_hasLaw_realMeasure` needs no `|ρ_{rI}| ≤ 1` bound (the convention of
+`Models/Rates/TimingAdjustment`); its hypotheses hold jointly with `f` the unit kernel and
+`g = σ_I·(ρ_{rI}·1 + √(1−ρ_{rI}²)·h)` for any `h` orthogonal to `1` of squared norm `S` (e.g. the
+centred half–half kernel over `(0,S]`), so `ρ_{rI}` is genuinely the drivers' correlation there.
 
 ## References
 
@@ -118,7 +103,7 @@ so for `σ_I > 0` the parameter `ρ_{rI}` is genuinely the drivers' correlation 
 
 ## Tags
 
-Jarrow–Yildirim, inflation model, change of numéraire, quanto adjustment, drift shift,
+Jarrow–Yildirim, inflation model, change of numéraire, quanto adjustment, mean shift,
 identification, Hull–White, MSC 91G30, MSC 91G20, JEL E31
 -/
 
@@ -136,10 +121,9 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {Qn : Measure Ω} [IsProbabilit
 /-- The **real-measure account**: the reciprocal of the normalized index-driver exponential,
 `exp(⟪g,g⟫_ℝ/2 − ∫₀ˢ g dB)`, for an index driver kernel `g`. Its `S`-forward measure
 `forwardMeasure Qn (jyRealMeasureAccount hB S g)` has density `dQʳ/dQn = ε` with
-`ε = exp(∫₀ˢ g dB − ⟪g,g⟫_ℝ/2)` (`integral_jyExchangeDensity_eq_one`), so it reads as the
-numéraire measure of the index-linked real account when the index is `jyIndexTerminal` — the
-real economy's own measure; an informal reading, exact at `I₀ > 0` and `Bʳ > 0`, not proved
-here. -/
+`ε = exp(∫₀ˢ g dB − ⟪g,g⟫_ℝ/2)` (`integral_jyExchangeDensity_eq_one`), so it is the numéraire
+measure of the index-linked real account when the index is `jyIndexTerminal` — the real
+economy's own measure. -/
 noncomputable def jyRealMeasureAccount (hB : IsPreBrownianReal B Qn) (S : ℝ≥0)
     (g : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (S : ℝ)))) : Ω → ℝ :=
   fun ω ↦ Real.exp (⟪g, g⟫_ℝ / 2 - wienerIntegralLp B hB S g ω)
@@ -147,22 +131,17 @@ noncomputable def jyRealMeasureAccount (hB : IsPreBrownianReal B Qn) (S : ℝ≥
 /-- The **index as an exchange rate** (Bagaria ch. 17 §17.3): the normalized exponential of the
 index driver, `ε = exp(∫₀ˢ g dB − ⟪g,g⟫_ℝ/2)`, scaled by today's index `I₀` and the accounts,
 `I = I₀·ε·Bⁿ/Bʳ` — the terminal value of the index in the Jarrow–Yildirim model, with `Bⁿ` the
-nominal and `Bʳ` the real bank-account terminals. Then `I·Bʳ/Bⁿ = I₀·ε` (at `Bⁿ ≠ 0`, `Bʳ ≠ 0`).
-For `I₀ > 0` and
-`Bʳ > 0`, `Qʳ = forwardMeasure Qn (jyRealMeasureAccount hB S g)` reads as the numéraire measure
-of `I·Bʳ` (`numeraireMeasure Qn Bⁿ (fun ω ↦ I ω * Bʳ ω) 1 I₀`, densities `I·Bʳ/(I₀·Bⁿ) = ε` and
-`1/(1/ε) = ε`, both normalized by `𝔼[ε] = 1`) — an informal reading, not proved here;
-`indexLinkedBond_realCurve_price` derives the price identity from `forwardMeasure_price`. -/
+nominal and `Bʳ` the real bank-account terminals. Then `I·Bʳ/Bⁿ = I₀·ε`. See `## Scope` for the
+numéraire reading of `Qʳ` and the junk corners. -/
 noncomputable def jyIndexTerminal (hB : IsPreBrownianReal B Qn) (S : ℝ≥0)
     (g : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (S : ℝ)))) (I₀ : ℝ) (Bn Br : Ω → ℝ) :
     Ω → ℝ :=
   fun ω ↦ I₀ * Real.exp (wienerIntegralLp B hB S g ω - ⟪g, g⟫_ℝ / 2) * Bn ω / Br ω
 
 /-- The **Doléans normalization**: `𝔼[exp(∫₀ˢ g dB − ⟪g,g⟫_ℝ/2)] = 1` for every index-driver
-kernel. `Qʳ` is a probability measure by `forwardMeasure_isProbabilityMeasure` (the reciprocal
-account `jyRealMeasureAccount` being positive and integrable); this normalization is what pins
-its density to be exactly `ε`, unscaled, with `𝔼[1/(1/ε)] = 1`, and is what
-`indexLinkedBond_realCurve_price` consumes as `forwardMeasure_price`'s `0 < P(0,T)`. -/
+kernel. It makes `Qʳ` a probability measure (`forwardMeasure_isProbabilityMeasure`, the
+reciprocal account `jyRealMeasureAccount` being positive and integrable) with normalisation
+`𝔼[1/(1/ε)] = 1`. -/
 theorem integral_jyExchangeDensity_eq_one (hB : IsPreBrownianReal B Qn) (S : ℝ≥0)
     (g : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (S : ℝ)))) :
     ∫ ω, Real.exp (wienerIntegralLp B hB S g ω - ⟪g, g⟫_ℝ / 2) ∂Qn = 1 := by
@@ -282,10 +261,7 @@ theorem indexLinkedBond_realCurve_price (hB : IsPreBrownianReal B Qn) (S : ℝ�
 /-- **The forward index in the model** (eq. (17.6) without the identification hypothesis):
 `MathFin.Inflation.ZCSwap.forwardIndex_eq` at the model index `jyIndexTerminal`, its `hident`
 discharged by `indexLinkedBond_realCurve_price`. `Pn0T` is the nominal bond price
-(`hP`), `Pr0T` the real bond price `𝔼^{Qʳ}[1/Bʳ]` (`hPr0T`). The model reading of eq. (17.6)
-is the instantiation at `S = T` (with `Bⁿ = Bⁿ(T)`, `Bʳ = Bʳ(T)`), where `Pr0T` is the
-`T`-maturity real bond price; at `S ≠ T` the identity holds as algebra between the displayed
-quantities. -/
+(`hP`), `Pr0T` the `Qʳ`-mean of `1/Bʳ` (`hPr0T`). -/
 theorem forwardIndex_eq_of_realCurve_price (hB : IsPreBrownianReal B Qn) (S : ℝ≥0)
     (g : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (S : ℝ)))) (I₀ Pn0T Pr0T : ℝ) (Bn Br : Ω → ℝ)
     (hBnpos : ∀ ω, 0 < Bn ω) (hBnmeas : Measurable Bn) (hPn0T : 0 < Pn0T)
@@ -299,10 +275,8 @@ theorem forwardIndex_eq_of_realCurve_price (hB : IsPreBrownianReal B Qn) (S : �
 
 /-- **The breakeven inflation rate in the model** (eq. (17.7) without the identification
 hypothesis): `MathFin.Inflation.ZCSwap.breakeven_eq` at the model index, its `hident`
-discharged by `indexLinkedBond_realCurve_price`; the only remaining modelling hypothesis is
-the fairness of the quoted swap (`hfair`). The model reading of eq. (17.7) is the
-instantiation at `S = T` (with `Bⁿ = Bⁿ(T)`, `Bʳ = Bʳ(T)`), where `Pr0T` is the `T`-maturity
-real bond price; at `S ≠ T` the identity holds as algebra between the displayed quantities. -/
+discharged by `indexLinkedBond_realCurve_price`; only the fairness of the quoted swap
+(`hfair`) remains a hypothesis. -/
 theorem breakeven_eq_of_realCurve_price (hB : IsPreBrownianReal B Qn) (S : ℝ≥0)
     (g : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (S : ℝ)))) (I₀ Pn0T Pr0T b : ℝ) (T : ℕ)
     (Bn Br : Ω → ℝ) (hBnpos : ∀ ω, 0 < Bn ω) (hBnmeas : Measurable Bn) (hPn0T : 0 < Pn0T)
