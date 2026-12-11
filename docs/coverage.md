@@ -47,6 +47,26 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### GARCH(1,1) and EWMA variance recursions (2026-12-11)
+
+One `full` entry in `benchmarks/quantitative_risk_management.json`,
+`mf-garch-ewma-recursion`, module
+`MathFin/Risk/VolatilityForecasting/GarchEwma.lean` (corpus counts before and after: 1113 →
+1114 entries, 1067 → 1068 full; `quantitative_risk_management.json` 83 → 84). Proved: the EWMA
+and GARCH(1,1) variance recursions as deterministic recurrences on a squared-return sequence
+(`ewmaVar`, `garchVar`), the multi-step forecast recursion `garchForecast` (the tower-property
+half: the one-step recursion with the unknown future squared return replaced by the forecast),
+and their Gaussian value-at-risk statements — the EWMA weight-decay identity in the volatility
+slot (`ewmaVar_valueAtRisk`: `VaR_α(√σ²ₜ·X) = √((1−λ)Σₖ λᵏ r²ₜ₋₁₋ₖ + λᵗ σ₀²) Φ⁻¹(α)` for a
+standard Gaussian loss), the GARCH closed form unrolled geometrically in β
+(`garchVar_valueAtRisk`), and the convergence of the value-at-risk at the `n`-step forecast
+variance to the value-at-risk at the long-run variance `ω/(1−α−β)`
+(`garchForecast_valueAtRisk_tendsto`). Not proved: the stochastic reading (the lagged squared
+return as a random variable, the law of the recursion), maximum-likelihood estimation, and the
+half-life `ln(1/2)/ln(α+β)` as a separate theorem. Sources: Hull ch. 23 eq. 23.7–23.9 (slide
+text on disk carries the equation numbers; formulas verified against the `arch` library
+documentation and Bollerslev's notation), Bollerslev (1986).
+
 ### Scalar reflected Lipschitz SDEs (2026-12-10)
 
 One `full` entry in `benchmarks/stochastic_calculus.json`, `sc-reflected-sde-strong-solution`,

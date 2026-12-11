@@ -4555,3 +4555,20 @@ Quot.sound] -/
 Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.IsPoissonProcess.integral_compoundSum
+
+/-! ### The GARCH(1,1) and EWMA variance recursions (2026-12-11) -/
+
+/-- info: 'MathFin.GarchEwma.ewmaVar_valueAtRisk' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.GarchEwma.ewmaVar_valueAtRisk
+
+/-- info: 'MathFin.GarchEwma.garchVar_valueAtRisk' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.GarchEwma.garchVar_valueAtRisk
+
+/-- info: 'MathFin.GarchEwma.garchForecast_valueAtRisk_tendsto' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.GarchEwma.garchForecast_valueAtRisk_tendsto
