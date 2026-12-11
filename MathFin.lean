@@ -1049,6 +1049,7 @@ public import MathFin.Markets.FxSmileQuotes
 public import MathFin.Models.ModelFree.SABRChainRuleGreeks
 public import MathFin.Models.BlackScholes.ContinuousLookbackPricing
 public import MathFin.Models.BlackScholes.ShoutFloorMonotonicity
+public import MathFin.Models.BlackScholes.TwoRegimeMixture
 public import MathFin.Choice.Performance.MarchenkoPasturEdge
 public import MathFin.Markets.DeFi.ConcentratedLiquidityVaR
 public import MathFin.Models.ModelFree.BlackFormTail
