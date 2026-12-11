@@ -4556,7 +4556,7 @@ Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.IsPoissonProcess.integral_compoundSum
 
-/-! ### Discrete dividends: the adjusted forward, the strike map, the escrowed forward (2026-12-11) -/
+/-! ### Discrete dividends: the forward, the strike map, the escrowed forward (2026-12-11) -/
 
 /-- info: 'MathFin.forward_price_discreteDividends' depends on axioms: [propext,
 Classical.choice, Quot.sound] -/
