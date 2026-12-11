@@ -78,8 +78,8 @@ namespace GarchEwma
 `σ²ₜ = λ σ²ₜ₋₁ + (1 − λ) r²ₜ₋₁` from the initial variance `σ₀²`, on the squared-return sequence
 `r2`. A number produced by the recurrence; no stochastic reading is claimed. For `0 < λ < 1`
 with nonnegative inputs the output is a weighted average with exponentially declining weights;
-outside that range the recursion still defines a number, but the weights are not those of a
-volatility average. -/
+outside that range the recursion still defines a number, but the weights need not be those
+of a volatility average. -/
 noncomputable def ewmaVar (r2 : ℕ → ℝ) (lam s0 : ℝ) : ℕ → ℝ
   | 0 => s0
   | t + 1 => lam * ewmaVar r2 lam s0 t + (1 - lam) * r2 t
@@ -186,8 +186,8 @@ the loss scaled by the EWMA volatility `√σ²ₜ` is the exponentially weighte
 under the square root times the normal quantile,
 `VaR_α(√σ²ₜ · X) = √((1−λ) Σₖ λᵏ r²ₜ₋₁₋ₖ + λᵗ σ₀²) Φ⁻¹(α)`, with `σ²ₜ` the EWMA recursion's
 output. The identity is algebraic: for `λ` outside `(0, 1)` or negative inputs the quantity
-under the square root is not a variance, and the recursion output is then not a volatility
-average. -/
+under the square root need not be a variance, and the recursion output is then not a
+volatility average. -/
 theorem ewmaVar_valueAtRisk (hX : HasGaussianLaw X P) (hμ : P[X] = 0) (hVar : Var[X; P] = 1)
     (hα : α ∈ Ioo 0 1) (r2 : ℕ → ℝ) (lam s0 : ℝ) (t : ℕ) :
     valueAtRisk (fun ω ↦ √(ewmaVar r2 lam s0 t) * X ω) P α
@@ -200,7 +200,7 @@ one), the value-at-risk of the loss scaled by the GARCH(1,1) volatility `√σ²
 unrolled recursion in the volatility slot,
 `VaR_α(√σ²ₜ · X) = √(βᵗ σ₀² + ω Σₖ βᵏ + α Σₖ βᵏ r²ₜ₋₁₋ₖ) Φ⁻¹(α)`. The identity is algebraic:
 for `ω < 0`, negative inputs, or a squared-return sequence with negative entries the quantity
-under the square root is not a variance. -/
+under the square root need not be a variance. -/
 theorem garchVar_valueAtRisk (hX : HasGaussianLaw X P) (hμ : P[X] = 0) (hVar : Var[X; P] = 1)
     (hα : α ∈ Ioo 0 1) (r2 : ℕ → ℝ) (om al be v0 : ℝ) (t : ℕ) :
     valueAtRisk (fun ω ↦ √(garchVar r2 om al be v0 t) * X ω) P α
