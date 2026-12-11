@@ -36,7 +36,7 @@ stochastic reading of the lagged squared return is claimed.
   directly).
 * `garchForecast_valueAtRisk_tendsto`: the Gaussian value-at-risk at the `n`-step forecast
   variance converges, as `n → ∞`, to the value-at-risk at the long-run variance
-  `ω/(1 − α − β)`.
+  `ω/(1 − α − β)`, for `α, β ≥ 0` with `α + β < 1`.
 
 The long-run variance, the deviation identity `fₙ = ω/(1−α−β) + (α+β)ⁿ (f₀ − ω/(1−α−β))` and the
 weight-decay identities are the private lemmas the three statements stand on; the half-life
@@ -88,8 +88,8 @@ noncomputable def ewmaVar (r2 : ℕ → ℝ) (lam s0 : ℝ) : ℕ → ℝ
 /-- The GARCH(1,1) variance recursion, Hull's equations 23.8–23.9 and Bollerslev's model:
 `σ²ₜ = ω + α r²ₜ₋₁ + β σ²ₜ₋₁` from the initial variance `v0`, on the squared-return sequence
 `r2`. A number produced by the recurrence; no stochastic reading is claimed, and on a constant
-return sequence the recursion settles to `(ω + α c)/(1 − β)` for `α + β < 1` with returns `c`,
-not to the long-run variance. -/
+return sequence `c` the recursion settles to `(ω + α c)/(1 − β)` when `|β| < 1`, not to the
+long-run variance. -/
 noncomputable def garchVar (r2 : ℕ → ℝ) (om al be v0 : ℝ) : ℕ → ℝ
   | 0 => v0
   | t + 1 => om + al * r2 t + be * garchVar r2 om al be v0 t
@@ -203,8 +203,8 @@ theorem ewmaVar_valueAtRisk (hX : HasGaussianLaw X P) (hμ : P[X] = 0) (hVar : V
 one), the value-at-risk of the loss scaled by the GARCH(1,1) volatility `√σ²ₜ` carries the
 unrolled recursion in the volatility slot,
 `VaR_α(√σ²ₜ · X) = √(βᵗ σ₀² + ω Σₖ βᵏ + α Σₖ βᵏ r²ₜ₋₁₋ₖ) Φ⁻¹(α)`. The identity is algebraic:
-for `ω < 0`, negative inputs, or a squared-return sequence with negative entries the quantity
-under the square root need not be a variance. -/
+for `ω < 0`, `α < 0`, `β < 0`, negative inputs, or a squared-return sequence with negative
+entries the quantity under the square root need not be a variance. -/
 theorem garchVar_valueAtRisk (hX : HasGaussianLaw X P) (hμ : P[X] = 0) (hVar : Var[X; P] = 1)
     (hα : α ∈ Ioo 0 1) (r2 : ℕ → ℝ) (om al be v0 : ℝ) (t : ℕ) :
     valueAtRisk (fun ω ↦ √(garchVar r2 om al be v0 t) * X ω) P α
