@@ -65,7 +65,8 @@ variance to the value-at-risk at the long-run variance `ω/(1−α−β)`
 return as a random variable, the law of the recursion), maximum-likelihood estimation, and the
 half-life `ln(1/2)/ln(α+β)` as a separate theorem. Sources: Hull ch. 23 eq. 23.7–23.9 (slide
 text on disk carries the equation numbers; formulas verified against the `arch` library
-documentation and Bollerslev's notation), Bollerslev (1986).
+documentation and Bollerslev's notation), Bollerslev (1986), MFE (2015) §4.2 (GARCH models
+for changing volatility).
 
 ### Scalar reflected Lipschitz SDEs (2026-12-10)
 

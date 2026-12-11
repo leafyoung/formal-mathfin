@@ -50,6 +50,7 @@ Maximum-likelihood estimation and the law of the recursion are out of scope.
 * [A. J. McNeil, R. Frey and P. Embrechts, *Quantitative Risk Management: Concepts, Techniques
   and Tools*][McNeilFreyEmbrechts], §4.2
 * [T. Bollerslev, *Generalized autoregressive conditional heteroskedasticity*][Bollerslev1986]
+* [K. Sheppard, *arch: the EWMAVariance and GARCH volatility-process documentation*][ArchSheppard]
 
 The slide text of Hull's chapter carries the equation numbers and the facts that the weights
 sum to one (`γ + α + β = 1` with `ω = γV_L`) and that the EWMA weights decline exponentially,
@@ -86,8 +87,9 @@ noncomputable def ewmaVar (r2 : ℕ → ℝ) (lam s0 : ℝ) : ℕ → ℝ
 
 /-- The GARCH(1,1) variance recursion, Hull's equations 23.8–23.9 and Bollerslev's model:
 `σ²ₜ = ω + α r²ₜ₋₁ + β σ²ₜ₋₁` from the initial variance `v0`, on the squared-return sequence
-`r2`. A number produced by the recurrence; no stochastic reading is claimed. The long-run
-variance of the recursion is `ω/(1 − α − β)` when `α + β < 1` and `ω ≥ 0`. -/
+`r2`. A number produced by the recurrence; no stochastic reading is claimed, and on a constant
+return sequence the recursion settles to `(ω + α c)/(1 − β)` for `α + β < 1` with returns `c`,
+not to the long-run variance. -/
 noncomputable def garchVar (r2 : ℕ → ℝ) (om al be v0 : ℝ) : ℕ → ℝ
   | 0 => v0
   | t + 1 => om + al * r2 t + be * garchVar r2 om al be v0 t

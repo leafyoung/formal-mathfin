@@ -2015,6 +2015,10 @@
           {
             "key": "Bollerslev1986",
             "locator": "Journal of Econometrics 31(3) (1986) 307–327"
+          },
+          {
+            "key": "ArchSheppard",
+            "locator": "EWMAVariance and GARCH volatility-process documentation"
           }
         ],
         "difficulty": "intermediate",
