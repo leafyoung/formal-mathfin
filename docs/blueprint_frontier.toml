@@ -228,7 +228,7 @@ label = "thm:hjm-affine-models"
 title = "HJM recovers Ho–Lee and Vasicek"
 statement = "In the Heath–Jarrow–Morton framework, a constant forward-rate volatility gives the Ho–Lee bond prices and an exponentially decaying volatility gives the Vasicek and Hull–White bond prices."
 uses = ["thm:hjm-drift-condition", "thm:affine-term-structure"]
-core = ["mf-hjm-ho-lee-drift", "mf-hjm-vasicek-volatility-drift"]
+core = ["mf-hjm-ho-lee-drift", "mf-hjm-vasicek-volatility-drift", "mf-hjm-holee-expected-discount"]
 area = "valuation/term"
 family = "term"
 
@@ -244,7 +244,7 @@ family = "term"
 label = "thm:hjm-drift-condition"
 title = "HJM drift condition"
 statement = "In the HJM model the discounted bond price is a local martingale if and only if the drift satisfies α = σ∫σ, stated in integrated and pointwise form and with its converse."
-uses = ["thm:hjm-bond-dynamics", "def:hjm-model"]
+uses = ["thm:hjm-bond-dynamics", "def:hjm-model", "thm:ito-process-local-martingale-iff-zero-drift"]
 core = ["mf-hjm-drift-condition-core"]
 area = "valuation/term"
 family = "term"
@@ -611,14 +611,6 @@ statement = "For a vector SDE driven by a Brownian family on one filtration, wit
 uses = ["thm:sde-strong-solution", "def:brownian-family"]
 area = "probability/brownian"
 
-[[node]]
-label = "thm:stochastic-fubini-process"
-title = "Stochastic Fubini for the integral process"
-statement = "For a jointly measurable integrand satisfying the integrability conditions, the parameter integral and the Itô integral commute as processes in t: almost surely, the identity holds at every t at once."
-uses = ["thm:stochastic-fubini"]
-core = ["sc-stochastic-fubini-ito", "sc-stochastic-fubini-process"]
-area = "probability/brownian"
-
 # ---- the one-trunk hinges (docs/specs/2026-11-07-one-trunk-design.md §5)
 
 [[node]]
@@ -711,15 +703,6 @@ uses = ["def:emm", "thm:market-carr-madan"]
 area = "valuation/general"
 
 [[node]]
-label = "thm:kyle-equilibrium-unique"
-title = "Uniqueness of the Kyle equilibrium"
-statement = "In the one-period Gaussian Kyle model every equilibrium among Borel strategies is Kyle's affine one (MF-OP-008); a resolution is reported by Monteiro and Tourky (2026) and is not checked here."
-uses = ["thm:kyle-equilibrium", "thm:glosten-milgrom-quote"]
-lean = "MathFinFrontier.kyle_equilibrium_unique"
-area = "choice/trading"
-family = "mechanisms"
-
-[[node]]
 label = "def:path-signature"
 title = "Signatures of paths"
 statement = "The signature of a path, the series of its iterated integrals in the tensor algebra, and for Brownian motion its Stratonovich signature up to a stopping time with the expected signature: the features of signature methods."
@@ -801,7 +784,7 @@ area = "risk/insurance"
 [[node]]
 label = "thm:robust-binomial-duality"
 title = "Quasi-sure duality for the robust multi-period binomial model"
-statement = "MF-OP-014 (resolution reported, unformalised): whether the robust multi-period binomial model satisfies the duality l(L^∞) = E', which makes its quasi-sure theory usable; an internal argument gives yes on the power-set extension for every T, since every law of the model is purely atomic."
+statement = "Open (MF-OP-014): whether the robust multi-period binomial model satisfies the duality l(L^∞) = E', which makes its quasi-sure theory usable. Klein–Köstenberger prove the one-period case on a canonical extension."
 uses = ["def:nondominated-model", "def:coin-flip-measure"]
 area = "valuation/trees"
 
@@ -821,15 +804,6 @@ uses = ["def:complete-mixability", "thm:frechet-hoeffding"]
 ground = "Mathlib: Measure.map, cond"
 core = ["mf-simplex-complete-mixability", "mf-symmetric-complete-mixability"]
 lean = "MathFinFrontier.uniform_convex_completelyMixable"
-area = "risk/aggregation"
-
-[[node]]
-label = "thm:bounded-law-complete-mixability"
-title = "Complete mixability of bounded absolutely continuous laws"
-statement = "Open (MF-OP-017, Wang 2015): whether an absolutely continuous law on a bounded interval is n-completely mixable for all large n; two unrefereed resolution claims conflict, and neither is checked here."
-uses = ["thm:frechet-hoeffding"]
-ground = "Mathlib: Measure.map, AbsolutelyContinuous"
-lean = "MathFinFrontier.absolutelyContinuous_eventually_completelyMixable"
 area = "risk/aggregation"
 
 [[node]]
@@ -916,8 +890,8 @@ area = "probability/gaussian"
 label = "thm:monte-carlo-pricing"
 title = "Monte Carlo pricing of a European payoff"
 statement = "For a European payoff of the terminal value of a model with a known simulation scheme, the Monte Carlo sample mean of the discounted payoff along independent copies of the scheme converges almost surely to the arbitrage price under the pricing measure, and √n times its error converges in distribution to a centred normal law whose variance is that of the discounted payoff, so that the estimator and its confidence interval are justified for payoffs beyond the Black–Scholes put and call."
-uses = ["thm:bs-call", "thm:bs-arbitrage-free-price"]
-core = ["mf-monte-carlo-put-call-consistency"]
+uses = ["thm:bs-call", "thm:bs-arbitrage-free-price", "thm:monte-carlo-consistency"]
+core = ["mf-monte-carlo-put-call-consistency", "mf-monte-carlo-sample-mean-consistency"]
 area = "valuation/diffusions"
 family = "diffusions"
 
@@ -934,5 +908,13 @@ label = "thm:longstaff-schwartz"
 title = "Longstaff–Schwartz regression for American options"
 statement = "For a Bermudan option on a Markov state, the Longstaff–Schwartz algorithm, which estimates the continuation value at each exercise date by least-squares regression on a basis of the state along simulated paths and exercises when the payoff exceeds it, converges to the Snell envelope value as the number of paths and the size of the basis grow."
 uses = ["thm:snell-envelope", "thm:american-put-optimal-exercise", "thm:monte-carlo-pricing"]
+area = "valuation/american"
+family = "diffusions"
+
+[[node]]
+label = "thm:american-put-smooth-boundary"
+title = "Smoothness of the American put exercise boundary"
+statement = "For rates k > 0 and 0 ≤ h ≤ k, the canonical American put price with its exercise boundary is a classical solution whose boundary is smooth on (0, ∞) (def:american-put-smooth-solution), and not only the continuous-boundary solution of thm:american-put-free-boundary-solution: the free boundary of a one-dimensional parabolic obstacle problem is smooth away from the initial time (Friedman 1975). The results proved for a classical solution (obstacle comparison, near-expiry behaviour, curvature and strictly negative speed of the boundary) would then hold for the boundary of the canonical price."
+uses = ["thm:american-put-free-boundary-solution", "def:american-put-smooth-solution"]
 area = "valuation/american"
 family = "diffusions"

@@ -12,8 +12,8 @@ hypothesis is stated and every step is checked by Lean's kernel. It covers stoch
 no-arbitrage theory, derivative pricing, fixed income, portfolio choice, risk measures and
 actuarial mathematics.
 
-The [corpus](docs/glossary.md#corpus) records 1008 results from the literature in
-[`benchmarks/`](benchmarks), each with a Lean statement and proof. Of these, 958 are proved in
+The [corpus](docs/glossary.md#corpus) records 1029 results from the literature in
+[`benchmarks/`](benchmarks), each with a Lean statement and proof. Of these, 979 are proved in
 full, 19 restate a lemma from Mathlib or BrownianMotion, and 31 are
 [reduced cores](docs/glossary.md#status) that prove less than the result they are named after,
 and say so. The library contains no `sorry`, and a build-time audit checks that every library
@@ -154,7 +154,12 @@ Raphael Coelho maintains the library, with contributions from:
 - [Godstime Aburu](https://github.com/BboyGT): the issue-label taxonomy.
 - [Adam Benenson](https://github.com/abenenson): the CRR cash-or-nothing call price limit.
 - [Alfredo Garcia](https://github.com/oxarbitrage): Glosten–Milgrom adverse selection, a drift term
-  in the Itô-process price and the CIR bond loadings.
+  in the Itô-process price, the CIR bond loadings, and the Lean proof of Monteiro and Tourky's
+  theorem that the one-period Kyle equilibrium is unique.
+- [Pavel Gusev](https://github.com/ProfitChef): implied volatility at large strikes and Piterbarg's
+  conjecture in the form of Gulisashvili's formula (55) (Gulisashvili's Theorem 4.2, the criterion
+  by sharp rises of the scale and a counterexample), and the market of a value revealed at a random time
+  ([preprint](https://doi.org/10.5281/zenodo.24967704)).
 - [Robert Martin](https://github.com/robertmartin8): log-convexity of the American put exercise
   boundary, and the SVI polynomial-sign certificate, ported from his
   [AmericanPutConvexity](https://github.com/robertmartin8/AmericanPutConvexity) and
