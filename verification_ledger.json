@@ -3545,6 +3545,13 @@
       "input_hash": "569045a752c2d0990b739966f5d69c6b80c9cc242983266705955ae7f3ea6590",
       "verified_at_commit": "4c25719"
     },
+    "mf-garch-ewma-recursion": {
+      "benchmark_file": "quantitative_risk_management.json",
+      "date": "2026-12-11",
+      "elapsed_s": 2.6,
+      "input_hash": "984dfe853ca3efd5c975cebf5ffe3b03e5ab34faada016cc9e0840fb79dd28e1",
+      "verified_at_commit": "367fd0d"
+    },
     "mf-garman-kohlhagen": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-12-10",
