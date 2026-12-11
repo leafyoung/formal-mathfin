@@ -6,7 +6,6 @@ Authors: Yang Ye
 module
 
 public import MathFin.Risk.Gaussian
-public import MathFin.Risk.GaussianValueAtRisk
 public import MathFin.Risk.CoherentAxioms
 
 /-!

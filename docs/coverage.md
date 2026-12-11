@@ -61,7 +61,7 @@ slot (`ewmaVar_valueAtRisk`: `VaR_α(√σ²ₜ·X) = √((1−λ)Σₖ λᵏ r�
 standard Gaussian loss), the GARCH closed form unrolled geometrically in β
 (`garchVar_valueAtRisk`), and the convergence of the value-at-risk at the `n`-step forecast
 variance to the value-at-risk at the long-run variance `ω/(1−α−β)`
-(`garchForecast_valueAtRisk_tendsto`). Not proved: the stochastic reading (the lagged squared
+(`garchForecast_valueAtRisk_tendsto`, for `α, β ≥ 0` with `α + β < 1`). Not proved: the stochastic reading (the lagged squared
 return as a random variable, the law of the recursion), maximum-likelihood estimation, and the
 half-life `ln(1/2)/ln(α+β)` as a separate theorem. Sources: Hull ch. 23 eq. 23.7–23.9 (slide
 text on disk carries the equation numbers; formulas verified against the `arch` library
