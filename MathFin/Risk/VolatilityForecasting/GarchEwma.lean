@@ -73,6 +73,8 @@ open MeasureTheory ProbabilityTheory Set Real Filter
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : Ω → ℝ} {α : ℝ}
 
+namespace GarchEwma
+
 /-- The EWMA (exponentially weighted moving average) variance recursion, Hull's equation 23.7:
 `σ²ₜ = λ σ²ₜ₋₁ + (1 − λ) r²ₜ₋₁` from the initial variance `σ₀²`, on the squared-return sequence
 `r2`. A number produced by the recurrence; no stochastic reading is claimed. For `0 < λ < 1`
@@ -99,8 +101,6 @@ Its fixed point is the long-run variance `ω/(1 − α − β)`. -/
 noncomputable def garchForecast (om al be v : ℝ) : ℕ → ℝ
   | 0 => v
   | n + 1 => om + (al + be) * garchForecast om al be v n
-
-namespace GarchEwma
 
 /-- The EWMA recursion unrolls to the weight-decay identity: the initial variance `s0` carries
 weight `λᵗ` and the squared return of `k` steps ago carries weight `(1 − λ) λᵏ`, summing to one
