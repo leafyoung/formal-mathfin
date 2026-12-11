@@ -147,8 +147,8 @@ private lemma garchVar_eq_unrolled (r2 : ℕ → ℝ) (om al be v0 : ℝ) (t : �
     rw [show (t + 1 : ℕ) - 1 - 0 = t from by omega, pow_zero, one_mul, ← h1, hsum]
     ring
 
-/-- The forecast recursion is affine with multiplier `α + β`: its `n`-th value is the long-run
-variance plus the initial deviation scaled by the `n`-th persistence power. -/
+/-- The forecast recursion is affine with multiplier `α + β`: its `n`-th value is the fixed
+point `ω/(1 − α − β)` plus the initial deviation scaled by the `n`-th persistence power. -/
 private lemma garchForecast_eq (om al be v : ℝ) (hp1 : al + be ≠ 1) (n : ℕ) :
     garchForecast om al be v n
         = om / (1 - (al + be)) + (al + be) ^ n * (v - om / (1 - (al + be))) := by
