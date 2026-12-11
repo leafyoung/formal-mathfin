@@ -57,8 +57,8 @@ value `I`, the fair forward on the terminal value is `F = (S₀ − I)/DF`
 (`forward_price_dividends_from_no_arbitrage`), and at the flat rate `r` the closed form
 `F = (S₀ − ∑ Dᵢ e^{−r tᵢ}) e^{rT}` (`forward_price_discreteDividends`; Hull, ch. 5, eq. (5.2));
 the dividends' present value as a market price — the `fixedFlows` schedule (the `payFlows` of
-the constant payoffs) is worth `∑ Dᵢ e^{−r tᵢ}` in the deterministic bond market under every
-probability measure (`price_fixedFlows_expNumeraire`, from
+the constant payoffs) is worth `∑ Dᵢ e^{−r tᵢ}` in the deterministic bond market at the
+money-market numéraire `e^{rt}`, under every probability measure (`price_fixedFlows_expNumeraire`, from
 `price_fixedFlows_deterministicMarket`); the ex-date strike map — with each dividend
 reinvested at `r`, the market's asset is the stock's dividend-free twin at the same spot, the
 stock's terminal price after the ex-dates of the dividends paid up to `T` is the ex-dividend
