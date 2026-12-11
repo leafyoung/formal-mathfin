@@ -98,16 +98,16 @@ noncomputable def garchVar (r2 : ℕ → ℝ) (om al be v0 : ℝ) : ℕ → ℝ
 recursion with the unknown future squared return replaced by the forecast itself,
 `fₙ₊₁ = ω + (α + β) fₙ`. This is the deterministic content of the tower property for the
 GARCH(1,1) model; `fₙ` is a number produced by the recurrence, not a conditional expectation.
-For `α + β ≠ 1` its fixed point is `ω/(1 − α − β)`, the long-run variance when `α + β < 1`
-and `ω ≥ 0`. -/
+For `α + β ≠ 1` its fixed point is `ω/(1 − α − β)`, which the forecast approaches when
+`−1 < α + β < 1` and which is a variance when also `ω ≥ 0`. -/
 noncomputable def garchForecast (om al be v : ℝ) : ℕ → ℝ
   | 0 => v
   | n + 1 => om + (al + be) * garchForecast om al be v n
 
 /-- The EWMA recursion unrolls to the weight-decay identity: the initial variance `s0` carries
 weight `λᵗ` and the squared return of `k` steps ago carries weight `(1 − λ) λᵏ`; the weights
-sum to one for every `λ`, and they are nonnegative — those of a volatility average — exactly
-when `0 ≤ λ ≤ 1`. -/
+sum to one for every `λ`, and for `t ≥ 1` they are nonnegative — those of a volatility average
+— exactly when `0 ≤ λ ≤ 1`. -/
 private lemma ewmaVar_eq_weightedSum (r2 : ℕ → ℝ) (lam s0 : ℝ) (t : ℕ) :
     ewmaVar r2 lam s0 t
         = (1 - lam) * ∑ k ∈ Finset.range t, lam ^ k * r2 (t - 1 - k) + lam ^ t * s0 := by
