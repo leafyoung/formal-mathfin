@@ -444,7 +444,9 @@ theorem hasDerivAt_deriv_sabrX_zero {ρ : ℝ} (hρ1 : |ρ| < 1) :
 
 /-! ### The smile is differentiable at fixed strike away from the diagonal -/
 
-/- `sabrZ` is differentiable in the forward, for `f > 0` and `K > 0`. -/
+/-- **`sabrZ` is differentiable in the forward**, for `f > 0` and `K > 0`: it is
+`(ν/α) · (fK)^((1-β)/2) · log(f/K)`, a product of a constant, a positive-base power and a
+logarithm, all differentiable in `f` there. -/
 theorem differentiableAt_sabrZ {K f α β ν : ℝ} (hf : 0 < f) (hK : 0 < K) :
     DifferentiableAt ℝ (fun x ↦ sabrZ K x α β ν) f := by
   have hff : f * K ≠ 0 := (mul_pos hf hK).ne'
