@@ -63,8 +63,8 @@ future work.
 * [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], ch. 5, eq. (5.2) (known
   income); ch. 15, "Dividends" (the escrowed substitution); ch. 21, the dividend tree.
 * [J. Healy, *The Pricing of Vanilla Options with Cash Dividends as a Classic Vanilla Basket
-  Option Problem*][Healy2021], §2 (the piecewise-lognormal model, no closed form), eq. (3) (the
-  terminal value with the dividends compounded at the growth of the asset).
+  Option Problem*][Healy2021CashDividends], §2 (the piecewise-lognormal model, no closed form),
+  eq. (3) (the terminal value with the dividends compounded at the growth of the asset).
 
 ## Tags
 
