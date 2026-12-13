@@ -2239,6 +2239,22 @@ pricing-measure theorems were conditioned on a hypothesis with no exhibited witn
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.PricingMeasureL2Density.exists_density_price_martingale
 
+/-! ### The discrete-rebalancing delta hedge (2026-12-14)
+
+The `n`-date rebalanced delta hedge of the Black-Scholes call: its terminal discounted error is
+the slippage integral (`discreteHedgeError_eq_itoIntegral`) and has mean zero
+(`discreteHedgeError_integral_eq_zero`), in `MathFin/Risk/BlackScholesDiscreteHedge.lean`.
+-/
+
+/-- info: 'MathFin.discreteHedgeError_eq_itoIntegral' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.discreteHedgeError_eq_itoIntegral
+
+/-- info: 'MathFin.discreteHedgeError_integral_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.discreteHedgeError_integral_eq_zero
+
+
 /-! ### The contracts tower: pricing by composition, not by a third integral (2026-08-17)
 
 `MathFin/Contracts/` (the language in `Core`, `Adapted` and `Pricing`; the instruments in
@@ -2296,14 +2312,6 @@ module's `## Source` section for the full credit line. -/
 /-- info: 'MathFin.Contracts.value_payerSwap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.Contracts.value_payerSwap
-
-/-- info: 'MathFin.discreteHedgeError_eq_itoIntegral' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms MathFin.discreteHedgeError_eq_itoIntegral
-
-/-- info: 'MathFin.discreteHedgeError_integral_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms MathFin.discreteHedgeError_integral_eq_zero
 
 /-- info: 'MathFin.Contracts.Binomial.valueAtRisk_hedged_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
