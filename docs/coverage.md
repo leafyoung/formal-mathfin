@@ -142,7 +142,6 @@ The proof uses the existing CRR characteristic function, new finite-step drift a
 variance estimates, Fourier inversion of the put payoff, and put–call parity.
 See [`CRRFourierUpper.lean`](../MathFin/Models/Binomial/CRRFourierUpper.lean).
 
-wave5/martingales-import-decoupling
 ### Scalar reflected Lipschitz SDEs (2026-12-10)
 
 One `full` entry in `benchmarks/stochastic_calculus.json`, `sc-reflected-sde-strong-solution`,
@@ -574,7 +573,6 @@ consumes. Corpus 1004 → **1005** (973 → 974 delivery-ready: 954 → 955 `ful
 | Benchmark ID | Mathematical conclusion | Lean module and declaration | Faithfulness |
 |---|---|---|---|
 | `mf-strip-implied-loss-distribution` | two laws with one tranche strip on a deterministic discount curve have one loss law at the payment date (pinned: `map_eq_of_trancheLeg_values_eq`) | `MathFin/Risk/Credit/TrancheStrip.lean`, `MathFin.Contracts.map_eq_of_trancheLeg_values_eq`, on `MathFin.Contracts.value_trancheLeg`, `MathFin.tranchePayoff` and `MathFin.tendsto_call_spread` | `full` |
-wave5/martingales-import-decoupling
 
 ### Reflected Ornstein–Uhlenbeck process, half-normal law (2026-12-10)
 
