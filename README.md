@@ -79,7 +79,7 @@ the Lean statements of selected results below and describes the scope of each.
 
 - **Every entry has a status**, and only `full` and `library_wrapper` entries may be cited as the
   named theorem. Each entry also publishes, beside its description, what it leaves out.
-- **Reduced cores.** Twenty-seven of the results prove less than the theorem they are named after.
+- **Reduced cores.** Twenty-six of the results prove less than the theorem they are named after.
   One assumes a structure whose fields include the textbook conclusion, six rest on a named
   hypothesis that is not proved, and eighteen prove a special case or part of the theorem. The
   kinds overlap and are not exhaustive (several entries are narrow re-exports of one identity
@@ -173,6 +173,11 @@ Raphael Coelho maintains the library, with contributions from:
 - [Mert Unsal](https://github.com/mertunsall): the Black–Scholes charm.
 - [WorldianAI](https://github.com/WorldianAI): the Ho–Lee bond price, the security policy and the
   pin-bump policy.
+- [Huishu Xue](https://github.com/IvyXRobotics): general European Monte Carlo pricing,
+  Longstaff–Schwartz policy-value convergence, CDS grid convergence, Merton calibration
+  uniqueness, and the Bates characteristic function.
+- [axknxla](https://github.com/axknxla): the strong Markov property of Brownian motion,
+  first-passage times and their increments, and the Black–Cox default time.
 - [Yang Ye](https://github.com/leafyoung), much of whose work mirrors QuantLib's pricing engines
   in Lean and proves the limits and special cases the code handles by hand: the integrated
   Itô–drift identity, Hull–White calibration, a Monte Carlo pricer, Cox credit, CMS rates and
