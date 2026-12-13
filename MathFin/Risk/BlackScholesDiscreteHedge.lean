@@ -152,7 +152,7 @@ private lemma finset_sum_ae {ι : Type*} {f g : ι → Ω → ℝ} {s : Finset �
 
 /-- The frozen delta `Φ(d₁(t, S_t))` is measurable for the natural Brownian filtration. -/
 lemma measurable_hedgeDelta_natFiltration (hBmeas : ∀ t, Measurable (B t))
-    {K r σ S₀ T : ℝ} (hσ : 0 < σ) {s : ℝ≥0} (hsT : s < (T : ℝ)) :
+    {K r σ S₀ T : ℝ} {s : ℝ≥0} :
     Measurable[natFiltration hBmeas s] (hedgeDelta K r σ S₀ T B s) := by
   have hBs : Measurable[natFiltration hBmeas s] (B s) :=
     (stronglyAdapted_natFiltration hBmeas s).measurable
@@ -160,16 +160,13 @@ lemma measurable_hedgeDelta_natFiltration (hBmeas : ∀ t, Measurable (B t))
     have hc : Continuous fun x : ℝ ↦ S₀ * Real.exp ((r - σ ^ 2 / 2) * (s : ℝ) + σ * x) := by
       fun_prop
     exact hc.measurable.comp hBs
-  have hden : σ * Real.sqrt (T - s) ≠ 0 := by
-    have hpos : 0 ≤ T - s := by linarith [hsT]
-    exact mul_ne_zero (ne_of_gt hσ) ((sqrt_ne_zero hpos).mpr (by linarith))
   have hmb : Measurable fun x : ℝ ↦ bsd1 x K r σ (T - s) := by
     simp only [bsd1]
     exact Measurable.div (Measurable.add (Real.measurable_log.comp
       (measurable_id.div measurable_const)) measurable_const) measurable_const
   have hc : Measurable fun x : ℝ ↦ Phi (bsd1 x K r σ (T - s)) :=
     continuous_Phi.measurable.comp hmb
-  show Measurable[natFiltration hBmeas s]
+  change Measurable[natFiltration hBmeas s]
     (fun ω ↦ Phi (bsd1 (pathAssets S₀ r σ B () s ω) K r σ (T - s)))
   exact hc.comp hgbm
 
@@ -211,36 +208,31 @@ theorem abs_hedgeDelta_le_one {K r σ S₀ T : ℝ} {B : ℝ≥0 → Ω → ℝ}
 
 /-- The frozen cell class on the `k`-th cell, with its measurability and boundedness side
 conditions discharged. -/
-noncomputable def frozenCellClassOf (K r σ S₀ : ℝ) {T : ℝ≥0} (hT : 0 < (T : ℝ)) {n : ℕ}
-    (hn : n ≠ 0) (hσ : 0 < σ) (k : ℕ) (hk : k < n) :
+noncomputable def frozenCellClassOf (K r σ S₀ : ℝ) {T : ℝ≥0} {n : ℕ}
+    (k : {x // x ∈ Finset.range n}) :
     Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)) :=
-  frozenCellClass hB hBmeas hBcont K r σ S₀ T n k
-    (measurable_hedgeDelta_natFiltration hBmeas hσ
-      (NNReal.coe_lt_coe.2 (unifPart_lt_T hT hn hk)))
+  frozenCellClass hB hBmeas hBcont K r σ S₀ T n k.1
+    (measurable_hedgeDelta_natFiltration hBmeas)
     abs_hedgeDelta_le_one
 
 /-- **The frozen-cell law, side conditions discharged**: the Itô integral of the frozen cell
 class is the frozen delta times the discounted stock's increment over the cell. -/
 theorem frozenCellIntegral_eq_of (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t))
-    (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) {K r σ S₀ : ℝ} {T : ℝ≥0} (hT : 0 < (T : ℝ))
-    {n : ℕ} (hn : n ≠ 0) (hσ : 0 < σ) {k : ℕ} (hk : k < n) :
+    (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) {K r σ S₀ : ℝ} {T : ℝ≥0} {n : ℕ}
+    (k : {x // x ∈ Finset.range n}) :
     (itoIntegralCLM hB T hBmeas
-        (frozenCellClassOf hB hBmeas hBcont K r σ S₀ hT hn hσ k hk) : Ω → ℝ)
-      =ᵐ[μ] fun ω ↦ hedgeDelta K r σ S₀ T B (unifPart T n k) ω *
-        (pathAssets S₀ 0 σ B () (unifPart T n (k + 1)) ω -
-          pathAssets S₀ 0 σ B () (unifPart T n k) ω) :=
-  frozenCellIntegral_eq hB hBmeas hBcont T hk
-    (measurable_hedgeDelta_natFiltration hBmeas hσ
-      (NNReal.coe_lt_coe.2 (unifPart_lt_T hT hn hk)))
-    abs_hedgeDelta_le_one
+        (frozenCellClassOf hB hBmeas hBcont K r σ S₀ k) : Ω → ℝ)
+      =ᵐ[μ] fun ω ↦ hedgeDelta K r σ S₀ T B (unifPart T n k.1) ω *
+        (pathAssets S₀ 0 σ B () (unifPart T n (k.1 + 1)) ω -
+          pathAssets S₀ 0 σ B () (unifPart T n k.1) ω) :=
+  frozenCellIntegral_eq hB hBmeas hBcont T (Finset.mem_range.mp k.2)
+    (measurable_hedgeDelta_natFiltration hBmeas) abs_hedgeDelta_le_one
 
 /-- The slippage class: the delta hedge class less the frozen cell classes. -/
-noncomputable def slipClass (K r σ S₀ : ℝ) {T : ℝ≥0} (hT : 0 < (T : ℝ)) {n : ℕ}
-    (hn : n ≠ 0) (hσ : 0 < σ) :
+noncomputable def slipClass (K r σ S₀ : ℝ) {T : ℝ≥0} (n : ℕ) :
     Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)) :=
   deltaHedgeLp hB hBmeas hBcont T K r σ S₀ T -
-    ∑ k ∈ (Finset.range n).attach, frozenCellClassOf hB hBmeas hBcont K r σ S₀ hT hn hσ k.1
-      (Finset.mem_range.mp k.2)
+    ∑ k ∈ (Finset.range n).attach, frozenCellClassOf hB hBmeas hBcont K r σ S₀ k
 
 /-- **The discrete hedging error is the slippage integral.** Almost surely, the discounted
 terminal hedging error of the `n`-date rebalanced delta hedge is the terminal Itô integral of the
@@ -248,25 +240,23 @@ slippage class. -/
 theorem discreteHedgeError_eq_itoIntegral (hB : IsPreBrownianReal B μ)
     (hBmeas : ∀ t, Measurable (B t)) (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω)
     {K r σ S₀ : ℝ} (hK : 0 < K) (hσ : 0 < σ) (hS₀ : 0 < S₀) {T : ℝ≥0} (hT : 0 < (T : ℝ))
-    {n : ℕ} (hn : n ≠ 0) :
+    (n : ℕ) :
     discreteHedgeError K r σ S₀ T B n
       =ᵐ[μ] (itoIntegralCLM hB T hBmeas
-        (slipClass hB hBmeas hBcont K r σ S₀ hT hn hσ) : Ω → ℝ) := by
+        (slipClass hB hBmeas hBcont K r σ S₀ n) : Ω → ℝ) := by
   classical
   -- the slippage class splits into the delta hedge class less the frozen cell integrals
   have eR : (itoIntegralCLM hB T hBmeas
-        (slipClass hB hBmeas hBcont K r σ S₀ hT hn hσ) : Ω → ℝ)
+        (slipClass hB hBmeas hBcont K r σ S₀ n) : Ω → ℝ)
       =ᵐ[μ] fun ω ↦ (itoIntegralCLM hB T hBmeas
           (deltaHedgeLp hB hBmeas hBcont T K r σ S₀ T) : Ω → ℝ) ω -
         ∑ k ∈ (Finset.range n).attach, (itoIntegralCLM hB T hBmeas
-          (frozenCellClassOf hB hBmeas hBcont K r σ S₀ hT hn hσ k.1
-            (Finset.mem_range.mp k.2)) : Ω → ℝ) ω := by
+          (frozenCellClassOf hB hBmeas hBcont K r σ S₀ k) : Ω → ℝ) ω := by
     rw [slipClass, map_sub, map_sum]
     refine (Lp.coeFn_sub _ _).trans ?_
     filter_upwards [Lp.coeFn_fun_finsetSum ((Finset.range n).attach)
       (fun k : {x // x ∈ Finset.range n} ↦ itoIntegralCLM hB T hBmeas
-        (frozenCellClassOf hB hBmeas hBcont K r σ S₀ hT hn hσ k.1
-          (Finset.mem_range.mp k.2)))] with ω h2
+        (frozenCellClassOf hB hBmeas hBcont K r σ S₀ k))] with ω h2
     rw [Pi.sub_apply, h2]
   -- the error is the delta hedge integral less the frozen-strategy gains
   have eL : discreteHedgeError K r σ S₀ T B n
@@ -280,19 +270,16 @@ theorem discreteHedgeError_eq_itoIntegral (hB : IsPreBrownianReal B μ)
     linear_combination (norm := ring_nf) hω
   -- the frozen-strategy gains are the sum of the frozen cell integrals
   have eF : (∑ k ∈ (Finset.range n).attach, (itoIntegralCLM hB T hBmeas
-          (frozenCellClassOf hB hBmeas hBcont K r σ S₀ hT hn hσ k.1
-            (Finset.mem_range.mp k.2)) : Ω → ℝ))
+          (frozenCellClassOf hB hBmeas hBcont K r σ S₀ k) : Ω → ℝ))
       =ᵐ[μ] discGainsFrozen K r σ S₀ T B n :=
     (finset_sum_ae
       (f := fun (k : {x // x ∈ Finset.range n}) ↦ (itoIntegralCLM hB T hBmeas
-          (frozenCellClassOf hB hBmeas hBcont K r σ S₀ hT hn hσ k.1
-            (Finset.mem_range.mp k.2)) : Ω → ℝ))
+          (frozenCellClassOf hB hBmeas hBcont K r σ S₀ k) : Ω → ℝ))
       (g := fun (k : {x // x ∈ Finset.range n}) ↦ fun ω ↦
         hedgeDelta K r σ S₀ T B (unifPart T n k.1) ω *
         (pathAssets S₀ 0 σ B () (unifPart T n (k.1 + 1)) ω -
           pathAssets S₀ 0 σ B () (unifPart T n k.1) ω))
-      (fun k _ ↦ frozenCellIntegral_eq_of hB hBmeas hBcont hT hn hσ
-        (Finset.mem_range.mp k.2))).trans
+      (fun k _ ↦ frozenCellIntegral_eq_of hB hBmeas hBcont k)).trans
       (by
         refine Filter.Eventually.of_forall fun ω ↦ ?_
         rw [Finset.sum_apply, discGainsFrozen]
@@ -308,10 +295,10 @@ each frozen cell gain being a martingale increment. -/
 theorem discreteHedgeError_integral_eq_zero (hB : IsPreBrownianReal B μ)
     (hBmeas : ∀ t, Measurable (B t)) (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω)
     {K r σ S₀ : ℝ} (hK : 0 < K) (hσ : 0 < σ) (hS₀ : 0 < S₀)
-    {T : ℝ≥0} (hT : 0 < (T : ℝ)) {n : ℕ} (hn : n ≠ 0) :
+    {T : ℝ≥0} (hT : 0 < (T : ℝ)) (n : ℕ) :
     ∫ ω, discreteHedgeError K r σ S₀ T B n ω ∂μ = 0 := by
   rw [MeasureTheory.integral_congr_ae
-    (discreteHedgeError_eq_itoIntegral hB hBmeas hBcont hK hσ hS₀ hT hn)]
+    (discreteHedgeError_eq_itoIntegral hB hBmeas hBcont hK hσ hS₀ hT n)]
   exact integral_itoIntegralCLM hB T hBmeas _
 
 end MathFin
