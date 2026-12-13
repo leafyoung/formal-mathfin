@@ -569,6 +569,7 @@ label = "thm:discrete-hedge-expected-shortfall"
 title = "Expected shortfall of a discretely rebalanced delta hedge"
 statement = "In the Black–Scholes market a seller who receives the call's value and rebalances the delta hedge at n equally spaced dates has a terminal hedging error whose expected shortfall at every level α in (0,1) is bounded by an explicit constant over √n, in contrast with the binomial hedge, whose expected shortfall is zero."
 uses = ["thm:hedged-position-risk", "thm:bs-delta-hedge", "def:expected-shortfall", "thm:bs-delta"]
+core = ["mf-bs-discrete-hedge-error"]
 area = "valuation/diffusions"
 family = "diffusions"
 

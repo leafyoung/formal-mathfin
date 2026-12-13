@@ -1105,6 +1105,7 @@ public import MathFin.Risk.Credit.TrancheStrip
 public import MathFin.Risk.SACCRExposure
 -- Bridges (certified cross-domain unifications)
 public import MathFin.Risk.ConcentrationVariance
+public import MathFin.Risk.BlackScholesDiscreteHedge
 public import MathFin.Risk.ContractRisk
 public import MathFin.Risk.GaussianRiskMarkowitz
 public import MathFin.Risk.EquicorrelationConcentration

@@ -5899,6 +5899,24 @@ Conditional policy values converge in L2; stopping-time or realized-payoff conve
 not claimed. Empirical least squares, simulated-path convergence, the in-the-money variant,
 and a derived Markov-state instance remain open under issue 616.
 
+### Discrete-rebalancing delta hedge: exact slippage identity, centered (2026-12-14)
+
+One `full` entry, `mf-bs-discrete-hedge-error`, in
+`MathFin/Risk/BlackScholesDiscreteHedge.lean`. The `n`-date rebalanced delta hedge —
+`Δ_k = Φ(d₁(t_k, S_{t_k}))` shares over each cell `(t_k, t_{k+1}]` of the uniform partition,
+self-financing bank between rebalancing dates — has terminal discounted hedging error
+`discreteHedgeError` (payoff less price less `discGainsFrozen`), and two facts are proved:
+the exact identity `discreteHedgeError_eq_itoIntegral` (the error is almost surely the
+terminal `itoIntegralCLM` of the slippage class `slipClass`, assembled cellwise by the
+frozen-cell law `frozenCellIntegral_eq_of` from `itoIntegralCLM_smulAdapted`,
+`itoIntegralCLM_bandRestrict` and `pricePath_stockVol_ae_eq`, on top of
+`europeanCall_payoff_eq_value_add_itoIntegral`), and centeredness
+`discreteHedgeError_integral_eq_zero` (mean zero by `integral_itoIntegralCLM`).
+Not proved: any size or rate statement — the expected shortfall of the hedged position with
+an explicit rebalancing rate stays frontier node `thm:discrete-hedge-expected-shortfall`
+(the corpus id is on that node's `core` list); for the vanilla call the gamma spike's `1/τ`
+factor forces a log factor into any uniform-grid L² rate.
+
 ## History
 
 Per-pass session logs and the pre-2026-05 hybrid-backend validation records

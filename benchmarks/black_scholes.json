@@ -2631,6 +2631,32 @@
       }
     },
     {
+      "id": "mf-bs-discrete-hedge-error",
+      "name": "Black-Scholes Discrete-Rebalancing Hedging Error Is the Slippage Integral (Exact Identity, Centered)",
+      "domain": "mathematical_finance",
+      "description": "Let B be a Brownian motion with continuous paths under a probability measure, S_t = S_0 exp((r - sigma^2/2) t + sigma B_t) the risk-neutral stock, and rebalance the Black-Scholes delta hedge at the n equally spaced dates t_k = kT/n, holding Delta_k = Phi(d_1(t_k, S_{t_k})) shares over each cell (t_k, t_{k+1}] with a self-financing bank account. The discounted terminal hedging error L_n - the call's discounted payoff under the discount e^{-rt}, less its price bsV K r sigma S_0 T, less the frozen-strategy discounted gains sum_k Delta_k (S~_{t_{k+1}} - S~_{t_k}), with S~_t = e^{-rt} S_t the discounted stock - is almost surely the terminal L^2 Ito integral of the slippage integrand sigma S~_s (Delta(s) - Delta_k) on each cell (the delta hedge integrand less the frozen cell integrands), and has expectation zero. Together with mf-bs-delta-hedge-replication (the continuous rebalancing identity on [0, T']) this is the discrete-rebalancing half of the delta-hedge picture: the continuous hedge has zero error, the n-date hedge has exactly this slippage integral. Not proved: any size or rate statement - no expected-shortfall bound and no L^2 rate in n; for the vanilla call the instantaneous second-moment rate of the slippage diverges at expiry (the gamma spike carries a 1/tau factor), which is why no uniform-grid L^2 bound is claimed here.",
+      "code": {
+        "lean": "import MathFin.Risk.BlackScholesDiscreteHedge\n\nopen MeasureTheory ProbabilityTheory\nopen scoped NNReal\nopen MathFin\n\n/-- The discounted terminal hedging error of the `n`-date rebalanced delta hedge is the terminal\nIto integral of the slippage class. -/\ntheorem bs_discrete_hedge_error_slippage' {\u03a9 : Type*} [MeasurableSpace \u03a9] {\u03bc : Measure \u03a9}\n    [IsProbabilityMeasure \u03bc] {B : \u211d\u22650 \u2192 \u03a9 \u2192 \u211d} (hB : MathFin.IsPreBrownianReal B \u03bc)\n    (hBmeas : \u2200 t, Measurable (B t)) (hBcont : \u2200 \u03c9, Continuous fun t : \u211d\u22650 \u2192 B t \u03c9)\n    {K r \u03c3 S\u2080 : \u211d} (hK : 0 < K) (h\u03c3 : 0 < \u03c3) (hS\u2080 : 0 < S\u2080) {T : \u211d\u22650} (hT : 0 < (T : \u211d))\n    {n : \u2115} (hn : n \u2260 0) :\n    MathFin.discreteHedgeError K r \u03c3 S\u2080 T B n\n      =\u1d50[\u03bc] (MathFin.itoIntegralCLM hB T hBmeas\n        (MathFin.slipClass hB hBmeas hBcont K r \u03c3 S\u2080 hT hn h\u03c3) : \u03a9 \u2192 \u211d) :=\n  MathFin.discreteHedgeError_eq_itoIntegral hB hBmeas hBcont hK h\u03c3 hS\u2080 hT hn\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "Discrete rebalancing of the delta hedge: the exact slippage identity of the n-date strategy and its centeredness (Hull 19.2-19.3; Shreve, Stochastic Calculus for Finance II, 4.5)",
+        "citations": [
+          {
+            "key": "Hull",
+            "locator": "19.2-19.3"
+          },
+          {
+            "key": "ShreveSCFII",
+            "locator": "4.5"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of both statements as written: discreteHedgeError_eq_itoIntegral (the exact identity, as an a.s. equality with the terminal itoIntegralCLM of the slippage class slipClass in MathFin/Risk/BlackScholesDiscreteHedge.lean) and discreteHedgeError_integral_eq_zero (mean zero, by integral_itoIntegralCLM). The proof builds the frozen-cell law frozenCellIntegral_eq_of - the F_{t_k}-measurable frozen delta passes through the band-restricted stock volatility integral (itoIntegralCLM_smulAdapted, with the class built by smulAdapted), and the band integral of the volatility is the stock's increment (itoIntegralCLM_bandRestrict with pricePath_stockVol_ae_eq) - on top of the continuous-rebalancing payoff identity europeanCall_payoff_eq_value_add_itoIntegral in MathFin/Models/BlackScholes/BlackScholesStockDelta.lean, which itself passes from the T' < T replication to the terminal L^2 integral. The strategy is the position-freeze: Delta_k SHARES over the cell, so the frozen gain is Delta_k times the stock increment and the frozen cell integrand is Delta_k * sigma S~_s; the integrand-freeze (delta integrand frozen at t_k) would be a different strategy and is not what is stated. SCOPE: no size or rate statement of any kind; the expected-shortfall bound of the frontier node thm:discrete-hedge-expected-shortfall stays open (the corpus id is on that node's core list); the identity is at the terminal date only; the wealth process and admissibility of the strategy are not modeled - the error is the explicit terminal difference of payoffs and gains. Axioms-clean."
+      }
+    },
+    {
       "id": "mf-sabr-atm-chain-rule-vega",
       "name": "SABR ATM Chain-Rule Vega (in alpha)",
       "domain": "mathematical_finance",
