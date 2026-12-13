@@ -151,9 +151,10 @@ from its tag; [`docs/README.md`](docs/README.md) indexes the rest of the documen
 
 Raphael Coelho maintains the library, with contributions from:
 
+- [Huishu Xue](https://github.com/IvyXRobotics): general European Monte Carlo pricing and measurable terminal claims.
 - [Granville Gu](https://github.com/GgMacroFinance-dotcom): the Heston characteristic function and its stochastic integration foundations.
 - [Godstime Aburu](https://github.com/BboyGT): the issue-label taxonomy.
-- [Adam Benenson](https://github.com/abenenson): the CRR cash-or-nothing call price limit.
+- [Adam Benenson](https://github.com/abenenson): the CRR cash-or-nothing call price limit and the European call error bound.
 - [Alfredo Garcia](https://github.com/oxarbitrage): Glosten–Milgrom adverse selection, a drift term
   in the Itô-process price, the CIR bond loadings, and the Lean proof of Monteiro and Tourky's
   theorem that the one-period Kyle equilibrium is unique.
@@ -173,11 +174,9 @@ Raphael Coelho maintains the library, with contributions from:
 - [Mert Unsal](https://github.com/mertunsall): the Black–Scholes charm.
 - [WorldianAI](https://github.com/WorldianAI): the Ho–Lee bond price, the security policy and the
   pin-bump policy.
-- [Huishu Xue](https://github.com/IvyXRobotics): general European Monte Carlo pricing,
-  Longstaff–Schwartz policy-value convergence, CDS grid convergence, Merton calibration
-  uniqueness, and the Bates characteristic function.
-- [axknxla](https://github.com/axknxla): the strong Markov property of Brownian motion,
-  first-passage times and their increments, and the Black–Cox default time.
+- [Huishu Xue](https://github.com/IvyXRobotics): CDS grid bounds and convergence, population
+  Longstaff–Schwartz convergence, Merton calibration and equity dynamics, and the compensated
+  Bates characteristic function.
 - [Yang Ye](https://github.com/leafyoung), much of whose work mirrors QuantLib's pricing engines
   in Lean and proves the limits and special cases the code handles by hand: the integrated
   Itô–drift identity, Hull–White calibration, a Monte Carlo pricer, Cox credit, CMS rates and
@@ -197,6 +196,9 @@ Raphael Coelho maintains the library, with contributions from:
   life table, two-life annuities, Thiele's reserve equation, Bühlmann credibility, sampled stopping
   rules, CDS recovery timing, the stop-loss recursion, discrete Almgren–Chriss liquidation, and
   the chain ladder with its exact rational evaluation.
+- [axknxla](https://github.com/axknxla): hitting times of closed sets by continuous paths, the
+  Black–Cox default time as a stopping time with its law, and the strong Markov property of
+  Brownian motion with a first application to its first-passage times.
 
 Each module's header names its authors.
 
