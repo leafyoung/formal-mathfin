@@ -540,6 +540,7 @@ Not proved: the large-pool loss distribution function `F(x; p, rho)` of Vasicek'
 itself and its symmetry identity — those are separate rows (the large-pool loss law), and the
 paper's `lambda rho_M` form of the shift is connected to `(m - r) sqrt(T)/sigma` only through
 the drift relation `m - r = lambda rho_M sigma`, stated in the docstring, not derived.
+
 ### Reflected Ornstein–Uhlenbeck process, half-normal law (2026-12-10)
 
 One `full` entry, `bm-reflected-ou-half-normal` (`benchmarks/brownian_motion.json`). For
