@@ -5903,7 +5903,8 @@ and a derived Markov-state instance remain open under issue 616.
 
 One `full` entry, `mf-bs-discrete-hedge-error`, in
 `MathFin/Risk/BlackScholesDiscreteHedge.lean`. The `n`-date rebalanced delta hedge —
-`Δ_k = Φ(d₁(t_k, S_{t_k}))` shares over each cell `(t_k, t_{k+1}]` of the uniform partition,
+`Δ_k = Φ(d₁(t_k, S_{t_k}))` shares over each cell `(t_k, t_{k+1}]` of the uniform partition
+(`n = 0`: no dates; the identity degenerates to the continuous-rebalancing one),
 self-financing bank between rebalancing dates — has terminal discounted hedging error
 `discreteHedgeError` (payoff less price less `discGainsFrozen`), and two facts are proved:
 the exact identity `discreteHedgeError_eq_itoIntegral` (the error is almost surely the

@@ -12,8 +12,10 @@ public import MathFin.Probability.Brownian.Ito.ItoIntegralAgainstMartingale
 /-!
 # The exact discrete-rebalancing error of the Black-Scholes delta hedge
 
-Rebalancing the delta hedge only at the `n` dates `t_k = kT/n` of the uniform partition, and
-holding `Δ_k = Φ(d₁(t_k, S_{t_k}))` shares over each cell `(t_k, t_{k+1}]`, leaves at expiry the
+Rebalancing the delta hedge only at the `n` dates `t_k = kT/n` of the uniform partition (for
+`n = 0` there are no rebalancing dates and every statement degenerates to the
+continuous-rebalancing one), and holding `Δ_k = Φ(d₁(t_k, S_{t_k}))` shares over each cell
+`(t_k, t_{k+1}]`, leaves at expiry the
 discounted hedging error `discreteHedgeError`: the call's discounted payoff, less its price, less
 the frozen-strategy gains `discGainsFrozen`.
 
@@ -170,9 +172,9 @@ lemma measurable_hedgeDelta_natFiltration (hBmeas : ∀ t, Measurable (B t))
     (fun ω ↦ Phi (bsd1 (pathAssets S₀ r σ B () s ω) K r σ (T - s)))
   exact hc.comp hgbm
 
-/-- Every grid node before the last one is strictly before `T`. Public because the cell classes
-of this module are built on it and later cell-based hedge analyses are expected to reuse it; its
-natural home in a later pass is beside `unifPart`'s other lemmas. -/
+/-- Every grid node before the last one is strictly before `T`. Public for forward reuse by
+cell-based hedge analyses; its natural home in a later pass is beside `unifPart`'s other
+lemmas. -/
 theorem unifPart_lt_T {T : ℝ≥0} (hT : 0 < (T : ℝ)) {n : ℕ} (hn : n ≠ 0) {k : ℕ}
     (hk : k < n) : unifPart T n k < T := by
   have hpos : (0 : ℝ≥0) < (n : ℝ≥0) := by exact_mod_cast Nat.pos_of_ne_zero hn
