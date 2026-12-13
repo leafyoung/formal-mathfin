@@ -9,6 +9,7 @@ public import MathFin.Probability.Laws.CallTransform
 public import MathFin.Risk.ValueAtRisk
 public import MathFin.Risk.AcceptanceSet
 public import MathFin.Risk.Coherent
+public import MathFin.Probability.Analysis.FiniteMeasureCauchySchwarz
 public import Mathlib.Topology.Separation.CompletelyRegular
 public import Mathlib.Order.CompletePartialOrder
 
@@ -55,6 +56,7 @@ Acerbi and Tasche (`expectedShortfall_eq_acerbiTasche`).
 
 * `isLeast_rockafellarUryasev`: `ES_α(X)` is its minimum; `rockafellarUryasev_valueAtRisk`: the
   minimum is attained at `VaR_α(X)`.
+* `expectedShortfall_le_of_memLp_two`: `ES_α(X) ≤ 𝔼[X] + σ(X)/(1 − α)` for `X` in `L²`.
 * `expectedShortfall_add_le`: subadditivity of ES.
 * `expectedShortfall_isCoherentRiskMeasure`: ES is a coherent risk measure.
 * `expectedShortfall_eq_acerbiTasche`: the Acerbi–Tasche formula.
@@ -140,6 +142,44 @@ theorem expectedShortfall_le_rockafellarUryasev (hX : Integrable X P) (hα : α 
   rw [rockafellarUryasev, integral_max_sub_eq_setIntegral_valueAtRisk hX.aemeasurable,
     expectedShortfall, inv_mul_le_iff₀ h1α, mul_add, mul_inv_cancel_left₀ h1α.ne']
   linarith
+
+/-- **A second-moment bound on expected shortfall**: for a loss `X` in `L²` and a level
+`α ∈ (0, 1)`, `ES_α(X) ≤ 𝔼[X] + σ(X)/(1 − α)` with `σ(X) = √Var(X)`. The Rockafellar–Uryasev
+objective evaluated at `c = 𝔼[X]` costs `(1 − α)⁻¹ E[(X − 𝔼[X])⁺]`, and the positive part of a
+loss is at most its standard deviation (`integral_abs_le_sqrt_integral_sq`, so
+`E[(X − 𝔼[X])⁺] ≤ E|X − 𝔼[X]| ≤ √Var(X)` on a probability space). -/
+theorem expectedShortfall_le_of_memLp_two (hX : MemLp X 2 P) (hα : α ∈ Ioo 0 1) :
+    expectedShortfall X P α
+      ≤ ∫ ω, X ω ∂P + Real.sqrt (variance X P) / (1 - α) := by
+  have hI : Integrable X P := hX.integrable (by norm_num)
+  set m : ℝ := ∫ ω, X ω ∂P with hmdef
+  have h1α : (0 : ℝ) < 1 - α := sub_pos.2 hα.2
+  have hru := expectedShortfall_le_rockafellarUryasev (X := X) hI hα m
+  rw [rockafellarUryasev, hmdef] at hru
+  have hYint : Integrable (fun ω ↦ X ω - m) P := hI.sub (integrable_const m)
+  have hmax : Integrable (fun ω ↦ max (X ω - m) 0) P := hYint.sup (integrable_const (0 : ℝ))
+  have hstep1 : ∫ ω, max (X ω - m) 0 ∂P ≤ ∫ ω, |X ω - m| ∂P :=
+    integral_mono hmax hYint.abs fun ω ↦ max_le (le_abs_self _) (abs_nonneg _)
+  have hYmem : MemLp (fun ω ↦ X ω - m) 2 P := hX.sub (memLp_const m)
+  have hevar := evariance_eq_lintegral_ofReal (X := X) P
+  have hstep2 : ∫ ω, |X ω - m| ∂P ≤ Real.sqrt (variance X P) := by
+    have h := integral_abs_le_sqrt_integral_sq (ν := P) (f := fun ω ↦ X ω - m) hYmem
+    have h1 : variance X P = ∫ ω, (X ω - m) ^ 2 ∂P := by
+      rw [show variance X P = (evariance X P).toReal from rfl, hevar,
+        ← ofReal_integral_eq_lintegral_ofReal
+          (f := fun ω ↦ (X ω - m) ^ 2) hYmem.integrable_sq
+          (Filter.Eventually.of_forall fun ω ↦ sq_nonneg _),
+        ENNReal.toReal_ofReal (integral_nonneg fun ω ↦ sq_nonneg _)]
+    rw [← h1] at h
+    exact h
+  calc expectedShortfall X P α
+      ≤ m + (1 - α)⁻¹ * ∫ ω, max (X ω - m) 0 ∂P := hru
+    _ ≤ m + (1 - α)⁻¹ * ∫ ω, |X ω - m| ∂P :=
+        add_le_add_right (mul_le_mul_of_nonneg_left hstep1 (inv_nonneg.2 h1α.le)) m
+    _ ≤ m + (1 - α)⁻¹ * Real.sqrt (variance X P) :=
+        add_le_add_right (mul_le_mul_of_nonneg_left hstep2 (inv_nonneg.2 h1α.le)) m
+    _ = m + Real.sqrt (variance X P) / (1 - α) := by
+        rw [inv_mul_eq_div]
 
 /-- **The Rockafellar–Uryasev objective attains ES at VaR**: at `c = VaR_α(X)` the certificate is
 exact, since the VaR curve lies below `VaR_α(X)` on `(0, α]` and above it on `(α, 1)`. -/
