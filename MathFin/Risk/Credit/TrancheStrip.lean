@@ -19,14 +19,13 @@ payoff `tranchePayoff a d` is a call spread on a single scalar variable, the los
 Breeden–Litzenberger theorem a strip of call spreads on a variable determines that variable's
 distribution. This module states that determination theorem on the library's contract vocabulary:
 two probability models whose tranche legs `trancheLeg a d T` have one value on a deterministic
-discount curve give one law to the portfolio loss at `T`.
+discount curve for every real `a < d` give one law to the portfolio loss at `T`.
 
 The proof composes two results the library already has. `value_trancheLeg` prices the leg as the
 discounted expected `tranchePayoff`, so each leg value is the discount factor times a bull-call
 spread of the loss over `[a, d]`; equal leg values at every attachment and detachment point (with
 a positive discount factor at the payment date) are equal call spreads of the loss. And
-`tendsto_call_spread` says the call spread of an integrable variable tends, as the width goes to
-zero, to the mass the law puts above the strike. So equal strips give equal tails
+`measureReal_lt_eq_of_call_spreads_eq` takes the strike-width limit. Equal strips give equal tails
 `Q₁ {a < X () T} = Q₂ {a < X () T}` at every level, and tails determine a finite Borel measure on
 ℝ (`Measure.ext_of_Iic`, the closing step of `measure_eq_of_integral_call_eq`).
 
@@ -64,7 +63,7 @@ attachment point, detachment point, MSC 91G40, JEL G13
 
 @[expose] public section
 
-open MeasureTheory Filter Set
+open MeasureTheory Set
 
 namespace MathFin.Contracts
 
@@ -78,17 +77,16 @@ private theorem integral_tranchePayoff_eq_div {Ω : Type*} [MeasurableSpace Ω]
     (hL : Integrable (X () T) Q) (a d : ℝ) :
     ∫ ω, tranchePayoff a d (X () T ω) ∂Q
       = (∫ ω, max (X () T ω - a) 0 ∂Q - ∫ ω, max (X () T ω - d) 0 ∂Q) / (d - a) := by
-  have h₁ : Integrable (fun ω ↦ max (X () T ω - a) 0) Q := (hL.sub (integrable_const a)).pos_part
-  have h₂ : Integrable (fun ω ↦ max (X () T ω - d) 0) Q := (hL.sub (integrable_const d)).pos_part
   have hpay : (fun ω ↦ tranchePayoff a d (X () T ω))
       = fun ω ↦ (max (X () T ω - a) 0 - max (X () T ω - d) 0) / (d - a) := by
     funext ω
     simp [tranchePayoff, posPart_def]
-  rw [hpay, integral_div, integral_sub h₁ h₂]
+  rw [hpay, integral_div, integral_sub (integrable_call hL a) (integrable_call hL d)]
 
 /-- **The loss distribution implied by the tranche strip** (Bagaria ch. 18, §18.4.4). Two
 probability models whose tranche legs `trancheLeg a d T` have one value on a deterministic
-discount curve give one law to the portfolio loss at `T`: `Q₁.map (X () T) = Q₂.map (X () T)`.
+discount curve for all real `a < d` give one law to the portfolio loss at `T`:
+`Q₁.map (X () T) = Q₂.map (X () T)`.
 The loss fraction is measurable (`hLm`, so the loss has a law) and integrable under each law
 (`hL₁`, `hL₂` — the strike-width limit of the call spread needs it), and the curve is positive
 at the payment date (`hDT`, so the discount factor cancels).
@@ -116,18 +114,12 @@ theorem map_eq_of_trancheLeg_values_eq {Ω : Type*} [MeasurableSpace Ω]
       integral_tranchePayoff_eq_div hL₂ a d, div_eq_inv_mul, div_eq_inv_mul, ← mul_assoc,
       ← mul_assoc] at hv
     exact mul_left_cancel₀ (mul_ne_zero hDT.ne' (inv_ne_zero (sub_ne_zero.mpr (ne_of_gt had)))) hv
-  have htail (K : ℝ) : Q₁.real {ω | K < X () T ω} = Q₂.real {ω | K < X () T ω} := by
-    refine tendsto_nhds_unique (tendsto_call_spread hLm hL₁ K) ?_
-    refine (tendsto_call_spread hLm hL₂ K).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with h hh
-    have hpos : 0 < h := hh
-    exact congrArg (· / h) (hF K (K + h) (by linarith)).symm
   have hmap (K : ℝ) : (Q₁.map (X () T)) (Ioi K) = (Q₂.map (X () T)) (Ioi K) := by
     refine (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _)
       (measure_ne_top _ _)).1 ?_
     rw [← measureReal_def, ← measureReal_def,
       map_measureReal_apply hLm measurableSet_Ioi, map_measureReal_apply hLm measurableSet_Ioi]
-    exact htail K
+    exact measureReal_lt_eq_of_call_spreads_eq hLm hL₁ hL₂ K (hF K)
   refine Measure.ext_of_Iic _ _ fun a ↦ ?_
   rw [← compl_Ioi, prob_compl_eq_one_sub measurableSet_Ioi,
     prob_compl_eq_one_sub measurableSet_Ioi, hmap a]
