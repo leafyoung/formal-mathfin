@@ -1585,6 +1585,13 @@
       "input_hash": "b3abf402f8d2e6947811f4772943659c01ce620bb584becad7fc41470cca2693",
       "verified_at_commit": "afb3ced"
     },
+    "mf-bs-discrete-hedge-error": {
+      "benchmark_file": "black_scholes.json",
+      "date": "2026-12-13",
+      "elapsed_s": 3.6,
+      "input_hash": "6d9a3a458eb3f94d72e824cdcddc72fc9f01c10165619606be18c3e0e8caa0e1",
+      "verified_at_commit": "1a5228c"
+    },
     "mf-bs-dividends-call": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-12-10",
