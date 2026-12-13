@@ -31,9 +31,9 @@ the frozen-strategy gains `discGainsFrozen`.
 
 The exact identity and its mean are here; the size of the error is not. The expected shortfall of
 the hedged position with an explicit rebalancing rate stays in `docs/blueprint_frontier.toml`
-(the node `thm:discrete-hedge-expected-shortfall`): for the vanilla call the instantaneous
-second-moment rate of the slippage diverges at expiry (the gamma spike carries a `1/τ` factor),
-which forces a log factor into any uniform-grid L² bound.
+(the node `thm:discrete-hedge-expected-shortfall`): for the vanilla call the gamma spike is
+expected to carry a `1/τ` factor into the instantaneous second moment at expiry, which is in
+turn expected to force a log factor into any uniform-grid L² rate.
 
 ## Main definitions
 
@@ -54,7 +54,7 @@ which forces a log factor into any uniform-grid L² bound.
 ## References
 
 * [S. E. Shreve, *Stochastic Calculus for Finance II: Continuous-Time Models*][ShreveSCFII], 4.5
-* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], 19.6
+* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], 19.2
 
 ## Tags
 
@@ -131,7 +131,8 @@ theorem frozenCellIntegral_eq (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Mea
           (stockVol hB hBmeas hBcont T S₀ σ) (unifPart T n j) : Ω → ℝ)
       =ᵐ[μ] fun ω ↦ pathAssets S₀ 0 σ B () (unifPart T n j) ω :=
     pricePath_stockVol_ae_eq hB hBmeas hBcont T S₀ σ (unifPart_le_T hj)
-  filter_upwards [h1, h2ae, hp (k + 1) (Nat.succ_le_of_lt hk), hp k (Nat.le_of_lt hk)] with ω h1ω h2ω h3ω' h3ω
+  filter_upwards [h1, h2ae, hp (k + 1) (Nat.succ_le_of_lt hk),
+    hp k (Nat.le_of_lt hk)] with ω h1ω h2ω h3ω' h3ω
   rw [h1ω, h2ω, ← h3ω', ← h3ω]
   simp only [MarketCompletenessInPrice.pricePath]
   ring
@@ -172,7 +173,9 @@ lemma measurable_hedgeDelta_natFiltration (hBmeas : ∀ t, Measurable (B t))
     (fun ω ↦ Phi (bsd1 (pathAssets S₀ r σ B () s ω) K r σ (T - s)))
   exact hc.comp hgbm
 
-/-- Every grid node before the last one is strictly before `T`. -/
+/-- Every grid node before the last one is strictly before `T`. Public because the cell classes
+of this module are built on it and later cell-based hedge analyses are expected to reuse it; its
+natural home in a later pass is beside `unifPart`'s other lemmas. -/
 theorem unifPart_lt_T {T : ℝ≥0} (hT : 0 < (T : ℝ)) {n : ℕ} (hn : n ≠ 0) {k : ℕ}
     (hk : k < n) : unifPart T n k < T := by
   have hpos : (0 : ℝ≥0) < (n : ℝ≥0) := by exact_mod_cast Nat.pos_of_ne_zero hn

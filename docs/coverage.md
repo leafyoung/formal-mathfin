@@ -5914,8 +5914,9 @@ frozen-cell law `frozenCellIntegral_eq_of` from `itoIntegralCLM_smulAdapted`,
 `discreteHedgeError_integral_eq_zero` (mean zero by `integral_itoIntegralCLM`).
 Not proved: any size or rate statement — the expected shortfall of the hedged position with
 an explicit rebalancing rate stays frontier node `thm:discrete-hedge-expected-shortfall`
-(the corpus id is on that node's `core` list); for the vanilla call the gamma spike's `1/τ`
-factor forces a log factor into any uniform-grid L² rate.
+(the corpus id is on that node's `core` list); for the vanilla call the gamma spike is
+expected to carry a `1/τ` factor into the instantaneous second moment at expiry, which is in
+turn expected to force a log factor into any uniform-grid L² rate.
 
 ## History
 
