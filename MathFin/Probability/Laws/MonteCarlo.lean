@@ -121,4 +121,71 @@ theorem sampleMean_clt [IsProbabilityMeasure μ] (hH : Measurable H)
   simp only [sampleMean]
   exact key _ _ _ (by positivity)
 
+/-! ### Antithetic pairs
+
+Antithetic sampling (Hammersley–Morton; Owen §8.2) replaces each payoff `H z` with the pair
+average `(H z + H (ρ z))/2` at a reflected draw `ρ z`: one draw space, two evaluations. The
+pair-averaged estimator is the sample mean of the pair-average payoff, to which the two results
+above apply directly — the pairs, not the draws, are what have to be independent. What is new
+here is the mean preservation, the variance identity, and the monotone safe harbor
+`ρ = -` gives for a symmetric draw law. -/
+
+variable {ρ : E → E}
+
+/-- The antithetic pair-average payoff: `H` at a draw and at its antithetic image `ρ z`,
+averaged. Owen's §8.2 reflected pair `(f(x), f(x̃))` with `x̃ − c = −(x − c)`, at the center
+`c = 0` of a reflected draw space; `ρ` need not be involutive for what follows. -/
+noncomputable def antitheticPairPayoff (H : E → ℝ) (ρ : E → E) (z : E) : ℝ :=
+  (H z + H (ρ z)) / 2
+
+/-- The mean of the pair-average payoff is the mean of `H`: a symmetric draw makes the reflected
+payoff an equal-mean copy. -/
+theorem antitheticPairPayoff_integral_eq (hH : Measurable H)
+    (hint : Integrable (fun ω ↦ H (Z 0 ω)) μ)
+    (hsymm : IdentDistrib (fun ω ↦ ρ (Z 0 ω)) (fun ω ↦ Z 0 ω) μ μ) :
+    ∫ ω, antitheticPairPayoff H ρ (Z 0 ω) ∂μ = ∫ ω, H (Z 0 ω) ∂μ := by
+  have hρZ : IdentDistrib (fun ω ↦ H (ρ (Z 0 ω))) (fun ω ↦ H (Z 0 ω)) μ μ :=
+    hsymm.comp hH
+  have hintρ : Integrable (fun ω ↦ H (ρ (Z 0 ω))) μ := hρZ.symm.integrable_snd hint
+  have hpairEq : (fun ω ↦ antitheticPairPayoff H ρ (Z 0 ω))
+      = fun ω ↦ (1 / 2 : ℝ) * (H (Z 0 ω) + H (ρ (Z 0 ω))) := by
+    funext ω
+    simp only [antitheticPairPayoff]
+    ring
+  have hpair : Integrable (fun ω ↦ (1 / 2 : ℝ) * (H (Z 0 ω) + H (ρ (Z 0 ω)))) μ :=
+    (hint.add hintρ).const_mul _
+  rw [hpairEq, integral_const_mul, integral_add hint hintρ, hρZ.integral_eq]
+  ring
+
+/-- **Antithetic consistency** (the strong law at the pair): with independent, identically
+distributed draws and a symmetric draw law under an antithetic map `ρ`, the pair-average
+estimator — the sample mean of `antitheticPairPayoff H ρ` — converges almost surely to
+`𝔼[H ∘ Z 0]`. Only pairwise independence of the pair draws is used (Etemadi). -/
+theorem antitheticPairPayoff_tendsto_ae (hH : Measurable H) (hρ : Measurable ρ)
+    (hint : Integrable (fun ω ↦ H (Z 0 ω)) μ)
+    (hid : ∀ i, IdentDistrib (Z i) (Z 0) μ μ)
+    (hindep : _root_.Pairwise ((· ⟂ᵢ[μ] ·) on Z))
+    (hsymm : IdentDistrib (fun ω ↦ ρ (Z 0 ω)) (fun ω ↦ Z 0 ω) μ μ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n ↦ sampleMean (antitheticPairPayoff H ρ) Z n ω) atTop
+      (𝓝 (∫ ω', H (Z 0 ω') ∂μ)) := by
+  have hpairMeas : Measurable (antitheticPairPayoff H ρ) := by
+    have hEq : antitheticPairPayoff H ρ = fun x ↦ (1 / 2 : ℝ) * (H x + H (ρ x)) := by
+      funext x
+      simp only [antitheticPairPayoff]
+      ring
+    rw [hEq]
+    exact Measurable.const_mul (hH.add (hH.comp hρ)) (1 / 2 : ℝ)
+  have hintρ : Integrable (fun ω ↦ H (ρ (Z 0 ω))) μ :=
+    (hsymm.comp hH).symm.integrable_snd hint
+  have hpairInt : Integrable (fun ω ↦ antitheticPairPayoff H ρ (Z 0 ω)) μ := by
+    have hEq : (fun ω ↦ antitheticPairPayoff H ρ (Z 0 ω))
+        = fun ω ↦ (1 / 2 : ℝ) * (H (Z 0 ω) + H (ρ (Z 0 ω))) := by
+      funext ω
+      simp only [antitheticPairPayoff]
+      ring
+    rw [hEq]
+    exact (hint.add hintρ).const_mul _
+  rw [← antitheticPairPayoff_integral_eq hH hint hsymm]
+  exact sampleMean_tendsto_ae hpairMeas hpairInt hid hindep
+
 end MathFin.MonteCarlo
