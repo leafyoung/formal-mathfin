@@ -4806,6 +4806,7 @@ Classical.choice, Quot.sound] -/
 Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.escrowedTerminal_forward_eq_dividendAdjusted
+
 /-! ### The GARCH(1,1) and EWMA variance recursions (2026-12-11) -/
 
 /-- info: 'MathFin.GarchEwma.ewmaVar_valueAtRisk' depends on axioms: [propext,

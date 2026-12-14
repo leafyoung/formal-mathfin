@@ -170,12 +170,14 @@ proved in full. Not proved: no closed-form vanilla price under the discrete-divi
 is claimed or compared (the piecewise-lognormal model has none; Healy 2021), the strike map's
 evaluated form needs the shifted strike positive, and the escrowed spot must be positive
 (`LognormalHyp`'s `S_0_pos`).
+
 ### GARCH(1,1) and EWMA variance recursions (2026-12-11)
 
 One `full` entry in `benchmarks/quantitative_risk_management.json`,
 `mf-garch-ewma-recursion`, module
-`MathFin/Risk/VolatilityForecasting/GarchEwma.lean` (corpus counts before and after: 1113 →
-1114 entries, 1067 → 1068 full; `quantitative_risk_management.json` 83 → 84). Proved: the EWMA
+`MathFin/Risk/VolatilityForecasting/GarchEwma.lean` (corpus counts, post-merge: 1128 results,
+1083 proved in full — this entry is the +1 over the integration branch's 1127/1082;
+`quantitative_risk_management.json` 83 → 84). Proved: the EWMA
 and GARCH(1,1) variance recursions as deterministic recurrences on a squared-return sequence
 (`ewmaVar`, `garchVar`), the multi-step forecast recursion `garchForecast` (the tower-property
 half: the one-step recursion with the unknown future squared return replaced by the forecast),
