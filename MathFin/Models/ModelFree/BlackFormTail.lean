@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
+public import MathFin.Models.BlackScholes.LargeStrikeBounds
 public import MathFin.Models.LocalVol.ForwardSmile
 public import MathFin.Probability.Gaussian.NormalTail
 
@@ -27,6 +28,12 @@ The SVI tail condition (`SVI.tendsto_bsSmile_zero_iff`) is the instance at the r
 
 * `blackForm_tendsto_zero_iff_dpl_tendsto_atBot`: for an everywhere-positive total variance `w`,
   `blackForm k (w k) → 0` as `k → ∞` iff `d₊(k, w k) → −∞`.
+* `bsV_eq_mul_blackForm`: the call in log-moneyness is the spot times the Black form,
+  `bsV K r σ S T = S · blackForm (log (K / S) − rT) ((σ√T)²)`.
+* `blackForm_le_exp_neg_dpl_sq`, `mul_gaussianPDFReal_le_blackForm`: the two large-strike
+  bounds on the Black form in log-moneyness — where `d₊ ≤ 0`,
+  `blackForm k w ≤ exp (−d₊(k, w)² / 2)`, and at `k ≥ 0`, for every `0 < η < 1`,
+  `η · √w · φ(k / ((1 − η) √w) + √w / 2) ≤ blackForm k w`.
 
 ## References
 
@@ -98,5 +105,68 @@ theorem blackForm_tendsto_zero_iff_dpl_tendsto_atBot (w : ℝ → ℝ) (hw : ∀
       rw [Function.comp_apply, ← one_div, le_div_iff₀ hk]
       linarith [hmills k]
     simpa [blackForm] using (tendsto_Phi_atBot.comp h).sub hE0
+
+/-- **The Black form prices the call**: the Black–Scholes call, in the log-moneyness
+`k = log (K / S) − rT` and the total variance `w = (σ√T)²`, is the spot times the Black form:
+`d₁ = d₊(k, w)` and `d₂ = d₋(k, w)` (`bsd1_eq_neg_sub`, at `√w = σ√T`), and the strike leg
+carries `e^k = K e^{-rT} / S`. -/
+theorem bsV_eq_mul_blackForm {K r σ S T : ℝ} (hK : 0 < K) (hS : 0 < S) (hσ : 0 < σ)
+    (hT : 0 < T) :
+    bsV K r σ S T =
+      S * blackForm (Real.log (K / S) - r * T) ((σ * Real.sqrt T) ^ 2) := by
+  have hsq : Real.sqrt ((σ * Real.sqrt T) ^ 2) = σ * Real.sqrt T :=
+    Real.sqrt_sq (by positivity)
+  set k := Real.log (K / S) - r * T with hk
+  have hKe : K * Real.exp (-(r * T)) = S * Real.exp k := by
+    rw [hk, Real.exp_sub, Real.exp_log (div_pos hK hS), Real.exp_neg]
+    field_simp
+  have hd1 : bsd1 S K r σ T = dpl k ((σ * Real.sqrt T) ^ 2) := by
+    rw [bsd1_eq_neg_sub S K r hσ.ne' hT, dpl_eq, hsq]
+    ring
+  have hd2 : bsd2 S K r σ T = dmi k ((σ * Real.sqrt T) ^ 2) := by
+    rw [bsd2, hd1, dpl_eq, hsq]
+    unfold dmi
+    rw [hsq]
+    field_simp
+    ring
+  rw [bsV, hd1, hd2, blackForm, hKe]
+  ring
+
+/-- **The large-strike upper bound on the Black form**: where `d₊ ≤ 0`, dropping the strike leg
+and applying the Chernoff bound `Φ(−x) ≤ exp (−x² / 2)` gives
+`blackForm k w ≤ exp (−d₊(k, w)² / 2)` — the log-moneyness form of
+`bsV_le_mul_exp_neg_bsd1_sq`. -/
+theorem blackForm_le_exp_neg_dpl_sq {k w : ℝ} (h : dpl k w ≤ 0) :
+    blackForm k w ≤ Real.exp (-(dpl k w) ^ 2 / 2) := by
+  have h1 : blackForm k w ≤ Phi (dpl k w) := by
+    have hp : (0:ℝ) ≤ Real.exp k * Phi (dmi k w) :=
+      mul_nonneg (Real.exp_pos k).le (Phi_nonneg _)
+    unfold blackForm
+    linarith
+  calc blackForm k w ≤ Phi (dpl k w) := h1
+    _ = Phi (-(-dpl k w)) := by rw [neg_neg]
+    _ ≤ Real.exp (-(-dpl k w) ^ 2 / 2) := Phi_neg_le_exp (by linarith)
+    _ = Real.exp (-(dpl k w) ^ 2 / 2) := by rw [neg_sq]
+
+/-- **The large-strike lower bound on the Black form**: at a log-moneyness `k ≥ 0`, for every
+`0 < η < 1`, the mean-value bound of `mul_gaussianPDFReal_le_bsV` reads
+`η · √w · φ(k / ((1 − η) √w) + √w / 2) ≤ blackForm k w` — the transport of the bound through
+`bsV_eq_mul_blackForm` at the unit maturity. -/
+theorem mul_gaussianPDFReal_le_blackForm {k w η : ℝ} (hw : 0 < w) (hk : 0 ≤ k)
+    (hη : 0 < η) (hη1 : η < 1) :
+    η * Real.sqrt w *
+        gaussianPDFReal 0 1 (k / ((1 - η) * Real.sqrt w) + Real.sqrt w / 2)
+      ≤ blackForm k w := by
+  have hK : 0 < Real.exp k := Real.exp_pos k
+  have htr := mul_gaussianPDFReal_le_bsV (K := Real.exp k) (r := 0) (σ := Real.sqrt w) (S := 1)
+    (T := 1) one_pos hK (Real.sqrt_pos.2 hw) one_pos
+    (by rw [Real.log_div (Real.exp_pos k).ne' one_ne_zero, Real.log_one, Real.log_exp,
+      zero_mul, sub_zero, sub_zero]; exact hk)
+    hη hη1
+  rw [bsV_eq_mul_blackForm (K := Real.exp k) (r := 0) (σ := Real.sqrt w) (S := 1) (T := 1)
+    hK one_pos (Real.sqrt_pos.2 hw) one_pos] at htr
+  simp only [Real.log_div (Real.exp_pos k).ne' one_ne_zero, Real.log_one, Real.log_exp,
+    sub_zero, Real.sqrt_one, mul_one, Real.sq_sqrt hw.le, one_mul] at htr
+  exact htr
 
 end MathFin
