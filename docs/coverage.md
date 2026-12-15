@@ -152,44 +152,6 @@ the priced form, strictness above the exercise threshold or at the threshold spo
 form, and the Carr-Jarrow-Myneni integral decomposition (not on the blueprint; the map's premium
 node is the binomial statement).
 
-`price_fixedFlows_deterministicMarket`); the ex-date strike map — with each dividend
-reinvested at `r`, the market's asset is the stock's dividend-free twin at the same spot, the
-stock's terminal price after the ex-dates of the dividends paid up to `T` is the ex-dividend
-price (the twin's terminal less `C`, the dividends' value at `T`), and the call with strike `K`
-on the stock is statically equivalent to the call with strike `K + C` on the twin
-(`cumDividendCall`, `cumDividendCall_equiv`), hence one price in every market under every
-measure (`price_cumDividendCall`), and in the Black–Scholes market it is the Black–Scholes
-formula at the shifted strike (`price_cumDividendCall_eq_bsShiftedStrike`, by
-`price_europeanCall_constGirsanovMeasure`); and the escrowed model — the lognormal model at the
-spot reduced by the schedule's deterministic-market price — has expected terminal price
-`(S₀ − PV) e^{rT}`, exactly the dividend-adjusted forward
-(`escrowedTerminal_forward_eq_dividendAdjusted`). Corpus counts at this entry's landing: the +1 over main's 1125/1080 (the landing
-tree read 1127 results, 1082 proved in full). Not proved: no closed-form vanilla price under the discrete-dividend model
-is claimed or compared (the piecewise-lognormal model has none; Healy 2021), the strike map's
-evaluated form needs the shifted strike positive, and the escrowed spot must be positive
-(`LognormalHyp`'s `S_0_pos`).
-
-`price_fixedFlows_deterministicMarket`). The strike map equates the two `Market.price`
-integrals for a call on cum-dividend wealth less a specified deduction `C` and a call on
-that wealth at strike `K + C`. When the cum-dividend asset follows Black–Scholes and the
-shifted strike is positive, the shifted-strike formula applies. Subtracting a positive `C`
-from a lognormal terminal asset can give a negative ex-dividend price. The escrowed model at
-positive spot `S₀ − PV` has expected terminal value `(S₀ − PV) e^{rT}`, the dividend-adjusted
-forward (`escrowedTerminal_forward_eq_dividendAdjusted`). The piecewise-lognormal stock
-with jumps at dividend dates is outside the scope of this calculation.
-
-`MathFin/Risk/VolatilityForecasting/GarchEwma.lean` (corpus counts, post-merge: 1128 results,
-1083 proved in full — this entry is the +1 over the integration branch's 1127/1082;
-`quantitative_risk_management.json` 83 → 84). Proved: the EWMA
-and GARCH(1,1) variance recursions as deterministic recurrences on a squared-return sequence
-(`ewmaVar`, `garchVar`), the multi-step forecast recursion `garchForecast` (the tower-property
-half: the one-step recursion with the unknown future squared return replaced by the forecast),
-and their Gaussian value-at-risk statements — the EWMA weight-decay identity in the volatility
-
-`MathFin/Risk/VolatilityForecasting/GarchEwma.lean`. The EWMA recursion specializes
-GARCH(1,1) at zero intercept. The multi-step forecast `garchForecast` replaces an unknown
-squared return with the current forecast. The benchmark exports the two closed forms
-for Gaussian value-at-risk, including the EWMA weight-decay identity in the volatility
 ### The strong Markov property of Brownian motion (2026-12-12)
 
 Joint measurability of `X` when the sections are measurable and every path is continuous gives
@@ -304,7 +266,13 @@ evaluated form needs the shifted strike positive, and the escrowed spot must be 
 
 One `full` entry in `benchmarks/quantitative_risk_management.json`,
 `mf-garch-ewma-recursion`, module
-
+`MathFin/Risk/VolatilityForecasting/GarchEwma.lean` (corpus counts, post-merge: 1128 results,
+1083 proved in full — this entry is the +1 over the integration branch's 1127/1082;
+`quantitative_risk_management.json` 83 → 84). Proved: the EWMA
+and GARCH(1,1) variance recursions as deterministic recurrences on a squared-return sequence
+(`ewmaVar`, `garchVar`), the multi-step forecast recursion `garchForecast` (the tower-property
+half: the one-step recursion with the unknown future squared return replaced by the forecast),
+and their Gaussian value-at-risk statements — the EWMA weight-decay identity in the volatility
 slot (`ewmaVar_valueAtRisk`: `VaR_α(√σ²ₜ·X) = √((1−λ)Σₖ λᵏ r²ₜ₋₁₋ₖ + λᵗ σ₀²) Φ⁻¹(α)` for a
 standard Gaussian loss), the GARCH closed form unrolled geometrically in β
 (`garchVar_valueAtRisk`), and the convergence of the value-at-risk at the `n`-step forecast
