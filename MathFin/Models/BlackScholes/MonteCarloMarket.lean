@@ -144,7 +144,8 @@ theorem monteCarlo_call_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
     rfl
   have h := monteCarlo_european_price hW hWmeas (m := m) hZ hindep hσ.ne' hT hTH hg hL2
   rw [hprice] at h
-  simpa only [MonteCarloPricer.mcCallMean, MonteCarlo.sampleMean, MonteCarloPricer.mcCallPayoff] using h
+  simpa only [MonteCarloPricer.mcCallMean, MonteCarlo.sampleMean,
+    MonteCarloPricer.mcCallPayoff] using h
 
 /-- The existing European put contract is an instance of general Monte Carlo pricing.
 The payoff's square integrability is derived, and the center is its physical-market price. -/

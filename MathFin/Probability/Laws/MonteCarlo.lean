@@ -60,7 +60,8 @@ reads the standard normal draw and the Black–Scholes payoffs.
 
 * [P. Glasserman, *Monte Carlo Methods in Financial Engineering*][Glasserman2003], §1.1; §1.1.2
 * [A. B. Owen, *Monte Carlo theory, methods and examples*][OwenMC], §8.2
-* [J. M. Hammersley and K. W. Morton, *A new Monte Carlo technique: antithetic variates*][HammersleyMorton1956]
+* [J. M. Hammersley and K. W. Morton, *A new Monte Carlo technique: antithetic
+  variates*][HammersleyMorton1956]
 
 ## Tags
 
