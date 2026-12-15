@@ -165,11 +165,33 @@ formula at the shifted strike (`price_cumDividendCall_eq_bsShiftedStrike`, by
 `price_europeanCall_constGirsanovMeasure`); and the escrowed model — the lognormal model at the
 spot reduced by the schedule's deterministic-market price — has expected terminal price
 `(S₀ − PV) e^{rT}`, exactly the dividend-adjusted forward
-(`escrowedTerminal_forward_eq_dividendAdjusted`). Corpus counts on this tree: 1127 results, 1082
-proved in full. Not proved: no closed-form vanilla price under the discrete-dividend model
+(`escrowedTerminal_forward_eq_dividendAdjusted`). Corpus counts at this entry's landing: the +1 over main's 1125/1080 (the landing
+tree read 1127 results, 1082 proved in full). Not proved: no closed-form vanilla price under the discrete-dividend model
 is claimed or compared (the piecewise-lognormal model has none; Healy 2021), the strike map's
 evaluated form needs the shifted strike positive, and the escrowed spot must be positive
 (`LognormalHyp`'s `S_0_pos`).
+
+### GARCH(1,1) and EWMA variance recursions (2026-12-11)
+
+One `full` entry in `benchmarks/quantitative_risk_management.json`,
+`mf-garch-ewma-recursion`, module
+`MathFin/Risk/VolatilityForecasting/GarchEwma.lean` (corpus counts, post-merge: 1128 results,
+1083 proved in full — this entry is the +1 over the integration branch's 1127/1082;
+`quantitative_risk_management.json` 83 → 84). Proved: the EWMA
+and GARCH(1,1) variance recursions as deterministic recurrences on a squared-return sequence
+(`ewmaVar`, `garchVar`), the multi-step forecast recursion `garchForecast` (the tower-property
+half: the one-step recursion with the unknown future squared return replaced by the forecast),
+and their Gaussian value-at-risk statements — the EWMA weight-decay identity in the volatility
+slot (`ewmaVar_valueAtRisk`: `VaR_α(√σ²ₜ·X) = √((1−λ)Σₖ λᵏ r²ₜ₋₁₋ₖ + λᵗ σ₀²) Φ⁻¹(α)` for a
+standard Gaussian loss), the GARCH closed form unrolled geometrically in β
+(`garchVar_valueAtRisk`), and the convergence of the value-at-risk at the `n`-step forecast
+variance to the value-at-risk at the long-run variance `ω/(1−α−β)`
+(`garchForecast_valueAtRisk_tendsto`, for `α, β ≥ 0` with `α + β < 1`). Not proved: the stochastic reading (the lagged squared
+return as a random variable, the law of the recursion), maximum-likelihood estimation, and the
+half-life `ln(1/2)/ln(α+β)` as a separate theorem. Sources: Hull ch. 23 eq. 23.7–23.9 (slide
+text on disk carries the equation numbers; formulas verified against the `arch` library
+documentation and Bollerslev's notation), Bollerslev (1986), MFE (2015) §4.2 (GARCH models
+for changing volatility).
 
 ### Scalar reflected Lipschitz SDEs (2026-12-10)
 
@@ -1557,6 +1579,60 @@ delivery-ready (`full` + `library_wrapper`). The dated sections below record wha
 request added. The backlog pass then split `mf-bgk-discrete-barrier-shift` into the image form and
 scaling of `ptDownOutCall` (`mf-barrier-down-out-image-form`) and the BGK shift and limit (918
 entries, 29 reduced cores).
+
+### Monte Carlo variance reduction: control variates and antithetic payoffs (2026-11-30)
+
+One `full` entry in `benchmarks/black_scholes.json` (`mf-mc-variance-reduction`), delivered by
+`MathFin/Models/BlackScholes/MonteCarloVarianceReduction.lean`, a sibling of
+`MonteCarloPricer.lean` on the same standard-normal ensemble machinery. What is proved:
+
+- **Control variates.** The adjusted payoff `cvAdjustedPayoff β θ f h z = f z − β·h z + β·θ`
+  (the regression-estimator integrand) has the crude mean
+  (`integral_cvAdjustedPayoff_eq`), and its sample mean over a pairwise-independent
+  standard-normal ensemble converges a.s. to `𝔼[f ∘ Z 0]`
+  (`cv_consistency`, Etemadi; `cv_consistency_iid` for full independence), hence to the
+  Black–Scholes put with the discounted terminal as control, whose mean `S₀` is
+  `integral_discountedTerminal_eq` (`bs_cv_consistency`; canonical ensemble:
+  `bs_cv_consistency_canonical`). The per-draw variance — a statement about a single
+  draw, no ensemble and no independence — is the quadratic
+  `Var[f∘Z] − 2β·cov[f∘Z, h∘Z] + β²·Var[h∘Z]` (`cv_variance`; the algebra is the library's
+  hedged-variance quadratic `FuturesHedge.variance_hedged` for a centered control, restated
+  here because a `Models`-to-`Choice` import is not a declared layer edge), minimized at the regression
+  coefficient `β* = cov/Var[h∘Z]` (`cv_variance_minimal`), where it is `Var[f∘Z] − cov²/Var[h∘Z]`
+  (`cv_variance_min`) and `Var[f∘Z]·(1 − ρ²)` with
+  `ρ² = cov²/(Var[f∘Z]·Var[h∘Z])` spelled out, Mathlib having no correlation object
+  (`cv_variance_optimal_one_minus_rho_sq`).
+- **Antithetic payoffs.** The pair average `antitheticPayoff h z = (h z + h(−z))/2` has the
+  crude mean (`antithetic_mean_eq`, by `gaussianReal_neg`-symmetry) and its sample mean
+  converges a.s. to it (`antithetic_consistency` — the pair averages over distinct draws are
+  pairwise independent, so Etemadi applies; Black–Scholes instance
+  `bs_antithetic_consistency`, canonical `bs_antithetic_consistency_canonical`). The
+  per-draw variance is `Var[h∘Z]/2 + cov[h∘Z, h∘(−Z)]/2` (`antithetic_variance`), the
+  reflection covariance is nonpositive for monotone payoffs — proved on a single draw by
+  symmetrizing against an independent copy manufactured on the product of the space with
+  itself (`covariance_monotone_nonpos`; antitone corollary `covariance_antitone_nonpos`) —
+  so a monotone payoff's antithetic variance is at most half the crude one
+  (`antithetic_variance_le`, `antithetic_variance_le_antitone`), at equal
+  function-evaluation count (a pair averages two evaluations of the payoff, as two crude
+  draws do). The discounted put payoff is antitone in its draw (`antitone_payoff`, private), so its
+  antithetic variance is at most half the crude variance with no hypotheses beyond the
+  Black–Scholes instance itself (`bs_antithetic_variance_le`). The put payoff's variance
+  and the terminal's are strictly positive (single-draw statements
+  `bs_payoff_variance_pos`, `bs_terminal_variance_pos`, via both Gaussian tails carrying
+  mass), so the optimal coefficient is well defined (`bs_cv_variance_hypotheses` discharges
+  every hypothesis of the variance theorems for this pair). The closed form the estimators
+  converge to is the market's own price of the put (`bsP_eq_marketPrice_put`: the
+  Black-Scholes market's price of `europeanPut K T` under the constant-Girsanov pricing
+  measure).
+
+Cited: Owen, *Monte Carlo theory, methods and examples* (2018 draft) §8.2, §8.9 (the printed
+forms); Glasserman (2003) §4.1–4.2; Hull ch. 21 lists the techniques. Disclosed out of scope:
+the `1/n` sample-mean variance scaling is not taken (per-draw variances only); the antithetic
+reduction hypothesis is monotonicity, not convexity — convexity alone does not force
+`cov[f∘Z, f∘(−Z)] ≤ 0` (`f = z²` is a counterexample); the pair averages over distinct
+draws are i.i.d., so an i.i.d. CLT applies to `antitheticEstimator` directly, but the CLT
+itself is omitted here (the error bars of the reduced scheme are not established in this
+module); no importance sampling, stratified sampling, moment matching or quasi-Monte Carlo. Axioms-clean, `full`.
 
 ### Monte Carlo Greeks and the Euler step (2026-11-28)
 
