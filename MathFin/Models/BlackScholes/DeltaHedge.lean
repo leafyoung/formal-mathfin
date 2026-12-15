@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
+public import MathFin.Models.BlackScholes.ImpliedVolExistence
 public import MathFin.Models.BlackScholes.PDEFromIto
 public import MathFin.Probability.Brownian.Ito.ItoFormulaAdaptedProcess
 public import MathFin.Probability.Brownian.Ito.ItoFormulaUnrestrictedLocMart
@@ -375,10 +376,10 @@ theorem bs_delta_hedge_replication {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ :
 /-! ### Convergence to the payoff at maturity -/
 
 /-- **The Black–Scholes call value converges to the call payoff at maturity.** If `S → S* > 0`
-and the time to maturity `τ → 0⁺` along a filter, then `bsV K r σ S τ → (S* − K)⁺`. Write
-`V = S(Φ(d₁) − Φ(d₂)) + (S − Ke^{−rτ})Φ(d₂)`: the first term is at most `S σ √τ`
-(`Phi_sub_le`, `d₁ − d₂ = σ√τ`), and `Φ(d₂) → 1` or `0` according as `S* > K` or `S* < K`,
-while at `S* = K` the factor `S − Ke^{−rτ}` tends to `0`. -/
+and the time to maturity `τ → 0⁺` along a filter, then `bsV K r σ S τ → (S* − K)⁺`: the
+price sits between the intrinsic value and the intrinsic value plus `Sσ√τ`
+(`bsV_sub_intrinsic_le`, `bsV_ge_forward_lower_bound`, `bsV_nonneg`), and both ends tend to
+`(S* − K)⁺`. -/
 theorem tendsto_bsV_payoff {α : Type*} {l : Filter α} {K r σ S' : ℝ} {S τ : α → ℝ}
     (hK : 0 < K) (hσ : 0 < σ) (hS' : 0 < S') (hS : Tendsto S l (𝓝 S'))
     (hτ : Tendsto τ l (𝓝[>] 0)) :
@@ -386,59 +387,32 @@ theorem tendsto_bsV_payoff {α : Type*} {l : Filter α} {K r σ S' : ℝ} {S τ 
   have hτ0 : Tendsto τ l (𝓝 0) := hτ.mono_right nhdsWithin_le_nhds
   have hτpos : ∀ᶠ a in l, 0 < τ a := (tendsto_nhdsWithin_iff.1 hτ).2
   have hSpos : ∀ᶠ a in l, 0 < S a := hS.eventually (lt_mem_nhds hS')
-  have hsq : Tendsto (fun a ↦ σ * Real.sqrt (τ a)) l (𝓝 0) := by
-    simpa using ((Real.continuous_sqrt.tendsto 0).comp hτ0).const_mul σ
-  have hdecomp (a : ℝ) (s : ℝ) : bsV K r σ s a =
-      s * (Phi (bsd1 s K r σ a) - Phi (bsd2 s K r σ a))
-        + (s - K * Real.exp (-(r * a))) * Phi (bsd2 s K r σ a) := by
-    unfold bsV; ring
-  -- the first term vanishes
-  have hT1 : Tendsto (fun a ↦ S a * (Phi (bsd1 (S a) K r σ (τ a))
-      - Phi (bsd2 (S a) K r σ (τ a)))) l (𝓝 0) := by
-    have hd (a : α) : bsd2 (S a) K r σ (τ a) ≤ bsd1 (S a) K r σ (τ a) := by
-      unfold bsd2; linarith [mul_nonneg hσ.le (Real.sqrt_nonneg (τ a))]
-    refine squeeze_zero' (g := fun a ↦ S a * (σ * Real.sqrt (τ a))) ?_ ?_
-      (by simpa using hS.mul hsq)
-    · filter_upwards [hSpos] with a ha
-      exact mul_nonneg ha.le (sub_nonneg.2 (strictMono_Phi.monotone (hd a)))
-    · filter_upwards [hSpos] with a ha
-      exact mul_le_mul_of_nonneg_left ((Phi_sub_le (hd a)).trans_eq (by unfold bsd2; ring)) ha.le
-  -- the second term
   have hE : Tendsto (fun a ↦ Real.exp (-(r * τ a))) l (𝓝 1) := by
     simpa [Function.comp_def] using
       ((by fun_prop : Continuous fun x : ℝ ↦ Real.exp (-(r * x))).tendsto 0).comp hτ0
-  have hA : Tendsto (fun a ↦ S a - K * Real.exp (-(r * τ a))) l (𝓝 (S' - K)) := by
-    simpa using hS.sub (hE.const_mul K)
-  have hnum : Tendsto (fun a ↦ Real.log (S a / K) + (r + σ ^ 2 / 2) * τ a) l
-      (𝓝 (Real.log (S' / K))) := by
-    simpa using ((hS.div_const K).log (div_pos hS' hK).ne').add (hτ0.const_mul (r + σ ^ 2 / 2))
-  have hinv : Tendsto (fun a ↦ (σ * Real.sqrt (τ a))⁻¹) l atTop :=
-    tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨hsq,
-      hτpos.mono fun a ha ↦ mul_pos hσ (Real.sqrt_pos.2 ha)⟩)
-  have hd2 (a : α) : bsd2 (S a) K r σ (τ a) =
-      (Real.log (S a / K) + (r + σ ^ 2 / 2) * τ a) * (σ * Real.sqrt (τ a))⁻¹
-        + -(σ * Real.sqrt (τ a)) := by
-    unfold bsd2 bsd1; ring
-  have hT2 : Tendsto (fun a ↦ (S a - K * Real.exp (-(r * τ a))) *
-      Phi (bsd2 (S a) K r σ (τ a))) l (𝓝 (max (S' - K) 0)) := by
-    rcases lt_trichotomy S' K with hlt | heq | hgt
-    · have hbot : Tendsto (fun a ↦ bsd2 (S a) K r σ (τ a)) l atBot :=
-        ((Tendsto.neg_mul_atTop (Real.log_neg (div_pos hS' hK) ((div_lt_one hK).2 hlt)) hnum
-          hinv).atBot_add hsq.neg).congr fun a ↦ (hd2 a).symm
-      rw [max_eq_right (by linarith)]
-      simpa using hA.mul (tendsto_Phi_atBot.comp hbot)
-    · have hA0 : Tendsto (fun a ↦ ‖S a - K * Real.exp (-(r * τ a))‖) l (𝓝 0) := by
-        simpa [heq] using hA.norm
-      rw [heq, sub_self, max_self]
-      refine squeeze_zero_norm (fun a ↦ ?_) hA0
-      rw [norm_mul, Real.norm_of_nonneg (Phi_nonneg _)]
-      exact mul_le_of_le_one_right (norm_nonneg _) (Phi_le_one _)
-    · have htop : Tendsto (fun a ↦ bsd2 (S a) K r σ (τ a)) l atTop :=
-        ((Tendsto.pos_mul_atTop (Real.log_pos ((one_lt_div hK).2 hgt)) hnum
-          hinv).atTop_add hsq.neg).congr fun a ↦ (hd2 a).symm
-      rw [max_eq_left (by linarith)]
-      simpa using hA.mul (tendsto_Phi_atTop.comp htop)
-  simpa [hdecomp] using hT1.add hT2
+  have hA : Tendsto (fun a ↦ max (S a - K * Real.exp (-(r * τ a))) 0)
+      l (𝓝 (max (S' - K) 0)) := by
+    simpa using (hS.sub (hE.const_mul K)).max (tendsto_const_nhds (x := (0:ℝ)))
+  have hsq : Tendsto (fun a ↦ S a * σ * Real.sqrt (τ a)) l (𝓝 0) := by
+    simpa [mul_assoc, mul_left_comm] using
+      (hS.mul ((Real.continuous_sqrt.tendsto 0).comp hτ0)).const_mul σ
+  have hge : ∀ᶠ a in l, 0 ≤ bsV K r σ (S a) (τ a)
+      - max (S a - K * Real.exp (-(r * τ a))) 0 := by
+    filter_upwards [hτpos, hSpos] with a hτa hSa
+    have h1 : max (S a - K * Real.exp (-(r * τ a))) 0 ≤ bsV K r σ (S a) (τ a) :=
+      max_le (bsV_ge_forward_lower_bound (Q := gaussianReal 0 1) (Z := id)
+        ⟨⟨hSa, hσ, hτa, HasLaw.id⟩, hK⟩) (bsV_nonneg_of_pos hSa hK hσ hτa)
+    linarith
+  have hle : ∀ᶠ a in l, bsV K r σ (S a) (τ a)
+      - max (S a - K * Real.exp (-(r * τ a))) 0 ≤ S a * σ * Real.sqrt (τ a) := by
+    filter_upwards [hτpos, hSpos] with a hτa hSa
+    exact bsV_sub_intrinsic_le hSa hσ
+  have hzero := squeeze_zero' (g := fun a ↦ S a * σ * Real.sqrt (τ a)) hge hle hsq
+  have hadd := hzero.add hA
+  rw [zero_add] at hadd
+  refine hadd.congr' ?_
+  filter_upwards [hτpos, hSpos] with a _ _
+  ring
 
 /-- **The hedge pays the call.** Along a path `x` continuous at `T`, the call value
 `C(t, S_t) = bsV K r σ S_t (T − t)` of the stock `S_t = gbmValue S₀ r σ t (x t)` converges, as
