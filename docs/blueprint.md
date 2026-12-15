@@ -120,6 +120,7 @@ graph TD
   kktSufficiency["Karush–Kuhn–Tucker sufficiency for convex quadratic programs"]:::proved
   markovPathLaw["Ionescu–Tulcea theorem: the law of a Markov chain"]:::proved
   martingaleTransform["Martingale transform"]:::proved
+  monteCarloClt["Central limit theorem for the Monte Carlo sample mean"]:::proved
   monteCarloConsistency["Consistency of the Monte Carlo sample mean"]:::proved
   panjerRecursion["Panjer recursion"]:::proved
   propagatorNoArbitrage["Transient-impact propagator: no price manipulation iff positive semidefinite"]:::proved
@@ -896,6 +897,7 @@ graph TD
   market --> monteCarloPricing
   pricingFunctional --> monteCarloPricing
   pricingMeasure --> monteCarloPricing
+  monteCarloClt --> monteCarloPricing
   monteCarloConsistency --> monteCarloPricing
   brownianMotion --> novikovGirsanov
   brownianNaturalFiltration --> novikovGirsanov
@@ -1217,9 +1219,11 @@ graph TD
   americanPutDiscountedSupermartingale --> americanPutOptimalExercise
   americanPutSpotConvexity --> americanPutOptimalExercise
   bermudanApproximation --> americanPutOptimalExercise
+  brownianFamily --> batesTerminalCf
   brownianMotion --> batesTerminalCf
   commonFiltrationItoIntegral --> batesTerminalCf
   hestonCf --> batesTerminalCf
+  isometryExtension --> batesTerminalCf
   jumpDiffusionLaw --> batesTerminalCf
   brownianMotion --> blackCoxDefault
   gbm --> blackCoxDefault
@@ -1716,6 +1720,7 @@ graph TD
 | `thm:kkt-sufficiency` Karush–Kuhn–Tucker sufficiency for convex quadratic programs | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Akkt-sufficiency%22%20in%3Abody) |
 | `thm:markov-path-law` Ionescu–Tulcea theorem: the law of a Markov chain | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Amarkov-path-law%22%20in%3Abody) |
 | `thm:martingale-transform` Martingale transform | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Amartingale-transform%22%20in%3Abody) |
+| `thm:monte-carlo-clt` Central limit theorem for the Monte Carlo sample mean | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Amonte-carlo-clt%22%20in%3Abody) |
 | `thm:monte-carlo-consistency` Consistency of the Monte Carlo sample mean | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Amonte-carlo-consistency%22%20in%3Abody) |
 | `thm:panjer-recursion` Panjer recursion | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Apanjer-recursion%22%20in%3Abody) |
 | `thm:propagator-no-arbitrage` Transient-impact propagator: no price manipulation iff positive semidefinite | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Apropagator-no-arbitrage%22%20in%3Abody) |

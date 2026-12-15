@@ -1062,6 +1062,17 @@ attribute [blueprint "thm:monte-carlo-consistency"
   the mean is a price, and the central limit theorem for the error, are not part of this node. -/)]
   MathFin.MonteCarlo.sampleMean_tendsto_ae
 
+attribute [blueprint "thm:monte-carlo-clt"
+  (title := "Central limit theorem for the Monte Carlo sample mean")
+  (statement := /-- For independent, identically distributed draws $Z_i$ in any measurable space
+  and a measurable payoff $H$ with $H(Z_0)$ in $L^2$, the scaled error
+  $\sqrt{n}\,(\frac1n\sum_{i<n} H(Z_i) - E[H(Z_0)])$ converges in distribution to the centered
+  Gaussian of variance $\mathrm{Var}[H(Z_0)]$ — in Mathlib's library form for the normalized sum
+  against any variable of that law, and in the desk form against the law itself. Unlike the
+  consistency node this needs full independence of the draws; a dependent scheme such as
+  antithetic pairs fits once the draw is the pair and $H$ the pair's average. -/)]
+  MathFin.MonteCarlo.sampleMean_clt
+
 attribute [blueprint "thm:monte-carlo-pricing"
   (title := "Monte Carlo pricing of a measurable European payoff")
   (statement := /-- In a market with money-market numeraire $e^{rt}$ and a pricing measure $Q$
