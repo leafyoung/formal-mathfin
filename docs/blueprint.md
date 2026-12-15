@@ -171,6 +171,8 @@ graph TD
   completeMixConvexOrderMinimum["A complete mix is the convex-order minimum of the sum"]:::proved
   continuousFtap["An equivalent martingale measure excludes simple arbitrage in continuous time"]:::proved
   cramerLundbergClaims["Cramér–Lundberg claims"]:::proved
+  crrBsCallRate["An explicit inverse-step error bound for the CRR European call"]:::proved
+  crrBsConvergence["Cox–Ross–Rubinstein convergence to Black–Scholes"]:::proved
   dcfConstantCostCounterexample["Risk-neutral transversality in the constant-cost example"]:::proved
   dcfDeflatedTransversality["Fixed-measure DCF uniqueness under transversality"]:::proved
   dcfGainsEmm["Discounted gains and the one-period pricing equation"]:::proved
@@ -214,6 +216,7 @@ graph TD
   premiumIsPrice["The life annuity-due is a contract value"]:::proved
   pricingEquationDirichlet["Existence for the local Dirichlet problem of the pricing equation"]:::proved
   purgedCvIndependence["Purged cross-validation: σ-algebra independence"]:::proved
+  putCallParity["Put-call parity"]:::proved
   quadraticVariation["Quadratic variation of Brownian motion"]:::proved
   quantileConvergenceInDistribution["Quantiles under convergence in distribution"]:::proved
   quantileTransform["Quantile transform and probability integral transform"]:::proved
@@ -245,7 +248,6 @@ graph TD
   aaveLiquidationKmv["Liquidation of a lending position is Merton default"]:::proved
   americanPutDominatesEuropean["The American put value dominates the Black–Scholes European price"]:::proved
   americanPutObstacleComparison["Comparison with subsolutions for a classical solution, across the obstacle"]:::proved
-  americanPutPremiumStrict["Strict American put premium in the deep-in-the-money strip"]:::proved
   americanPutTimeMonotonicity["More time to expiry cannot reduce the price of a classical solution"]:::proved
   americanPutWaitingInequality["Dynamic programming: the American put value dominates its discounted evolution"]:::proved
   aptPricing["APT exact-factor pricing"]:::proved
@@ -261,8 +263,6 @@ graph TD
   coherentRiskRepresentation["Robust representation of coherent risk measures on a finite space"]:::proved
   conditionalExpectationPricingMeasure["A conditional-expectation process is priced by its own measure"]:::proved
   creditPortfolioIsMerton["The one-factor credit portfolio is Merton's"]:::proved
-  crrBsCallRate["An explicit inverse-step error bound for the CRR European call"]:::proved
-  crrBsConvergence["Cox–Ross–Rubinstein convergence to Black–Scholes"]:::proved
   dcfFtap["Finite-horizon FTAP for discounted cash flow"]:::proved
   dcfFtapContinuation["Discounted cash-flow valuation under a gains martingale measure"]:::proved
   dmwFtap["Dalang–Morton–Willinger FTAP for one asset on a general space"]:::proved
@@ -298,11 +298,9 @@ graph TD
   modelFreeVariance["Model-free implied variance as a $1/K^2$ strip of options"]:::proved
   monteCarloPricing["Monte Carlo pricing of a measurable European payoff"]:::proved
   novikovGirsanov["Girsanov's theorem under Novikov's condition"]:::proved
-  perpetualAmerican["Perpetual American option"]:::proved
   perronFrobeniusMarkov["Ergodicity of a finite irreducible Markov chain"]:::proved
   physicalMeasurePricing["Black–Scholes pricing under the physical measure"]:::proved
   potentialFutureExposure["Potential future exposure"]:::proved
-  putCallParity["Put-call parity"]:::proved
   reflectedOuHalfNormal["Reflected Ornstein–Uhlenbeck law at a fixed time"]:::proved
   revealedMarket["The market of a value revealed at a random time"]:::proved
   riskMeasureFamilies["Entropic, distortion and expectile risk measures"]:::proved
@@ -360,6 +358,7 @@ graph TD
   americanPutClassicalBoundaryConvexity["Convexity of the exercise boundary of a classical American put solution"]:::proved
   americanPutClassicalVerification["A classical solution of the free-boundary problem is the American put value"]:::proved
   americanPutOptimalExercise["Optimal exercise of the American put"]:::proved
+  americanPutPremiumStrict["Strict American put premium in the deep-in-the-money strip"]:::proved
   batesTerminalCf["Bates terminal log-price characteristic function"]:::proved
   blackCoxDefault["Black–Cox first-passage default"]:::proved
   bsAmericanMarket["The Black–Scholes market's American put is the canonical American put"]:::proved
@@ -388,6 +387,7 @@ graph TD
   americanPutSmoothFit["Smooth fit for the American put"]:::proved
   jumpDiffusionMarketIncomplete["The jump-diffusion market has two pricing measures"]:::proved
   liquidationFirstPassage["Liquidation before maturity as first passage"]:::proved
+  perpetualAmerican["Perpetual American option"]:::proved
   quotesMarketRealisation["Arbitrage-free call quotes are the prices of a market"]:::proved
   sviMarketRealisation["A butterfly-free SVI slice is a market"]:::proved
   americanPutBoundaryContinuous["Continuity of the American put exercise boundary"]:::proved
@@ -532,6 +532,7 @@ graph TD
   coinFlipMeasure --> americanPriceSnellEnvelope
   crrRiskNeutralProbability --> americanPriceSnellEnvelope
   snellEnvelope --> americanPriceSnellEnvelope
+  productPathConditioning --> americanPriceSnellEnvelope
   americanPutFreeBoundaryProblem --> americanPutBoundaryMonotone
   americanPutValue --> americanPutSpotConvexity
   americanPutValue --> americanPutVerification
@@ -541,6 +542,7 @@ graph TD
   snellEnvelope --> bermudanSnellEnvelope
   coinFlipMeasure --> binomialBarrierReflection
   coinFlipMeasure --> binomialRepresentation
+  productPathConditioning --> binomialRepresentation
   constantRateFactor --> bondImmunization
   carrMadan --> breedenLitzenberger
   brownianMotion --> brownianDoobMaximal
@@ -563,6 +565,20 @@ graph TD
   emm --> continuousFtap
   martingaleTransform --> continuousFtap
   compoundPoissonWald --> cramerLundbergClaims
+  blackScholesLaw --> crrBsCallRate
+  coinFlipMeasure --> crrBsCallRate
+  contract --> crrBsCallRate
+  contractValue --> crrBsCallRate
+  crrRiskNeutralProbability --> crrBsCallRate
+  standardNormalCdf --> crrBsCallRate
+  productPathConditioning --> crrBsCallRate
+  blackScholesLaw --> crrBsConvergence
+  coinFlipMeasure --> crrBsConvergence
+  contract --> crrBsConvergence
+  contractValue --> crrBsConvergence
+  crrRiskNeutralProbability --> crrBsConvergence
+  standardNormalCdf --> crrBsConvergence
+  productPathConditioning --> crrBsConvergence
   riskNeutralTransversality --> dcfConstantCostCounterexample
   productPathConditioning --> dcfConstantCostCounterexample
   riskNeutralTransversality --> dcfDeflatedTransversality
@@ -635,6 +651,8 @@ graph TD
   brownianMotion --> pricingEquationDirichlet
   feynmanKacHeatEq --> pricingEquationDirichlet
   brownianMotion --> purgedCvIndependence
+  contract --> putCallParity
+  contractValue --> putCallParity
   brownianMotion --> quadraticVariation
   quantile --> quantileConvergenceInDistribution
   quantile --> quantileTransform
@@ -696,8 +714,6 @@ graph TD
   pricingFunctional --> americanPutDominatesEuropean
   americanPutFreeBoundaryProblem --> americanPutObstacleComparison
   americanPutSmoothSolution --> americanPutObstacleComparison
-  americanPutValue --> americanPutPremiumStrict
-  pricingFunctional --> americanPutPremiumStrict
   americanPutFreeBoundaryProblem --> americanPutTimeMonotonicity
   americanPutSmoothSolution --> americanPutTimeMonotonicity
   americanPutValue --> americanPutWaitingInequality
@@ -736,6 +752,7 @@ graph TD
   pricingFunctional --> binomialKnockInMarket
   pricingMeasure --> binomialKnockInMarket
   binomialBarrierReflection --> binomialKnockInMarket
+  productPathConditioning --> binomialKnockInMarket
   blackScholesLaw --> black76Caplet
   contract --> black76Caplet
   contractValue --> black76Caplet
@@ -766,22 +783,10 @@ graph TD
   mertonDefaultProbability --> creditPortfolioIsMerton
   quantile --> creditPortfolioIsMerton
   standardNormalCdf --> creditPortfolioIsMerton
-  blackScholesLaw --> crrBsCallRate
-  coinFlipMeasure --> crrBsCallRate
-  contract --> crrBsCallRate
-  contractValue --> crrBsCallRate
-  crrRiskNeutralProbability --> crrBsCallRate
-  standardNormalCdf --> crrBsCallRate
-  staticParity --> crrBsCallRate
-  blackScholesLaw --> crrBsConvergence
-  coinFlipMeasure --> crrBsConvergence
-  contract --> crrBsConvergence
-  contractValue --> crrBsConvergence
-  crrRiskNeutralProbability --> crrBsConvergence
-  standardNormalCdf --> crrBsConvergence
-  staticParity --> crrBsConvergence
+  emm --> dcfFtap
   dcfGainsEmm --> dcfFtap
   dmwMultiAsset --> dcfFtap
+  emm --> dcfFtapContinuation
   dcfFiniteContinuation --> dcfFtapContinuation
   dcfGainsEmm --> dcfFtapContinuation
   emm --> dmwFtap
@@ -932,9 +937,6 @@ graph TD
   brownianNaturalFiltration --> novikovGirsanov
   commonFiltrationItoIntegral --> novikovGirsanov
   continuousDoleansExponential --> novikovGirsanov
-  americanPutValue --> perpetualAmerican
-  brownianMotion --> perpetualAmerican
-  canonicalAmericanPrice --> perpetualAmerican
   finiteStationaryDistribution --> perronFrobeniusMarkov
   finiteChainVisitConvergence --> perronFrobeniusMarkov
   markovPathLaw --> perronFrobeniusMarkov
@@ -949,9 +951,6 @@ graph TD
   quantile --> potentialFutureExposure
   valueAtRisk --> potentialFutureExposure
   gaussianQuantile --> potentialFutureExposure
-  contract --> putCallParity
-  contractValue --> putCallParity
-  staticParity --> putCallParity
   brownianMotion --> reflectedOuHalfNormal
   brownianNaturalFiltration --> reflectedOuHalfNormal
   commonFiltrationItoIntegral --> reflectedOuHalfNormal
@@ -1028,6 +1027,7 @@ graph TD
   pricingFunctional --> americanPutPremium
   pricingMeasure --> americanPutPremium
   binomialAmericanMarket --> americanPutPremium
+  productPathConditioning --> americanPutPremium
   brownianMotion --> blackScholesMarket
   brownianNaturalFiltration --> blackScholesMarket
   commonFiltrationItoIntegral --> blackScholesMarket
@@ -1099,6 +1099,7 @@ graph TD
   quantile --> hedgedPositionRisk
   valueAtRisk --> hedgedPositionRisk
   binomialRepresentation --> hedgedPositionRisk
+  productPathConditioning --> hedgedPositionRisk
   brownianFamily --> hestonCf
   brownianMotion --> hestonCf
   brownianNaturalFiltration --> hestonCf
@@ -1252,9 +1253,26 @@ graph TD
   americanPutDiscountedSupermartingale --> americanPutOptimalExercise
   americanPutSpotConvexity --> americanPutOptimalExercise
   bermudanApproximation --> americanPutOptimalExercise
+  americanPutValue --> americanPutPremiumStrict
+  brownianMotion --> americanPutPremiumStrict
+  brownianNaturalFiltration --> americanPutPremiumStrict
+  commonFiltrationItoIntegral --> americanPutPremiumStrict
+  continuousDoleansExponential --> americanPutPremiumStrict
+  contract --> americanPutPremiumStrict
+  contractValue --> americanPutPremiumStrict
+  gbm --> americanPutPremiumStrict
+  market --> americanPutPremiumStrict
+  pricingFunctional --> americanPutPremiumStrict
+  pricingMeasure --> americanPutPremiumStrict
+  standardNormalCdf --> americanPutPremiumStrict
+  blackScholesMarket --> americanPutPremiumStrict
+  bsCall --> americanPutPremiumStrict
+  girsanovBrownianCharacterisation --> americanPutPremiumStrict
+  brownianFamily --> batesTerminalCf
   brownianMotion --> batesTerminalCf
   commonFiltrationItoIntegral --> batesTerminalCf
   hestonCf --> batesTerminalCf
+  isometryExtension --> batesTerminalCf
   jumpDiffusionLaw --> batesTerminalCf
   brownianMotion --> blackCoxDefault
   gbm --> blackCoxDefault
@@ -1475,6 +1493,23 @@ graph TD
   aaveLiquidationKmv --> liquidationFirstPassage
   blackCoxDefault --> liquidationFirstPassage
   girsanovBrownianCharacterisation --> liquidationFirstPassage
+  americanPutValue --> perpetualAmerican
+  brownianMotion --> perpetualAmerican
+  brownianNaturalFiltration --> perpetualAmerican
+  canonicalAmericanPrice --> perpetualAmerican
+  commonFiltrationItoIntegral --> perpetualAmerican
+  localMartingale --> perpetualAmerican
+  snellEnvelope --> perpetualAmerican
+  americanPutDiscountedSupermartingale --> perpetualAmerican
+  americanPutOptimalExercise --> perpetualAmerican
+  americanPutSpotConvexity --> perpetualAmerican
+  americanPutWaitingInequality --> perpetualAmerican
+  bermudanApproximation --> perpetualAmerican
+  bermudanSnellEnvelope --> perpetualAmerican
+  exponentialMartingaleIndependentIncrements --> perpetualAmerican
+  isometryExtension --> perpetualAmerican
+  itoFormulaC2 --> perpetualAmerican
+  pricingEquationDirichlet --> perpetualAmerican
   contract --> quotesMarketRealisation
   market --> quotesMarketRealisation
   pricingFunctional --> quotesMarketRealisation
@@ -1800,6 +1835,8 @@ graph TD
 | `thm:complete-mix-convex-order-minimum` A complete mix is the convex-order minimum of the sum | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Acomplete-mix-convex-order-minimum%22%20in%3Abody) |
 | `thm:continuous-ftap` An equivalent martingale measure excludes simple arbitrage in continuous time | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Acontinuous-ftap%22%20in%3Abody) |
 | `thm:cramer-lundberg-claims` Cramér–Lundberg claims | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Acramer-lundberg-claims%22%20in%3Abody) |
+| `thm:crr-bs-call-rate` An explicit inverse-step error bound for the CRR European call | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Acrr-bs-call-rate%22%20in%3Abody) |
+| `thm:crr-bs-convergence` Cox–Ross–Rubinstein convergence to Black–Scholes | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Acrr-bs-convergence%22%20in%3Abody) |
 | `thm:dcf-constant-cost-counterexample` Risk-neutral transversality in the constant-cost example | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Adcf-constant-cost-counterexample%22%20in%3Abody) |
 | `thm:dcf-deflated-transversality` Fixed-measure DCF uniqueness under transversality | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Adcf-deflated-transversality%22%20in%3Abody) |
 | `thm:dcf-gains-emm` Discounted gains and the one-period pricing equation | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Adcf-gains-emm%22%20in%3Abody) |
@@ -1843,6 +1880,7 @@ graph TD
 | `thm:premium-is-price` The life annuity-due is a contract value | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Apremium-is-price%22%20in%3Abody) |
 | `thm:pricing-equation-dirichlet` Existence for the local Dirichlet problem of the pricing equation | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Apricing-equation-dirichlet%22%20in%3Abody) |
 | `thm:purged-cv-independence` Purged cross-validation: σ-algebra independence | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Apurged-cv-independence%22%20in%3Abody) |
+| `thm:put-call-parity` Put-call parity | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aput-call-parity%22%20in%3Abody) |
 | `thm:quadratic-variation` Quadratic variation of Brownian motion | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aquadratic-variation%22%20in%3Abody) |
 | `thm:quantile-convergence-in-distribution` Quantiles under convergence in distribution | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aquantile-convergence-in-distribution%22%20in%3Abody) |
 | `thm:quantile-transform` Quantile transform and probability integral transform | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aquantile-transform%22%20in%3Abody) |
@@ -1874,7 +1912,6 @@ graph TD
 | `thm:aave-liquidation-kmv` Liquidation of a lending position is Merton default | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aaave-liquidation-kmv%22%20in%3Abody) |
 | `thm:american-put-dominates-european` The American put value dominates the Black–Scholes European price | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-dominates-european%22%20in%3Abody) |
 | `thm:american-put-obstacle-comparison` Comparison with subsolutions for a classical solution, across the obstacle | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-obstacle-comparison%22%20in%3Abody) |
-| `thm:american-put-premium-strict` Strict American put premium in the deep-in-the-money strip | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-premium-strict%22%20in%3Abody) |
 | `thm:american-put-time-monotonicity` More time to expiry cannot reduce the price of a classical solution | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-time-monotonicity%22%20in%3Abody) |
 | `thm:american-put-waiting-inequality` Dynamic programming: the American put value dominates its discounted evolution | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-waiting-inequality%22%20in%3Abody) |
 | `thm:apt-pricing` APT exact-factor pricing | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aapt-pricing%22%20in%3Abody) |
@@ -1890,8 +1927,6 @@ graph TD
 | `thm:coherent-risk-representation` Robust representation of coherent risk measures on a finite space | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Acoherent-risk-representation%22%20in%3Abody) |
 | `thm:conditional-expectation-pricing-measure` A conditional-expectation process is priced by its own measure | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aconditional-expectation-pricing-measure%22%20in%3Abody) |
 | `thm:credit-portfolio-is-merton` The one-factor credit portfolio is Merton's | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Acredit-portfolio-is-merton%22%20in%3Abody) |
-| `thm:crr-bs-call-rate` An explicit inverse-step error bound for the CRR European call | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Acrr-bs-call-rate%22%20in%3Abody) |
-| `thm:crr-bs-convergence` Cox–Ross–Rubinstein convergence to Black–Scholes | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Acrr-bs-convergence%22%20in%3Abody) |
 | `thm:dcf-ftap` Finite-horizon FTAP for discounted cash flow | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Adcf-ftap%22%20in%3Abody) |
 | `thm:dcf-ftap-continuation` Discounted cash-flow valuation under a gains martingale measure | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Adcf-ftap-continuation%22%20in%3Abody) |
 | `thm:dmw-ftap` Dalang–Morton–Willinger FTAP for one asset on a general space | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Admw-ftap%22%20in%3Abody) |
@@ -1927,11 +1962,9 @@ graph TD
 | `thm:model-free-variance` Model-free implied variance as a $1/K^2$ strip of options | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Amodel-free-variance%22%20in%3Abody) |
 | `thm:monte-carlo-pricing` Monte Carlo pricing of a measurable European payoff | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Amonte-carlo-pricing%22%20in%3Abody) |
 | `thm:novikov-girsanov` Girsanov's theorem under Novikov's condition | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Anovikov-girsanov%22%20in%3Abody) |
-| `thm:perpetual-american` Perpetual American option | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aperpetual-american%22%20in%3Abody) |
 | `thm:perron-frobenius-markov` Ergodicity of a finite irreducible Markov chain | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aperron-frobenius-markov%22%20in%3Abody) |
 | `thm:physical-measure-pricing` Black–Scholes pricing under the physical measure | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aphysical-measure-pricing%22%20in%3Abody) |
 | `thm:potential-future-exposure` Potential future exposure | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Apotential-future-exposure%22%20in%3Abody) |
-| `thm:put-call-parity` Put-call parity | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aput-call-parity%22%20in%3Abody) |
 | `thm:reflected-ou-half-normal` Reflected Ornstein–Uhlenbeck law at a fixed time | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Areflected-ou-half-normal%22%20in%3Abody) |
 | `thm:revealed-market` The market of a value revealed at a random time | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Arevealed-market%22%20in%3Abody) |
 | `thm:risk-measure-families` Entropic, distortion and expectile risk measures | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Arisk-measure-families%22%20in%3Abody) |
@@ -1989,6 +2022,7 @@ graph TD
 | `thm:american-put-classical-boundary-convexity` Convexity of the exercise boundary of a classical American put solution | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-classical-boundary-convexity%22%20in%3Abody) |
 | `thm:american-put-classical-verification` A classical solution of the free-boundary problem is the American put value | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-classical-verification%22%20in%3Abody) |
 | `thm:american-put-optimal-exercise` Optimal exercise of the American put | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-optimal-exercise%22%20in%3Abody) |
+| `thm:american-put-premium-strict` Strict American put premium in the deep-in-the-money strip | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-premium-strict%22%20in%3Abody) |
 | `thm:bates-terminal-cf` Bates terminal log-price characteristic function | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Abates-terminal-cf%22%20in%3Abody) |
 | `thm:black-cox-default` Black–Cox first-passage default | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Ablack-cox-default%22%20in%3Abody) |
 | `thm:bs-american-market` The Black–Scholes market's American put is the canonical American put | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Abs-american-market%22%20in%3Abody) |
@@ -2017,6 +2051,7 @@ graph TD
 | `thm:american-put-smooth-fit` Smooth fit for the American put | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-smooth-fit%22%20in%3Abody) |
 | `thm:jump-diffusion-market-incomplete` The jump-diffusion market has two pricing measures | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Ajump-diffusion-market-incomplete%22%20in%3Abody) |
 | `thm:liquidation-first-passage` Liquidation before maturity as first passage | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aliquidation-first-passage%22%20in%3Abody) |
+| `thm:perpetual-american` Perpetual American option | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aperpetual-american%22%20in%3Abody) |
 | `thm:quotes-market-realisation` Arbitrage-free call quotes are the prices of a market | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aquotes-market-realisation%22%20in%3Abody) |
 | `thm:svi-market-realisation` A butterfly-free SVI slice is a market | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Asvi-market-realisation%22%20in%3Abody) |
 | `thm:american-put-boundary-continuous` Continuity of the American put exercise boundary | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-boundary-continuous%22%20in%3Abody) |
