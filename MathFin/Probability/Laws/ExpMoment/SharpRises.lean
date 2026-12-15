@@ -47,8 +47,8 @@ The condition holds when the scale loses no fixed fraction of its height over a 
 * `not_hasNoSharpRises_iff`: a scale has sharp rises when, for some `ε > 0`,
   `∫_0^x exp (w u) du < exp ((1 − ε) · w x)` at arbitrarily large `x`.
 * `hasNoSharpRises_of_eventually_le_sub_one`, `hasNoSharpRises_id`, `hasNoSharpRises_rpow`: a
-  scale nondecreasing on `(0, ∞)` with `(1 − ε) · w x ≤ w (x − 1)` eventually, for every `ε > 0`, has no
-  sharp rises; the identity is one, and so is every power `w x = x ^ γ` of it, `γ > 0`.
+  scale nondecreasing on `(0, ∞)` with `(1 − ε) · w x ≤ w (x − 1)` eventually, for every `ε > 0`,
+  has no sharp rises; the identity is one, and so is every power `w x = x ^ γ` of it, `γ > 0`.
 * `HasNoSharpRises.eventually_exp_le_lintegral`: under the condition, `∫_0^x exp (p · w u) du`
   is eventually at least `exp (q · w x)` for every `q < p`.
 * `tailExpMomentIndex_le_expMomentIndex`: under the condition, for a finite measure on the

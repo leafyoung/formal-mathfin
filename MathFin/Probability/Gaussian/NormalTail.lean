@@ -28,6 +28,12 @@ monotonicity of `φ` in `|x|`.
 * `gaussianPDFReal_zero_one_le_of_abs_le`: `φ(y) ≤ φ(x)` when `|x| ≤ |y|`.
 * `Phi_sub_le`: `Φ` is 1-Lipschitz, `Φ(y) − Φ(x) ≤ y − x` for `x ≤ y`.
 
+## References
+
+* [Gulisashvili, *Asymptotic equivalence in Lee's moment formulas for the implied volatility and
+  Piterbarg's conjecture*][Gulisashvili2010], Section 4 (the exponential tail bound the
+  large-strike estimates use)
+
 ## Tags
 
 Mills ratio, normal tail bound, Gaussian tail, Chernoff bound, deep out-of-the-money option,

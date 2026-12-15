@@ -37,6 +37,9 @@ The SVI tail condition (`SVI.tendsto_bsSmile_zero_iff`) is the instance at the r
 
 ## References
 
+* [Gulisashvili, *Asymptotic equivalence in Lee's moment formulas for the implied volatility and
+  Piterbarg's conjecture*][Gulisashvili2010], Section 4 (the large-strike bounds at general
+  scales, read here at the Black form)
 * [Roper, *Arbitrage free implied volatility surfaces*][Roper2010], Theorem 2.1
 
 ## Tags

@@ -62,6 +62,31 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+## Current Audit
+
+### The large-strike analytic kit: the scale-free limit, Black-form bounds, the time-value bound, the sub-Gaussian Chernoff route, and power scales (2026-12-15)
+
+Five `full` entries complete the analytic side of the large-strike work. (1) The scale-free
+statement that the earlier entry named as not covered: at the scale `w K = -log (C K)`, whose
+decay hypotheses are identities, the two one-sided bounds hold eventually, and the implied
+volatility satisfies `I K · √(log (1 / C K)) / log K → 1 / √(2 T)` — the full limit, hence
+Gulisashvili's formula (22) as a limsup and as a liminf
+(`mf-implied-vol-scale-free-limit`, `Market.tendsto_impliedVol_log_scale`). (2) The two
+large-strike bounds on the Black form in log-moneyness, with the bridge
+`bsV K r σ S T = blackForm (log (K / S) - r T) ((σ √ T)²)` that transports the stock-side
+bounds to it (`mf-blackform-large-strike-bounds`). (3) The time value of a call is at most the
+total vol, `bsV - (S - K e^{-rT})⁺ ≤ S σ √T`, and the small-volatility limit `bsV → intrinsic`
+is re-proven by the squeeze between the intrinsic values and that bound, replacing the old
+normal-CDF-limit route; the bracket of the implied-volatility existence theorem is factored out
+as `existsUnique_bsV_eq_of_lt` (`mf-bsv-time-value-bound`). (4) The standard normal density at a
+point is stated explicitly, the MGF identity is packaged as Mathlib's
+`HasSubgaussianMGF id 1 (gaussianReal 0 1)`, and the Chernoff bound `Φ(-x) ≤ exp(-x²/2)` reads
+off Mathlib's tail bound instead of re-deriving Markov's inequality
+(`mf-standard-normal-subgaussian`). (5) Power scales `w x = x^y`, `y > 0`, satisfy Gulisashvili's
+condition (57) — over a unit step back they lose only the vanishing fraction
+`(1 - 1/x)^y` — so Piterbarg's formula holds in every power scale
+(`mf-power-scale-no-sharp-rises`, `Market.piterbargFormula_rpow`).
+
 ### The strong Markov property of Brownian motion (2026-12-12)
 
 Joint measurability of `X` when the sections are measurable and every path is continuous gives

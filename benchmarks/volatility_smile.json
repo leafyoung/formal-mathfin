@@ -593,7 +593,7 @@
         ],
         "difficulty": "advanced",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the statements above. In (i) the right side is written out; in the library it is piterbargValue T ℓ, which is 1/√(2Tℓ) for finite positive ℓ (piterbargValue_coe), ∞ at ℓ = 0 and 0 at ℓ = ∞. Along the curve σ = c·log K/√w(K), d₁ and d₂ are −√w(K)/(c√T) to leading order (tendsto_bsd1_curve_div_sqrt, tendsto_bsd2_curve_div_sqrt), so by the two large-strike bounds of MathFin/Models/BlackScholes/LargeStrikeBounds.lean the Black–Scholes price is eventually below exp(−p·w) for p < 1/(2c²T) and above it for p > 1/(2c²T) (eventually_bsV_curve_le_exp, eventually_exp_le_bsV_curve); strict monotonicity in the volatility turns each comparison of prices into a comparison of I with the curve (eventually_impliedVol_le, frequently_le_impliedVol). The two halves pass to the rate ℓ by continuity of the value in the rate. In (ii), IsLargeStrikeImpliedVol says that I(K) > 0 solves the Black–Scholes equation for the market's call price at all large K; the theorem is (i) at those prices and a finite positive rate, read as a real limsup (limsup_eq_of_limsup_ofReal_eq); Q is any measure and r any rate. That the decay rate of the calls of a market is Gulisashvili's index p̂_w of the law of its asset, which turns this entry into his Theorem 4.2, is the entry mf-implied-vol-limsup-tail-index. Not covered: the scale-free statement I(K) ~ log K/√(2T·log(1/C(K))), from which the paper starts. Lives in MathFin/Models/ModelFree/LargeStrike/ImpliedVolLargeStrike.lean and MarketImpliedVol.lean. Axioms-clean."
+        "formalization_scope": "Full formal proof of the statements above. In (i) the right side is written out; in the library it is piterbargValue T ℓ, which is 1/√(2Tℓ) for finite positive ℓ (piterbargValue_coe), ∞ at ℓ = 0 and 0 at ℓ = ∞. Along the curve σ = c·log K/√w(K), d₁ and d₂ are −√w(K)/(c√T) to leading order (tendsto_bsd1_curve_div_sqrt, tendsto_bsd2_curve_div_sqrt), so by the two large-strike bounds of MathFin/Models/BlackScholes/LargeStrikeBounds.lean the Black–Scholes price is eventually below exp(−p·w) for p < 1/(2c²T) and above it for p > 1/(2c²T) (eventually_bsV_curve_le_exp, eventually_exp_le_bsV_curve); strict monotonicity in the volatility turns each comparison of prices into a comparison of I with the curve (eventually_impliedVol_le, frequently_le_impliedVol). The two halves pass to the rate ℓ by continuity of the value in the rate. In (ii), IsLargeStrikeImpliedVol says that I(K) > 0 solves the Black–Scholes equation for the market's call price at all large K; the theorem is (i) at those prices and a finite positive rate, read as a real limsup (limsup_eq_of_limsup_ofReal_eq); Q is any measure and r any rate. That the decay rate of the calls of a market is Gulisashvili's index p̂_w of the law of its asset, which turns this entry into his Theorem 4.2, is the entry mf-implied-vol-limsup-tail-index. The scale-free statement I(K) · √(log(1/C(K))) / log K → 1/√(2T) at the scale log(1/C(K)), which the paper starts from, is the entry mf-implied-vol-scale-free-limit. Lives in MathFin/Models/ModelFree/LargeStrike/ImpliedVolLargeStrike.lean and MarketImpliedVol.lean. Axioms-clean."
       }
     },
     {
@@ -804,6 +804,112 @@
         "difficulty": "advanced",
         "formalization_status": "full",
         "formalization_scope": "Full formal proof of the right-wing statement for a finite moment index. Re-export of MathFin.Market.IsPricingMeasure.limsup_impliedVol_sq_eq_leeSlope (MathFin/Models/ModelFree/LargeStrike/LeeMomentConverse.lean), assembled from eventually_impliedVol_sq_le_of_lt_sSup (LeeMomentMarket.lean: Markov bound C(K) <= A K^{-p} and the sharp Black-Scholes lower bound S eta v phi(x/(nu v) - nu v/2) along sigma^2 T = beta x, LeeMomentFormula.lean) and leeSlope_sSup_le_of_eventually_impliedVol_sq_le (bsV_curve_le: the call at total variance beta x is at most S exp(-x(2-beta)^2/(8 beta)); integrable_rpow_of_tail: a call price O(K^{-q}) makes E[S^{1+p}] finite for p < q, by the layer cake formula). SCOPE: right wing only; the moment set {p > 0 : E[S_T^{1+p}] < infinity} must be nonempty and bounded above, so p~ = infinity (where psi tends to 0) and the case of no finite moment beyond the first are not stated; the ratio is I^2 T / (log(K/S0) - rT), the log-forward-moneyness for the money-market numeraire with S0 the asset price, equal to log(K/F) for the forward F = S0 e^{rT}; the market has a money-market numeraire and a nonnegative asset, with IsLargeStrikeImpliedVol as the hypothesis on I."
+      }
+    },
+    {
+      "id": "mf-implied-vol-scale-free-limit",
+      "name": "Scale-Free Limit of Implied Volatility at the Scale log(1/C)",
+      "description": "Let C K be a call price with -log(C K)/log K → ∞ (the decay quickens faster than the logarithm grows). For an implied volatility I(K) of those calls, I(K)·√(log(1/C(K)))/log K → 1/√(2T), so the growth of the implied volatility at large strikes depends on the price decay only through the scale log(1/C(K)): Gulisashvili's formula (22) as a limit (both the limsup and the liminf of the normalised ratio equal 1/√(2T)).",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.Models.ModelFree.LargeStrike.MarketImpliedVol\n\nopen Filter Topology Real\n\n/-- **The scale-free limit**: at the scale `-log (C K)`, the implied volatility satisfies\n`I K · √(-log (C K)) / log K → 1 / √(2 T)`. -/\ntheorem implied_vol_scale_free_limit {S T r : ℝ} {C I : ℝ → ℝ} (hT : 0 < T) (hS : 0 < S)\n    (hw : Tendsto (fun K ↦ -Real.log (C K) / Real.log K) atTop atTop)\n    (hC : ∀ᶠ K in atTop, 0 < C K)\n    (hI : ∀ᶠ K in atTop, 0 < I K ∧ MathFin.bsV K r (I K) S T = C K) :\n    Tendsto (fun K ↦ I K * Real.sqrt (-Real.log (C K)) / Real.log K) atTop\n      (𝓝 (1 / Real.sqrt (2 * T))) :=\n  MathFin.tendsto_impliedVol_log_scale hw hT hS hC hI\n"
+      },
+      "metadata": {
+        "reference": "Gulisashvili (2010), Asymptotic equivalence in Lee's moment formulas for the implied volatility and Piterbarg's conjecture, arXiv:1007.5353, formula (22)",
+        "citations": [
+          {
+            "key": "Gulisashvili2010",
+            "locator": "formula (22)"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the limit, not the ∘ asymptotic-equivalence notation: the statement is that the normalised ratio tends to 1/√(2T), which is the content of (22). Route: the two one-sided large-strike bounds of MathFin/Models/ModelFree/LargeStrike/ImpliedVolLargeStrike.lean (frequently_le_impliedVol, eventually_impliedVol_le) hold at every scale w with the decay hypotheses; at the scale w K = -log (C K) those hypotheses are identities, so both bounds hold eventually at it (eventually_le_impliedVol_log_scale, eventually_impliedVol_le_log_scale), and the resulting two-sided squeeze gives the full limit (tendsto_impliedVol_log_scale), from which the limsup and the liminf equalities follow (limsup_impliedVol_log_scale_eq, liminf_impliedVol_log_scale_eq) — the one-sided lemmas of the earlier entry only gave the limsup there. The market reading (Market.tendsto_impliedVol_log_scale) takes the calls priced by a measure Q and the library's implied volatility at them. Requires -log (C K)/log K → ∞; nothing else is assumed of C. Lives in MathFin/Models/ModelFree/LargeStrike/ImpliedVolLargeStrike.lean and MarketImpliedVol.lean. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-blackform-large-strike-bounds",
+      "name": "Large-Strike Bounds on the Black Form in Log-Moneyness",
+      "description": "The Black form `blackForm k w = Φ(dpl k w) - e^k·Φ(dmi k w)` (the BS call at strike e^k, zero rate, total variance w, unit spot) carries the two large-strike bounds in log-moneyness k directly: for dpl k w ≤ 0, `blackForm k w ≤ exp(-dpl k w²/2)`; and for k ≥ 0, `0 < w`, `0 < η < 1`, `η·φ(k/((1-η)·√w) + √w/2) ≤ blackForm k w`. The bridge `bsV K r σ S T = blackForm (log(K/S) - rT) ((σ√T)²)` transports between the stock-side and log-moneyness readings.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.Models.ModelFree.BlackFormTail\n\nopen Real\n\n/-- **The bridge**: the BS call in log-moneyness. -/\ntheorem bsV_eq_blackForm_thm {K r σ S T : ℝ} (hK : 0 < K) (hS : 0 < S) (hσ : 0 < σ)\n    (hT : 0 < T) :\n    MathFin.bsV K r σ S T =\n      MathFin.blackForm (Real.log (K / S) - r * T) ((σ * Real.sqrt T) ^ 2) :=\n  MathFin.bsV_eq_mul_blackForm hK hS hσ hT\n\n/-- **The upper bound** in log-moneyness. -/\ntheorem blackForm_upper_thm {k w : ℝ} (h : MathFin.dpl k w ≤ 0) :\n    MathFin.blackForm k w ≤ Real.exp (-MathFin.dpl k w ^ 2 / 2) :=\n  MathFin.blackForm_le_exp_neg_dpl_sq h\n"
+      },
+      "metadata": {
+        "reference": "Gulisashvili (2010), Asymptotic equivalence in Lee's moment formulas for the implied volatility and Piterbarg's conjecture, arXiv:1007.5353, Section 4 (the large-strike bounds at general scales, read at the Black form)",
+        "citations": [
+          {
+            "key": "Gulisashvili2010",
+            "locator": "Section 4"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proofs. The bridge bsV_eq_mul_blackForm is the d₁/d₂ algebra of the standard normal (bsd1_eq_neg_sub, dpl_eq, bsd2, dmi_eq) plus exp(log(K/S) - rT) = (K/S)e^{-rT}. The upper bound is the drop-strike comparison (blackForm k w ≤ blackForm (dpl k w · √w - w/2 ≤ ... at zero moneyness) followed by Φ(-x) ≤ exp(-x²/2) (Phi_neg_le_exp). The lower bound mul_gaussianPDFReal_le_blackForm is the stock-side bound mul_gaussianPDFReal_le_bsV of MathFin/Models/BlackScholes/LargeStrikeBounds.lean transported through the bridge at K = e^k, r = 0, σ = √w, S = 1, T = 1; its Gaussian-density shift is stated with the +√w/2 sign convention of that transport. Lives in MathFin/Models/ModelFree/BlackFormTail.lean. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-bsv-time-value-bound",
+      "name": "Time Value of a Call Is at Most the Total Vol, and the Small-Volatility Limit",
+      "description": "For S, σ > 0, the time value of the Black–Scholes call satisfies `bsV K r σ S T - (S - K·e^{-rT})⁺ ≤ S·σ·√T`. The small-total-volatility limit follows by a squeeze between the intrinsic values and this bound: `bsV K r σ S T → max (S - K·e^{-rT}) 0` as σ → 0 (tendsto_bsV_sigma_zero, renamed from tendsto_bsV_sigma_nhdsGT_zero), hence the same limit of the call payoff along any volatility path tending to 0 (tendsto_bsV_payoff). The bracket `(bsV ≤ C < bsV + (upper...))` of the implied-volatility existence theorem is factored out as `existsUnique_bsV_eq_of_lt`.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.Models.BlackScholes.ImpliedVolExistence\n\n/-- **The time-value bound**: the call's time value is at most the total vol of the spot. -/\ntheorem bsv_time_value_bound {K r σ S T : ℝ} (hS : 0 < S) (hσ : 0 < σ) :\n    MathFin.bsV K r σ S T - max (S - K * Real.exp (-(r * T))) 0\n      ≤ S * σ * Real.sqrt T :=\n  MathFin.bsV_sub_intrinsic_le hS hσ\n\n/-- **The small-volatility limit** by the squeeze between the intrinsic values and the bound. -/\ntheorem bsv_tendsto_sigma_zero {S K r : ℝ} {T : ℝ} (hS : 0 < S) (hK : 0 < K) (hT : 0 < T) :\n    Tendsto (fun σ ↦ MathFin.bsV K r σ S T) (nhdsWithin 0 (Set.Ioi 0))\n      (𝓝 (max (S - K * Real.exp (-(r * T))) 0)) :=\n  MathFin.tendsto_bsV_sigma_zero hS hK hT\n"
+      },
+      "metadata": {
+        "reference": "The classical comparison of a call's time value with the total standard deviation of the stock over the life (Hull, Options, Futures, and Other Derivatives, the properties of the Black–Scholes price); used as the route to the small-volatility limit in formal-applied-math/formal-mathfin issue #733",
+        "citations": [
+          {
+            "key": "Hull"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proofs. The bound: bsV = S(Φ(d₁) - Φ(d₂)) + (S - K·e^{-rT})Φ(d₂); the in-the-money case uses Φ(d₁) - Φ(d₂) ≤ σ√T/(2√(2π))... via Phi_sub_le and the out-of-the-money case is immediate (the stock term is bounded by S·σ·√T directly). The limit: squeeze between max(S - K·e^{-rT}, 0) (bsV_ge_forward_lower_bound, bsV_nonneg_of_pos) and that bound (bsV_sub_intrinsic_le) — the old proof routed through the normal CDF limits; the new one needs only the bound. tendsto_bsV_payoff (MathFin/Models/BlackScholes/DeltaHedge.lean) re-proven through the same squeeze. existsUnique_bsV_eq_of_lt states the ∃! bracket of the implied volatility: a unique σ > 0 with bsV = C when the price lies in (bsV, S) — one line from exists_impliedVol_of_lt, with the inline have of Market.IsPricingMeasure.existsUnique_impliedVol replaced by it. Lives in MathFin/Models/BlackScholes/ImpliedVolExistence.lean and DeltaHedge.lean. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-standard-normal-subgaussian",
+      "name": "The Standard Normal Density at a Point, and the Sub-Gaussian Chernoff Bound",
+      "description": "The standard normal density at a point: `gaussianPDFReal 0 1 x = (√(2π))⁻¹·exp(-x²/2)` (gaussianPDFReal_zero_one_apply), the explicit form behind the eight sites in MathFin/Probability/Gaussian/StandardNormal.lean that previously unfolded gaussianPDFReal. The identity's MGF `mgf id (gaussianReal 0 1) t = exp(t²/2)` is packaged as Mathlib's sub-Gaussian structure, `HasSubgaussianMGF id 1 (gaussianReal 0 1)` (hasSubgaussianMGF_id_gaussianReal), and the Chernoff tail bound `Φ(-x) ≤ exp(-x²/2)` of NormalTail.lean reads off it (`HasSubgaussianMGF.measure_ge_le`).",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.Probability.Gaussian.NormalTail\n\n/-- **The density at a point.** -/\ntheorem gaussian_pdf_real_zero_one_apply_thm (x : ℝ) :\n    MathFin.gaussianPDFReal 0 1 x = (Real.sqrt (2 * Real.pi))⁻¹ * Real.exp (-x ^ 2 / 2) :=\n  MathFin.gaussianPDFReal_zero_one_apply x\n\n/-- **The Chernoff bound**, through Mathlib's `HasSubgaussianMGF`. -/\ntheorem phi_chernoff_thm {x : ℝ} (hx : 0 ≤ x) :\n    MathFin.Phi (-x) ≤ Real.exp (-x ^ 2 / 2) :=\n  MathFin.Phi_neg_le_exp hx\n"
+      },
+      "metadata": {
+        "reference": "Gulisashvili (2010), Asymptotic equivalence in Lee's moment formulas for the implied volatility and Piterbarg's conjecture, arXiv:1007.5353 (the tail bounds used by the large-strike estimates); Mathlib, Probability/Moments/SubGaussian",
+        "citations": [
+          {
+            "key": "Gulisashvili2010"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proofs. gaussianPDFReal_zero_one_apply is one simp from the definition; the symmetry (gaussianPDFReal_zero_one_neg) and completing-the-square (exp_mul_gaussianPDFReal_zero_one) lemmas of StandardNormal.lean now go through it. The sub-Gaussian packaging: integrable_exp_mul is integrable_exp_mul_gaussianReal and mgf_le is mgf_id_gaussianReal at the constant c = 1. Phi_neg_le_exp keeps its statement; its proof is the measurability route to {x ≤ id} followed by Mathlib's HasSubgaussianMGF.measure_ge_le at c = 1, replacing the inline Markov + MGF arithmetic. Lives in MathFin/Probability/Gaussian/StandardNormal.lean and NormalTail.lean. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-power-scale-no-sharp-rises",
+      "name": "Power Scales Satisfy Gulisashvili's Condition (57), and Piterbarg's Formula in the Scale x^y",
+      "description": "For every y > 0 the power scale `w x = x^y` satisfies Gulisashvili's regularity condition (57) (hasNoSharpRises_rpow): it loses no fixed fraction of its height over a unit step back, since `(x-1)^y = x^y·(1-1/x)^y` and `(1-1/x)^y → 1`. Powers of the identity dominate the logarithm (`x^y / log x → ∞`, tendsto_rpow_div_log_atTop). Hence Piterbarg's formula (55) holds in the scale `x^y`, under the same hypotheses as in the scale of exponential tails (Market.piterbargFormula_rpow).",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFin.Models.ModelFree.LargeStrike.PiterbargConjecture\n\n/-- **Power scales satisfy (57)**: no sharp rises for `w x = x ^ y`, `y > 0`. -/\ntheorem hasNoSharpRises_rpow_thm {y : ℝ} (hy : 0 < y) :\n    MathFin.HasNoSharpRises (fun x ↦ x ^ y) :=\n  MathFin.hasNoSharpRises_rpow hy\n"
+      },
+      "metadata": {
+        "reference": "Gulisashvili (2010), Asymptotic equivalence in Lee's moment formulas for the implied volatility and Piterbarg's conjecture, arXiv:1007.5353, condition (57) and formula (55); Piterbarg (2004), Implied volatility smile asymptotics when all moments are finite",
+        "citations": [
+          {
+            "key": "Gulisashvili2010",
+            "locator": "condition (57)"
+          },
+          {
+            "key": "Piterbarg2004"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proofs. hasNoSharpRises_rpow goes through hasNoSharpRises_of_eventually_le_sub_one: monotone on (0, ∞) (monotoneOn_rpow_Ici_of_exponent_nonneg) and, for every ε > 0, eventually (1-ε)·x^y ≤ (x-1)^y — the latter from `(1 - 1/x)^y → 1` (the continuity of rpow at 1, ContinuousAt.rpow_const, composed with 1 - x⁻¹ → 1). tendsto_rpow_div_log_atTop (MathFin/Probability/Analysis/LogDominated.lean): the log is little-oh of x^(y/2) (isLittleO_log_rpow_atTop), so x^y / log x ≥ x^(y/2) eventually. Market.piterbargFormula_rpow is piterbargFormula_of_hasNoSharpRises at that scale — same statement shape as Market.piterbargFormula_id, whose p̃ is now the supremum of the p with E_Q[exp(p·S_T^y)] < ∞. The condition (57) is stated eventually, so for each ε it holds past a threshold depending on ε and y. Lives in MathFin/Probability/Laws/ExpMoment/SharpRises.lean, LogDominated.lean and MathFin/Models/ModelFree/LargeStrike/PiterbargConjecture.lean. Axioms-clean."
       }
     }
   ]
