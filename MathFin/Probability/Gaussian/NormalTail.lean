@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho, Pavel Gusev
+Authors: Raphael Coelho, Pavel Gusev, Yang Ye
 -/
 module
 
@@ -72,19 +72,16 @@ theorem gaussianPDFReal_zero_one_le_of_abs_le {x y : ℝ} (h : |x| ≤ |y|) :
   exact mul_le_mul_of_nonneg_left
     (Real.exp_le_exp.2 (by linarith [sq_le_sq.2 h])) (by positivity)
 
-/-- **The Chernoff bound for a standard normal**, `Φ(−x) ≤ exp(−x²/2)` for `x ≥ 0`: Markov's
-inequality for `exp(xZ)`, whose mean is `exp(x²/2)`. -/
+/-- **The Chernoff bound for a standard normal**, `Φ(−x) ≤ exp(−x²/2)` for `x ≥ 0`: Mathlib's
+sub-Gaussian tail bound for `id`, whose MGF is `exp(x²/2)`. -/
 theorem Phi_neg_le_exp {x : ℝ} (hx : 0 ≤ x) : Phi (-x) ≤ Real.exp (-x ^ 2 / 2) :=
   calc Phi (-x) = (gaussianReal 0 1).real (Set.Ioi x) := (gaussianReal_Ioi_toReal x).symm
     _ ≤ (gaussianReal 0 1).real {ω | x ≤ id ω} :=
         measureReal_mono fun ω (hω : x < ω) ↦ show x ≤ id ω from hω.le
-    _ ≤ Real.exp (-x * x) * mgf id (gaussianReal 0 1) x :=
-        measure_ge_le_exp_mul_mgf x hx (integrable_exp_mul_gaussianReal x)
-    _ = Real.exp (-x ^ 2 / 2) := by
-        rw [mgf_id_gaussianReal]
-        simp only [NNReal.coe_one, zero_mul, zero_add, one_mul]
-        rw [← Real.exp_add]
-        ring_nf
+    _ ≤ Real.exp (-x ^ 2 / 2) := by
+        simpa only [NNReal.coe_one, mul_one] using
+          ProbabilityTheory.HasSubgaussianMGF.measure_ge_le
+            hasSubgaussianMGF_id_gaussianReal hx
 
 /-- The standard normal CDF is 1-Lipschitz: `Φ(y) − Φ(x) ≤ y − x` for `x ≤ y` (its density is at
 most `1`). -/
