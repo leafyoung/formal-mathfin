@@ -60,7 +60,8 @@ example {μ : Measure Ω} [IsProbabilityMeasure μ] {W : ℝ≥0 → Ω → ℝ}
     {S₀ m r σ K : ℝ} {T H : ℝ≥0} (hS₀ : 0 < S₀) (hK : 0 < K)
     (hσ : 0 < σ) (hT : 0 < (T : ℝ)) (hTH : T ≤ H) :
     ∀ᵐ ω ∂BlackScholes.MonteCarloPricer.canonicalEnsemble,
-      Tendsto (fun n ↦ BlackScholes.MonteCarloPricer.mcCallMean S₀ K r σ T (fun i ω ↦ ω i) n ω) atTop
+      Tendsto (fun n ↦ BlackScholes.MonteCarloPricer.mcCallMean S₀ K r σ T
+          (fun i ω ↦ ω i) n ω) atTop
         (𝓝 ((BlackScholes.market μ hWmeas S₀ m r σ).price
           (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall K T))) :=
   (BlackScholes.monteCarlo_call_price hW hWmeas BlackScholes.MonteCarloPricer.hasLaw_canonical

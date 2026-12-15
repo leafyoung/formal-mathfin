@@ -79,7 +79,7 @@ Corpus entry `mf-monte-carlo-antithetic-clt` (benchmarks/black_scholes.json, aft
 `mf-monte-carlo-sample-mean-consistency`). Blueprint: `thm:monte-carlo-clt`, a new proved node on
 `MathFin.MonteCarlo.sampleMean_clt` beside `thm:monte-carlo-consistency`. Not proved here: rates,
 studentized intervals, antithetic sampling with general involutions' optimality, and the
-Black–Scholes antithetic instances (delivered with the variance-reduction module).
+Black–Scholes antithetic instances (the subject of a separate, pending change).
 
 The namespace move the issue also asks: `MathFin/Models/BlackScholes/MonteCarloPricer.lean` now
 declares in `MathFin.Contracts.BlackScholes.MonteCarloPricer` instead of the `MathFin.MonteCarlo`

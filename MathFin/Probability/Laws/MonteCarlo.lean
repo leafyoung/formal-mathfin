@@ -48,6 +48,8 @@ reads the standard normal draw and the Black–Scholes payoffs.
 ## Main definitions
 
 * `MathFin.MonteCarlo.sampleMean`: the average of `n` sampled payoffs `H (Z i ω)`.
+* `MathFin.MonteCarlo.antitheticPairPayoff`: the pair-average payoff `(H z + H (ρ z))/2` at a
+  draw `z` and its antithetic image `ρ z`.
 
 ## Main results
 
@@ -55,6 +57,21 @@ reads the standard normal draw and the Black–Scholes payoffs.
   pairwise independence.
 * `MathFin.MonteCarlo.sampleMean_clt_library`, `MathFin.MonteCarlo.sampleMean_clt`: the CLT, in
   Mathlib's form and in the desk form `√n · (sampleMean n − 𝔼) ⇒ 𝓝(0, Var)`.
+* `MathFin.MonteCarlo.antitheticPairPayoff_integral_eq`: the pair-average payoff has the crude
+  mean, for a draw law symmetric under the antithetic map.
+* `MathFin.MonteCarlo.antitheticPairPayoff_tendsto_ae`: consistency at the pair, under pairwise
+  independence of the pair draws.
+* `MathFin.MonteCarlo.antitheticPairPayoff_clt`: the CLT at the pair, under full independence.
+* `MathFin.MonteCarlo.antitheticPairPayoff_variance`: `Var[H~] = Var[H]/2 + cov[H, H∘ρ]/2`.
+* `MathFin.MonteCarlo.antitheticPairPayoff_variance_le_half`: at most half the crude variance
+  when the reflection anticorrelates.
+* `MathFin.MonteCarlo.covariance_monotone_neg_nonpos`,
+  `MathFin.MonteCarlo.covariance_antitone_neg_nonpos`: the monotone safe harbor,
+  `cov[g∘W, g∘(-·)∘W] ≤ 0` for a symmetrically reflected real draw (two-copy argument).
+* `MathFin.MonteCarlo.identDistrib_neg_of_gaussian`: the reflection symmetry of a Gaussian
+  draw, discharging the safe harbor's symmetry hypothesis;
+  `MathFin.MonteCarlo.covariance_monotone_neg_nonpos_gaussian` and its antitone form are the
+  concrete instances.
 
 ## References
 
@@ -463,9 +480,10 @@ theorem covariance_monotone_neg_nonpos [IsProbabilityMeasure μ] {W : Ω → ℝ
   rw [← hkey]
   exact hcov
 
-/-- The antitone form of the safe harbor: an antitone payoff — a European put's discounted
-payoff in its draw — anticorrelates with its reflected copy the same way, by applying the
-monotone theorem to the reflected payoff `g ∘ (-·)`. -/
+/-- The antitone form of the safe harbor: an antitone payoff anticorrelates with its reflected
+copy the same way, by applying the monotone theorem to the reflected payoff `g ∘ (-·)`. A
+discounted put payoff is the standard antitone instance; the `_gaussian` corollaries below are
+the concrete discharges. -/
 theorem covariance_antitone_neg_nonpos [IsProbabilityMeasure μ] {W : Ω → ℝ} {g : ℝ → ℝ}
     (hanti : Antitone g) (hg : Measurable g)
     (hsymm : IdentDistrib (fun ω ↦ -W ω) (fun ω ↦ W ω) μ μ)
@@ -476,6 +494,42 @@ theorem covariance_antitone_neg_nonpos [IsProbabilityMeasure μ] {W : Ω → ℝ
     hanti (show -b ≤ -a by linarith)
   have h := covariance_monotone_neg_nonpos (μ := μ) (W := W) (g := fun z : ℝ ↦ g (-z))
     hmono' (hg.comp measurable_id.neg) hsymm (hsymmg.symm.memLp_snd hL2)
+  have hfix : (fun ω ↦ (fun z : ℝ ↦ g (-z)) (-W ω)) = fun ω ↦ g (W ω) := by
+    funext ω
+    simp
+  rw [hfix, covariance_comm] at h
+  exact h
+
+/-- A Gaussian draw is symmetric under negation: the reflection symmetry instance the safe
+harbor's `hsymm` hypothesis asks for, from the law's own `gaussianReal_neg`. -/
+theorem identDistrib_neg_of_gaussian {W : Ω → ℝ} (hlaw : HasLaw W (gaussianReal 0 1) μ) :
+    IdentDistrib (fun ω ↦ -W ω) (fun ω ↦ W ω) μ μ := by
+  have hneg := gaussianReal_neg hlaw
+  rw [neg_zero] at hneg
+  exact HasLaw.identDistrib hneg hlaw
+
+/-- **The safe harbor at a Gaussian draw**: the reflection instance of
+`covariance_monotone_neg_nonpos` — for a Gaussian draw the reflection symmetry is the law's own,
+so a monotone payoff of a Gaussian draw anticorrelates with its negative. -/
+theorem covariance_monotone_neg_nonpos_gaussian [IsProbabilityMeasure μ] {W : Ω → ℝ}
+    {g : ℝ → ℝ} (hmono : Monotone g) (hg : Measurable g)
+    (hlaw : HasLaw W (gaussianReal 0 1) μ) (hL2 : MemLp (fun ω ↦ g (W ω)) 2 μ) :
+    cov[fun ω ↦ g (W ω), fun ω ↦ g (-W ω); μ] ≤ 0 := by
+  have hsymm := identDistrib_neg_of_gaussian hlaw
+  exact covariance_monotone_neg_nonpos hmono hg hsymm hL2
+
+/-- The antitone form at a Gaussian draw: the instance a discounted put payoff lives in — the
+put's discounted payoff is antitone in its draw. -/
+theorem covariance_antitone_neg_nonpos_gaussian [IsProbabilityMeasure μ] {W : Ω → ℝ}
+    {g : ℝ → ℝ} (hanti : Antitone g) (hg : Measurable g)
+    (hlaw : HasLaw W (gaussianReal 0 1) μ) (hL2 : MemLp (fun ω ↦ g (W ω)) 2 μ) :
+    cov[fun ω ↦ g (W ω), fun ω ↦ g (-W ω); μ] ≤ 0 := by
+  have hsymm := identDistrib_neg_of_gaussian hlaw
+  have hmono' : Monotone (fun z : ℝ ↦ g (-z)) := fun a b hab =>
+    hanti (show -b ≤ -a by linarith)
+  have h := covariance_monotone_neg_nonpos (μ := μ) (W := W) (g := fun z : ℝ ↦ g (-z))
+    hmono' (hg.comp measurable_id.neg) hsymm
+    ((hsymm.comp hg).symm.memLp_snd hL2)
   have hfix : (fun ω ↦ (fun z : ℝ ↦ g (-z)) (-W ω)) = fun ω ↦ g (W ω) := by
     funext ω
     simp
