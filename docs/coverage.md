@@ -62,8 +62,6 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
-## Current Audit
-
 ### The large-strike analytic kit: the scale-free limit, Black-form bounds, the time-value bound, the sub-Gaussian Chernoff route, and power scales (2026-12-15)
 
 Five `full` entries complete the analytic side of the large-strike work. (1) The scale-free
@@ -73,7 +71,7 @@ volatility satisfies `I K · √(log (1 / C K)) / log K → 1 / √(2 T)` — th
 Gulisashvili's formula (22) as a limsup and as a liminf
 (`mf-implied-vol-scale-free-limit`, `Market.tendsto_impliedVol_log_scale`). (2) The two
 large-strike bounds on the Black form in log-moneyness, with the bridge
-`bsV K r σ S T = blackForm (log (K / S) - r T) ((σ √ T)²)` that transports the stock-side
+`bsV K r σ S T = S · blackForm (log (K / S) - r T) ((σ √ T)²)` that transports the stock-side
 bounds to it (`mf-blackform-large-strike-bounds`). (3) The time value of a call is at most the
 total vol, `bsV - (S - K e^{-rT})⁺ ≤ S σ √T`, and the small-volatility limit `bsV → intrinsic`
 is re-proven by the squeeze between the intrinsic values and that bound, replacing the old

@@ -96,7 +96,7 @@ open scoped NNReal ENNReal Topology
 
 /-! ### The price at vanishing volatility -/
 
-/-- **The time value is at most spot times total volatility**: for `S, K, σ, T > 0`,
+/-- **The time value is at most spot times total volatility**: for `S, σ > 0`,
 `bsV − (S − K·e^{−rT})⁺ ≤ Sσ√T`. Writing the price as
 `S(Φ(d₁) − Φ(d₂)) + (S − K·e^{−rT})Φ(d₂)`, the second term drops against
 the intrinsic value above or below the discounted strike, and the first is at most `Sσ√T` by

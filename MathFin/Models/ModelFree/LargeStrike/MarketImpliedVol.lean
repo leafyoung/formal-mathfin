@@ -60,9 +60,9 @@ about the implied volatility of a terminal law is a statement about a market.
   `Market.IsPricingMeasure.exists_isLargeStrikeImpliedVol` and
   `Market.IsStockPriceModel.exists_isLargeStrikeImpliedVol` state that one exists.
 * `Market.limsup_impliedVol_eq`: if the call prices decay like `exp (−ℓ · w K)`, then
+  `limsup I K · √(w K) / log K = 1 / √(2 T ℓ)`.
 * `Market.tendsto_impliedVol_log_scale`: the scale-free limit, `I K · √(log (1 / C K)) /
   log K → 1 / √(2T)` when the calls decay faster than every power.
-  `limsup I K · √(w K) / log K = 1 / √(2 T ℓ)`.
 * `Market.IsLargeStrikeImpliedVol.eventuallyEq`: two implied volatilities at large strikes agree
   eventually.
 
