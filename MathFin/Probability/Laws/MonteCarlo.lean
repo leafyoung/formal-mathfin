@@ -70,8 +70,8 @@ reads the standard normal draw and the Black–Scholes payoffs.
   `cov[g∘W, g∘(-·)∘W] ≤ 0` for a symmetrically reflected real draw (two-copy argument).
 * `MathFin.MonteCarlo.identDistrib_neg_of_gaussian`: the reflection symmetry of a Gaussian
   draw, discharging the safe harbor's symmetry hypothesis;
-  `MathFin.MonteCarlo.covariance_monotone_neg_nonpos_gaussian` and its antitone form are the
-  concrete instances.
+  `MathFin.MonteCarlo.covariance_monotone_neg_nonpos_gaussian` and
+  `MathFin.MonteCarlo.covariance_antitone_neg_nonpos_gaussian` are the concrete instances.
 
 ## References
 

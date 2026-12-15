@@ -75,7 +75,7 @@ at the pair (`antitheticPairPayoff_clt`) — the issue's observation that the es
 `antitheticPairPayoff_variance_le_half` bounds it by half the crude variance under negative
 correlation, and `covariance_monotone_neg_nonpos` (with its antitone form) proves the monotone
 safe harbor `cov ≤ 0` by the two-copy argument for any symmetrically reflected real draw.
-Corpus entry `mf-monte-carlo-antithetic-clt` (benchmarks/black_scholes.json, after
+Corpus entry `mf-monte-carlo-antithetic-pair-average` (benchmarks/black_scholes.json, after
 `mf-monte-carlo-sample-mean-consistency`). Blueprint: `thm:monte-carlo-clt`, a new proved node on
 `MathFin.MonteCarlo.sampleMean_clt` beside `thm:monte-carlo-consistency`. Not proved here: rates,
 studentized intervals, antithetic sampling with general involutions' optimality, and the
