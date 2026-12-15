@@ -225,8 +225,8 @@ theorem antitheticPairPayoff_tendsto_ae (hH : Measurable H) (hρ : Measurable ρ
   rw [← antitheticPairPayoff_integral_eq hH hint hsymm]
   exact sampleMean_tendsto_ae hpairMeas hpairInt hid hindep
 
-/-- **Variance of the pair-average payoff** (Owen §8.2, his eq. 8.3 without the `1/n`): for a
-payoff in `L²` and a symmetric draw law under `ρ`,
+/-- **Variance of the pair-average payoff** (Owen §8.2, his eq. 8.3 at $n = 2$: one pair of
+evaluations, averaged): for a payoff in `L²` and a symmetric draw law under `ρ`,
 `Var[(H + H∘ρ)/2] = Var[H]/2 + cov[H, H∘ρ]/2` — half the crude variance plus half the
 payoff-reflection covariance. -/
 theorem antitheticPairPayoff_variance [IsProbabilityMeasure μ] (hH : Measurable H)
@@ -262,7 +262,7 @@ theorem antitheticPairPayoff_variance_le_half [IsProbabilityMeasure μ] (hH : Me
 /-- **The monotone safe harbor** (Owen §8.2): a monotone payoff `g` of a symmetrically
 reflected real draw anticorrelates with its reflection, `cov[g∘W, g∘(-·)∘W] ≤ 0`. The two-copy
 argument: `(g(X) − g(Y))·(g(−X) − g(−Y)) ≤ 0` pointwise by monotonicity, and its mean is twice
-the negated covariance. The reflection symmetry enters only through the draw-level
+the covariance — hence nonpositive. The reflection symmetry enters only through the draw-level
 identifiability `hsymm`, so any reflected law qualifies. -/
 theorem covariance_monotone_neg_nonpos [IsProbabilityMeasure μ] {W : Ω → ℝ} {g : ℝ → ℝ}
     (hmono : Monotone g) (hg : Measurable g)
@@ -500,8 +500,9 @@ theorem covariance_antitone_neg_nonpos [IsProbabilityMeasure μ] {W : Ω → ℝ
   rw [hfix, covariance_comm] at h
   exact h
 
-/-- A Gaussian draw is symmetric under negation: the reflection symmetry instance the safe
-harbor's `hsymm` hypothesis asks for, from the law's own `gaussianReal_neg`. -/
+/-- A standard Gaussian draw is symmetric under negation: the reflection symmetry instance the
+safe harbor's `hsymm` hypothesis asks for, from the law's own `gaussianReal_neg` (a Gaussian
+with nonzero mean is symmetric about its mean, not under negation). -/
 theorem identDistrib_neg_of_gaussian {W : Ω → ℝ} (hlaw : HasLaw W (gaussianReal 0 1) μ) :
     IdentDistrib (fun ω ↦ -W ω) (fun ω ↦ W ω) μ μ := by
   have hneg := gaussianReal_neg hlaw
@@ -509,8 +510,8 @@ theorem identDistrib_neg_of_gaussian {W : Ω → ℝ} (hlaw : HasLaw W (gaussian
   exact HasLaw.identDistrib hneg hlaw
 
 /-- **The safe harbor at a Gaussian draw**: the reflection instance of
-`covariance_monotone_neg_nonpos` — for a Gaussian draw the reflection symmetry is the law's own,
-so a monotone payoff of a Gaussian draw anticorrelates with its negative. -/
+`covariance_monotone_neg_nonpos` — for a standard Gaussian draw the reflection symmetry is the
+law's own, so a monotone payoff of the draw anticorrelates with its negative. -/
 theorem covariance_monotone_neg_nonpos_gaussian [IsProbabilityMeasure μ] {W : Ω → ℝ}
     {g : ℝ → ℝ} (hmono : Monotone g) (hg : Measurable g)
     (hlaw : HasLaw W (gaussianReal 0 1) μ) (hL2 : MemLp (fun ω ↦ g (W ω)) 2 μ) :
@@ -518,8 +519,8 @@ theorem covariance_monotone_neg_nonpos_gaussian [IsProbabilityMeasure μ] {W : �
   have hsymm := identDistrib_neg_of_gaussian hlaw
   exact covariance_monotone_neg_nonpos hmono hg hsymm hL2
 
-/-- The antitone form at a Gaussian draw: the instance a discounted put payoff lives in — the
-put's discounted payoff is antitone in its draw. -/
+/-- The antitone form at a standard Gaussian draw: the instance a discounted put payoff lives
+in — the put's discounted payoff is antitone in its draw. -/
 theorem covariance_antitone_neg_nonpos_gaussian [IsProbabilityMeasure μ] {W : Ω → ℝ}
     {g : ℝ → ℝ} (hanti : Antitone g) (hg : Measurable g)
     (hlaw : HasLaw W (gaussianReal 0 1) μ) (hL2 : MemLp (fun ω ↦ g (W ω)) 2 μ) :

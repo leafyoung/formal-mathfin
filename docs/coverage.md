@@ -87,7 +87,6 @@ namespace the Probability module owns; the declarations are unchanged, the calle
 (`MonteCarloMarket.lean`, `MathFinTest/TerminalClaim.lean`, the two pricer corpus snippets and the
 AxiomAuditGen guards) moved with it. No statement changed.
 
-
 ### The strong Markov property of Brownian motion (2026-12-12)
 
 Joint measurability of `X` when the sections are measurable and every path is continuous gives
