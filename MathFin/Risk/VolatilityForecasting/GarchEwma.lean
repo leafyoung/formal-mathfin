@@ -13,17 +13,15 @@ public import MathFin.Risk.CoherentAxioms
 
 The variance-recursion family of volatility forecasting: the exponentially weighted moving
 average (EWMA, Hull's equation 23.7) and GARCH(1,1) (Hull's equations 23.8 and 23.9, Bollerslev's
-1986 model). Each recursion is a deterministic recurrence on a squared-return sequence: `σ²ₜ` is
-a number produced by the recurrence, not a conditional expectation of anything, and no
-stochastic reading of the lagged squared return is claimed.
+1986 model). Each recursion is deterministic on a supplied squared-return sequence and
+defines the output `σ²ₜ`.
 
 ## Main definitions
 
 * `ewmaVar`: the EWMA recursion `σ²ₜ = λ σ²ₜ₋₁ + (1 − λ) r²ₜ₋₁` from the initial variance `σ₀²`.
 * `garchVar`: the GARCH(1,1) recursion `σ²ₜ = ω + α r²ₜ₋₁ + β σ²ₜ₋₁`.
-* `garchForecast`: the multi-step forecast recursion `fₙ₊₁ = ω + (α + β) fₙ`, the deterministic
-  content of the tower property: the one-step recursion with the unknown future squared return
-  replaced by the forecast itself.
+* `garchForecast`: the multi-step forecast recursion `fₙ₊₁ = ω + (α + β) fₙ`,
+  after replacing the future squared return with the forecast itself.
 
 ## Main results
 
@@ -97,34 +95,12 @@ noncomputable def garchVar (r2 : ℕ → ℝ) (om al be v0 : ℝ) : ℕ → ℝ
 
 /-- The GARCH(1,1) multi-step variance forecast from the current variance `v`: the one-step
 recursion with the unknown future squared return replaced by the forecast itself,
-`fₙ₊₁ = ω + (α + β) fₙ`. This is the deterministic content of the tower property for the
-GARCH(1,1) model; `fₙ` is a number produced by the recurrence, not a conditional expectation.
+`fₙ₊₁ = ω + (α + β) fₙ`. The recurrence supplies `fₙ` as a deterministic forecast.
 For `α + β ≠ 1` its fixed point is `ω/(1 − α − β)`, which the forecast approaches when
 `α, β ≥ 0` with `α + β < 1`, and which in that window is a variance when also `ω ≥ 0`. -/
 noncomputable def garchForecast (om al be v : ℝ) : ℕ → ℝ
   | 0 => v
   | n + 1 => om + (al + be) * garchForecast om al be v n
-
-/-- The EWMA recursion unrolls to the weight-decay identity: the initial variance `s0` carries
-weight `λᵗ` and the squared return of `k` steps ago carries weight `(1 − λ) λᵏ`; the weights
-sum to one for every `λ`, and for `t ≥ 1` they are nonnegative — those of a volatility average
-— exactly when `0 ≤ λ ≤ 1`. -/
-private lemma ewmaVar_eq_weightedSum (r2 : ℕ → ℝ) (lam s0 : ℝ) (t : ℕ) :
-    ewmaVar r2 lam s0 t
-        = (1 - lam) * ∑ k ∈ Finset.range t, lam ^ k * r2 (t - 1 - k) + lam ^ t * s0 := by
-  induction t with
-  | zero => simp [ewmaVar]
-  | succ t ih =>
-    rw [ewmaVar, ih, Finset.sum_range_succ']
-    rw [show (t + 1 : ℕ) - 1 - 0 = t from by omega, pow_zero, one_mul]
-    have hsum : ∑ k ∈ Finset.range t, lam ^ (k + 1) * r2 (t + 1 - 1 - (k + 1))
-        = lam * ∑ k ∈ Finset.range t, lam ^ k * r2 (t - 1 - k) := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun k _ => by
-        rw [pow_succ, show (t + 1 : ℕ) - 1 - (k + 1) = t - 1 - k from by omega]
-        ring
-    rw [hsum]
-    ring
 
 /-- The GARCH(1,1) recursion unrolls geometrically in `β`: the initial variance carries weight
 `βᵗ`, the constant `ω` is multiplied by the truncated geometric series, and the squared return
@@ -149,6 +125,21 @@ private lemma garchVar_eq_unrolled (r2 : ℕ → ℝ) (om al be v0 : ℝ) (t : �
         ring
     rw [show (t + 1 : ℕ) - 1 - 0 = t from by omega, pow_zero, one_mul, ← h1, hsum]
     ring
+
+/-- EWMA is the zero-intercept GARCH recurrence with weights `1 − λ` and `λ`. -/
+private lemma ewmaVar_eq_garchVar (r2 : ℕ → ℝ) (lam s0 : ℝ) (t : ℕ) :
+    ewmaVar r2 lam s0 t = garchVar r2 0 (1 - lam) lam s0 t := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    simp only [ewmaVar, garchVar, ih, zero_add]
+    ring
+
+/-- Unroll the EWMA recursion by specializing the geometric GARCH weights. -/
+private lemma ewmaVar_eq_weightedSum (r2 : ℕ → ℝ) (lam s0 : ℝ) (t : ℕ) :
+    ewmaVar r2 lam s0 t
+        = (1 - lam) * ∑ k ∈ Finset.range t, lam ^ k * r2 (t - 1 - k) + lam ^ t * s0 := by
+  rw [ewmaVar_eq_garchVar, garchVar_eq_unrolled, zero_mul, add_zero, add_comm]
 
 /-- The forecast recursion is affine with multiplier `α + β`: its `n`-th value is the fixed
 point `ω/(1 − α − β)` plus the initial deviation scaled by the `n`-th persistence power. -/

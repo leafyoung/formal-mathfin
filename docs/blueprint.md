@@ -372,6 +372,7 @@ graph TD
   americanPutSmoothFit["Smooth fit for the American put"]:::proved
   jumpDiffusionMarketIncomplete["The jump-diffusion market has two pricing measures"]:::proved
   liquidationFirstPassage["Liquidation before maturity as first passage"]:::proved
+  perpetualAmerican["Perpetual American option"]:::proved
   quotesMarketRealisation["Arbitrage-free call quotes are the prices of a market"]:::proved
   sviMarketRealisation["A butterfly-free SVI slice is a market"]:::proved
   americanPutBoundaryContinuous["Continuity of the American put exercise boundary"]:::proved
@@ -431,7 +432,6 @@ graph TD
     americanPutSmoothBoundary["Smoothness of the American put exercise boundary"]:::frontier
     americanPutSuperhedgingPrice["The American put value is the superhedging price"]:::frontier
     longstaffSchwartz["Longstaff–Schwartz regression for American options"]:::frontier
-    perpetualAmerican["Perpetual American option"]:::frontier
     robustAmericanIrregularDuality["Robust American hedging with irregular payoffs"]:::frontier
     shoutFloorValue["The shout floor is the at-the-money put when r ≤ q"]:::frontier
   end
@@ -1442,6 +1442,23 @@ graph TD
   aaveLiquidationKmv --> liquidationFirstPassage
   blackCoxDefault --> liquidationFirstPassage
   girsanovBrownianCharacterisation --> liquidationFirstPassage
+  americanPutValue --> perpetualAmerican
+  brownianMotion --> perpetualAmerican
+  brownianNaturalFiltration --> perpetualAmerican
+  canonicalAmericanPrice --> perpetualAmerican
+  commonFiltrationItoIntegral --> perpetualAmerican
+  localMartingale --> perpetualAmerican
+  snellEnvelope --> perpetualAmerican
+  americanPutDiscountedSupermartingale --> perpetualAmerican
+  americanPutOptimalExercise --> perpetualAmerican
+  americanPutSpotConvexity --> perpetualAmerican
+  americanPutWaitingInequality --> perpetualAmerican
+  bermudanApproximation --> perpetualAmerican
+  bermudanSnellEnvelope --> perpetualAmerican
+  exponentialMartingaleIndependentIncrements --> perpetualAmerican
+  isometryExtension --> perpetualAmerican
+  itoFormulaC2 --> perpetualAmerican
+  pricingEquationDirichlet --> perpetualAmerican
   contract --> quotesMarketRealisation
   market --> quotesMarketRealisation
   pricingFunctional --> quotesMarketRealisation
@@ -1613,8 +1630,6 @@ graph TD
   itoFormulaC2 --> mertonPortfolioFraction
   portfolioVariance --> mertonPortfolioFraction
   optimalDividendProblem --> multidimensionalDividendBoundary
-  snellEnvelope --> perpetualAmerican
-  bsPde --> perpetualAmerican
   convexOrder --> rawFiltrationMimickingMartingale
   markovMartingale --> rawFiltrationMimickingMartingale
   sdeContinuousSolution --> reflectedSdeSolution
@@ -1970,6 +1985,7 @@ graph TD
 | `thm:american-put-smooth-fit` Smooth fit for the American put | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-smooth-fit%22%20in%3Abody) |
 | `thm:jump-diffusion-market-incomplete` The jump-diffusion market has two pricing measures | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Ajump-diffusion-market-incomplete%22%20in%3Abody) |
 | `thm:liquidation-first-passage` Liquidation before maturity as first passage | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aliquidation-first-passage%22%20in%3Abody) |
+| `thm:perpetual-american` Perpetual American option | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aperpetual-american%22%20in%3Abody) |
 | `thm:quotes-market-realisation` Arbitrage-free call quotes are the prices of a market | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aquotes-market-realisation%22%20in%3Abody) |
 | `thm:svi-market-realisation` A butterfly-free SVI slice is a market | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Asvi-market-realisation%22%20in%3Abody) |
 | `thm:american-put-boundary-continuous` Continuity of the American put exercise boundary | ✅ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aamerican-put-boundary-continuous%22%20in%3Abody) |
@@ -2029,7 +2045,6 @@ graph TD
 | `thm:merton-pide` Merton PIDE | ⏳ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Amerton-pide%22%20in%3Abody) |
 | `thm:merton-portfolio-fraction` Merton myopic risky fraction | ⏳ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Amerton-portfolio-fraction%22%20in%3Abody) |
 | `thm:multidimensional-dividend-boundary` Optimal dividends of several insurers on the free boundary | ⏳ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Amultidimensional-dividend-boundary%22%20in%3Abody) |
-| `thm:perpetual-american` Perpetual American option | ⏳ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Aperpetual-american%22%20in%3Abody) |
 | `thm:raw-filtration-mimicking-martingale` Mimicking Markov martingales for the raw filtration | ⏳ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Araw-filtration-mimicking-martingale%22%20in%3Abody) |
 | `thm:reflected-sde-solution` Reflected SDEs: existence and uniqueness | ⏳ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Areflected-sde-solution%22%20in%3Abody) |
 | `thm:robust-american-irregular-duality` Robust American hedging with irregular payoffs | ⏳ | [issues](https://github.com/formal-applied-math/formal-mathfin/issues?q=%22thm%3Arobust-american-irregular-duality%22%20in%3Abody) |
