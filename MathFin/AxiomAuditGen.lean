@@ -27,7 +27,7 @@ pick up `sorryAx` (a `sorry`) or a non-standard axiom without breaking
 
 The curated, storied audit is MathFin/AxiomAudit.lean (headliners + dated
 narrative); THIS file is its machine-written closure over the benchmark
-corpus (1586 MathFin constants, 30 upstream). Citations
+corpus (1609 MathFin constants, 30 upstream). Citations
 are resolved by declaration (tools/verify/mathfin_index.py), so a name cited
 unqualified under `open`, by dot notation on a hypothesis, or declared
 outside the MathFin namespace is pinned like any other. Statement-position
@@ -133,9 +133,37 @@ namespace MathFin.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.BlackScholes.AmericanPut.Stopping.aeExerciseThreshold_eq
 
+/-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut
+
+/-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_attained' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_attained
+
+/-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_contDiffAt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_contDiffAt
+
+/-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_eq
+
+/-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_hasDerivAt_boundary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_hasDerivAt_boundary
+
+/-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_ode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_ode
+
 /-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.brownianRightAugAmericanPut_eq_raw' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.BlackScholes.AmericanPut.Stopping.brownianRightAugAmericanPut_eq_raw
+
+/-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.brownianUsualFiltration' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.BlackScholes.AmericanPut.Stopping.brownianUsualFiltration
 
 /-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.brownianUsualLogBoundary_convexOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -153,6 +181,10 @@ namespace MathFin.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.BlackScholes.AmericanPut.Stopping.bsPDiv_le_brownianUsualAmericanPut
 
+/-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.completedMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.BlackScholes.AmericanPut.Stopping.completedMeasure
+
 /-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.expectedReward_eq_initial_iff_stopped_martingale' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.BlackScholes.AmericanPut.Stopping.expectedReward_eq_initial_iff_stopped_martingale
@@ -160,6 +192,14 @@ namespace MathFin.AxiomAuditGen
 /-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.local_price_ito' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.BlackScholes.AmericanPut.Stopping.local_price_ito
+
+/-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.payoff_lt_brownianPerpetualPut' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.BlackScholes.AmericanPut.Stopping.payoff_lt_brownianPerpetualPut
+
+/-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.putRewardTop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.BlackScholes.AmericanPut.Stopping.putRewardTop
 
 /-- info: 'MathFin.BlackScholes.AmericanPut.Stopping.tendsto_brownianUsualExerciseBoundary_expiry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -401,9 +441,17 @@ namespace MathFin.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.Contracts.BlackScholes.price_europeanPut_le_americanPutValue
 
+/-- info: 'MathFin.Contracts.BlackScholes.price_europeanPut_lt_americanPutValue_of_deep_in_the_money' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.Contracts.BlackScholes.price_europeanPut_lt_americanPutValue_of_deep_in_the_money
+
 /-- info: 'MathFin.Contracts.BlackScholes.price_forwardStartCall_constGirsanovMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.Contracts.BlackScholes.price_forwardStartCall_constGirsanovMeasure
+
+/-- info: 'MathFin.Contracts.BlackScholes.tendsto_americanPrice_market_brownianPerpetualPut' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.Contracts.BlackScholes.tendsto_americanPrice_market_brownianPerpetualPut
 
 /-- info: 'MathFin.Contracts.BlackScholes.value_callOnMax' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -604,6 +652,10 @@ namespace MathFin.AxiomAuditGen
 /-- info: 'MathFin.Contracts.europeanCall' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.Contracts.europeanCall
+
+/-- info: 'MathFin.Contracts.europeanPutPayoff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.Contracts.europeanPutPayoff
 
 /-- info: 'MathFin.Contracts.exists_rule_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -836,6 +888,10 @@ namespace MathFin.AxiomAuditGen
 /-- info: 'MathFin.Contracts.value_trancheLeg_oneFactorPD' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.Contracts.value_trancheLeg_oneFactorPD
+
+/-- info: 'MathFin.Contracts.value_treasuryRecoveryBond' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.Contracts.value_treasuryRecoveryBond
 
 /-- info: 'MathFin.Contracts.value_upAndIn_add_upAndOut' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -1173,6 +1229,22 @@ namespace MathFin.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.HJM.HJMModel.starDrift_eq_half_sq_iff
 
+/-- info: 'MathFin.HJM.continuous_hoLeeCurve' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.HJM.continuous_hoLeeCurve
+
+/-- info: 'MathFin.HJM.hoLee' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.HJM.hoLee
+
+/-- info: 'MathFin.HJM.hoLeeCurve' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.HJM.hoLeeCurve
+
+/-- info: 'MathFin.HJM.hoLee_bond_affine' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.HJM.hoLee_bond_affine
+
 /-- info: 'MathFin.HJM.hoLee_integral_discount' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.HJM.hoLee_integral_discount
@@ -1224,6 +1296,10 @@ namespace MathFin.AxiomAuditGen
 /-- info: 'MathFin.Heston.tendsto_hestonProfile_smallVolOfVol_blackScholes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.Heston.tendsto_hestonProfile_smallVolOfVol_blackScholes
+
+/-- info: 'MathFin.HoLee.bondA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.HoLee.bondA
 
 /-- info: 'MathFin.HoLee.bondPrice_affine' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -2957,9 +3033,17 @@ namespace MathFin.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.completelyMixable_of_symmetric
 
+/-- info: 'MathFin.completelyMixable_parallelotope' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.completelyMixable_parallelotope
+
 /-- info: 'MathFin.completelyMixable_simplex' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.completelyMixable_simplex
+
+/-- info: 'MathFin.completelyMixable_triangle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.completelyMixable_triangle
 
 /-- info: 'MathFin.compoundMass_panjer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -3773,6 +3857,10 @@ namespace MathFin.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.gaussianVaR_volatility_scaling
 
+/-- info: 'MathFin.gbmValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.gbmValue
+
 /-- info: 'MathFin.geomAsianN_bsV_le_arith' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.geomAsianN_bsV_le_arith
@@ -4180,6 +4268,10 @@ namespace MathFin.AxiomAuditGen
 /-- info: 'MathFin.hazardSurvival_eq_const_survival' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.hazardSurvival_eq_const_survival
+
+/-- info: 'MathFin.hazardSurvival_lossHazard_split' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.hazardSurvival_lossHazard_split
 
 /-- info: 'MathFin.hazard_eq_neg_log_deriv_survival' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
