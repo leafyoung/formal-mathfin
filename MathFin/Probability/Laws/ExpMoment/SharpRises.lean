@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Pavel Gusev. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Pavel Gusev
+Authors: Pavel Gusev, Yang Ye
 -/
 module
 
@@ -46,9 +46,9 @@ The condition holds when the scale loses no fixed fraction of its height over a 
 
 * `not_hasNoSharpRises_iff`: a scale has sharp rises when, for some `ε > 0`,
   `∫_0^x exp (w u) du < exp ((1 − ε) · w x)` at arbitrarily large `x`.
-* `hasNoSharpRises_of_eventually_le_sub_one`, `hasNoSharpRises_id`: a scale nondecreasing on
-  `(0, ∞)` with `(1 − ε) · w x ≤ w (x − 1)` eventually, for every `ε > 0`, has no sharp rises; the
-  identity is one.
+* `hasNoSharpRises_of_eventually_le_sub_one`, `hasNoSharpRises_id`, `hasNoSharpRises_rpow`: a
+  scale nondecreasing on `(0, ∞)` with `(1 − ε) · w x ≤ w (x − 1)` eventually, for every `ε > 0`, has no
+  sharp rises; the identity is one, and so is every power `w x = x ^ γ` of it, `γ > 0`.
 * `HasNoSharpRises.eventually_exp_le_lintegral`: under the condition, `∫_0^x exp (p · w u) du`
   is eventually at least `exp (q · w x)` for every `q < p`.
 * `tailExpMomentIndex_le_expMomentIndex`: under the condition, for a finite measure on the
@@ -129,6 +129,36 @@ theorem hasNoSharpRises_id : HasNoSharpRises (id : ℝ → ℝ) :=
     have := (div_le_iff₀ hε).1 hx
     simp only [id]
     linarith
+
+/-- **Powers of the identity have no sharp rises**: the scale `w x = x ^ γ`, `γ > 0`, satisfies
+Gulisashvili's condition (57). It loses no fixed fraction of its height over a unit step back:
+`(x − 1) ^ γ = x ^ γ · (1 − 1 / x) ^ γ`, and `(1 − 1 / x) ^ γ → 1`. -/
+theorem hasNoSharpRises_rpow {y : ℝ} (hy : 0 < y) : HasNoSharpRises (fun x ↦ x ^ y) := by
+  have h1 : Tendsto (fun x : ℝ ↦ (1: ℝ) - x⁻¹) atTop (𝓝 1) := by
+    simpa using (tendsto_inv_atTop_zero (𝕜 := ℝ)).const_sub 1
+  have h3 : Tendsto (fun x : ℝ ↦ (1 - x⁻¹) ^ y) atTop (𝓝 (1: ℝ)) := by
+    have hcont : ContinuousAt (fun z : ℝ ↦ z ^ y) (1: ℝ) :=
+      continuousAt_id.rpow_const (Or.inr (le_of_lt hy))
+    have hcomp := (hcont.tendsto).comp h1
+    rw [Real.one_rpow] at hcomp
+    exact hcomp.congr' (Filter.Eventually.of_forall fun x ↦ rfl)
+  refine hasNoSharpRises_of_eventually_le_sub_one
+    ((Real.monotoneOn_rpow_Ici_of_exponent_nonneg hy.le).mono Ioi_subset_Ici_self)
+    fun ε hε ↦ ?_
+  have hgt : ∀ᶠ x in atTop, (1: ℝ) - ε < (1 - x⁻¹) ^ y := by
+    have hb : Metric.ball (1: ℝ) (ε / 2) ∈ 𝓝 (1: ℝ) := Metric.ball_mem_nhds _ (by linarith)
+    refine h3.eventually hb |>.mono fun x hx ↦ ?_
+    rw [Real.dist_eq, abs_lt] at hx
+    linarith
+  filter_upwards [hgt, eventually_gt_atTop 1] with x hgt hx1
+  have hx0 : (0: ℝ) < x := lt_trans one_pos hx1
+  have hp : (0: ℝ) < 1 - x⁻¹ := by field_simp; linarith
+  calc (1 - ε) * x ^ y ≤ (1 - x⁻¹) ^ y * x ^ y :=
+        mul_le_mul_of_nonneg_right (le_of_lt hgt) (Real.rpow_nonneg hx0.le _)
+    _ = (x - 1) ^ y := by
+        rw [← Real.mul_rpow hp.le hx0.le]
+        congr 1
+        field_simp
 
 /-! ### No sharp rises: the indices agree -/
 

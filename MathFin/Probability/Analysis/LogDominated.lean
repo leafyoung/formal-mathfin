@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 Pavel Gusev. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Pavel Gusev
+Authors: Pavel Gusev, Yang Ye
 -/
 module
 
 public import MathFin.Init
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Scales that dominate the logarithm
@@ -22,6 +23,7 @@ every power.
 ## Main results
 
 * `tendsto_div_log_atTop`: `x / log x → ∞`.
+* `tendsto_rpow_div_log_atTop`: so does every power of it, `x ^ γ / log x → ∞` for `γ > 0`.
 * `tendsto_atTop_of_tendsto_div_log`: if `w x / log x → ∞` then `w x → ∞`.
 * `tendsto_log_div_of_tendsto_div_log`: if `w x / log x → ∞` then `log x / w x → 0`.
 * `eventually_pow_le_exp_mul_of_tendsto_div_log`: if `w x / log x → ∞` then
@@ -56,6 +58,28 @@ theorem tendsto_div_log_atTop : Tendsto (fun x : ℝ ↦ x / Real.log x) atTop a
     hpos⟩).inv_tendsto_nhdsGT_zero).congr fun x ↦ by simp [inv_div]
 
 variable {w : ℝ → ℝ}
+
+/-- A power of the identity dominates the logarithm: `x ^ γ / log x → ∞` for `γ > 0`.
+The logarithm is little-oh of `x ^ (γ / 2)`, so `x ^ γ / log x ≥ x ^ (γ / 2)` eventually. -/
+theorem tendsto_rpow_div_log_atTop {y : ℝ} (hy : 0 < y) :
+    Tendsto (fun x : ℝ ↦ x ^ y / Real.log x) atTop atTop := by
+  have h2 : (0: ℝ) < y / 2 := by linarith
+  have hlt : ∀ᶠ x : ℝ in atTop, Real.log x ≤ x ^ (y / 2) := by
+    have h := Asymptotics.IsLittleO.def (isLittleO_log_rpow_atTop h2) (c := (1:ℝ)) one_pos
+    filter_upwards [h, eventually_gt_atTop 0] with x hx hx0
+    rw [Real.norm_eq_abs, one_mul, Real.norm_eq_abs,
+      abs_of_nonneg (Real.rpow_nonneg (le_of_lt hx0) (y / 2))] at hx
+    exact (le_abs_self _).trans hx
+  have hge : ∀ᶠ x : ℝ in atTop, x ^ (y / 2) ≤ x ^ y / Real.log x := by
+    filter_upwards [hlt, eventually_gt_atTop 1] with x hx hx1
+    have hlp : (0: ℝ) < Real.log x := Real.log_pos hx1
+    have hx0 : (0: ℝ) ≤ x := (one_pos.trans hx1).le
+    have hxg : x ^ y = x ^ (y / 2) * x ^ (y / 2) := by
+      conv_lhs => rw [show y = y / 2 + y / 2 from by ring]
+      rw [Real.rpow_add (by linarith)]
+    rw [le_div_iff₀ hlp, hxg]
+    exact mul_le_mul_of_nonneg_left hx (Real.rpow_nonneg hx0 (y / 2))
+  exact tendsto_atTop_mono' atTop hge (tendsto_rpow_atTop h2)
 
 /-- A scale that dominates the logarithm tends to infinity. -/
 theorem tendsto_atTop_of_tendsto_div_log

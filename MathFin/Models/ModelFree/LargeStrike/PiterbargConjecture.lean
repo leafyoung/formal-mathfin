@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Pavel Gusev. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Pavel Gusev
+Authors: Pavel Gusev, Yang Ye
 -/
 module
 
@@ -106,8 +106,9 @@ available.
   `expMomentIndex ρ w = tailExpMomentIndex ρ w`.
 * `Market.not_piterbargFormula_of_lt`: it fails when `expMomentIndex ρ w < tailExpMomentIndex ρ w`,
   under weaker hypotheses on the measure.
-* `Market.piterbargFormula_of_hasNoSharpRises`, `Market.piterbargFormula_id`: it holds for a scale
-  with no sharp rises, for instance for `w x = x`, when the asset at the maturity is nonnegative
+* `Market.piterbargFormula_of_hasNoSharpRises`, `Market.piterbargFormula_id`,
+  `Market.piterbargFormula_rpow`: it holds for a scale with no sharp rises, for instance for
+  `w x = x` or any power `w x = x ^ γ` of it, `γ > 0`, when the asset at the maturity is nonnegative
   and, delivered at the maturity, has a positive price.
 * `exists_market_not_piterbargFormula_of_lt`: for a scale that is nondecreasing on `(0, ∞)` with
   `w K / log K → ∞`, a law on the nonnegative reals with a finite mean, unbounded support and
@@ -329,6 +330,19 @@ theorem piterbargFormula_id {I : ℝ → ℝ} (hN : M.IsMoneyMarket r)
     M.PiterbargFormula Q id T I :=
   piterbargFormula_of_hasNoSharpRises hN hQ (monotone_id.monotoneOn _) tendsto_div_log_atTop
     hasNoSharpRises_id hT hnn hS hI
+
+/-- **Piterbarg's formula holds in the scale `w x = x ^ γ`**, `γ > 0`: powers of the identity have
+no sharp rises (`hasNoSharpRises_rpow`) and dominate the logarithm
+(`tendsto_rpow_div_log_atTop`). Same hypotheses as `Market.piterbargFormula_id`; the `limsup`
+is `1 / √(2 T p̃)`, where `p̃` is the supremum of the `p` with
+𝔼_Q[exp (p · S_T ^ γ)] < ∞. -/
+theorem piterbargFormula_rpow {y : ℝ} (hy : 0 < y) {I : ℝ → ℝ} (hN : M.IsMoneyMarket r)
+    (hQ : M.IsPricingMeasure T Q) (hT : 0 < T) (hnn : ∀ᵐ ω ∂Q, 0 ≤ M.asset () T ω)
+    (hS : 0 < M.price Q (.pay T (.obs () T))) (hI : M.IsLargeStrikeImpliedVol Q r T I) :
+    M.PiterbargFormula Q (fun K ↦ K ^ y) T I :=
+  piterbargFormula_of_hasNoSharpRises hN hQ
+    ((Real.monotoneOn_rpow_Ici_of_exponent_nonneg hy.le).mono Ioi_subset_Ici_self)
+    (tendsto_rpow_div_log_atTop hy) (hasNoSharpRises_rpow hy) hT hnn hS hI
 
 end Market
 
