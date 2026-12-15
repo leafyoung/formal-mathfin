@@ -152,6 +152,7 @@ import MathFin.Models.BlackScholes.American.Stopping.Optimality.ContactRuleOptim
 import MathFin.Models.BlackScholes.American.Stopping.Perpetual.PerpetualPut
 import MathFin.Models.BlackScholes.American.Stopping.Regularity.PhysicalBoundaryConvexity
 import MathFin.Models.BlackScholes.American.AmericanPutMarketBound
+import MathFin.Models.BlackScholes.American.PremiumStrict
 import MathFin.Models.BlackScholes.American.AmericanMarketPrice
 import MathFin.Models.Bachelier.BachelierMarket
 import MathFin.Models.BlackScholes.BlackScholesAsian
@@ -214,6 +215,16 @@ import MathFin.Pricing.Duality.ConvexDuality
 import MathFin.Pricing.FTAP.FTAPComplete
 import MathFin.Pricing.FTAP.FTAPDiscrete
 import MathFin.Pricing.FTAP.MarketFTAP
+import MathFin.Pricing.DCF.CostOfCapital
+import MathFin.Pricing.DCF.MarketValue
+import MathFin.Pricing.DCF.GordonGrowth
+import MathFin.Probability.Discrete.FiniteProductPaths
+import MathFin.Pricing.DCF.ConstantCostCounterexample
+import MathFin.Models.Binomial.DCFTrinomialExample
+import MathFin.Pricing.DCF.ValuationEquivalence
+import MathFin.Pricing.DCF.DiscountedGains
+import MathFin.Pricing.DCF.ContinuationValue
+import MathFin.Pricing.DCF.DeflatedTransversality
 import MathFin.Pricing.ForwardMeasure
 import MathFin.Pricing.Market
 import MathFin.Pricing.MonteCarlo
@@ -1304,6 +1315,119 @@ attribute [blueprint "thm:dmw-multi-asset"
   (`exists_isOnePeriodDensity`), and the weights paste backward. -/)]
   MathFin.noArbitrage_iff_exists_isEMM
 
+attribute [blueprint "def:cost-of-capital"
+  (title := "Conditional cost of capital")
+  (statement := /-- At date $t$, conditional cost of capital is expected next-period payment and ex-payment
+  value under the subjective probability measure, divided by the current ex-payment value,
+  minus one. The interpretation assumes integrable payoffs and a nonzero current value. -/)]
+  MathFin.DCF.costOfCapital
+
+attribute [blueprint "thm:dcf-gains-emm"
+  (title := "Discounted gains and the one-period pricing equation")
+  (uses := ["def:emm"])
+  (statement := /-- Given an equivalent probability measure, deterministic positive gross rates, and adapted
+  integrable payments and values, discounted cum-dividend gains form a martingale through
+  the horizon exactly when the one-period risk-neutral pricing recursion holds at all
+  earlier dates. The gains include every discounted payment through date $t$. -/)]
+  MathFin.DCF.isEMM_discountedGains_iff
+
+attribute [blueprint "thm:dcf-valuation"
+  (title := "Finite-horizon discounted cash-flow valuation")
+  (uses := ["def:cost-of-capital", "thm:dcf-finite-continuation"])
+  (statement := /-- Under the subjective probability measure, deterministic nonzero gross costs of capital,
+  the integrability and adaptedness assumptions, and a zero terminal ex-payment value,
+  the date-$t$ value is the sum of discounted conditional expected payments. The risk-neutral
+  formula uses the same iteration with the risk-free rates and its own pricing recursion. -/)]
+  MathFin.DCF.valuation_under_subjective_measure
+
+attribute [blueprint "thm:gordon-growth-transversality"
+  (title := "Gordon–Shapiro valuation and transversality")
+  (uses := ["thm:dcf-finite-continuation"])
+  (statement := /-- Under the subjective pricing recursion with constant cost of capital $b$ and constant
+  conditional expected cash-flow growth $a$, where $a < b$, $1+a$ is nonnegative and
+  $1+b$ is positive, the value equals $CF_t(1+a)/(b-a)$ exactly when the conditional
+  expected continuation discounted by $(1+b)^n$ tends to zero almost surely. -/)]
+  MathFin.DCF.gordon_growth_iff_transversality
+
+attribute [blueprint "thm:valuation-equivalence"
+  (title := "Termwise equivalence of subjective and risk-neutral valuation")
+  (uses := ["thm:gordon-growth-transversality"])
+  (statement := /-- For equivalent measures and the two one-period pricing equations, subjective
+  constant-growth assumptions and conditional transversality imply equality of the
+  discounted conditional expected payment under the two measures at each future date.
+  The stated integrability and rate assumptions apply to the comparison. -/)]
+  MathFin.DCF.valuation_equivalence_perpetual
+
+attribute [blueprint "thm:product-path-conditioning"
+  (title := "Conditional expectation on an independent product path")
+  (statement := /-- For independent finite-state coordinates with possibly varying laws, the conditional expectation
+  of a payoff known at the next date is the average over the next coordinate with its date-specific
+  masses. Specializing to a constant law gives the i.i.d. conditional expectation formula. -/)]
+  MathFin.condExp_infinitePi_varying_flipFiltration_succ
+
+attribute [blueprint "def:risk-neutral-transversality"
+  (title := "Risk-neutral conditional transversality")
+  (statement := /-- Under a fixed probability measure, the conditional expectation of the future deflated value
+  tends to zero almost surely at each fixed valuation date. -/)]
+  MathFin.RiskNeutralTransversality
+
+attribute [blueprint "thm:dcf-constant-cost-counterexample"
+  (title := "Risk-neutral transversality in the constant-cost example")
+  (uses := ["def:risk-neutral-transversality", "thm:product-path-conditioning"])
+  (statement := /-- The firm process in the constant-cost example satisfies risk-neutral conditional transversality
+  under the constructed pricing law and the unit account. The companion subjective continuation
+  limit fails even though the two constructed product laws are equivalent. -/)]
+  MathFin.DCF.ConstantCostCounterexample.riskNeutral_transversal
+
+attribute [blueprint "thm:dcf-trinomial-factors"
+  (title := "Recombining trinomial cash-flow factors")
+  (statement := /-- For each middle factor strictly between zero and one, the explicit upper and lower factors
+  are positive and ordered around the middle factor. Their sum with the middle factor is
+  three, and their product is the square of the middle factor. -/)]
+  MathFin.DCF.TrinomialExample.solution_exists
+
+attribute [blueprint "thm:dcf-recombining-cash-flow"
+  (title := "Martingale cash flows on a recombining trinomial tree")
+  (uses := ["thm:product-path-conditioning", "thm:dcf-trinomial-factors"])
+  (statement := /-- For each middle factor strictly between zero and one, the explicit positive factors in the
+  trinomial example give a recombining tree and its cash-flow process is a martingale under
+  the uniform product law. The martingale proof uses the shared one-step averaging lemma. -/)]
+  MathFin.DCF.TrinomialExample.recombining_cashFlow_martingale
+
+attribute [blueprint "thm:dcf-ftap"
+  (title := "Finite-horizon FTAP for discounted cash flow")
+  (uses := ["thm:dmw-multi-asset", "thm:dcf-gains-emm"])
+  (statement := /-- For an asset with bounded adapted payments and ex-payment values and deterministic positive
+  gross rates, no arbitrage for the discounted cum-dividend gains through the given horizon is
+  equivalent to the existence of an equivalent probability measure satisfying the one-period
+  risk-neutral pricing recursion. This applies Dalang–Morton–Willinger to the discounted gains. -/)]
+  MathFin.DCF.noArbitrage_discountedGains_iff_exists_riskNeutral
+
+attribute [blueprint "thm:dcf-finite-continuation"
+  (title := "Conditional DCF through a finite cutoff")
+  (statement := /-- The date-$t$ value from the one-period DCF recursion equals the discounted conditional cash
+  flows through the cutoff plus the discounted conditional ex-payment value at the cutoff.
+  The gross rates are deterministic and nonzero, and the inputs satisfy the stated adaptedness
+  and integrability conditions. -/)]
+  MathFin.DCF.valuationWithContinuation
+
+attribute [blueprint "thm:dcf-ftap-continuation"
+  (title := "Discounted cash-flow valuation under a gains martingale measure")
+  (uses := ["thm:dcf-gains-emm", "thm:dcf-finite-continuation"])
+  (statement := /-- For a given equivalent martingale measure of discounted cum-dividend gains, the value at a
+  date up to the horizon equals the discounted conditional cash flows through a cutoff plus the
+  discounted conditional ex-payment value at the cutoff. Payments and values are adapted and
+  integrable under that measure, and deterministic gross rates are positive. -/)]
+  MathFin.DCF.valuationWithContinuation_of_isEMM
+
+attribute [blueprint "thm:dcf-deflated-transversality"
+  (uses := ["def:risk-neutral-transversality", "thm:dcf-finite-continuation"])
+  (title := "Fixed-measure DCF uniqueness under transversality")
+  (statement := /-- For a given probability measure, cash-flow process and nonzero deflator, two adapted integrable
+  deflated values that satisfy the pricing recursion and have vanishing conditional expected
+  deflated continuation agree almost surely at every valuation date. -/)]
+  MathFin.riskNeutral_value_unique
+
 attribute [blueprint "def:state-price-pricing"
   (title := "Pricing by state prices")
   (statement := /-- The linear functional of Arrow–Debreu state prices $q$ on a finite set of
@@ -1672,8 +1796,20 @@ attribute [blueprint "thm:american-put-dominates-european"
   the American put value (no dividends) of $B^\theta$ over the natural filtration of $W$, the
   supremum of expected discounted payoffs over stopping rules bounded by $T$. The deterministic
   rule $T$ is admissible and the physical asset is $Q$-almost surely the risk-neutral asset of
-  $B^\theta$. Not proved: strictness, or the superhedging characterization. -/)]
+  $B^\theta$. The deep-in-the-money strict inequality is \texttt{thm:american-put-premium-strict}.
+  The superhedging characterization remains open. -/)]
   MathFin.Contracts.BlackScholes.price_europeanPut_le_americanPutValue
+
+attribute [blueprint "thm:american-put-premium-strict"
+  (title := "Strict American put premium in the deep-in-the-money strip")
+  (uses := ["def:pricing-functional", "def:american-put-value"])
+  (statement := /-- For positive $K,r,\sigma,S_0,T$ and $T \le H$ with $S_0 < K(1-e^{-rT})$,
+  the Black–Scholes European put price under the Girsanov measure is strictly below
+  the non-dividend American put stopping value under that measure. The driver is
+  pre-Brownian with measurable sections and its shifted version is jointly measurable.
+  The European price is at most the discounted strike, which is strictly below the
+  intrinsic value and therefore below the American put value. -/)]
+  MathFin.Contracts.BlackScholes.price_europeanPut_lt_americanPutValue_of_deep_in_the_money
 
 attribute [blueprint "thm:bs-american-market"
   (title := "The Black–Scholes market's American put is the canonical American put")

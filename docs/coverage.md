@@ -62,6 +62,36 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### Stochastic DCF and the finite-horizon FTAP (2026-12-14)
+
+The DCF modules formalize discrete-time valuation before financing and firm income taxes.
+For deterministic gross rates, `DCF.discountedGains` defines the level `G_t` as discounted
+ex-payment value `V_t/B_t` plus the sum of `CF_s/B_s` over `0 ≤ s ≤ t`. A zero initial
+payment gives the convention starting at date one. The gain from holding one share across
+a date is `G_{t+1} − G_t`. Under an equivalent probability measure and the stated adaptedness
+and integrability assumptions, `DCF.isEMM_discountedGains_iff` identifies the gains
+martingale condition with the one-period risk-neutral DCF equation. For bounded adapted
+cash flows and values, `DCF.noArbitrage_discountedGains_iff_exists_riskNeutral` applies the
+library's Dalang–Morton–Willinger FTAP to obtain the equivalence with finite-horizon no
+arbitrage for the given gains process and bounded predictable strategies. Boundedness gives
+integrability under the measure supplied by that theorem. `valuationWithContinuation_of_isEMM`
+iterates the recursion through a cutoff and retains the discounted terminal value. The finite
+cash-flow-only formula sets the terminal ex-payment value to zero.
+
+The finite recursion retains a terminal continuation value. At infinite horizon,
+`riskNeutral_value_unique` gives at most one value process, up to almost-sure equality at
+each date, for a fixed measure, cash-flow process and nonzero deflator. Its transversality
+condition requires the conditional expected deflated continuation to tend to zero. The
+finite-horizon FTAP supplies a measure for the specified horizon. The infinite-horizon
+result uses one given measure across all dates. Uniqueness of pricing measures concerns
+the second FTAP under its own completeness hypotheses. The DCF counterexample shows why even a constant cost of capital
+alone does not eliminate the continuation term.
+
+The corpus locates Theorem 1.1 on p. 35 of the [authors' June 2026
+draft](https://wacc.info/pdfs/S-DCF.pdf). It records the convergent-growth branch of Theorem 2.2
+(p. 59) with explicit transversality and the constant-cost perpetual specialization of
+Theorem 2.3 (p. 60) as reduced cores. The finite zero-terminal-value version of termwise
+equivalence and the constant-cost counterexample have their own statements.
 
 ### The perpetual American put in closed form (2026-12-13)
 
@@ -124,24 +154,22 @@ case no longer asks for `C` to be measurable. See
 
 ### Strict American premium over the European put (2026-12-11)
 
-One `reduced_core` entry, `mf-american-put-premium-strict`
-(benchmarks/american_options.json), module
-`MathFin/Models/BlackScholes/American/PremiumStrict.lean`. It adds one entry to the corpus
-and turns the strictness that `AmericanPutEuropeanBound.lean` and `AmericanPutMarketBound.lean`
-disclose as not proved into theorems, on the parameter sets the statements name.
+The `reduced_core` entry `mf-american-put-premium-strict` in `benchmarks/american_options.json`
+exports the priced inequality below. The companion results are in
+`MathFin/Models/BlackScholes/American/PremiumStrict.lean`.
 
 Proved:
 - `bsP_lt_intrinsic_of_deep_in_the_money`: the closed-form European put is strictly below its
   intrinsic value `K - S` for `0 < S < K * (1 - e^{-rT})`, `r > 0`, `T > 0` (no hypothesis on
-  `sigma`; only `Phi <= 1` enters).
+  `sigma`; from the discounted strike bound `bsP_le_K_disc`).
 - `bsP_lt_americanPutValue_of_lt_exerciseThreshold`: for `K > 0`, `r > 0`, `sigma > 0`, `T > 0`
   and `S > 0`, the stopping-tower American value is strictly above the closed form at every
   spot strictly below the exercise threshold, from `exerciseSet_eq_interval` and strict
   spot-antitonicity of
   `K - S - bsP` (`hasDerivAt_bsP_S`, `Phi_pos`). Instance
   `bsP_lt_brownianUsualAmericanPut_of_lt_exerciseThreshold` on the constructed Brownian model's
-  usual filtration; non-vacuous by `brownianUsualExerciseBoundary_canonical_pos`
-  (`canonicalStockBoundary_pos`).
+  usual filtration. In the normalization `K = 1`, `q = 0`, `σ = √2`,
+  `canonicalStockBoundary_pos` gives a nonempty exercise region.
 - `MathFin.Contracts.BlackScholes.price_europeanPut_lt_americanPutValue_of_deep_in_the_money`:
   the market price of the European put equals `bsP` at the Girsanov pricing measure
   (`price_europeanPut_constGirsanovMeasure`) and is strictly below the tower value on the
@@ -149,8 +177,8 @@ Proved:
 
 Not proved: strictness at spots of the continuation region above the deep-in-the-money strip in
 the priced form, strictness above the exercise threshold or at the threshold spot in the model
-form, and the Carr-Jarrow-Myneni integral decomposition (not on the blueprint; the map's premium
-node is the binomial statement).
+form, and the Carr–Jarrow–Myneni integral decomposition. The priced strip has its own
+blueprint node beside the continuous non-strict bound.
 
 ### The strong Markov property of Brownian motion (2026-12-12)
 
@@ -634,18 +662,17 @@ two-factor parameterization: the χ forcing is zero; κ > 0, ρ² ≤ 1, two ind
 pre-Brownian motions, the short-term deviation `schwartzSmithChi` carried as
 `HullWhite.shortRate` at zero forcing and the equilibrium level `schwartzSmithXi` a drifted
 two-Brownian sum), proved with theorem names: the Gaussian laws of both factors and of the log
-spot `schwartzSmithLogSpot_hasLaw` (mean `schwartzSmithLogSpotMean_eq_integral`; total variance
+spot `schwartzSmithLogSpot_hasLaw` (mean `schwartzSmithLogSpot_mean`; total variance
 `schwartzSmithLogSpot_variance`); the factor covariance `schwartzSmithChiXi_covariance`; joint
 Gaussianity `schwartzSmithChiXi_hasGaussianLaw`; the expected spot `schwartzSmithExpectedSpot`;
 the spot mean `schwartzSmithSpotMean` and its identity with `E[S_T]`
 `schwartzSmithSpotMean_eq_integral`; its logarithm `log_schwartzSmithSpotMean` and the long-run
 intercept of `ln E[S_T] - nu T - sigma_xi^2 T / 2`, `log_schwartzSmithSpotMean_detrended_tendsto`;
 the log-spot mean on real time `schwartzSmithLogSpotMean` (all of `R`; integral identity
-`schwartzSmithLogSpotMean_eq_integral` at `t >= 0`) and the Gibson–Schwartz drift reading
-`schwartzSmithGsDrift` (the derivative of the closed form on all of `R`, by pure calculus;
-at `t >= 0` it is the derivative of `t -> E[ln S_t]`). The covariance and the
+`schwartzSmithLogSpot_mean` at `t >= 0`) and the Gibson–Schwartz drift reading
+`schwartzSmithGsDrift` (the derivative of `t ↦ E[ln S_t]` at every `t > 0`). The covariance and the
 log-spot variance are written through `vasicekBondB κ t = (1 − e^{−κt})/κ`; the kernel lemmas `vasicekKernelLp_integral_sq` and `norm_vasicekKernelLp_sq`
-are public in `VasicekMarketPriceOfRisk.lean`. The zero-rate market corollary is proved:
+are public in `VasicekSDEGaussian.lean`. The zero-rate market corollary is proved:
 `schwartzSmithMarket` is the one-date market on the log-spot law, `schwartzSmithMarket_isPricingMeasure`
 proves that law a pricing measure, and `schwartzSmithFuturesPrice` is defined as that
 `Market.price` (listed in `trunk.toml` prices), with `schwartzSmithFuturesPrice_eq_spotMean`
@@ -653,7 +680,8 @@ its closed form — the spot mean — under the pricing measure. Not proved: opt
 futures and the stochastic-convenience-yield SDE system; that `E[S_T]` is the quoted futures
 price (cost of carry) is the textbook identification, not proved (disclosed in the corpus
 `formalization_scope`) — what is proved is the market half, the `Market.price` of the spot
-delivery under a pricing measure at zero rate. The 2000 paper was not read; the closed forms are
+delivery under a pricing measure at zero rate. The one-date model sets its initial
+quote to the Gaussian spot mean and has trivial information before delivery. The 2000 paper was not read; the closed forms are
 checked against Binkowski et al. (2021).
 
 ### The ends of the one-factor family and the risk-neutral probability shift (2026-12-06)
@@ -1019,10 +1047,11 @@ a `Market` with unit numéraire.
   market's call price at `A` over `A`; it composes with the `thm:market-carr-madan`
   decomposition.
 * `IsNormalizedCallPrice.putRatio_tendsto`: with right derivative `d₀` at `0`,
-  `(C K + K − 1)/K → 1 + d₀` as `K → 0⁺`.
+  `(C K + K − 1)/K → 1 + d₀` as `K → 0⁺`; when `C` prices a terminal law, the limit is read as the mass the law holds at strike zero (not proved).
 * `IsNormalizedCallPrice.putRatioSq_tendsto`: for `C` differentiable on `(0, b)` with derivative
   `D`, `(C K + K − 1)/K² → c/2` as `K → 0⁺` when `(D t + 1)/t → c` (White eq. 16), by
-  l'Hôpital.
+  l'Hôpital; when `C` prices a terminal law with no atom at zero, the limit is read as half
+  the law's density at strike zero (not proved).
 * `IsNormalizedCallPrice.smallStrikeIntegral_diverge`: when `1 + d₀ > 0` and `A > 0`, the strip
   integral over `(a, A]` tends to infinity as `a → 0⁺`.
 
@@ -1196,7 +1225,10 @@ pair exists exactly when `pairCov` lies between the comonotone and countermonoto
 (`pairMass_nonneg_iff`, the two-point-grid instance of the Frechet-Hoeffding sharp bounds,
 recalled as eq. (2) of Tankov, J. Appl. Probab. 48(2) (2011), arXiv:1004.4153); for unequal interior marginals every feasible indicator correlation is strictly below one
 (`rho_lt_one_of_pairMass_nonneg`). With a degenerate marginal the covariance scale is zero. On the step-pair paths `pairFlipMeasure`, each asset's own moves are
-the one-asset coin-flip law (`pairFlipMeasure_map_fst`, `pairFlipMeasure_map_snd`), each
+the one-asset coin-flip law (`pairFlipMeasure_map_fst`, `pairFlipMeasure_map_snd`), the joint
+law is the library's generic Markov path measure at `Bool × Bool` with the constant pair
+kernel (`pairFlipMeasure_eq_markovPathMeasure`, the two-asset form of the single-asset
+identification), each
 deflated spot is a pair-filtration martingale (`martingale_pair_discountedSpot1`,
 `martingale_pair_discountedSpot2`), the joint law with CRR marginals prices the two-asset
 market (`isPricingMeasure_pairFlipMeasure`), and an option on the joint moves is priced at the
@@ -6173,12 +6205,12 @@ and a derived Markov-state instance remain open under issue 616.
 `tendsto_sum_mul_driftPath_sub` moved from `Probability/Martingales/DriftPath.lean` back to
 `Probability/Brownian/Ito/AdaptedDrift.lean`, whose namespace it shares and where all four of
 its consumers live; statement and proof are unchanged. `DriftUniqueness.lean` no longer imports
-`ItoIntegralProcessGeneral`: the identity between a `timeMeasure` integral over `(0, T]` and
-the interval integral over `[0, T]` is derived at its single use site (in
-`forall_le_driftPath_eq_zero_iff`) from `volume.restrict`, the change of variables along the
-coercion `ℝ≥0 → ℝ`, exactly as the public `ItoIntegralProcessGeneral.timeMeasure_Ioc_eq_interval`
-proves it; that public lemma stays on the Itô side for its own consumers, and no second
-declaration of it is added. No statement changed. What still separates the folder from
+`ItoIntegralProcessGeneral`. It now imports the focused `TimeMeasureIntegral.lean`, which
+contains the common change of variables between `timeMeasure` and real interval integrals.
+The Itô, HJM, and drift-uniqueness statements use that proof. HJM now calls
+`ItoIntegralL2.setIntegral_timeMeasure_Ioc_eq_intervalIntegral` directly. The public theorem
+`ItoIntegralProcessGeneral.timeMeasure_Ioc_eq_interval` retains its name and statement.
+What still separates the folder from
 importing nothing from `Probability/Brownian/`: `LevyQuadraticSums` (UnifPart),
 `PointwiseBracket` (BrownianMartingale, ItoIntegralAgainstMartingale, CommonL2),
 `LevyExpMartingale` (ExpMartingaleQBrownian), `FiniteVariationLocalMartingale` (ExitTime), and

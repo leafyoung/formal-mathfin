@@ -6,6 +6,7 @@ Authors: Raphael Coelho, Yang Ye
 module
 
 public import MathFin.Probability.Martingales.DriftPath
+public import MathFin.Probability.Brownian.Ito.TimeMeasureIntegral
 public import MathFin.Probability.Martingales.FiniteVariationLocalMartingale
 
 /-!
@@ -114,38 +115,12 @@ theorem forall_le_driftPath_eq_zero_iff {b : ℝ≥0 → Ω → ℝ} {ω : Ω}
     (hb : Continuous fun s ↦ b s ω) (T : ℝ≥0) :
     (∀ t ≤ T, driftPath b t ω = 0) ↔ ∀ s, 0 < s → s ≤ T → b s ω = 0 := by
   refine ⟨fun h s hs hsT ↦ ?_, fun h t ht ↦ ?_⟩
-  · have hIoc : ∀ (g : ℝ≥0 → ℝ) (T : ℝ≥0), ∫ s in Set.Ioc 0 T, g s ∂timeMeasure
-        = ∫ x in (0)..(T : ℝ), g (Real.toNNReal x) := fun g T => by
-      have himg : ((↑) : ℝ≥0 → ℝ) '' Set.Ioc 0 T = Set.Ioc 0 (T : ℝ) := by
-        ext x
-        simp only [Set.mem_image, Set.mem_Ioc]
-        constructor
-        · rintro ⟨y, ⟨hy1, hy2⟩, rfl⟩
-          exact ⟨mod_cast hy1, mod_cast hy2⟩
-        · rintro ⟨hx1, hx2⟩
-          have hy : (Real.toNNReal x : ℝ) = x := Real.coe_toNNReal x hx1.le
-          exact ⟨Real.toNNReal x, ⟨Real.toNNReal_pos.2 hx1,
-            NNReal.coe_le_coe.1 (hy.trans_le hx2)⟩, hy⟩
-      have hmap : Measure.map ((↑) : ℝ≥0 → ℝ) (timeMeasure.restrict (Set.Ioc 0 T))
-          = volume.restrict (((↑) : ℝ≥0 → ℝ) '' Set.Ioc 0 T) := by
-        rw [timeMeasure, MeasurableEmbedding.restrict_comap measurableEmbedding_nnrealCoe,
-          MeasurableEmbedding.map_comap measurableEmbedding_nnrealCoe,
-          Measure.restrict_restrict measurableEmbedding_nnrealCoe.measurableSet_range,
-          Set.inter_eq_right.2 (Set.image_subset_range _ _)]
-      calc ∫ s in Set.Ioc 0 T, g s ∂timeMeasure
-          = ∫ x, g (Real.toNNReal x) ∂(timeMeasure.restrict (Set.Ioc 0 T)) :=
-            integral_congr_ae (.of_forall fun x ↦ by simp only [Real.toNNReal_coe])
-        _ = ∫ y, g (Real.toNNReal y) ∂(Measure.map ((↑) : ℝ≥0 → ℝ)
-              (timeMeasure.restrict (Set.Ioc 0 T))) :=
-            (measurableEmbedding_nnrealCoe.integral_map fun y : ℝ ↦ g (Real.toNNReal y)).symm
-        _ = ∫ x in Set.Ioc 0 (T : ℝ), g (Real.toNNReal x) := by rw [hmap, himg]
-        _ = ∫ x in (0)..(T : ℝ), g (Real.toNNReal x) :=
-            (intervalIntegral.integral_of_le (NNReal.coe_nonneg T)).symm
-    have hopen (s : ℝ≥0) (hs : 0 < s) (hsT : s < T) : b s ω = 0 := by
+  · have hopen (s : ℝ≥0) (hs : 0 < s) (hsT : s < T) : b s ω = 0 := by
       have hg : Continuous fun x : ℝ ↦ b x.toNNReal ω := hb.comp continuous_real_toNNReal
       have hF (y : ℝ) (hy : 0 < y) (hyT : y < T) : ∫ x in (0 : ℝ)..y, b x.toNNReal ω = 0 := by
         have := h y.toNNReal (Real.toNNReal_le_iff_le_coe.2 hyT.le)
-        rwa [driftPath, hIoc, Real.coe_toNNReal _ hy.le] at this
+        rwa [driftPath, ItoIntegralProcessGeneral.timeMeasure_Ioc_eq_interval,
+          Real.coe_toNNReal _ hy.le] at this
       have hx : HasDerivAt (fun y ↦ ∫ x in (0 : ℝ)..y, b x.toNNReal ω) (b (s : ℝ).toNNReal ω) s :=
         (hg.integral_hasStrictDerivAt 0 s).hasDerivAt
       have hev : (fun y ↦ ∫ x in (0 : ℝ)..y, b x.toNNReal ω) =ᶠ[𝓝 (s : ℝ)] fun _ ↦ 0 :=

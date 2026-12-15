@@ -106,6 +106,7 @@ public import MathFin.Probability.Brownian.BrownianDoobMaximal
 -- Bayes change-of-measure engine + Black–Scholes EMM via an explicit Girsanov density
 public import MathFin.Probability.Martingales.CondExpCallJensen
 public import MathFin.Probability.Martingales.ChangeOfMeasure
+public import MathFin.Probability.Martingales.DensityConditionalExpectation
 public import MathFin.Probability.Brownian.ExpMartingaleQBrownian
 public import MathFin.Probability.Martingales.LevyQuadraticSums
 public import MathFin.Probability.Martingales.LevyExpMartingale
@@ -187,6 +188,7 @@ public import MathFin.Probability.Discrete.DiscreteIto
 public import MathFin.Probability.Brownian.Ito.ItoIsometryAdapted
 -- Continuous L²-adapted Itô integral (construction, anchored on Degenne SimpleProcess)
 public import MathFin.Probability.Brownian.Ito.IntegralBase
+public import MathFin.Probability.Brownian.Ito.TimeMeasureIntegral
 -- 𝓕ᴮ_T is the countable supremum of dyadic cylinder σ-algebras (path continuity)
 public import MathFin.Probability.Brownian.BrownianCylinderGeneration
 -- The Itô integral as a continuous linear isometry `Lp 2 trim_T → Lp 2 μ` on `[0,T]`
@@ -446,6 +448,7 @@ public import MathFin.Pricing.Numeraire
 public import MathFin.Pricing.ForwardMeasure
 public import MathFin.Pricing.NoArbitrageCore
 public import MathFin.Pricing.FTAP.FTAP
+public import MathFin.Pricing.DCF.DeflatedTransversality
 public import MathFin.Pricing.ReplicationPricing
 -- Phase 13 additions:
 public import MathFin.Pricing.StatePrices
@@ -491,6 +494,16 @@ public import MathFin.Pricing.NoArbitrageDerivations
 -- representation)
 public import MathFin.Pricing.SuperhedgingDuality
 public import MathFin.Pricing.Value
+public import MathFin.Pricing.DCF.Corollaries
+public import MathFin.Pricing.DCF.RiskNeutralValuation
+public import MathFin.Pricing.DCF.DiscountedGains
+public import MathFin.Pricing.DCF.MartingaleCashFlows
+public import MathFin.Pricing.DCF.ProportionalValue
+public import MathFin.Pricing.DCF.GordonGrowth
+public import MathFin.Pricing.DCF.CashFlowChangeOfMeasure
+public import MathFin.Pricing.DCF.ValuationEquivalence
+public import MathFin.Pricing.DCF.Transversality
+public import MathFin.Pricing.DCF.ConstantCostCounterexample
 public import MathFin.Pricing.Market
 public import MathFin.Pricing.MonteCarlo
 public import MathFin.Pricing.BondPrice
@@ -928,11 +941,6 @@ public import MathFin.Models.Credit.DefaultTimeMesh
 -- The accrual convention on the grid CDS: the risky annuity, CS01, jump to default, and the
 -- first-order mesh bounds for the payment-convention cost
 public import MathFin.Models.Credit.DefaultTimeAccrual
--- The American put's early-exercise premium is strictly positive: the European closed
--- form is strictly below its intrinsic value in the deep-in-the-money strip, the
--- stopping-tower value strictly above the closed form at every spot below the exercise
--- threshold, and the market price of the European put strictly below the tower value
-public import MathFin.Models.BlackScholes.American.PremiumStrict
 public import MathFin.Models.Credit.Recovery
 -- Continuous-time American put option exercise-boundary geometry
 public import MathFin.Models.BlackScholes.American.Stopping.Regularity.PhysicalBoundaryConvexity
@@ -1003,10 +1011,14 @@ public import MathFin.Models.Forwards.TheoryOfStorage
 -- AR(1) <-> Ornstein-Uhlenbeck parameter inversion for commodity calibration
 public import MathFin.Models.Forwards.AR1OUCalibration
 public import MathFin.Models.Binomial.PathMeasure
+public import MathFin.Models.Binomial.DCFExample
+public import MathFin.Models.Binomial.DCFCashFlows
+public import MathFin.Models.Binomial.DCFTrinomialExample
 public import MathFin.Models.Binomial.MultiPeriodFTAP
 public import MathFin.Models.Jumps.JumpDiffusionThinning
 public import MathFin.Models.Rates.ABCDBlack76
 public import MathFin.Models.BlackScholes.American.AmericanPutEuropeanBound
+public import MathFin.Models.BlackScholes.American.PremiumStrict
 public import MathFin.Models.BlackScholes.American.AmericanMarketPrice
 public import MathFin.Models.BlackScholes.American.AmericanPutMarketBound
 public import MathFin.Models.Rates.OUHermiteVasicek

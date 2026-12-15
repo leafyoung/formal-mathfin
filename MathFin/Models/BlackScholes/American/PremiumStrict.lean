@@ -1,16 +1,16 @@
 /-
 Copyright (c) 2026 Yang Ye. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Yang Ye
+Authors: Yang Ye, Raphael Coelho
 -/
 module
 
 public import MathFin.Models.BlackScholes.PutGreeks
 public import MathFin.Models.BlackScholes.American.AmericanPutEuropeanBound
-public import MathFin.Models.BlackScholes.American.Stopping.Canonical.StrictExerciseGeometry
-public import MathFin.Models.BlackScholes.American.Stopping.Regularity.PositiveExerciseBoundary
+public import MathFin.Models.BlackScholes.American.Stopping.Value.ExerciseRegion
 public import MathFin.Models.BlackScholes.BlackScholesPhysical
 public import MathFin.Models.BlackScholes.Market
+public import MathFin.Models.ModelFree.PriceBounds
 
 /-!
 # The strict American premium over the European put
@@ -18,13 +18,12 @@ public import MathFin.Models.BlackScholes.Market
 `AmericanPutEuropeanBound.lean` bounds the American put value below by the Black–Scholes
 European put and discloses strictness as not proved. This file turns the bound strict: with
 `r > 0` the early-exercise premium of the American put over the European put is positive, on
-the parameter sets stated below. The region hypotheses become empty at `r = 0`, where
-classically no premium exists.
+the parameter sets stated below. The deep-in-the-money strip has zero width at `r = 0`.
 
 Three results. First, the closed-form European put is strictly below its intrinsic value
 `K - S` once the spot is below the discount gap `K * (1 - e^{-rT})`
-(`bsP_lt_intrinsic_of_deep_in_the_money`): only the range of the normal CDF enters, so the
-step is elementary. Second, on the model side the strictness holds at every spot strictly
+(`bsP_lt_intrinsic_of_deep_in_the_money`): this is an application of the discounted strike
+bound `bsP_le_K_disc`. Second, on the model side the strictness holds at every spot strictly
 below the exercise threshold, a model-dependent region distinct from the deep-in-the-money
 strip of the first result: the threshold of the stopping tower identifies the region where
 the value equals the payoff
@@ -32,9 +31,9 @@ the value equals the payoff
 `K - S - bsP` is strictly decreasing in the spot (`hasDerivAt_bsP_S`, `Phi_pos`), so at every
 spot below the threshold the European closed form is strictly under the payoff the American
 value equals there (`bsP_lt_americanPutValue_of_lt_exerciseThreshold`,
-`bsP_lt_brownianUsualAmericanPut_of_lt_exerciseThreshold`). The canonical boundary of the
-constructed Brownian model is strictly positive at positive maturities
-(`canonicalStockBoundary_pos`), so that region is nonempty. Third, the strictness lifts to the
+`bsP_lt_brownianUsualAmericanPut_of_lt_exerciseThreshold`). In the normalization `K = 1`,
+`q = 0`, `σ = √2`, `canonicalStockBoundary_pos` gives a positive boundary and a nonempty
+exercise region. Third, the strictness lifts to the
 Black–Scholes market of `Market.lean`: the market price of the European put equals `bsP` at
 the Girsanov pricing measure (`price_europeanPut_constGirsanovMeasure`), strictly below the
 intrinsic value `K - S`, which the tower value dominates
@@ -42,8 +41,7 @@ intrinsic value `K - S`, which the tower value dominates
 
 Not proved here: the Carr–Jarrow–Myneni integral decomposition of the premium; strictness at
 spots of the continuation region above the deep-in-the-money strip; strictness at the
-threshold spot or above, the threshold spot itself being an exercise spot; and that `r > 0`
-is necessary for a premium (the regions named here simply become empty at `r = 0`).
+threshold spot or above, the threshold spot itself being an exercise spot.
 
 ## Main results
 
@@ -53,8 +51,6 @@ is necessary for a premium (the regions named here simply become empty at `r = 0
   closed form at every spot strictly below the exercise threshold.
 * `bsP_lt_brownianUsualAmericanPut_of_lt_exerciseThreshold`: the same on the constructed
   Brownian model's usual filtration.
-* `brownianUsualExerciseBoundary_canonical_pos`: the canonical exercise boundary is strictly
-  positive.
 * `MathFin.Contracts.BlackScholes.price_europeanPut_lt_americanPutValue_of_deep_in_the_money`:
   the market price of the European put is strictly below the American tower value on the
   deep-in-the-money strip.
@@ -62,13 +58,13 @@ is necessary for a premium (the regions named here simply become empty at `r = 0
 ## References
 
 * [P. Carr, R. A. Jarrow and R. Myneni, *Alternative characterizations of American put
-  options*][CarrJarrowMyneni1992]
-* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], ch. 11
-* [I. Karatzas and S. E. Shreve, *Methods of Mathematical Finance*][KaratzasShreve1998], §2.5
+  options*][CarrJarrowMyneni1992], for the integral decomposition
+* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], §11.6
+* [I. Karatzas and S. E. Shreve, *Methods of Mathematical Finance*][KaratzasShreve1998], §2.7
 
 ## Tags
 
-American put, early exercise premium, strict inequality, exercise region, Black-Scholes market,
+American put, early exercise premium, strict inequality, exercise region, Black–Scholes market,
 MSC 91G20, MSC 60G40, JEL G13
 -/
 
@@ -83,43 +79,17 @@ variable {Ω : Type*} [MeasurableSpace Ω]
 
 /-- **The Black–Scholes put closed form is strictly below its intrinsic value in the deep
 in-the-money strip.** For `r > 0`, `T > 0`, `S > 0` with `S < K * (1 - e^{-rT})`, the closed
-form `bsP K r σ S T` is strictly below `K - S`. Only the range `Φ ≤ 1` of the normal CDF
-enters, so no hypothesis on `σ` is needed: inside the strip the decomposition
-`K - S - bsP = K * (1 - e^{-rT}) + K * e^{-rT} * (1 - Φ(-d₂)) - S * Φ(d₁)` is positive. The
-theorem claims the strip only; it does not locate the full positivity region of the
-decomposition. -/
+form `bsP K r σ S T` is strictly below `K - S`. The strip condition puts the discounted strike
+strictly below `K - S`, and `bsP_le_K_disc` bounds the put by the discounted strike. -/
 theorem bsP_lt_intrinsic_of_deep_in_the_money {K r σ S : ℝ} {T : ℝ≥0}
     (hr : 0 < r) (hT : 0 < (T : ℝ)) (hS : 0 < S)
     (hregion : S < K * (1 - Real.exp (-(r * T)))) :
     bsP K r σ S T < K - S := by
-  have hK : 0 < K := by
-    have hgap0 : 0 < 1 - Real.exp (-(r * T)) := by
-      have hexp : Real.exp (-(r * T)) < 1 :=
-        Real.exp_lt_one_iff.mpr (by linarith [mul_pos hr hT] : -(r * T) < 0)
-      linarith
-    have hprod : 0 < K * (1 - Real.exp (-(r * T))) := lt_trans hS hregion
-    by_contra hle
-    exact absurd hprod
-      (not_lt.mpr (mul_nonpos_of_nonpos_of_nonneg (not_lt.mp hle) hgap0.le))
-  have hgap : 0 < 1 - Real.exp (-(r * T)) := by
-    have hexp : Real.exp (-(r * T)) < 1 :=
-      Real.exp_lt_one_iff.mpr (by linarith [mul_pos hr hT] : -(r * T) < 0)
-    linarith
-  have hΦ2 : Phi (-bsd2 S K r σ T) ≤ 1 := Phi_le_one _
-  have hΦ1 : Phi (bsd1 S K r σ T) ≤ 1 := Phi_le_one _
-  have hpar : Phi (bsd1 S K r σ T) = 1 - Phi (-bsd1 S K r σ T) := by
-    rw [← Phi_add_Phi_neg]; ring
-  have hsplit : K - S - bsP K r σ S T
-      = K * (1 - Real.exp (-(r * T)))
-        + K * Real.exp (-(r * T)) * (1 - Phi (-bsd2 S K r σ T))
-        - S * Phi (bsd1 S K r σ T) := by
-    rw [bsP, hpar]; ring
-  have hmid : 0 ≤ K * Real.exp (-(r * T)) * (1 - Phi (-bsd2 S K r σ T)) :=
-    mul_nonneg (mul_nonneg hK.le (Real.exp_pos _).le) (sub_nonneg.mpr hΦ2)
-  have hΦ1' : S * Phi (bsd1 S K r σ T) ≤ S := by
-    simpa using mul_le_mul_of_nonneg_left hΦ1 hS.le
-  have hfin : 0 < K * (1 - Real.exp (-(r * T))) - S := by linarith
-  linarith
+  have hgap : 0 < 1 - Real.exp (-(r * T)) :=
+    sub_pos.mpr (Real.exp_lt_one_iff.mpr (neg_neg_of_pos (mul_pos hr hT)))
+  have hK : 0 < K := pos_of_mul_pos_left (hS.trans hregion) hgap.le
+  refine (bsP_le_K_disc K r σ S T hS.le hK.le).trans_lt ?_
+  linarith [show K * (1 - Real.exp (-(r * T))) = K - K * Real.exp (-(r * T)) by ring]
 
 variable {P : Measure Ω} [IsProbabilityMeasure P]
   {𝓕 : Filtration ℝ≥0 ‹MeasurableSpace Ω›} {W : ℝ≥0 → Ω → ℝ}
@@ -147,8 +117,8 @@ theorem bsP_lt_americanPutValue_of_lt_exerciseThreshold
   have hmemS : S ∈ exerciseSet P 𝓕 W K r 0 σ T := by
     rw [hset]; exact ⟨le_of_lt hS, le_of_lt hregion⟩
   have hvalS : americanPutValue P 𝓕 W K r 0 σ S T = K - S := hmemS.2.2
-  have hmemT : exerciseThreshold P 𝓕 W K r 0 σ T ∈ exerciseSet P 𝓕 W K r 0 σ T := by
-    rw [hset]; exact ⟨le_of_lt hthr, le_rfl⟩
+  have hmemT := threshold_mem_exerciseSet (P := P) (𝓕 := 𝓕) (q := 0) (σ := σ) (T := T)
+    hWm hzero hK.le hr.le
   have hbT := hbound _ hthr
   rw [hmemT.2.2] at hbT
   have hg : ∀ s : ℝ, 0 < s →
@@ -191,14 +161,6 @@ theorem bsP_lt_brownianUsualAmericanPut_of_lt_exerciseThreshold {K r σ S : ℝ}
     (P := μ) (𝓕 := brownianUsualFiltration) (W := brownian)
     brownian_completed_measurable hz hK hr hσ hS hT
     (fun u hu => bsP_le_brownianUsualAmericanPut hK hr.le hσ hu hT) hregion
-
-/-- **The canonical exercise boundary is strictly positive.** In the canonical normalization
-`K = 1`, dividend `q = 0`, volatility `σ = √2`, the exercise boundary of the constructed
-Brownian model is strictly positive at every maturity `t ≥ 0`: this is
-`canonicalStockBoundary_pos` at dividend zero. -/
-theorem brownianUsualExerciseBoundary_canonical_pos {k : ℝ} (hk : 0 < k) {t : ℝ} (ht : 0 ≤ t) :
-    0 < brownianUsualExerciseBoundary 1 k 0 (Real.sqrt 2) t.toNNReal :=
-  canonicalStockBoundary_pos hk le_rfl hk.le ht
 
 end MathFin.BlackScholes.AmericanPut.Stopping
 
@@ -247,21 +209,11 @@ theorem price_europeanPut_lt_americanPutValue_of_deep_in_the_money
       hW hWmeas hTH hS hK hσ hT
   have h1 := bsP_lt_intrinsic_of_deep_in_the_money (K := K) (r := r) (σ := σ) (S := S_0)
     (T := T) hr hT hS hregion
-  have hSK : S_0 < K := by
-    have hexp : (0 : ℝ) < Real.exp (-(r * T)) := Real.exp_pos _
-    have hgap : 0 < 1 - Real.exp (-(r * T)) := by
-      have hneg := Real.exp_lt_one_iff.mpr (by linarith [mul_pos hr hT] : -(r * T) < 0)
-      linarith
-    have hprod : 0 < K * Real.exp (-(r * T)) := mul_pos hK hexp
-    have hsplit : K * (1 - Real.exp (-(r * T))) = K - K * Real.exp (-(r * T)) := by ring
-    rw [hsplit] at hregion
-    linarith
   have h2 := payoff_le_value (P := constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
     (𝓕 := natFiltration hWmeas) (W := constBtheta (μ := μ) hWmeas ((m - r) / σ) H)
     (K := K) (r := r) (q := 0) (σ := σ) (S := S_0) (T := T)
     hB hzeroQ hK.le hr.le hS.le
-  rw [max_eq_left (show 0 ≤ K - S_0 from by linarith)] at h2
   rw [hprice]
-  linarith
+  exact h1.trans_le ((le_max_left _ _).trans h2)
 
 end MathFin.Contracts.BlackScholes
