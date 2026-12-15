@@ -2180,6 +2180,35 @@
       }
     },
     {
+      "id": "mf-monte-carlo-antithetic-clt",
+      "name": "Antithetic Pair-Average Estimator: Consistency and the Half-Variance Bound",
+      "domain": "mathematical_finance",
+      "description": "For independent, identically distributed draws Z_i and a payoff H whose reflected copy H(-Z_0) is an equal-mean copy (the draw law symmetric under negation), the antithetic pair-average estimator, the sample mean of (H(Z_i)+H(-Z_i))/2, converges almost surely to E[H(Z_0)], and its one-draw variance is at most half the crude variance whenever the payoff anticorrelates with its reflection -- in particular for monotone H (Owen's safe harbor).",
+      "code": {
+        "lean": "import MathFin.Probability.Laws.MonteCarlo\n\nopen MeasureTheory ProbabilityTheory Filter Function\nopen scoped Topology\nopen MathFin.MonteCarlo\n\n/-- **The antithetic pair-average estimator is consistent, and for a monotone payoff of a\nsymmetrically reflected draw its variance is at most half the crude one** (Owen §8.2). Re-export\nof `antitheticPairPayoff_tendsto_ae`, `covariance_monotone_neg_nonpos` and\n`antitheticPairPayoff_variance_le_half` (`MathFin/Probability/Laws/MonteCarlo.lean`). -/\ntheorem monte_carlo_antithetic_pair_average {Ω : Type*} {mΩ : MeasurableSpace Ω}\n    {μ : Measure Ω} [IsProbabilityMeasure μ] {Z : ℕ → Ω → ℝ} {H : ℝ → ℝ} (hH : Measurable H)\n    (hint : Integrable (fun ω ↦ H (Z 0 ω)) μ) (hid : ∀ i, IdentDistrib (Z i) (Z 0) μ μ)\n    (hindep : _root_.Pairwise ((· ⟂ᵢ[μ] ·) on Z))\n    (hsymm : IdentDistrib (fun ω ↦ -Z 0 ω) (fun ω ↦ Z 0 ω) μ μ) (hmono : Monotone H)\n    (hL2 : MemLp (fun ω ↦ H (Z 0 ω)) 2 μ) :\n    (∀ᵐ ω ∂μ, Tendsto (fun n ↦ sampleMean (antitheticPairPayoff H (fun z : ℝ ↦ -z)) Z n ω) atTop\n        (𝓝 (∫ ω', H (Z 0 ω') ∂μ))) ∧\n    Var[fun ω ↦ antitheticPairPayoff H (fun z : ℝ ↦ -z) (Z 0 ω); μ]\n      ≤ Var[fun ω ↦ H (Z 0 ω); μ] / 2 := by\n  refine ⟨antitheticPairPayoff_tendsto_ae hH (by fun_prop) hint hid hindep hsymm, ?_⟩\n  exact antitheticPairPayoff_variance_le_half hH hL2 hsymm\n    (covariance_monotone_neg_nonpos hmono hH hsymm hL2)\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "A. B. Owen, Monte Carlo theory, methods and examples (§8.2); J. M. Hammersley and K. W. Morton, A new Monte Carlo technique: antithetic variates, Math. Proc. Camb. Phil. Soc. 52 (1956), 449-475; P. Glasserman, Monte Carlo Methods in Financial Engineering, Springer (2003), §1.1",
+        "citations": [
+          {
+            "key": "OwenMC",
+            "locator": "§8.2"
+          },
+          {
+            "key": "HammersleyMorton1956"
+          },
+          {
+            "key": "Glasserman2003",
+            "locator": "§1.1"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Re-export of antitheticPairPayoff_tendsto_ae, covariance_monotone_neg_nonpos and antitheticPairPayoff_variance_le_half (MathFin/Probability/Laws/MonteCarlo.lean): consistency is the module's strong law at the pair-average payoff, with the mean preserved by the symmetry hypothesis; the variance bound is Var[H]/2 + cov[H, H(-·)]/2 ≤ Var[H]/2 from the monotone two-copy argument. SCOPE: the reflection is negation on the real draw space; the variance bound is stated for one draw, no rate for the convergence, no identification of the mean with a price, and no antithetic CLT in this entry (the module proves antitheticPairPayoff_clt)."
+      }
+    },
+    {
       "id": "mf-mc-greeks-euler-step",
       "name": "Monte Carlo Greeks for the European Call and the Euler Step for GBM",
       "domain": "mathematical_finance",

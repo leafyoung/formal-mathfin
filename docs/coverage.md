@@ -62,6 +62,32 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### Antithetic pair-average estimator: consistency, half-variance, the CLT node, the pricer's namespace (2026-12-15)
+
+Advances #736. `MathFin/Probability/Laws/MonteCarlo.lean` gains the antithetic section: the
+pair-average payoff `antitheticPairPayoff H ρ` (Owen §8.2's reflected pair), its mean preserved
+under a symmetric draw law (`antitheticPairPayoff_integral_eq`), consistency at the pair
+(`antitheticPairPayoff_tendsto_ae`, Etemadi's strong law at the pair-average payoff) and the CLT
+at the pair (`antitheticPairPayoff_clt`) — the issue's observation that the estimator theorems
+"cover antithetic pairs once the draw is the pair and the payoff its average", made explicit.
+`antitheticPairPayoff_variance` splits the one-draw variance as
+`Var[H]/2 + cov[H, H∘ρ]/2` (Owen's eq. 8.3 without the 1/n), so
+`antitheticPairPayoff_variance_le_half` bounds it by half the crude variance under negative
+correlation, and `covariance_monotone_neg_nonpos` (with its antitone form) proves the monotone
+safe harbor `cov ≤ 0` by the two-copy argument for any symmetrically reflected real draw.
+Corpus entry `mf-monte-carlo-antithetic-clt` (benchmarks/black_scholes.json, after
+`mf-monte-carlo-sample-mean-consistency`). Blueprint: `thm:monte-carlo-clt`, a new proved node on
+`MathFin.MonteCarlo.sampleMean_clt` beside `thm:monte-carlo-consistency`. Not proved here: rates,
+studentized intervals, antithetic sampling with general involutions' optimality, and the
+Black–Scholes antithetic instances (delivered with the variance-reduction module).
+
+The namespace move the issue also asks: `MathFin/Models/BlackScholes/MonteCarloPricer.lean` now
+declares in `MathFin.Contracts.BlackScholes.MonteCarloPricer` instead of the `MathFin.MonteCarlo`
+namespace the Probability module owns; the declarations are unchanged, the callers
+(`MonteCarloMarket.lean`, `MathFinTest/TerminalClaim.lean`, the two pricer corpus snippets and the
+AxiomAuditGen guards) moved with it. No statement changed.
+
+
 ### The strong Markov property of Brownian motion (2026-12-12)
 
 Joint measurability of `X` when the sections are measurable and every path is continuous gives
