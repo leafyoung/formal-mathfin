@@ -71,7 +71,7 @@ under a symmetric draw law (`antitheticPairPayoff_integral_eq`), consistency at 
 at the pair (`antitheticPairPayoff_clt`) — the issue's observation that the estimator theorems
 "cover antithetic pairs once the draw is the pair and the payoff its average", made explicit.
 `antitheticPairPayoff_variance` splits the one-draw variance as
-`Var[H]/2 + cov[H, H∘ρ]/2` (Owen's eq. 8.3 without the 1/n), so
+`Var[H]/2 + cov[H, H∘ρ]/2` (Owen's eq. 8.3 at n = 2, one pair of evaluations averaged), so
 `antitheticPairPayoff_variance_le_half` bounds it by half the crude variance under negative
 correlation, and `covariance_monotone_neg_nonpos` (with its antitone form) proves the monotone
 safe harbor `cov ≤ 0` by the two-copy argument for any symmetrically reflected real draw.
