@@ -115,11 +115,11 @@ theorem monteCarlo_call_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
     {Z : ℕ → Ωs → ℝ} (hZ : ∀ j, HasLaw (Z j) (gaussianReal 0 1) ν)
     (hindep : iIndepFun Z ν) {K : ℝ} (hS₀ : 0 < S₀) (hK : 0 < K)
     (hσ : 0 < σ) (hT : 0 < (T : ℝ)) (hTH : T ≤ H) :
-    (∀ᵐ ω ∂ν, Tendsto (fun n ↦ MonteCarlo.mcCallMean S₀ K r σ T Z n ω) atTop
+    (∀ᵐ ω ∂ν, Tendsto (fun n ↦ MonteCarloPricer.mcCallMean S₀ K r σ T Z n ω) atTop
       (𝓝 ((market μ hWmeas S₀ m r σ).price
         (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall K T)))) ∧
     TendstoInDistribution
-      (fun (n : ℕ) ω ↦ Real.sqrt (n : ℝ) * (MonteCarlo.mcCallMean S₀ K r σ T Z n ω -
+      (fun (n : ℕ) ω ↦ Real.sqrt (n : ℝ) * (MonteCarloPricer.mcCallMean S₀ K r σ T Z n ω -
         (market μ hWmeas S₀ m r σ).price
           (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall K T)))
       atTop (id : ℝ → ℝ) (fun _ ↦ ν)
@@ -131,10 +131,10 @@ theorem monteCarlo_call_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
     ⟨⟨hS₀, hσ, hT, ⟨measurable_id.aemeasurable, Measure.map_id⟩⟩, hK⟩
   have hL2 : MemLp ((fun x : ℝ ↦ max (x - K) 0) ∘ bsTerminal S₀ r σ T) 2
       (gaussianReal 0 1) := by
-    simpa only [MonteCarlo.mcCallPayoff, Function.comp_def, id_eq, ← mul_assoc,
+    simpa only [MonteCarloPricer.mcCallPayoff, Function.comp_def, id_eq, ← mul_assoc,
       ← Real.exp_add, neg_mul,
       add_neg_cancel, Real.exp_zero, one_mul] using
-      (MonteCarlo.memLp2_mcCallPayoff hbs).const_mul (Real.exp (r * T))
+      (MonteCarloPricer.memLp2_mcCallPayoff hbs).const_mul (Real.exp (r * T))
   have hprice : (market μ hWmeas S₀ m r σ).price
       (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
       (TerminalClaim.onAsset () T (fun x : ℝ ↦ max (x - K) 0) hg) =
@@ -144,7 +144,7 @@ theorem monteCarlo_call_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
     rfl
   have h := monteCarlo_european_price hW hWmeas (m := m) hZ hindep hσ.ne' hT hTH hg hL2
   rw [hprice] at h
-  simpa only [MonteCarlo.mcCallMean, MonteCarlo.sampleMean, MonteCarlo.mcCallPayoff] using h
+  simpa only [MonteCarloPricer.mcCallMean, MonteCarlo.sampleMean, MonteCarloPricer.mcCallPayoff] using h
 
 /-- The existing European put contract is an instance of general Monte Carlo pricing.
 The payoff's square integrability is derived, and the center is its physical-market price. -/
@@ -152,11 +152,11 @@ theorem monteCarlo_put_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
     {Z : ℕ → Ωs → ℝ} (hZ : ∀ j, HasLaw (Z j) (gaussianReal 0 1) ν)
     (hindep : iIndepFun Z ν) {K : ℝ} (hS₀ : 0 < S₀) (hK : 0 < K)
     (hσ : 0 < σ) (hT : 0 < (T : ℝ)) (hTH : T ≤ H) :
-    (∀ᵐ ω ∂ν, Tendsto (fun n ↦ MonteCarlo.estimator S₀ K r σ T Z n ω) atTop
+    (∀ᵐ ω ∂ν, Tendsto (fun n ↦ MonteCarloPricer.estimator S₀ K r σ T Z n ω) atTop
       (𝓝 ((market μ hWmeas S₀ m r σ).price
         (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanPut K T)))) ∧
     TendstoInDistribution
-      (fun (n : ℕ) ω ↦ Real.sqrt (n : ℝ) * (MonteCarlo.estimator S₀ K r σ T Z n ω -
+      (fun (n : ℕ) ω ↦ Real.sqrt (n : ℝ) * (MonteCarloPricer.estimator S₀ K r σ T Z n ω -
         (market μ hWmeas S₀ m r σ).price
           (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanPut K T)))
       atTop (id : ℝ → ℝ) (fun _ ↦ ν)
@@ -168,10 +168,10 @@ theorem monteCarlo_put_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
     ⟨⟨hS₀, hσ, hT, ⟨measurable_id.aemeasurable, Measure.map_id⟩⟩, hK⟩
   have hL2 : MemLp ((fun x : ℝ ↦ max (K - x) 0) ∘ bsTerminal S₀ r σ T) 2
       (gaussianReal 0 1) := by
-    simpa only [MonteCarlo.payoff, Function.comp_def, id_eq, ← mul_assoc,
+    simpa only [MonteCarloPricer.payoff, Function.comp_def, id_eq, ← mul_assoc,
       ← Real.exp_add, neg_mul,
       add_neg_cancel, Real.exp_zero, one_mul] using
-      (MonteCarlo.memLp2_payoff hbs).const_mul (Real.exp (r * T))
+      (MonteCarloPricer.memLp2_payoff hbs).const_mul (Real.exp (r * T))
   have hprice : (market μ hWmeas S₀ m r σ).price
       (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
       (TerminalClaim.onAsset () T (fun x : ℝ ↦ max (K - x) 0) hg) =
@@ -181,6 +181,6 @@ theorem monteCarlo_put_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
     rfl
   have h := monteCarlo_european_price hW hWmeas (m := m) hZ hindep hσ.ne' hT hTH hg hL2
   rw [hprice] at h
-  simpa only [MonteCarlo.estimator, MonteCarlo.sampleMean, MonteCarlo.payoff] using h
+  simpa only [MonteCarloPricer.estimator, MonteCarlo.sampleMean, MonteCarloPricer.payoff] using h
 
 end MathFin.Contracts.BlackScholes

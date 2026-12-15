@@ -74,7 +74,7 @@ and multi-dimensional closed forms are future layers.
 
 ## Main results
 
-Public API (all in `namespace MathFin.MonteCarlo`):
+Public API (all in `namespace MathFin.Contracts.BlackScholes.MonteCarloPricer`):
 
 * `payoff_le` — the discounted-strike pointwise bound `payoff ≤ e^{-rT}·K`;
 * `integrable_payoff`, `memLp2_payoff` — the strong-law (`L¹`) and CLT (`L²`)
@@ -152,7 +152,7 @@ standard normal sample, MSC 91G60, MSC 65C05, JEL C63
 
 @[expose] public section
 
-namespace MathFin.MonteCarlo
+namespace MathFin.Contracts.BlackScholes.MonteCarloPricer
 
 open MeasureTheory ProbabilityTheory Real MathFin Filter Function
 open scoped NNReal ENNReal Topology
@@ -238,7 +238,7 @@ variable {Z : ℕ → Ω → ℝ}
 /-- The Monte Carlo estimator: the sample mean of `n` discounted put payoffs. -/
 noncomputable def estimator (S_0 K r σ T : ℝ) {Ω : Type*} (Z : ℕ → Ω → ℝ) (n : ℕ)
     (ω : Ω) : ℝ :=
-  sampleMean (payoff S_0 K r σ T) Z n ω
+  MonteCarlo.sampleMean (payoff S_0 K r σ T) Z n ω
 
 /-! ### Consistency (strong law, Etemadi pairwise form) -/
 
@@ -255,7 +255,7 @@ theorem consistency (h : BSCallHyp μ S_0 K r σ T (Z 0))
     ∀ᵐ ω ∂μ, Tendsto (fun n ↦ estimator S_0 K r σ T Z n ω) atTop
       (𝓝 (K * Real.exp (-r * T) * Phi (-(bsd2 S_0 K r σ T))
         - S_0 * Phi (-(bsd1 S_0 K r σ T)))) := by
-  filter_upwards [sampleMean_tendsto_ae (measurable_payoff S_0 K r σ T)
+  filter_upwards [MonteCarlo.sampleMean_tendsto_ae (measurable_payoff S_0 K r σ T)
     (integrable_payoff h) (fun i ↦ (hlaw i).identDistrib (hlaw 0)) hindep] with ω hω
   rw [← mean_eq_bsPut (Z := Z 0) h]
   exact hω
@@ -291,7 +291,7 @@ theorem clt_library (h : BSCallHyp μ S_0 K r σ T (Z 0))
         (∑ i ∈ Finset.range n, payoff S_0 K r σ T (Z i ω)
           - (n : ℝ) * ∫ ω', payoff S_0 K r σ T (Z 0 ω') ∂μ))
       atTop Y (fun _ ↦ μ) μ' :=
-  sampleMean_clt_library (measurable_payoff S_0 K r σ T) (memLp2_payoff h)
+  MonteCarlo.sampleMean_clt_library (measurable_payoff S_0 K r σ T) (memLp2_payoff h)
     (fun i ↦ (hlaw i).identDistrib (hlaw 0)) hindep hY
 
 /-- **Monte Carlo error bars, desk form**: `√n · (estimator n − P) ⇒ 𝓝(0, σ_H²)` in
@@ -305,7 +305,7 @@ theorem clt (h : BSCallHyp μ S_0 K r σ T (Z 0))
         (estimator S_0 K r σ T Z n ω - ∫ ω', payoff S_0 K r σ T (Z 0 ω') ∂μ))
       atTop (id : ℝ → ℝ) (fun _ ↦ μ)
       (gaussianReal 0 (Var[fun ω ↦ payoff S_0 K r σ T (Z 0 ω); μ]).toNNReal) :=
-  sampleMean_clt (measurable_payoff S_0 K r σ T) (memLp2_payoff h)
+  MonteCarlo.sampleMean_clt (measurable_payoff S_0 K r σ T) (memLp2_payoff h)
     (fun i ↦ (hlaw i).identDistrib (hlaw 0)) hindep
 
 end Ensemble
@@ -712,7 +712,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilit
 payoffs. -/
 noncomputable def mcCallMean (S_0 K r σ T : ℝ) {Ω : Type*} (Z : ℕ → Ω → ℝ) (n : ℕ)
     (ω : Ω) : ℝ :=
-  sampleMean (mcCallPayoff S_0 K r σ T) Z n ω
+  MonteCarlo.sampleMean (mcCallPayoff S_0 K r σ T) Z n ω
 
 /-- **Monte Carlo consistency for the call.**
 
@@ -726,7 +726,7 @@ theorem mc_call_consistency (h : BSCallHyp μ S_0 K r σ T (Z 0))
     ∀ᵐ ω ∂μ, Tendsto (fun n ↦ mcCallMean S_0 K r σ T Z n ω) atTop
       (𝓝 (S_0 * Phi (bsd1 S_0 K r σ T)
         - K * Real.exp (-r * T) * Phi (bsd2 S_0 K r σ T))) := by
-  filter_upwards [sampleMean_tendsto_ae (measurable_mcCallPayoff S_0 K r σ T)
+  filter_upwards [MonteCarlo.sampleMean_tendsto_ae (measurable_mcCallPayoff S_0 K r σ T)
     (integrable_mcCallPayoff h) (fun i ↦ (hlaw i).identDistrib (hlaw 0)) hindep] with ω hω
   rw [← mean_mcCallPayoff_eq_bsCall (Z := Z 0) h]
   exact hω
@@ -759,7 +759,7 @@ theorem mc_call_clt_library (h : BSCallHyp μ S_0 K r σ T (Z 0))
         (∑ i ∈ Finset.range n, mcCallPayoff S_0 K r σ T (Z i ω)
           - (n : ℝ) * ∫ ω', mcCallPayoff S_0 K r σ T (Z 0 ω') ∂μ))
       atTop Y (fun _ ↦ μ) μ' :=
-  sampleMean_clt_library (measurable_mcCallPayoff S_0 K r σ T) (memLp2_mcCallPayoff h)
+  MonteCarlo.sampleMean_clt_library (measurable_mcCallPayoff S_0 K r σ T) (memLp2_mcCallPayoff h)
     (fun i ↦ (hlaw i).identDistrib (hlaw 0)) hindep hY
 
 /-- **Monte Carlo error bars for the call, desk form**:
@@ -773,7 +773,7 @@ theorem mc_call_clt (h : BSCallHyp μ S_0 K r σ T (Z 0))
         (mcCallMean S_0 K r σ T Z n ω - ∫ ω', mcCallPayoff S_0 K r σ T (Z 0 ω') ∂μ))
       atTop (id : ℝ → ℝ) (fun _ ↦ μ)
       (gaussianReal 0 (Var[fun ω ↦ mcCallPayoff S_0 K r σ T (Z 0 ω); μ]).toNNReal) :=
-  sampleMean_clt (measurable_mcCallPayoff S_0 K r σ T) (memLp2_mcCallPayoff h)
+  MonteCarlo.sampleMean_clt (measurable_mcCallPayoff S_0 K r σ T) (memLp2_mcCallPayoff h)
     (fun i ↦ (hlaw i).identDistrib (hlaw 0)) hindep
 
 end CallEnsemble
@@ -1021,7 +1021,7 @@ theorem multiD_consistency {W : ℕ → Ω → (Fin d → ℝ)} {H : (Fin d → 
       rw [(hlaw 0).map_eq]
       exact hint.aestronglyMeasurable
     rw [← integral_map (hlaw 0).aemeasurable hAESM, (hlaw 0).map_eq]
-  filter_upwards [sampleMean_tendsto_ae hHmeas hint0
+  filter_upwards [MonteCarlo.sampleMean_tendsto_ae hHmeas hint0
     (fun i ↦ (hlaw i).identDistrib (hlaw 0)) hindep] with ω hω
   rw [← heq]
   exact hω
@@ -1122,4 +1122,4 @@ theorem mc_call_clt_canonical (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (hT :
 
 end Canonical
 
-end MathFin.MonteCarlo
+end MathFin.Contracts.BlackScholes.MonteCarloPricer
