@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Pavel Gusev. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Pavel Gusev
+Authors: Pavel Gusev, Yang Ye
 -/
 module
 
@@ -51,6 +51,11 @@ each comparison of prices into a comparison of `I K` with the curve.
   `limsup_impliedVol_eq_piterbargValue`: the two halves of the `limsup` in `ℝ≥0∞` and the
   identity, for a rate `ℓ ∈ [0, ∞]`.
 * `limsup_impliedVol_eq`: the `limsup` as a real number, for `0 < ℓ < ∞`.
+* `eventually_impliedVol_le_log_scale`, `eventually_le_impliedVol_log_scale`: the two one-sided
+  bounds at the scale `log (1 / C)`, stated as eventual implications.
+* `tendsto_impliedVol_log_scale`: the scale-free limit `I K · √(log (1 / C K)) / log K → 1 / √(2T)`
+  (Gulisashvili's formula (22)); `limsup_impliedVol_log_scale_eq` and
+  `liminf_impliedVol_log_scale_eq` are its `limsup` trunk and `liminf` dual.
 
 ## References
 

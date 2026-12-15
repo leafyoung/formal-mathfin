@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Pavel Gusev. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Pavel Gusev, Raphael Coelho
+Authors: Pavel Gusev, Raphael Coelho, Yang Ye
 -/
 module
 
@@ -60,6 +60,8 @@ about the implied volatility of a terminal law is a statement about a market.
   `Market.IsPricingMeasure.exists_isLargeStrikeImpliedVol` and
   `Market.IsStockPriceModel.exists_isLargeStrikeImpliedVol` state that one exists.
 * `Market.limsup_impliedVol_eq`: if the call prices decay like `exp (−ℓ · w K)`, then
+* `Market.tendsto_impliedVol_log_scale`: the scale-free limit, `I K · √(log (1 / C K)) /
+  log K → 1 / √(2T)` when the calls decay faster than every power.
   `limsup I K · √(w K) / log K = 1 / √(2 T ℓ)`.
 * `Market.IsLargeStrikeImpliedVol.eventuallyEq`: two implied volatilities at large strikes agree
   eventually.
@@ -258,5 +260,23 @@ theorem limsup_impliedVol_eq {w I : ℝ → ℝ} {ℓ : ℝ}
       ∃ᶠ K in atTop, a * rexp (-p * w K) ≤ M.price Q (europeanCall K T)) :
     limsup (fun K ↦ I K * √(w K) / Real.log K) atTop = 1 / √(2 * T * ℓ) :=
   MathFin.limsup_impliedVol_eq hw (NNReal.coe_pos.2 hT) hS hℓ hI hle hge
+
+/-- **The scale-free limit of a market's implied volatility** (Gulisashvili's formula (22)). If
+the call price `C K` stays positive and decays faster than every power
+(`log (1 / C K) / log K → ∞`), then every implied volatility of the calls at large strikes
+satisfies `I K · √(log (1 / C K)) / log K → 1 / √(2T)`. -/
+theorem tendsto_impliedVol_log_scale {C I : ℝ → ℝ}
+    (hw : Tendsto (fun K ↦ -Real.log (C K) / Real.log K) atTop atTop) (hT : 0 < T)
+    (hS : 0 < M.price Q (.pay T (.obs () T)))
+    (hC : ∀ᶠ K in atTop, 0 < C K)
+    (hCeq : ∀ᶠ K in atTop, C K = M.price Q (europeanCall K T))
+    (hI : M.IsLargeStrikeImpliedVol Q r T I) :
+    Tendsto (fun K ↦ I K * Real.sqrt (-Real.log (C K)) / Real.log K) atTop
+      (𝓝 (1 / Real.sqrt (2 * T))) := by
+  have hI' : ∀ᶠ K in atTop, 0 < I K ∧
+      bsV K r (I K) (M.price Q (.pay T (.obs () T))) T = C K := by
+    filter_upwards [hI, hCeq] with K hIK hCK
+    exact ⟨hIK.1, hIK.2.trans hCK.symm⟩
+  exact MathFin.tendsto_impliedVol_log_scale hw (NNReal.coe_pos.2 hT) hS hC hI'
 
 end MathFin.Market
