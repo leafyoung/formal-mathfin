@@ -511,4 +511,179 @@ theorem limsup_impliedVol_eq (hw : Tendsto (fun K ↦ w K / Real.log K) atTop at
     (fun p hp0 hp ↦ hle p (NNReal.coe_pos.2 hp0) (by exact_mod_cast hp))
     (fun p hp ↦ hge p (by exact_mod_cast hp))
 
+/-! ### The scale-free limit -/
+
+private theorem exp_neg_log_self {x : ℝ} (hx : 0 < x) :
+    Real.exp (-(1:ℝ) * -Real.log x) = x := by
+  rw [neg_mul, one_mul, neg_neg, Real.exp_log hx]
+
+private theorem one_div_rpow_sq_lt_one {c T : ℝ} (hc : 0 < c) (hT : 0 < T)
+    (h : 1 / Real.sqrt (2 * T) < c) : 1 / (2 * c ^ 2 * T) < 1 := by
+  have h1 : (1:ℝ) < c * Real.sqrt (2 * T) :=
+    div_lt_iff₀ (Real.sqrt_pos.2 (by linarith : (0:ℝ) < 2 * T)) |>.1 h
+  have h2 : (c * Real.sqrt (2 * T)) ^ 2 = 2 * c ^ 2 * T := by
+    rw [mul_pow, Real.sq_sqrt (by linarith : (0:ℝ) ≤ 2 * T)]; ring
+  refine div_lt_iff₀ (by positivity) |>.2 ?_
+  calc (1:ℝ) < c * Real.sqrt (2 * T) := h1
+    _ ≤ (c * Real.sqrt (2 * T)) ^ 2 := by nlinarith
+    _ = 2 * c ^ 2 * T := h2
+    _ = 1 * (2 * c ^ 2 * T) := (one_mul _).symm
+
+private theorem one_lt_one_div_rpow_sq {c T : ℝ} (hc : 0 < c) (hT : 0 < T)
+    (h : c < 1 / Real.sqrt (2 * T)) : 1 < 1 / (2 * c ^ 2 * T) := by
+  have h1 : c * Real.sqrt (2 * T) < (1:ℝ) :=
+    lt_div_iff₀ (Real.sqrt_pos.2 (by linarith : (0:ℝ) < 2 * T)) |>.1 h
+  have h2 : (c * Real.sqrt (2 * T)) ^ 2 = 2 * c ^ 2 * T := by
+    rw [mul_pow, Real.sq_sqrt (by linarith : (0:ℝ) ≤ 2 * T)]; ring
+  have hx0 : (0:ℝ) < c * Real.sqrt (2 * T) := mul_pos hc (Real.sqrt_pos.2 (by linarith))
+  refine lt_div_iff₀ (by positivity) |>.2 ?_
+  calc (1:ℝ) * (2 * c ^ 2 * T) = (c * Real.sqrt (2 * T)) ^ 2 := by rw [one_mul, ← h2]
+    _ < (1:ℝ) := by nlinarith
+
+/-- **A call price eventually above `a · exp (−ℓ · w)` keeps the implied volatility up.** The
+eventual form of `frequently_le_impliedVol`: if `a · exp (−ℓ · w K) ≤ C K` eventually, with
+`a > 0`, and `ℓ < 1 / (2c²T)`, then `c ≤ I K · √(w K) / log K` eventually. -/
+theorem eventually_le_impliedVol (hw : Tendsto (fun K ↦ w K / Real.log K) atTop atTop)
+    (hc : 0 < c) (hT : 0 < T) (hS : 0 < S) {C I : ℝ → ℝ} {a ℓ : ℝ} (ha : 0 < a)
+    (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsV K r (I K) S T = C K)
+    (hC : ∀ᶠ K in atTop, a * Real.exp (-ℓ * w K) ≤ C K) (hcℓ : ℓ < 1 / (2 * c ^ 2 * T)) :
+    ∀ᶠ K in atTop, c ≤ I K * √(w K) / Real.log K := by
+  obtain ⟨m, hm1, hm2⟩ := exists_between hcℓ
+  have hW := tendsto_atTop_of_tendsto_div_log hw
+  filter_upwards [eventually_bsV_curve_le_exp (r := r) hw hc hT hS hm2, hI, hC,
+    hW.eventually_gt_atTop 0, eventually_le_exp_mul_of_tendsto_atTop hW a⁻¹ (sub_pos.2 hm1),
+    Real.tendsto_log_atTop.eventually_gt_atTop 0, eventually_gt_atTop 0]
+    with K hup hIK hCK hWK haK hL hK0
+  have hs : 0 < √(w K) := Real.sqrt_pos.2 hWK
+  have hσ0 : 0 < c * Real.log K / √(w K) := by positivity
+  rw [le_div_iff₀ hL, ← div_le_iff₀ hs]
+  refine ((strictMonoOn_bsV_sigma (r := r) hK0 hT hS).le_iff_le (mem_Ioi.2 hσ0)
+    (mem_Ioi.2 hIK.1)).1 ?_
+  calc bsV K r (c * Real.log K / √(w K)) S T ≤ Real.exp (-m * w K) := hup
+    _ = a * (a⁻¹ * Real.exp (-m * w K)) := (mul_inv_cancel_left₀ ha.ne' _).symm
+    _ ≤ a * (Real.exp ((m - ℓ) * w K) * Real.exp (-m * w K)) := by gcongr
+    _ = a * Real.exp (-ℓ * w K) := by rw [← Real.exp_add]; ring_nf
+    _ ≤ C K := hCK
+    _ = bsV K r (I K) S T := hIK.2.symm
+
+/-- **The scale-free upper tail** (the upper half of Gulisashvili's formula (22)). If the call
+price stays positive and decays faster than every power (`log (1 / C K) / log K → ∞`), then for
+every `c > 1 / √(2T)` the implied volatility satisfies `I K · √(log (1 / C K)) / log K ≤ c`
+eventually: the bound of `eventually_impliedVol_le` at the scale `log (1 / C)` with rate `1`,
+where the decay hypothesis `C K ≤ exp (−log (1 / C K))` is an identity. -/
+theorem eventually_impliedVol_le_log_scale {C I : ℝ → ℝ}
+    (hw : Tendsto (fun K ↦ -Real.log (C K) / Real.log K) atTop atTop)
+    (hc : 0 < c) (hT : 0 < T) (hS : 0 < S)
+    (hC : ∀ᶠ K in atTop, 0 < C K)
+    (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsV K r (I K) S T = C K)
+    (hcc : 1 / Real.sqrt (2 * T) < c) :
+    ∀ᶠ K in atTop, I K * Real.sqrt (-Real.log (C K)) / Real.log K ≤ c := by
+  have hCle : ∀ᶠ K in atTop, C K ≤ (1:ℝ) * Real.exp (-(1:ℝ) * -Real.log (C K)) := by
+    filter_upwards [hC] with K hCK
+    rw [one_mul, exp_neg_log_self hCK]
+  exact eventually_impliedVol_le (w := fun K ↦ -Real.log (C K)) (ℓ := 1) (A := 1) hw hc hT hS hI
+    hCle (one_div_rpow_sq_lt_one hc hT hcc)
+
+/-- **The scale-free lower tail** (the lower half of Gulisashvili's formula (22)). If the call
+price stays positive and decays faster than every power, then for every `c < 1 / √(2T)` the
+implied volatility satisfies `c ≤ I K · √(log (1 / C K)) / log K` eventually: the bound of
+`eventually_le_impliedVol` at the scale `log (1 / C)` with rate `1`, where the decay hypothesis
+`exp (−log (1 / C K)) ≤ C K` is an identity. -/
+theorem eventually_le_impliedVol_log_scale {C I : ℝ → ℝ}
+    (hw : Tendsto (fun K ↦ -Real.log (C K) / Real.log K) atTop atTop)
+    (hc : 0 < c) (hT : 0 < T) (hS : 0 < S)
+    (hC : ∀ᶠ K in atTop, 0 < C K)
+    (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsV K r (I K) S T = C K)
+    (hcc : c < 1 / Real.sqrt (2 * T)) :
+    ∀ᶠ K in atTop, c ≤ I K * Real.sqrt (-Real.log (C K)) / Real.log K := by
+  have hCge : ∀ᶠ K in atTop, (1:ℝ) * Real.exp (-(1:ℝ) * -Real.log (C K)) ≤ C K := by
+    filter_upwards [hC] with K hCK
+    rw [one_mul, exp_neg_log_self hCK]
+  exact eventually_le_impliedVol (w := fun K ↦ -Real.log (C K)) (ℓ := 1) (a := 1) hw hc hT hS
+    one_pos hI hCge (by linarith [one_lt_one_div_rpow_sq hc hT hcc])
+
+/-- The implied volatility at the scale `log (1 / C)` is eventually nonnegative. -/
+private theorem eventually_nonneg_log_scale {C I : ℝ → ℝ}
+    (hw : Tendsto (fun K ↦ -Real.log (C K) / Real.log K) atTop atTop)
+    (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsV K r (I K) S T = C K) :
+    ∀ᶠ K in atTop, 0 ≤ I K * Real.sqrt (-Real.log (C K)) / Real.log K := by
+  filter_upwards [hI, (tendsto_atTop_of_tendsto_div_log hw).eventually_ge_atTop 0,
+    Real.tendsto_log_atTop.eventually_gt_atTop 0] with K hIK hWK hLK
+  exact div_nonneg (mul_nonneg hIK.1.le (Real.sqrt_nonneg _)) hLK.le
+
+/-- **The scale-free limit** (Gulisashvili's formula (22)). If the call price stays positive and
+decays faster than every power (`log (1 / C K) / log K → ∞`), the implied volatility at the
+scale `log (1 / C)` tends to `1 / √(2T)`:
+
+`I K · √(log (1 / C K)) / log K → 1 / √(2T)`.
+
+The one-sided bounds are `eventually_impliedVol_le_log_scale` and
+`eventually_le_impliedVol_log_scale`; the `limsup` trunk and the `liminf` dual are
+`limsup_impliedVol_log_scale_eq` and `liminf_impliedVol_log_scale_eq`. -/
+theorem tendsto_impliedVol_log_scale {C I : ℝ → ℝ}
+    (hw : Tendsto (fun K ↦ -Real.log (C K) / Real.log K) atTop atTop)
+    (hT : 0 < T) (hS : 0 < S)
+    (hC : ∀ᶠ K in atTop, 0 < C K)
+    (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsV K r (I K) S T = C K) :
+    Tendsto (fun K ↦ I K * Real.sqrt (-Real.log (C K)) / Real.log K) atTop
+      (𝓝 (1 / Real.sqrt (2 * T))) := by
+  have hL0 : (0:ℝ) < 1 / Real.sqrt (2 * T) :=
+    div_pos one_pos (Real.sqrt_pos.2 (by linarith : (0:ℝ) < 2 * T))
+  have hbdd : ∀ ε > 0, ∀ᶠ K in atTop,
+      |I K * Real.sqrt (-Real.log (C K)) / Real.log K - 1 / Real.sqrt (2 * T)| < ε := by
+    intro ε hε
+    rcases lt_or_ge ε (1 / Real.sqrt (2 * T)) with hεL | hεL
+    · have hlo : ∀ᶠ K in atTop, 1 / Real.sqrt (2 * T) - ε / 2 ≤
+          I K * Real.sqrt (-Real.log (C K)) / Real.log K :=
+        eventually_le_impliedVol_log_scale (c := 1 / Real.sqrt (2 * T) - ε / 2) hw
+          (by linarith) hT hS hC hI (by linarith)
+      have hhi : ∀ᶠ K in atTop, I K * Real.sqrt (-Real.log (C K)) / Real.log K
+          ≤ 1 / Real.sqrt (2 * T) + ε / 2 :=
+        eventually_impliedVol_le_log_scale (c := 1 / Real.sqrt (2 * T) + ε / 2) hw
+          (by linarith [hL0, hε]) hT hS hC hI (by linarith [hε])
+      filter_upwards [hlo, hhi] with K h₁ h₂
+      rw [abs_lt]
+      exact ⟨by linarith, by linarith⟩
+    · have hhi : ∀ᶠ K in atTop, I K * Real.sqrt (-Real.log (C K)) / Real.log K
+          ≤ 1 / Real.sqrt (2 * T) + ε / 2 :=
+        eventually_impliedVol_le_log_scale (c := 1 / Real.sqrt (2 * T) + ε / 2) hw
+          (by linarith [hL0, hε]) hT hS hC hI (by linarith [hε])
+      filter_upwards [hhi, hI, (tendsto_atTop_of_tendsto_div_log hw).eventually_gt_atTop 0,
+        Real.tendsto_log_atTop.eventually_gt_atTop 0] with K h₂ hIK hWK hLK
+      have hpos : (0:ℝ) < I K * Real.sqrt (-Real.log (C K)) / Real.log K :=
+        div_pos (mul_pos hIK.1 (Real.sqrt_pos.2 hWK)) hLK
+      rw [abs_lt]
+      exact ⟨by linarith, by linarith⟩
+  have hzero : Tendsto
+      (fun K ↦ dist (I K * Real.sqrt (-Real.log (C K)) / Real.log K)
+        (1 / Real.sqrt (2 * T))) atTop (𝓝 0) :=
+    Metric.nhds_basis_ball.tendsto_right_iff.2 fun r hr ↦ by
+      filter_upwards [hbdd r hr] with K hK
+      rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg (dist_nonneg), Real.dist_eq]
+      exact hK
+  exact tendsto_iff_dist_tendsto_zero.2 hzero
+
+/-- **The scale-free limit, upper side**: the `limsup` of the implied volatility at the scale
+`log (1 / C)` is `1 / √(2T)`, the trunk statement of Gulisashvili's formula (22). -/
+theorem limsup_impliedVol_log_scale_eq {C I : ℝ → ℝ}
+    (hw : Tendsto (fun K ↦ -Real.log (C K) / Real.log K) atTop atTop)
+    (hT : 0 < T) (hS : 0 < S)
+    (hC : ∀ᶠ K in atTop, 0 < C K)
+    (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsV K r (I K) S T = C K) :
+    limsup (fun K ↦ I K * Real.sqrt (-Real.log (C K)) / Real.log K) atTop
+      = 1 / Real.sqrt (2 * T) :=
+  (tendsto_impliedVol_log_scale hw hT hS hC hI).limsup_eq
+
+/-- **The scale-free limit, lower side**: the `liminf` dual. At the scale `log (1 / C)` the
+implied volatility satisfies `liminf I K · √(log (1 / C K)) / log K = 1 / √(2T)`, because the
+lower tail bound of `eventually_le_impliedVol_log_scale` holds eventually, not just frequently. -/
+theorem liminf_impliedVol_log_scale_eq {C I : ℝ → ℝ}
+    (hw : Tendsto (fun K ↦ -Real.log (C K) / Real.log K) atTop atTop)
+    (hT : 0 < T) (hS : 0 < S)
+    (hC : ∀ᶠ K in atTop, 0 < C K)
+    (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsV K r (I K) S T = C K) :
+    liminf (fun K ↦ I K * Real.sqrt (-Real.log (C K)) / Real.log K) atTop
+      = 1 / Real.sqrt (2 * T) :=
+  (tendsto_impliedVol_log_scale hw hT hS hC hI).liminf_eq
+
 end MathFin
