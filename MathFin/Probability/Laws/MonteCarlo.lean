@@ -526,16 +526,7 @@ theorem covariance_antitone_neg_nonpos_gaussian [IsProbabilityMeasure μ] {W : �
     (hlaw : HasLaw W (gaussianReal 0 1) μ) (hL2 : MemLp (fun ω ↦ g (W ω)) 2 μ) :
     cov[fun ω ↦ g (W ω), fun ω ↦ g (-W ω); μ] ≤ 0 := by
   have hsymm := identDistrib_neg_of_gaussian hlaw
-  have hmono' : Monotone (fun z : ℝ ↦ g (-z)) := fun a b hab =>
-    hanti (show -b ≤ -a by linarith)
-  have h := covariance_monotone_neg_nonpos (μ := μ) (W := W) (g := fun z : ℝ ↦ g (-z))
-    hmono' (hg.comp measurable_id.neg) hsymm
-    ((hsymm.comp hg).symm.memLp_snd hL2)
-  have hfix : (fun ω ↦ (fun z : ℝ ↦ g (-z)) (-W ω)) = fun ω ↦ g (W ω) := by
-    funext ω
-    simp
-  rw [hfix, covariance_comm] at h
-  exact h
+  exact covariance_antitone_neg_nonpos hanti hg hsymm hL2
 
 /-- **Antithetic error bars**: the CLT at the pair. The pair draws are independent and
 identically distributed, so `√n · (pair-mean_n − 𝔼[H∘Z 0])` converges in distribution to the
