@@ -138,21 +138,6 @@ lemma measurableSet_hkSurvivesDown (hBmeas : ∀ t, Measurable (B t)) (m σ c T 
   MeasurableSet.preimage (measurableSet_hkSurvivesDownPath m σ c T)
     (measurable_pi_iff.2 hBmeas)
 
-/-- A real-valued continuous function on `ℝ≥0` is continuous at a point, stated with real
-absolute values. -/
-private lemma continuousAt_real_eps {F : ℝ≥0 → ℝ} (hF : Continuous F) (s : ℝ≥0) (r : ℝ)
-    (hr : 0 < r) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ x : ℝ≥0, abs ((x : ℝ) - (s : ℝ)) < δ → abs (F x - F s) < r := by
-  obtain ⟨δ, hδpos, hδ⟩ := Metric.continuousAt_iff.1
-    (show ContinuousAt F s from hF.continuousAt) r hr
-  refine ⟨δ, hδpos, fun x hx ↦ ?_⟩
-  have hval : dist (F x) (F s) < r :=
-    hδ (by
-      rw [(show dist x s = abs ((x : ℝ) - (s : ℝ)) from NNReal.dist_eq x s), abs_lt]
-      rw [abs_lt] at hx
-      exact hx)
-  exact hval
-
 /-- On a continuous path, the grid-carrier condition is the strict pathwise survival
 condition: the rational grid is dense in `[0, T]` (forward direction) and the position attains
 its minimum on the compact `[0, T]` (backward one). -/
@@ -164,9 +149,18 @@ private lemma grid_survival_iff {p : ℝ≥0 → ℝ} (hp : Continuous p) (m σ 
   constructor
   · rintro ⟨n, hnall⟩ ⟨s, hs, hle⟩
     -- a grid point near `s` has position within `1/(n+1)` of the position at `s`
-    obtain ⟨δ, hδpos, hδ⟩ :=
-      continuousAt_real_eps hF s (1 / ((n : ℝ) + 1))
-        (show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity)
+    obtain ⟨δ, hδpos, hδ⟩ := Metric.continuousAt_iff.1
+      (show ContinuousAt (fun s : ℝ≥0 ↦ m * s + σ * p s) s from hF.continuousAt)
+      (1 / ((n : ℝ) + 1)) (show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity)
+    have hδabs : ∀ x : ℝ≥0, abs ((x : ℝ) - (s : ℝ)) < δ →
+        abs (m * (x : ℝ) + σ * p x - (m * (s : ℝ) + σ * p s)) < 1 / ((n : ℝ) + 1) := by
+      intro x hx
+      have hval := hδ (by
+        rw [(show dist x s = abs ((x : ℝ) - (s : ℝ)) from NNReal.dist_eq x s), abs_lt]
+        rw [abs_lt] at hx
+        exact hx)
+      rw [Real.dist_eq] at hval
+      exact hval
     obtain ⟨q, hq0, hqT, hqabs⟩ :
         ∃ q : ℚ, (0 : ℝ) ≤ q ∧ q ≤ T ∧ abs ((q : ℝ) - (s : ℝ)) < δ := by
       have hsnn : (0 : ℝ) ≤ (s : ℝ) := NNReal.coe_nonneg s
@@ -183,7 +177,7 @@ private lemma grid_survival_iff {p : ℝ≥0 → ℝ} (hp : Continuous p) (m σ 
         constructor <;> linarith
     have hqval : abs (m * ((⟨q, hq0⟩ : ℝ≥0) : ℝ) + σ * p (⟨q, hq0⟩ : ℝ≥0)
         - (m * (s : ℝ) + σ * p s)) < 1 / ((n : ℝ) + 1) :=
-      hδ (⟨q, hq0⟩ : ℝ≥0) hqabs
+      hδabs (⟨q, hq0⟩ : ℝ≥0) hqabs
     rw [abs_lt] at hqval
     have hgrid : c + 1 / ((n : ℝ) + 1)
         ≤ m * ((⟨q, hq0⟩ : ℝ≥0) : ℝ) + σ * p (⟨q, hq0⟩ : ℝ≥0) := hnall ⟨q, hq0, hqT⟩
@@ -209,33 +203,6 @@ private lemma grid_survival_iff {p : ℝ≥0 → ℝ} (hp : Continuous p) (m σ 
       have hX : (0:ℝ) < m * z + σ * p z - c := hpos
       linarith
     linarith
-
-omit [IsProbabilityMeasure P] in
-/-- Two sets whose symmetric difference sits in a null set have equal measures: applied to an
-event and the complement of a (not necessarily measurable) hit set under an a.e.
-membership equivalence. -/
-private lemma measure_ae_eq_compl {E hit : Set Ω}
-    (hiff : ∀ᵐ ω ∂P, ω ∈ E ↔ ω ∈ hitᶜ) : P hit = P Eᶜ := by
-  have hA0 : P {ω | ¬(ω ∈ E ↔ ω ∈ hitᶜ)} = 0 := ae_iff.1 hiff
-  have hincl1 : hit ⊆ Eᶜ ∪ {ω | ¬(ω ∈ E ↔ ω ∈ hitᶜ)} := by
-    intro ω hω
-    by_cases hEc : ω ∈ Eᶜ
-    · exact Or.inl hEc
-    · exact Or.inr (by rw [Set.mem_ofPred_eq]; exact fun hI ↦ (hI.mp (not_not.1 hEc)) hω)
-  have hincl2 : Eᶜ ⊆ hit ∪ {ω | ¬(ω ∈ E ↔ ω ∈ hitᶜ)} := by
-    intro ω hω
-    by_cases hhit : ω ∈ hit
-    · exact Or.inl hhit
-    · exact Or.inr (by rw [Set.mem_ofPred_eq]; exact fun hI ↦ hω (hI.mpr hhit))
-  refine le_antisymm ?_ ?_
-  · calc P hit ≤ P (Eᶜ ∪ {ω | ¬(ω ∈ E ↔ ω ∈ hitᶜ)}) := measure_mono hincl1
-      _ ≤ P Eᶜ + P {ω | ¬(ω ∈ E ↔ ω ∈ hitᶜ)} :=
-          measure_union_le Eᶜ {ω | ¬(ω ∈ E ↔ ω ∈ hitᶜ)}
-      _ = P Eᶜ := by rw [hA0, add_zero]
-  · calc P Eᶜ ≤ P (hit ∪ {ω | ¬(ω ∈ E ↔ ω ∈ hitᶜ)}) := measure_mono hincl2
-      _ ≤ P hit + P {ω | ¬(ω ∈ E ↔ ω ∈ hitᶜ)} :=
-          measure_union_le hit {ω | ¬(ω ∈ E ↔ ω ∈ hitᶜ)}
-      _ = P hit := by rw [hA0, add_zero]
 
 /-- **The survival probability of asset 2 at a down barrier.** For a Brownian motion `B`, a
 log-position `m·s + σ·Bₛ` with `σ > 0`, a level `c < 0` below the start and `T > 0`, the
@@ -268,7 +235,19 @@ theorem real_measure_hkSurvivesDown_eq (hB : IsBrownianReal B P) (hBmeas : ∀ t
     simp only [hkSurvivesDown, Set.mem_compl_iff, Set.mem_ofPred_eq]
     rw [← grid_survival_iff hcont m σ c T hT]
   have hdance : P {ω | ∃ s : ℝ≥0, s ≤ (⟨T, hT.le⟩ : ℝ≥0) ∧ m * s + σ * B s ω ≤ c}
-      = P (hkSurvivesDown B m σ c T)ᶜ := measure_ae_eq_compl hiff
+      = P (hkSurvivesDown B m σ c T)ᶜ := by
+    have hset : {ω | ∃ s : ℝ≥0, s ≤ (⟨T, hT.le⟩ : ℝ≥0) ∧ m * s + σ * B s ω ≤ c}
+        =ᵐ[P] (hkSurvivesDown B m σ c T)ᶜ := by
+      filter_upwards [hiff] with ω hω
+      simp only [Set.mem_compl_iff] at hω ⊢
+      constructor
+      · intro hhit
+        by_contra he
+        exact hω.mp he hhit
+      · intro hsurv
+        by_contra hhit
+        exact hsurv (hω.mpr hhit)
+    exact measure_congr hset
   have hPEle : P (hkSurvivesDown B m σ c T) ≤ (1 : ℝ≥0∞) := by
     calc P (hkSurvivesDown B m σ c T) ≤ P Set.univ := measure_mono (Set.subset_univ _)
       _ = 1 := measure_univ
