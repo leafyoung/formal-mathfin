@@ -4044,10 +4044,10 @@
     },
     "mf-heynen-kat-independent-bs-factor": {
       "benchmark_file": "exotic_options.json",
-      "date": "2026-12-10",
-      "elapsed_s": 2.3,
-      "input_hash": "08a3739eb90edff8f745971e31dcef0b60285037e85ad13af9ae104c9f1771bf",
-      "verified_at_commit": "365854f"
+      "date": "2026-12-16",
+      "elapsed_s": 5.2,
+      "input_hash": "0734626e0b755bd41cabf852186a174afef96915fae76994181666ba16df54d7",
+      "verified_at_commit": "9eee713"
     },
     "mf-higher-greeks-color": {
       "benchmark_file": "black_scholes.json",
