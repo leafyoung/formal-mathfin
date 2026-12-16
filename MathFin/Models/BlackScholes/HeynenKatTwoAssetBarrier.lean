@@ -65,14 +65,16 @@ and the four knock-out prices are `A(1,-1)` (down-out call), `A(1,1)` (up-out ca
   checks only that `φ` enters as `(φeᵢ, −ηφρ)`; and the sum has no payoff meaning, since the two
   formulas apply to the disjoint regimes `S₂ > H` and `S₂ < H`.
 
-**Scope.** This module transcribes the closed form and proves the two identities above; it does
-not derive the formula as a discounted expected payoff. That needs the joint law of one GBM and
-the running extremum of a correlated second one, which the library does not have (the discrete
-reflection principle is `Models/Binomial/BarrierReflection.lean`). Knock-in values are not stated:
-they
-follow from in–out parity (`knockIn_add_knockOut_eq_vanilla`,
-`Models/BlackScholes/BarrierParity.lean`)
-once `heynenKatA` is identified with a discounted expected payoff, which this module does not do.
+**Scope.** This module transcribes the closed form and proves the two identities above. At
+correlation `0` the knock-out price is derived as a discounted expected payoff in
+`Models/BlackScholes/HeynenKatTwoAssetDerivation.lean`: with independent drivers, the price
+factors as the Black–Scholes value of the option on asset 1 times the survival probability of
+asset 2's drifted log-position, in closed form by the reflection principle for the running
+minimum (`measure_exists_drift_le`, `Models/BlackScholes/RunningMinimumDrift.lean`). The
+correlated case `ρ ≠ 0` — the joint law of one GBM and the running extremum of a correlated
+second one — is not derived here and stays a transcription. Knock-in values are not stated:
+they follow from in–out parity (`knockIn_add_knockOut_eq_vanilla`,
+`Models/BlackScholes/BarrierParity.lean`) applied to the derived knock-out prices.
 
 ## References
 

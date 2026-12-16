@@ -792,6 +792,7 @@ public import MathFin.Models.BlackScholes.ExchangeOption
 public import MathFin.Models.BlackScholes.StulzTwoAssetRainbow
 public import MathFin.Models.BlackScholes.StulzDerivation
 public import MathFin.Models.BlackScholes.HeynenKatTwoAssetBarrier
+public import MathFin.Models.BlackScholes.HeynenKatTwoAssetDerivation
 -- Margrabe BSCallHyp grounding from a joint two-GBM gaussian model (leap-3 closure)
 public import MathFin.Models.BlackScholes.MargrabeGrounding
 -- Kirk's (1995) approximation for spread options (K ≠ 0), a Garman-normal-form instance

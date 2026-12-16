@@ -62,6 +62,30 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### Heynen–Kat's two-asset barrier option at correlation zero (2026-12-16)
+
+`mf-heynen-kat-independent-bs-factor` upgrades from reduced core to full, answering the
+correlation-zero part of [issue #767](https://github.com/formal-applied-math/formal-mathfin/issues/767).
+The new module `MathFin/Models/BlackScholes/HeynenKatTwoAssetDerivation.lean` derives the
+knock-out price as a discounted expected payoff: `heynenKat_downOut_call_price` shows that for
+asset 1 driven by a standard normal `W₁` independent of asset 2's Brownian motion `B`, the mean
+of `e^{−rT}(S¹_T − X)⁺` killed when asset 2's log-position `hkMu b₂ σ₂·s + σ₂·Bₛ` reaches the
+log-barrier `log(H/S₂)` equals the transcribed value `heynenKatA 1 (−1) … 0`. Three
+ingredients: independence factors the payoff times the survival indicator into the
+Black–Scholes call times the survival probability (`integral_payoff_mul_survival_eq`, via
+`IndepFun.integral_fun_comp_mul_comp`); the survival event is the measurable grid carrier
+`hkSurvivesDown`, a.e. equal to the strict pathwise no-crossing condition on continuous paths
+(`grid_survival_iff`); and its probability is the reflection formula for the drifted running
+minimum (`real_measure_hkSurvivesDown_eq`, from `measure_exists_drift_le` of
+`MathFin/Models/BlackScholes/RunningMinimumDrift.lean`). The up-barrier call and both puts
+(`heynenKat_upOut_call_price`, `heynenKat_downOut_put_price`, `heynenKat_upOut_put_price`) run
+the same argument on the negated Brownian motion. Corpus counts: 1100 → 1101 full, 29 → 28
+reduced cores, 1148 total. Not proved: the correlated case `ρ ≠ 0` — the joint law of one GBM
+and the running extremum of a correlated second one — so the barrier module's `heynenKatA` at
+`ρ ≠ 0` stays a transcription, and the frontier node `thm:two-asset-option-formulas` stays
+open; knock-in prices are not stated (they follow from the in–out parity
+`knockIn_add_knockOut_eq_vanilla` applied to the derived knock-outs).
+
 ### Stochastic DCF and the finite-horizon FTAP (2026-12-14)
 
 The DCF modules formalize discrete-time valuation before financing and firm income taxes.

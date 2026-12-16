@@ -417,7 +417,7 @@ theorem heynenKat_upOut_call_price (hW₁meas : Measurable W₁)
     (hW₁ : HasLaw W₁ (gaussianReal 0 1) P) (hB : IsBrownianReal B P)
     (hBmeas : ∀ t, Measurable (B t))
     (hindep : IndepFun W₁ (fun (ω : Ω) (s : ℝ≥0) ↦ B s ω) P)
-    (hS1 : 0 < S1) (hS2 : 0 < S2) (hX : 0 < X) (_hH : 0 < H) (hS2H : S2 < H)
+    (hS1 : 0 < S1) (hS2 : 0 < S2) (hX : 0 < X) (hS2H : S2 < H)
     (hσ1 : 0 < σ1) (hσ2 : 0 < σ2) (hT : 0 < T) :
     ∫ ω, Real.exp (-(r * T)) * max (bsTerminal S1 r σ1 T (W₁ ω) - X) 0
         * (hkSurvivesDown (fun s ω ↦ -B s ω) (-(hkMu b2 σ2)) σ2
@@ -510,7 +510,7 @@ theorem heynenKat_upOut_put_price (hW₁meas : Measurable W₁)
     (hW₁ : HasLaw W₁ (gaussianReal 0 1) P) (hB : IsBrownianReal B P)
     (hBmeas : ∀ t, Measurable (B t))
     (hindep : IndepFun W₁ (fun (ω : Ω) (s : ℝ≥0) ↦ B s ω) P)
-    (hS1 : 0 < S1) (hS2 : 0 < S2) (hX : 0 < X) (_hH : 0 < H) (hS2H : S2 < H)
+    (hS1 : 0 < S1) (hS2 : 0 < S2) (hX : 0 < X) (hS2H : S2 < H)
     (hσ1 : 0 < σ1) (hσ2 : 0 < σ2) (hT : 0 < T) :
     ∫ ω, Real.exp (-(r * T)) * max (X - bsTerminal S1 r σ1 T (W₁ ω)) 0
         * (hkSurvivesDown (fun s ω ↦ -B s ω) (-(hkMu b2 σ2)) σ2
