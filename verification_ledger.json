@@ -4045,9 +4045,9 @@
     "mf-heynen-kat-independent-bs-factor": {
       "benchmark_file": "exotic_options.json",
       "date": "2026-12-16",
-      "elapsed_s": 5.2,
-      "input_hash": "0734626e0b755bd41cabf852186a174afef96915fae76994181666ba16df54d7",
-      "verified_at_commit": "9eee713"
+      "elapsed_s": 3.1,
+      "input_hash": "af7e4b28653437afe470a5536258a2d30118fc376e0431a05312715f07c35ac7",
+      "verified_at_commit": "9aad4ec"
     },
     "mf-higher-greeks-color": {
       "benchmark_file": "black_scholes.json",
