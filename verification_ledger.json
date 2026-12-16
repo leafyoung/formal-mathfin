@@ -3265,6 +3265,13 @@
       "input_hash": "99e29bf95d02d841316b4c918c5ab7b4c35b16a2df50356c3bb96dd71b45081b",
       "verified_at_commit": "2f170073"
     },
+    "mf-dcf-miles-ezzell-adjustment": {
+      "benchmark_file": "dcf.json",
+      "date": "2026-12-15",
+      "elapsed_s": 97.4,
+      "input_hash": "c42c36ee6c403b91b2da4345b9b3e74398b5fa8d25b5c036d26de928d8ba3717",
+      "verified_at_commit": "12803b29"
+    },
     "mf-dcf-theorem-1-1": {
       "benchmark_file": "dcf.json",
       "date": "2026-12-14",
@@ -4041,13 +4048,6 @@
       "elapsed_s": 2.2,
       "input_hash": "c264793977bf1f0f27078ef421b96c81bb3d131f36b387de19eeb75b1d51b5c8",
       "verified_at_commit": "f53dffe"
-    },
-    "mf-heynen-kat-independent-bs-factor": {
-      "benchmark_file": "exotic_options.json",
-      "date": "2026-12-16",
-      "elapsed_s": 3.1,
-      "input_hash": "af7e4b28653437afe470a5536258a2d30118fc376e0431a05312715f07c35ac7",
-      "verified_at_commit": "9aad4ec"
     },
     "mf-higher-greeks-color": {
       "benchmark_file": "black_scholes.json",
