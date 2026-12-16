@@ -411,19 +411,19 @@
       "domain": "mathematical_finance",
       "description": "For an option on asset 1 struck at X and knocked out when asset 2 crosses a barrier H, in the two-Black–Scholes model whose drivers are independent — asset 1's terminal driver a standard normal, asset 2's driver a Brownian motion independent of it — the down-and-out call at H < S₂ equals the discounted expected knock-out payoff E[e^{−rT}(S¹_T − X)⁺·1{asset 2's log-position m·s + σ₂Bₛ stays strictly above the log-barrier log(H/S₂) on [0, T]}] (m = b₂ − σ₂²/2), and this expectation equals Heynen and Kat's transcribed value heynenKatA 1 (-1) … 0: the Black–Scholes call bsV X r σ₁ S¹₀ T times the survival probability Φ((mT − c)/(σ₂√T)) − e^{2mc/σ₂²}Φ((c + mT)/(σ₂√T)) (c = log(H/S₂)), the reflection formula for the drifted running minimum.",
       "code": {
-            "lean": "import MathFin.Models.BlackScholes.HeynenKatTwoAssetDerivation\n\nopen MeasureTheory ProbabilityTheory\nopen scoped NNReal\nopen MathFin\n\n/-- **Heynen–Kat's two-asset down-and-out call at ρ = 0 is the discounted expected knock-out\npayoff.** Re-exports `MathFin.heynenKat_downOut_call_price`. -/\ntheorem heynen_kat_down_out_call_price {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {B : ℝ≥0 → Ω → ℝ} {W₁ : Ω → ℝ} {S1 S2 X H T r b2 σ1 σ2 : ℝ}\n    (hW₁meas : Measurable W₁) (hW₁ : HasLaw W₁ (gaussianReal 0 1) P)\n    (hB : IsBrownianReal B P) (hBmeas : ∀ t, Measurable (B t))\n    (hindep : IndepFun W₁ (fun (ω : Ω) (s : ℝ≥0) ↦ B s ω) P)\n    (hS1 : 0 < S1) (hS2 : 0 < S2) (hX : 0 < X) (hH : 0 < H) (hS2H : H < S2)\n    (hσ1 : 0 < σ1) (hσ2 : 0 < σ2) (hT : 0 < T) :\n    ∫ ω, Real.exp (-(r * T)) * max (bsTerminal S1 r σ1 T (W₁ ω) - X) 0\n        * (hkSurvivesDown B (hkMu b2 σ2) σ2 (Real.log (H / S2)) T).indicator 1 ω ∂P\n      = heynenKatA 1 (-1) S1 S2 X H T r r b2 σ1 σ2 0 :=\n  MathFin.heynenKat_downOut_call_price hW₁meas hW₁ hB hBmeas hindep hS1 hS2 hX hH hS2H hσ1 hσ2\n    hT\n"
+        "lean": "import MathFin.Models.BlackScholes.HeynenKatTwoAssetDerivation\n\nopen MeasureTheory ProbabilityTheory\nopen scoped NNReal\nopen MathFin\n\n/-- **Heynen–Kat's two-asset down-and-out call at ρ = 0 is the discounted expected knock-out\npayoff.** Re-exports `MathFin.heynenKat_downOut_call_price`. -/\ntheorem heynen_kat_down_out_call_price {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {B : ℝ≥0 → Ω → ℝ} {W₁ : Ω → ℝ} {S1 S2 X H T r b2 σ1 σ2 : ℝ}\n    (hW₁meas : Measurable W₁) (hW₁ : HasLaw W₁ (gaussianReal 0 1) P)\n    (hB : IsBrownianReal B P) (hBmeas : ∀ t, Measurable (B t))\n    (hindep : IndepFun W₁ (fun (ω : Ω) (s : ℝ≥0) ↦ B s ω) P)\n    (hS1 : 0 < S1) (hS2 : 0 < S2) (hX : 0 < X) (hH : 0 < H) (hS2H : H < S2)\n    (hσ1 : 0 < σ1) (hσ2 : 0 < σ2) (hT : 0 < T) :\n    ∫ ω, Real.exp (-(r * T)) * max (bsTerminal S1 r σ1 T (W₁ ω) - X) 0\n        * (hkSurvivesDown B (hkMu b2 σ2) σ2 (Real.log (H / S2)) T).indicator 1 ω ∂P\n      = heynenKatA 1 (-1) S1 S2 X H T r r b2 σ1 σ2 0 :=\n  MathFin.heynenKat_downOut_call_price hW₁meas hW₁ hB hBmeas hindep hS1 hS2 hX hH hS2H hσ1 hσ2\n    hT\n"
       },
       "metadata": {
-            "chapter": 14,
-            "reference": "R. Heynen and H. Kat, Crossing barriers, Risk 7(6) (1994) 46–51",
-            "citations": [
-                  {
-                        "key": "HeynenKat1994a"
-                  }
-            ],
-            "difficulty": "advanced",
-            "formalization_status": "full",
-            "formalization_scope": "Full formal proof at correlation 0. Re-export of MathFin.heynenKat_downOut_call_price (MathFin/Models/BlackScholes/HeynenKatTwoAssetDerivation.lean): independence factors the discounted expected knock-out payoff (IndepFun.integral_fun_comp_mul_comp) into the Black–Scholes call bsV times the survival probability; the survival event is the measurable grid carrier hkSurvivesDown, a.e. equal to the strict pathwise no-crossing condition on continuous paths (grid_survival_iff), and its probability is the reflection formula for the drifted running minimum (measure_exists_drift_le, RunningMinimumDrift.lean); the closed form matches the transcription through heynenKatA_call_rho_zero_eq_bsV. The same module derives the up-barrier call and both puts the same way (heynenKat_upOut_call_price, heynenKat_downOut_put_price, heynenKat_upOut_put_price). SCOPE: correlation 0 only — independence of the two drivers is a hypothesis, and the ρ ≠ 0 case (the joint law of one GBM and the running extremum of a correlated second) is not derived; the barrier module's heynenKatA at ρ ≠ 0 stays a transcription."
+        "chapter": 14,
+        "reference": "R. Heynen and H. Kat, Crossing barriers, Risk 7(6) (1994) 46–51",
+        "citations": [
+          {
+            "key": "HeynenKat1994a"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof at correlation 0. Re-export of MathFin.heynenKat_downOut_call_price (MathFin/Models/BlackScholes/HeynenKatTwoAssetDerivation.lean): independence factors the discounted expected knock-out payoff (IndepFun.integral_fun_comp_mul_comp) into the Black–Scholes call bsV times the survival probability; the survival event is the measurable grid carrier hkSurvivesDown, a.e. equal to the strict pathwise no-crossing condition on continuous paths (grid_survival_iff), and its probability is the reflection formula for the drifted running minimum (measure_exists_drift_le, RunningMinimumDrift.lean); the closed form matches the transcription through heynenKatA_call_rho_zero_eq_bsV. The same module derives the up-barrier call and both puts the same way (heynenKat_upOut_call_price, heynenKat_downOut_put_price, heynenKat_upOut_put_price). SCOPE: correlation 0 only — independence of the two drivers is a hypothesis, and the ρ ≠ 0 case (the joint law of one GBM and the running extremum of a correlated second) is not derived; the barrier module's heynenKatA at ρ ≠ 0 stays a transcription."
       }
     },
     {

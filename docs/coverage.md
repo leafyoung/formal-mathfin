@@ -79,8 +79,10 @@ Black–Scholes call times the survival probability (`integral_payoff_mul_surviv
 minimum (`real_measure_hkSurvivesDown_eq`, from `measure_exists_drift_le` of
 `MathFin/Models/BlackScholes/RunningMinimumDrift.lean`). The up-barrier call and both puts
 (`heynenKat_upOut_call_price`, `heynenKat_downOut_put_price`, `heynenKat_upOut_put_price`) run
-the same argument on the negated Brownian motion. Corpus counts: 1100 → 1101 full, 29 → 28
-reduced cores, 1148 total. Not proved: the correlated case `ρ ≠ 0` — the joint law of one GBM
+the same argument on the negated Brownian motion. Corpus counts: the entry moves from
+reduced core to full. On the merged tree (main's own #824 added a reduced core while this
+branch was in flight) the corpus records 1149 results: 1101 full, 19 library wrappers,
+29 reduced cores. Not proved: the correlated case `ρ ≠ 0` — the joint law of one GBM
 and the running extremum of a correlated second one — so the barrier module's `heynenKatA` at
 `ρ ≠ 0` stays a transcription, and the frontier node `thm:two-asset-option-formulas` stays
 open; knock-in prices are not stated (they follow from the in–out parity
