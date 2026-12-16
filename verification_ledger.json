@@ -4049,6 +4049,13 @@
       "input_hash": "c264793977bf1f0f27078ef421b96c81bb3d131f36b387de19eeb75b1d51b5c8",
       "verified_at_commit": "f53dffe"
     },
+    "mf-heynen-kat-independent-bs-factor": {
+      "benchmark_file": "exotic_options.json",
+      "date": "2026-12-16",
+      "elapsed_s": 3.6,
+      "input_hash": "af7e4b28653437afe470a5536258a2d30118fc376e0431a05312715f07c35ac7",
+      "verified_at_commit": "5aee53f"
+    },
     "mf-higher-greeks-color": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-12-15",
