@@ -136,7 +136,9 @@ One `full` entry in `benchmarks/exotic_options.json`. The corpus goes from 1164 
   lognormal dynamics behind the Black delta (the slice is the Gaussian argument `d₋`), the bound
   by the unadjusted delta `Φ(d₊)`, the put branch, the spot-delta variant and the numerical
   root-finding. No literature citation is claimed: the statement is elementary calculus on the
-  premium-adjusted delta `(K/F)·Φ(d₋)`. Axioms-clean, `full`.
+  premium-adjusted delta `(K/F)·Φ(d₋)`. The module also ties `paDelta` to the library's Black–Scholes
+  call: it is the call delta `Φ(d₊)` minus the premium per unit of forward
+  (`paDelta_eq_delta_sub_premium`, `hasDerivAt_delta_sub_premium`). Axioms-clean, `full`.
 
 ### Stochastic DCF and the finite-horizon FTAP (2026-12-14)
 

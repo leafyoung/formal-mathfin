@@ -56,6 +56,9 @@ coordinates (log-strike `k = log(K/F)`, total variance `w = σ²T`, as in
 * `exists_isPaMax`, `IsPaMax.unique`: the stationary log-strike exists, below `w/2`, and is unique.
 * `IsPaMax.strictMonoOn`, `IsPaMax.strictAntiOn`, `IsPaMax.paDelta_le`: the adjusted delta rises
   strictly up to it, falls strictly after it, and it is the global maximiser.
+* `paDelta_eq_delta_sub_premium`: on the flat slice `paDelta` is the Black–Scholes call delta
+  `Φ(d₊)` minus the call premium per unit of forward; `hasDerivAt_delta_sub_premium`
+  differentiates it in the log-strike.
 * `paDelta_domain`: the strike solve on the right branch, with the exact range of requested deltas.
 
 ## Scope
@@ -179,6 +182,23 @@ noncomputable def paDelta (k w : ℝ) : ℝ := exp k * Phi (dmi k w)
 
 theorem paDelta_pos (k w : ℝ) : 0 < paDelta k w := mul_pos (exp_pos k) (Phi_pos _)
 
+/-- **The adjusted delta is the delta net of the premium**: at zero rates, spot `S = F`, strike
+`K = F·e^k` and total variance `w = σ²T`, the Black–Scholes call delta `Φ(d₊)` minus the call
+premium per unit of forward is `paDelta k (σ²T)`. -/
+theorem paDelta_eq_delta_sub_premium {F k σ T : ℝ} (hF : 0 < F) (hσ : 0 < σ) (hT : 0 < T) :
+    paDelta k (σ ^ 2 * T) =
+      Phi (ForwardSmile.dpl k (σ ^ 2 * T)) - bsCallFormula (F * exp k) 0 σ F T / F := by
+  have hs : ForwardSmile.smileSurface σ 0 0 0 k T = σ := by simp [ForwardSmile.smileSurface]
+  have ht : ForwardSmile.totalVar σ 0 0 0 k T = σ ^ 2 * T := by
+    simp [ForwardSmile.totalVar, hs]
+  have h := ForwardSmile.bsCallSmile_eq (F := F) (σ := σ) (ψ₁ := 0) (T₀ := 0) (ε := 0) (k := k)
+    hF hT (by rw [hs]; exact hσ)
+  unfold ForwardSmile.bsCallSmile at h
+  rw [hs, ht] at h
+  rw [h, mul_div_cancel_left₀ _ hF.ne']
+  unfold paDelta ForwardSmile.blackForm
+  ring
+
 theorem hasDerivAt_dmi (w k : ℝ) :
     HasDerivAt (fun k ↦ dmi k w) (-1 / √w) k := by
   have e : (fun k ↦ dmi k w) = fun k ↦ -k / √w - √w / 2 := funext fun k ↦ dmi_eq k w
@@ -195,6 +215,18 @@ theorem hasDerivAt_paDelta {w : ℝ} (hw : 0 < w) (k : ℝ) :
   simp only [Function.comp_apply, paStat]
   field_simp
   ring
+
+/-- **The derivative of the call delta net of the premium** in the log-strike: on the flat
+Black slice, `Φ(d₊) − C/F` has the derivative `(e^k/√w)·paStat √w d₋`, with `w = σ²T`. -/
+theorem hasDerivAt_delta_sub_premium {F σ T : ℝ} (hF : 0 < F) (hσ : 0 < σ) (hT : 0 < T) (k : ℝ) :
+    HasDerivAt
+      (fun k ↦ Phi (ForwardSmile.dpl k (σ ^ 2 * T)) - bsCallFormula (F * exp k) 0 σ F T / F)
+      (exp k / √(σ ^ 2 * T) * paStat (√(σ ^ 2 * T)) (dmi k (σ ^ 2 * T))) k := by
+  have hw : 0 < σ ^ 2 * T := by positivity
+  have e : (fun k ↦ Phi (ForwardSmile.dpl k (σ ^ 2 * T)) - bsCallFormula (F * exp k) 0 σ F T / F)
+      = fun k ↦ paDelta k (σ ^ 2 * T) := funext fun k ↦ (paDelta_eq_delta_sub_premium hF hσ hT).symm
+  rw [e]
+  exact hasDerivAt_paDelta hw k
 
 theorem continuous_paDelta {w : ℝ} (hw : 0 < w) : Continuous (fun k ↦ paDelta k w) :=
   continuous_iff_continuousAt.2 fun k ↦ (hasDerivAt_paDelta hw k).continuousAt
