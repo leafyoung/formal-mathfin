@@ -5921,9 +5921,9 @@
     "mf-premium-adjusted-delta-domain": {
       "benchmark_file": "exotic_options.json",
       "date": "2026-12-17",
-      "elapsed_s": 4.4,
-      "input_hash": "74dbbed171cf20aeaada8d5365a527eed381fc09f9457c5d959521e36908998f",
-      "verified_at_commit": "18db3ac"
+      "elapsed_s": 3.3,
+      "input_hash": "7f714f23ad18e358251f35d757831581bc02004862e1ed2184ffb61568706cf8",
+      "verified_at_commit": "a2434d2"
     },
     "mf-price-law-change-of-variables": {
       "benchmark_file": "jumps_and_variance_swaps.json",
