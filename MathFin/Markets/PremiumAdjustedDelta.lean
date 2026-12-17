@@ -38,12 +38,25 @@ coordinates (log-strike `k = log(K/F)`, total variance `w = σ²T`, as in
   `IsPaMax.unique`), below `w/2`, that is `K* < F·e^{w/2}`, a bracket that does not depend
   on any requested delta; the adjusted delta is strictly increasing on `(−∞, k*]` and
   strictly decreasing on `[k*, ∞)` (`IsPaMax.strictMonoOn`, `IsPaMax.strictAntiOn`), so
-  `k*` is the global maximiser (`IsPaMax.le`).
+  `k*` is the global maximiser (`IsPaMax.paDelta_le`).
 * The adjusted delta is positive and tends to `0` as `k → ∞` (`paDelta_pos`,
   `paDelta_le_of_ge`, `tendsto_paDelta_atTop`), so a quoted delta `δ > 0` has a strike on
   the right branch **iff** `δ ≤ Δ(k*)`, that strike is unique, and above the maximum there
   is no strike at all (`IsPaMax.exists_right_iff`, `IsPaMax.right_unique`,
   `IsPaMax.no_strike_of_gt`); `paDelta_domain` bundles the statement.
+
+## Main definitions
+
+* `paStat s x = s·Φ(x) − φ(x)`: the stationarity function, in the lower normal argument.
+* `paDelta k w = e^k·Φ(dmi k w)`: the premium-adjusted forward call delta on the flat slice.
+* `IsPaMax w k`: `k` is the stationary log-strike, `paStat √w (dmi k w) = 0`.
+
+## Main results
+
+* `exists_isPaMax`, `IsPaMax.unique`: the stationary log-strike exists, below `w/2`, and is unique.
+* `IsPaMax.strictMonoOn`, `IsPaMax.strictAntiOn`, `IsPaMax.paDelta_le`: the adjusted delta rises
+  strictly up to it, falls strictly after it, and it is the global maximiser.
+* `paDelta_domain`: the strike solve on the right branch, with the exact range of requested deltas.
 
 ## Scope
 
@@ -246,7 +259,7 @@ theorem IsPaMax.strictAntiOn {w k₀ : ℝ} (hw : 0 < w) (h : IsPaMax w k₀) :
   exact mul_neg_of_pos_of_neg (div_pos (exp_pos k) hs) ((paStat_sign_of_root h).2.1 _ hlt)
 
 /-- **The stationary strike is the global maximiser**. -/
-theorem IsPaMax.le {w k₀ : ℝ} (hw : 0 < w) (h : IsPaMax w k₀) (k : ℝ) :
+theorem IsPaMax.paDelta_le {w k₀ : ℝ} (hw : 0 < w) (h : IsPaMax w k₀) (k : ℝ) :
     paDelta k w ≤ paDelta k₀ w := by
   rcases le_total k k₀ with hk | hk
   · exact (h.strictMonoOn hw).monotoneOn (mem_Iic.2 hk) (mem_Iic.2 le_rfl) hk
@@ -315,7 +328,7 @@ theorem IsPaMax.exists_right_iff {w k₀ δ : ℝ} (hw : 0 < w) (h : IsPaMax w k
     (∃ k, k₀ ≤ k ∧ paDelta k w = δ) ↔ δ ≤ paDelta k₀ w := by
   constructor
   · rintro ⟨k, -, rfl⟩
-    exact h.le hw k
+    exact h.paDelta_le hw k
   · intro hle
     have hev := (tendsto_paDelta_atTop hw).eventually (gt_mem_nhds hδ)
     obtain ⟨M, hM, hM'⟩ := (hev.and (eventually_ge_atTop k₀)).exists
@@ -331,7 +344,7 @@ theorem IsPaMax.right_unique {w k₀ k₁ k₂ : ℝ} (hw : 0 < w) (h : IsPaMax 
 /-- **Above the maximum there is no strike at all**, on either branch. -/
 theorem IsPaMax.no_strike_of_gt {w k₀ δ : ℝ} (hw : 0 < w) (h : IsPaMax w k₀)
     (hδ : paDelta k₀ w < δ) (k : ℝ) : paDelta k w ≠ δ :=
-  fun e ↦ absurd (e ▸ h.le hw k) (not_le.2 hδ)
+  fun e ↦ absurd (e ▸ h.paDelta_le hw k) (not_le.2 hδ)
 
 /-- **The domain of the premium-adjusted strike solve** (headline). For every total variance
 `w > 0` there is a log-strike `k₀ < w/2` (`K* < F·e^{w/2}`, independently of any delta) that is
@@ -350,7 +363,7 @@ theorem paDelta_domain {w : ℝ} (hw : 0 < w) :
       (∀ δ, paDelta k₀ w < δ → ∀ k, paDelta k w ≠ δ) := by
   obtain ⟨k₀, h, hlt⟩ := exists_isPaMax hw
   exact ⟨k₀, hlt, h, fun k hk ↦ hk.unique hw h, h.strictMonoOn hw, h.strictAntiOn hw,
-    tendsto_paDelta_atTop hw, h.le hw, fun δ hδ ↦ h.exists_right_iff hw hδ,
+    tendsto_paDelta_atTop hw, h.paDelta_le hw, fun δ hδ ↦ h.exists_right_iff hw hδ,
     fun _ _ h₁ h₂ e ↦ h.right_unique hw h₁ h₂ e, fun _ hδ k ↦ h.no_strike_of_gt hw hδ k⟩
 
 end MathFin

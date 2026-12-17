@@ -116,7 +116,7 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ### The premium-adjusted delta domain (2026-11-27)
 
-One `full` entry in `benchmarks/exotic_options.json`. The corpus goes from 924 to 925 entries.
+One `full` entry in `benchmarks/exotic_options.json`. The corpus goes from 1164 to 1165 entries.
 
 - **`mf-premium-adjusted-delta-domain`** (MathFin/Markets/PremiumAdjustedDelta.lean): on the flat
   Black slice, for total variance `w > 0`, the premium-adjusted forward call delta
@@ -128,7 +128,7 @@ One `full` entry in `benchmarks/exotic_options.json`. The corpus goes from 924 t
   there is a unique stationary log-strike `k*`, below `w/2` (`exists_isPaMax`, `IsPaMax.unique`;
   the strike lies below `F·e^{w/2}` whatever delta is requested), the adjusted delta increases
   strictly up to `k*` and decreases strictly after it (`IsPaMax.strictMonoOn`,
-  `IsPaMax.strictAntiOn`), and `k*` is the global maximiser (`IsPaMax.le`). The delta is positive
+  `IsPaMax.strictAntiOn`), and `k*` is the global maximiser (`IsPaMax.paDelta_le`). The delta is positive
   and tends to `0` at large strikes (`paDelta_pos`, `paDelta_le_of_ge`, `tendsto_paDelta_atTop`),
   so a delta `δ > 0` has a strike at or right of `k*` iff `δ ≤ paDelta k* w`, that strike is
   unique, and above the maximum there is no strike (`IsPaMax.exists_right_iff`,
