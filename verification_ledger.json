@@ -5918,6 +5918,13 @@
       "input_hash": "25330bf9425eebde2313f3d6dd483a2b60592bb45688550fa5ed265cf90d004f",
       "verified_at_commit": "365854f"
     },
+    "mf-premium-adjusted-delta-domain": {
+      "benchmark_file": "exotic_options.json",
+      "date": "2026-12-17",
+      "elapsed_s": 4.4,
+      "input_hash": "74dbbed171cf20aeaada8d5365a527eed381fc09f9457c5d959521e36908998f",
+      "verified_at_commit": "18db3ac"
+    },
     "mf-price-law-change-of-variables": {
       "benchmark_file": "jumps_and_variance_swaps.json",
       "date": "2026-12-17",
