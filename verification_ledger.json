@@ -6523,9 +6523,9 @@
     "mf-svi-jw-reparametrisation": {
       "benchmark_file": "volatility_smile.json",
       "date": "2026-12-19",
-      "elapsed_s": 2.2,
-      "input_hash": "dd143acbcdff8644fdd6193fa760de318ced423b61dc11811577419b886929cc",
-      "verified_at_commit": "7d5bf48"
+      "elapsed_s": 4.6,
+      "input_hash": "da5cbc408c351b7cab357ebe14b3f459325a625df38c8b5924031cdd5d68f4d3",
+      "verified_at_commit": "42bcde6"
     },
     "mf-svi-slice-shape": {
       "benchmark_file": "volatility_smile.json",
