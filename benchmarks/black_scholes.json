@@ -3080,11 +3080,11 @@
       },
       "metadata": {
         "chapter": 9,
-        "reference": "The dividend-put Greeks (Hull 17.1 for the Merton prices with a continuous yield; Table 19.6 for the Greek letters of an asset providing a yield at rate q); the call price formulas and their limits, and the forward contract as the differential equation's solution (Hull ch. 15, eqs. (15.20)-(15.21) and the differential-equation section); the futures/spot option equivalence (Hull ch. 18); the carry factor in delta hedging (Hull ch. 19)",
+        "reference": "The dividend-put Greeks (Hull 17.4; 17.5 for the Merton prices with a continuous yield; Table 19.6 for the Greek letters of an asset providing a yield at rate q); the call price formulas and their limits, and the forward contract as the differential equation's solution (Hull ch. 15, eqs. (15.20)-(15.21) and the differential-equation section); the futures/spot option equivalence (Hull ch. 18); the carry factor in delta hedging (Hull ch. 19)",
         "citations": [
           {
             "key": "Hull",
-            "locator": "17.1; ch. 15, eqs. (15.20)-(15.21); ch. 18; ch. 19, Table 19.6"
+            "locator": "17.4; 17.5; ch. 15, eqs. (15.20)-(15.21); ch. 18; ch. 19, Table 19.6"
           }
         ],
         "difficulty": "advanced",
