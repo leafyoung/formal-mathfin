@@ -45,8 +45,8 @@ The proof leverages:
 
 ## References
 
-* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], 19.3; 19.5; ch. 15 (the
-  differential equation and its forward-contract solution; the price formulas)
+* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], §§19.3 and 19.5.
+  For the forward see Example 15.5 and equation (15.16).
 * [S. E. Shreve, *Stochastic Calculus for Finance II: Continuous-Time Models*][ShreveSCFII], 4.5
 
 ## Tags
@@ -587,8 +587,8 @@ theorem bs_pde_holds {K T r σ : ℝ} (hσ : 0 < σ)
   field_simp
   ring
 
-/-- **The forward contract's value solves the Black–Scholes PDE**: `f(S, t) = S − K e^{−r(T−t)}`,
-the differential equation's solution for the boundary condition `f = S − K` at `t = T`, satisfies
+/-- **The forward contract's value solves the Black–Scholes PDE.**
+The affine profile `f(S, t) = S − K e^{−r(T−t)}`, with terminal value `S − K` at `t = T`, satisfies
 `∂_t f + (1/2) σ² S² ∂²_S f + r S ∂_S f − r f = 0` — the gamma is `0` and the delta `1`, so the
 identity is affine, and it holds wherever the derivatives do, with no hypothesis on the
 parameters. The contract tower computes the forward's value as this function at `t = 0`

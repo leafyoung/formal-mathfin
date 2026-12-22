@@ -182,6 +182,9 @@ public import MathFinLib.Probability.Dependence.GaussianCopula
 public import MathFinLib.Probability.Dependence.HoeffdingCovariance
 public import MathFinLib.Probability.Dependence.MarshallOlkin
 public import MathFinLib.Probability.Dependence.CorrelationFallacies
+public import MathFinLib.Probability.Dependence.CorrelationTriple
+public import MathFinLib.Probability.Dependence.LognormalCorrelation
+public import MathFinLib.Probability.Dependence.KendallTau
 public import MathFinLib.Probability.Laws.ExtremeValue
 public import MathFinLib.Probability.Laws.ConvexOrder
 public import MathFinLib.Probability.Laws.GeneralizedPareto
@@ -520,6 +523,17 @@ public import MathFinLib.Pricing.DCF.CashFlowChangeOfMeasure
 public import MathFinLib.Pricing.DCF.ValuationEquivalence
 public import MathFinLib.Pricing.DCF.Transversality
 public import MathFinLib.Pricing.DCF.ConstantCostCounterexample
+public import MathFinLib.Pricing.DCF.DCFValueUniqueness
+public import MathFinLib.Pricing.DCF.MilesEzzellUniqueness
+public import MathFinLib.Pricing.DCF.MilesEzzellExistence
+public import MathFinLib.Pricing.DCF.MilesEzzellDeterministicExample
+public import MathFinLib.Pricing.DCF.PerpetualAdjustmentProof
+public import MathFinLib.Pricing.DCF.MilesEzzellResidual
+public import MathFinLib.Pricing.DCF.BoundedPriceDividend
+public import MathFinLib.Pricing.DCF.LaitenbergerLoeffler
+public import MathFinLib.Pricing.DCF.TermwiseTransversality
+public import MathFinLib.Pricing.DCF.PerpetualEquivalences
+public import MathFinLib.Pricing.DCF.PositiveMartingaleExample
 public import MathFinLib.Pricing.Market
 public import MathFinLib.Pricing.UpperPrice
 public import MathFinLib.Pricing.MonteCarlo
@@ -1253,6 +1267,7 @@ public import MathFinLib.Choice.Utility.MarketMarginalUtility
 -- QRM bridges: equicorrelation, Gaussian VaR/ES-optimal = Markowitz portfolios, the HHI
 -- systematic floor, and the square-root-of-time rule for GBM losses
 public import MathFinLib.Choice.Portfolio.Equicorrelation
+public import MathFinLib.Choice.Portfolio.CorrelationTriple
 public import MathFinLib.Choice.Portfolio.Dispersion
 public import MathFinLib.Choice.Portfolio.SingleIndexModel
 public import MathFinLib.Choice.Portfolio.RegressionBeta
@@ -1318,6 +1333,8 @@ public import MathFinLib.Markets.DeFi.LiquidationAsStructuralDefault
 public import MathFinLib.Markets.DeFi.LiquidationFirstPassage
 public import MathFinLib.Markets.DeFi.UniswapV3CoveredCallPrice
 public import MathFinLib.Markets.DeFi.LPContract
+-- DeFi/AMM group: Uniswap v3 fee growth — tick-crossing bookkeeping and the priced fee claim
+public import MathFinLib.Markets.DeFi.V3FeeGrowth
 public import MathFinLib.Markets.Microstructure.GlostenMilgromCondExp
 public import MathFinLib.Markets.Microstructure.GlostenMilgromMarket
 public import MathFinLib.Markets.Microstructure.GlostenMilgromSequential
