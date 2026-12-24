@@ -343,3 +343,16 @@ definitions of its own any more.
 | `mf-gaussian-var-translation-law`, `mf-gaussian-var-pos-homog-law`, `mf-gaussian-es-translation-law`, `mf-gaussian-es-pos-homog-law` | `mf-gaussian-var-affine`, `mf-gaussian-cvar-affine`: one affine rule for each risk measure. |
 | `mf-poisson-merged-arrivals` | `pp-thm-3.3.9` |
 | `mf-black-scholes-pricing-measure-unique-bounded` | `mf-black-scholes-pricing-measure-unique`, with no bound on the density. |
+
+### Unit numéraire
+
+A unit numéraire is stated as `Market.IsMoneyMarket 0`. From `hN : ∀ t ω, M.numeraire t ω = 1` it
+is `⟨fun t ω ↦ by simp [hN]⟩`. The theorems that took that hypothesis keep their names and now ask
+for `M.IsMoneyMarket 0`. All names below are in `MathFinLib.Market`.
+
+| Earlier API | Current API |
+|---|---|
+| `IsMoneyMarket.of_numeraire_eq_one` | Removed. Use `⟨fun t ω ↦ by simp [hN]⟩`. |
+| `price_europeanCall_of_numeraire_eq_one` | `price_europeanCall_of_numeraire_exp` at `r = 0`, closed by `simpa`. |
+| `price_europeanPut_of_numeraire_eq_one` | `price_europeanPut_of_numeraire_exp` at `r = 0`, closed by `simpa`. |
+| `IsPricingMeasure.integral_asset_pos` | `IsPricingMeasure.integral_asset_pos_of_numeraire_exp` |
