@@ -206,7 +206,9 @@ theorem currentUp_eq_currentDown_succ (A p_base p_o : ℝ) (n : ℕ) :
 /-- **The virtual balances multiply to the band's liquidity constant**: `f · g =
 p_o · A · (A − 1) · y₀²`, for `p_up ≠ 0` (the junk point of `virtualF`'s ratio). At
 `p_o = 0` both sides vanish, so no condition on `p_o` is needed. The product is
-constant across the band — the fixed `k` of the shifted constant-product curve. -/
+constant across the band, as is the invariant `I = p_o · A ^ 2 * y₀ ^ 2` that the
+shifted constant-product curve carries (eq. (4)); the two differ by the factor
+`A / (A - 1)`. -/
 theorem virtualF_mul_virtualG (A p_o p_up y₀ : ℝ) (hp_up : p_up ≠ 0) :
     virtualF A p_o p_up y₀ * virtualG A p_o p_up y₀ = p_o * A * (A - 1) * y₀ ^ 2 := by
   unfold virtualF virtualG
