@@ -47,9 +47,8 @@ The statements are the specification of the normal-normal exact-credibility case
 Gaussian case of exact credibility); the proofs stand on Mathlib's Gaussian and
 conditional-expectation library and on the library's least-squares beta.
 * [H. Bühlmann and A. Gisler, *A Course in Credibility Theory and its
-  Applications*][BuhlmannGisler2005]; the statements follow issue [#966](https://github.com/
-  formal-applied-math/mathfinlib/issues/966), which poses the exact strength of the discrete
-  result in this model
+  Applications*][BuhlmannGisler2005]; the statements follow issue #966 of this repository,
+  which poses the exact strength of the discrete result in this model
 
 ## Tags
 
@@ -102,11 +101,6 @@ theorem condExp_latent_gaussian {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω �
     measurable_pi_iff.mpr fun i ↦ hΘm.add (hεm i)
   have hleobs : MeasurableSpace.comap (fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω) inferInstance ≤ mΩ :=
     measurable_iff_comap_le.mp hXvm
-  have hGm : Measurable G := by
-    rw [hGdef]
-    exact measurable_const.add (measurable_const.mul
-      (((Finset.measurable_sum Finset.univ fun i _ ↦ hΘm.add (hεm i)).div_const (n : ℝ)).sub
-        measurable_const))
   have hWm : Measurable W := by
     rw [hWdef]
     have h2 : Measurable fun ω ↦ (∑ j, ε j) ω := by
@@ -303,8 +297,8 @@ theorem condExp_latent_gaussian {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω �
   simp only [Pi.add_apply, hωW, hωk]
   ring
 
-/-- The observations are pairwise independent, so the covariance of two of them is the prior
-variance `a`, plus the noise variance `s` on the diagonal. -/
+/-- The latent parameter and the noises are pairwise independent, so the covariance of two
+observations is the prior variance `a`, plus the noise variance `s` on the diagonal. -/
 private lemma cov_obsPair {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω → ℝ} {m : ℝ} {a s : ℝ≥0}
     {P : Measure Ω} [IsFiniteMeasure P] (hΘ : HasLaw Θ (gaussianReal m a) P)
     (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 s) P)
