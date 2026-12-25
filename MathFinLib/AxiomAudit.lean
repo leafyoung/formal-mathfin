@@ -5782,6 +5782,44 @@ over the second-maturity forward `fxForward S₁ r δ (T − t₁)`. -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.DeFi.constantMeanPayoff_one_half_eq_constantProductPayoff
 
+/-! ### crvUSD LLAMMA band identities (2026-12-25) -/
+
+/-- info: 'MathFinLib.DeFi.bandEdges_ratio' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.bandEdges_ratio
+
+/-- info: 'MathFinLib.DeFi.bandUpperPrice_lt_of_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.bandUpperPrice_lt_of_lt
+
+/-- info: 'MathFinLib.DeFi.currentUp_eq_currentDown_succ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.currentUp_eq_currentDown_succ
+
+/-- info: 'MathFinLib.DeFi.virtualF_mul_virtualG' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.virtualF_mul_virtualG
+
+/-- info: 'MathFinLib.DeFi.llammaInvariant_at_top' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.llammaInvariant_at_top
+
+/-- info: 'MathFinLib.DeFi.bandInvariantSq_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.bandInvariantSq_eq
+
+/-- info: 'MathFinLib.DeFi.bandSwapOut_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.bandSwapOut_eq
+
+/-- info: 'MathFinLib.DeFi.bandSwap_preserves_invariant' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.bandSwap_preserves_invariant
+
+/-- info: 'MathFinLib.DeFi.bandSpotPrice_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.bandSpotPrice_eq
+
 /-! ### Implied volatility at large strikes and Piterbarg's conjecture (2026-11-26) -/
 
 /-- info: 'MathFinLib.expMomentIndex' depends on axioms: [propext, Classical.choice, Quot.sound] -/

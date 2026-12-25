@@ -505,6 +505,35 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### crvUSD LLAMMA band identities (2026-12-25)
+
+One `full` entry, `mf-llamma-band-identities` (`benchmarks/defi.json`'s seventeenth), in
+[LlamaBands](../MathFinLib/Markets/DeFi/LlamaBands.lean). All formulas are transcribed from
+Egorov's crvUSD whitepaper (2022), eq. (1)–(13). The band lattice: the two edge prices of band
+`n` are `((A−1)/A)^n·p_base` and `((A−1)/A)^(n+1)·p_base` (eq. (11)), in the constant ratio
+`(A−1)/A` (eq. (2), `bandEdges_ratio`); for `A > 1` and `p_base > 0` the top edge price is
+positive and strictly decreases in the band index (`bandUpperPrice_lt_of_lt`), and adjacent
+bands share an edge (`bandUpperPrice_succ_eq_bandLowerPrice`), which makes the current up
+price of one band equal the current down price of the next — the no-gap condition of
+eq. (12)/(13) in the `n+1` form (`currentUp_eq_currentDown_succ`). The band invariant: the
+virtual balances of eq. (3) multiply to `p_o·A·(A−1)·y₀²` (`virtualF_mul_virtualG`), and at
+the band top the amplified invariant of eq. (1) is `p_o·A²·y₀²` (eq. (4),
+`llammaInvariant_at_top`).
+
+The per-band reduction: at a fixed oracle price the band is the library's constant-product pool
+at the shifted reserves `(x + f, y + g)` — the squared two-token equal-weight constant-mean
+invariant there is the amplified invariant (`bandInvariantSq_eq`), a swap of stablecoin has the
+constant-product out-amount at those reserves (`bandSwapOut_eq`), trading preserves the
+amplified invariant (`bandSwap_preserves_invariant`), and the band's price is the pool's
+internal price (`bandSpotPrice_eq`). The reduction is the tagged two-token specialisations of
+`thm:balancer-invariant` applied at the shifted reserves.
+
+Not proved: the quadratic that solves for `y₀` (eq. (6)/(7), the `get_y0` computation), the
+whitepaper's derivation of the current prices (eq. (8)) from that quadratic — the no-gap
+identity here is proved from the band-lattice arithmetic instead — and the adiabatic end-state
+formulas (eq. (9)/(10), reported as numeric computations without a closed form) and the
+liquidation dynamic.
+
 ### One Itô integral (2026-12-25)
 
 The Itô integral is defined once, for a Brownian motion relative to a filtration
