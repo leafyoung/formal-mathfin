@@ -350,8 +350,8 @@ end ComonotoneFamily
 
 /-- The expected shortfall of a coordinate of a coupling is the expected shortfall of its
 marginal law. -/
-private lemma expectedShortfall_coord {ι : Type*} [Fintype ι] {μ : ι → Measure ℝ}
-    [∀ i, IsProbabilityMeasure (μ i)] {π : Measure (ι → ℝ)}
+private lemma expectedShortfall_coord {ι : Type*} {μ : ι → Measure ℝ}
+    {π : Measure (ι → ℝ)}
     (hm : ∀ i, π.map (fun x ↦ x i) = μ i) {α : ℝ} (i : ι) :
     expectedShortfall (fun x : ι → ℝ ↦ x i) π α = expectedShortfall id (μ i) α := by
   simp only [expectedShortfall, valueAtRisk, hm i, Measure.map_id]
@@ -360,7 +360,7 @@ private lemma expectedShortfall_coord {ι : Type*} [Fintype ι] {μ : ι → Mea
 whenever the coordinates of `π` have the laws `μ i`. It is the subadditivity axiom of
 `expectedShortfall_isCoherentRiskMeasure`, read over the coordinates. -/
 private lemma expectedShortfall_sum_le {ι : Type*} [Fintype ι] (μ : ι → Measure ℝ)
-    [∀ i, IsProbabilityMeasure (μ i)] {π : Measure (ι → ℝ)} [IsProbabilityMeasure π]
+    {π : Measure (ι → ℝ)} [IsProbabilityMeasure π]
     (hm : ∀ i, π.map (fun x ↦ x i) = μ i) (hμ : ∀ i, Integrable id (μ i)) {α : ℝ}
     (hα : α ∈ Ioo 0 1) :
     expectedShortfall (fun x : ι → ℝ ↦ ∑ i, x i) π α
