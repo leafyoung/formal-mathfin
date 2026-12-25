@@ -35,7 +35,11 @@ bound (`isGreatest_expectedShortfall_add`). The same coupling has additive value
 couplings in general, and no such claim is made here. When the tail above `α` of `n` equal
 integrable marginals is completely mixable, `n · ES_α` is the largest `x` for which some coupling
 gives the sum a value-at-risk of at least `x` at every level in `(α, 1)`
-(`Risk/CompleteMixability/WorstValueAtRisk.lean`).
+(`Risk/CompleteMixability/WorstValueAtRisk.lean`). The same worst case holds for any finite
+family of integrable margins, not only two: the comonotone coupling maximizes
+`ES_α(X₁ + ⋯ + X_n)` at `∑ i, ES_α(μ i)` (`isGreatest_expectedShortfall_sum`), and the
+value-at-risk of the comonotone sum is the sum of the quantiles at every level
+(`valueAtRisk_quantile_sum`). The two-loss theorem is the instance `ι := Fin 2`.
 
 ## Main definitions
 
@@ -54,6 +58,12 @@ gives the sum a value-at-risk of at least `x` at every level in `(α, 1)`
   functions is the law of `(q_μ(U), q_ν(U))`.
 * `isGreatest_expectedShortfall_add`: over all couplings of two integrable margins, the largest
   expected shortfall of the sum is `ES_α(μ) + ES_α(ν)`, attained by the comonotone coupling.
+* `valueAtRisk_quantile_sum`: under a uniform variable `U`, the value-at-risk of the sum of
+  the quantile functions of any finite family, over a finset of indices, is the sum of the
+  quantiles.
+* `isGreatest_expectedShortfall_sum`: over all couplings of finitely many integrable margins,
+  the largest expected shortfall of the sum is `∑ i, ES_α(μ i)`, attained by the comonotone
+  coupling. The two-loss theorem is the instance `ι := Fin 2`.
 
 ## References
 
@@ -62,6 +72,8 @@ gives the sum a value-at-risk of at least `x` at every level in `(α, 1)`
   risks*][PuccettiRuschendorf2012]
 * [A. J. McNeil, R. Frey and P. Embrechts, *Quantitative Risk Management: Concepts, Techniques and
   Tools*][McNeilFreyEmbrechts]
+* [R. Kaas, M. Goovaerts, J. Dhaene and M. Denuit, *Modern Actuarial Risk Theory: Using
+  R*][KaasEtAl2008]
 
 ## Tags
 
@@ -168,6 +180,26 @@ theorem valueAtRisk_sum_le_of_capCall [∀ i, IsProbabilityMeasure (μ i)]
 
 /-! ### The comonotone coupling is the worst case for expected shortfall -/
 
+/-- The standard normal CDF pushes the standard normal law to the uniform law on `(0, 1)`. -/
+private lemma hasLaw_Phi_uniform :
+    HasLaw Phi (volume.restrict (Ioo 0 1)) (gaussianReal 0 1) := by
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  simpa only [cdf_gaussianReal_zero_one, id_eq] using
+    hasLaw_cdf (μ := gaussianReal 0 1) HasLaw.id continuous_cdf
+
+/-- Any law's quantile function, read through the standard normal CDF, is monotone: `Φ` takes
+every real level into `(0, 1)`, where the quantile is monotone. -/
+private lemma mono_quantile_comp_Phi (κ : Measure ℝ) : Monotone fun z ↦ quantile κ (Phi z) :=
+  fun _ _ h ↦ monotoneOn_quantile (Phi_mem_Ioo _) (Phi_mem_Ioo _) (Phi_le_Phi h)
+
+/-- Any law's quantile function, read through the standard normal CDF, is lower semicontinuous. -/
+private lemma lsc_quantile_comp_Phi (κ : Measure ℝ) :
+    LowerSemicontinuous fun z ↦ quantile κ (Phi z) := by
+  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun x ↦ ?_
+  rw [show (fun z ↦ quantile κ (Phi z)) ⁻¹' Iic x = Phi ⁻¹' Iic (cdf κ x) from
+    Set.ext fun z ↦ quantile_le_iff (Phi_mem_Ioo z)]
+  exact isClosed_Iic.preimage continuous_Phi
+
 section Comonotone
 
 variable (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {α : ℝ}
@@ -179,26 +211,17 @@ variable (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure �
 theorem valueAtRisk_quantile_add_quantile (hα : α ∈ Ioo 0 1) :
     valueAtRisk (fun u ↦ quantile μ u + quantile ν u) (volume.restrict (Ioo 0 1)) α =
       quantile μ α + quantile ν α := by
-  have hΦ : HasLaw Phi (volume.restrict (Ioo 0 1)) (gaussianReal 0 1) := by
-    have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
-    simpa only [cdf_gaussianReal_zero_one, id_eq] using
-      hasLaw_cdf (μ := gaussianReal 0 1) HasLaw.id continuous_cdf
-  have hmono (κ : Measure ℝ) : Monotone fun z ↦ quantile κ (Phi z) := fun _ _ h ↦
-    monotoneOn_quantile (Phi_mem_Ioo _) (Phi_mem_Ioo _) (Phi_le_Phi h)
-  have hlsc (κ : Measure ℝ) : LowerSemicontinuous fun z ↦ quantile κ (Phi z) := by
-    refine lowerSemicontinuous_iff_isClosed_preimage.2 fun x ↦ ?_
-    rw [show (fun z ↦ quantile κ (Phi z)) ⁻¹' Iic x = Phi ⁻¹' Iic (cdf κ x) from
-      Set.ext fun z ↦ quantile_le_iff (Phi_mem_Ioo z)]
-    exact isClosed_Iic.preimage continuous_Phi
   have hq (κ : Measure ℝ) [IsProbabilityMeasure κ] :
       valueAtRisk (fun z ↦ quantile κ (Phi z)) (gaussianReal 0 1) α = quantile κ α :=
-    valueAtRisk_eq_quantile ((hasLaw_quantile κ).comp hΦ)
+    valueAtRisk_eq_quantile ((hasLaw_quantile κ).comp hasLaw_Phi_uniform)
   have h := valueAtRisk_add_of_comonotone (P := gaussianReal 0 1) (Z := id) aemeasurable_id
-    (hmono μ) (hlsc μ) (hmono ν) (hlsc ν) hα
+    (mono_quantile_comp_Phi μ) (lsc_quantile_comp_Phi μ) (mono_quantile_comp_Phi ν)
+    (lsc_quantile_comp_Phi ν) hα
   simp only [id_eq, hq] at h
-  rw [← h, valueAtRisk, valueAtRisk, ← hΦ.map_eq,
+  rw [← h, valueAtRisk, valueAtRisk, ← hasLaw_Phi_uniform.map_eq,
     AEMeasurable.map_map_of_aemeasurable
-      (by rw [hΦ.map_eq]; exact aemeasurable_quantile.add aemeasurable_quantile) hΦ.aemeasurable]
+      (by rw [hasLaw_Phi_uniform.map_eq]; exact aemeasurable_quantile.add aemeasurable_quantile)
+      hasLaw_Phi_uniform.aemeasurable]
   rfl
 
 omit [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] in
@@ -270,5 +293,142 @@ theorem isGreatest_expectedShortfall_add (hμ : Integrable id μ) (hν : Integra
     · simp only [expectedShortfall, valueAtRisk, h₂, Measure.map_id]
 
 end Comonotone
+
+/-! ### The comonotone coupling is the worst case for any finite family -/
+
+section ComonotoneFamily
+
+variable {ι : Type*} [Fintype ι] {μ : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (μ i)] {α : ℝ}
+
+omit [Fintype ι] in
+/-- Comonotone additivity along a finite family, in the standard-normal coordinates: the
+partial sums of `Φ`-transformed quantile functions are themselves monotone and lower
+semicontinuous, so `valueAtRisk_add_of_comonotone` applies one summand at a time. -/
+private lemma valueAtRisk_gaussian_quantile_sum (hα : α ∈ Ioo 0 1) (s : Finset ι) :
+    valueAtRisk (fun z ↦ ∑ i ∈ s, quantile (μ i) (Phi z)) (gaussianReal 0 1) α
+      = ∑ i ∈ s, quantile (μ i) α := by
+  induction s using Finset.cons_induction with
+  | empty => simp only [Finset.sum_empty, valueAtRisk_const 0 hα]
+  | cons j s hj ih =>
+      have hg : Monotone fun z ↦ ∑ i ∈ s, quantile (μ i) (Phi z) := fun a b h ↦
+        Finset.sum_le_sum fun i _ ↦ mono_quantile_comp_Phi (μ i) h
+      have hgl : LowerSemicontinuous fun z ↦ ∑ i ∈ s, quantile (μ i) (Phi z) :=
+        lowerSemicontinuous_sum fun i _ ↦ lsc_quantile_comp_Phi (μ i)
+      have hqj : valueAtRisk (fun z ↦ quantile (μ j) (Phi z)) (gaussianReal 0 1) α
+          = quantile (μ j) α :=
+        valueAtRisk_eq_quantile ((hasLaw_quantile (μ j)).comp hasLaw_Phi_uniform)
+      have hcom := valueAtRisk_add_of_comonotone (P := gaussianReal 0 1) (Z := id)
+        aemeasurable_id (mono_quantile_comp_Phi (μ j)) (lsc_quantile_comp_Phi (μ j)) hg hgl hα
+      simp only [id_eq] at hcom
+      simp only [Finset.sum_cons]
+      rw [hcom, hqj, ih]
+
+omit [Fintype ι] in
+/-- **Quantiles of one uniform variable have additive value-at-risk over any finite family**:
+with `U` uniform on `(0, 1)`, `VaR_α(∑ i ∈ s, q_{μ i}(U)) = ∑ i ∈ s, q_{μ i}(α)` for any
+finset `s` of indices. The comonotone sum has the same law in the standard-normal coordinates
+where comonotone additivity is proved (`valueAtRisk_gaussian_quantile_sum`). -/
+theorem valueAtRisk_quantile_sum (hα : α ∈ Ioo 0 1) (s : Finset ι) :
+    valueAtRisk (fun u ↦ ∑ i ∈ s, quantile (μ i) u) (volume.restrict (Ioo 0 1)) α
+      = ∑ i ∈ s, quantile (μ i) α := by
+  have key : ∀ t : Finset ι,
+      AEMeasurable (fun u ↦ ∑ i ∈ t, quantile (μ i) u) (volume.restrict (Ioo 0 1)) := by
+    intro t
+    induction t using Finset.cons_induction with
+    | empty => simp
+    | cons j t hj ih => simp only [Finset.sum_cons]; exact aemeasurable_quantile.add ih
+  have hlaw : (volume.restrict (Ioo 0 1)).map (fun u ↦ ∑ i ∈ s, quantile (μ i) u)
+      = (gaussianReal 0 1).map (fun z ↦ ∑ i ∈ s, quantile (μ i) (Phi z)) := by
+    rw [← hasLaw_Phi_uniform.map_eq]
+    exact AEMeasurable.map_map_of_aemeasurable
+      (by rw [hasLaw_Phi_uniform.map_eq]; exact key s)
+      hasLaw_Phi_uniform.aemeasurable
+  rw [valueAtRisk, hlaw]
+  exact valueAtRisk_gaussian_quantile_sum hα s
+
+end ComonotoneFamily
+
+/-- The expected shortfall of a coordinate of a coupling is the expected shortfall of its
+marginal law. -/
+private lemma expectedShortfall_coord {ι : Type*} [Fintype ι] {μ : ι → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (μ i)] {π : Measure (ι → ℝ)}
+    (hm : ∀ i, π.map (fun x ↦ x i) = μ i) {α : ℝ} (i : ι) :
+    expectedShortfall (fun x : ι → ℝ ↦ x i) π α = expectedShortfall id (μ i) α := by
+  simp only [expectedShortfall, valueAtRisk, hm i, Measure.map_id]
+
+/-- **Subadditivity along the coordinates of a coupling**: `ES_α(∑ i, X i) ≤ ∑ i, ES_α(μ i)`
+whenever the coordinates of `π` have the laws `μ i`. It is the subadditivity axiom of
+`expectedShortfall_isCoherentRiskMeasure`, read over the coordinates. -/
+private lemma expectedShortfall_sum_le {ι : Type*} [Fintype ι] (μ : ι → Measure ℝ)
+    [∀ i, IsProbabilityMeasure (μ i)] {π : Measure (ι → ℝ)} [IsProbabilityMeasure π]
+    (hm : ∀ i, π.map (fun x ↦ x i) = μ i) (hμ : ∀ i, Integrable id (μ i)) {α : ℝ}
+    (hα : α ∈ Ioo 0 1) :
+    expectedShortfall (fun x : ι → ℝ ↦ ∑ i, x i) π α
+      ≤ ∑ i, expectedShortfall id (μ i) α := by
+  have hint (i : ι) : Integrable (fun x : ι → ℝ ↦ x i) π :=
+    (hm i ▸ hμ i).comp_aemeasurable (measurable_pi_apply i).aemeasurable
+  have hcoh : expectedShortfall (fun x : ι → ℝ ↦ ∑ i, x i) π α
+      ≤ ∑ i, expectedShortfall (fun x ↦ x i) π α :=
+    (expectedShortfall_isCoherentRiskMeasure (P := π) hα).sum_le Finset.univ
+      fun i _ ↦ hint i
+  refine le_trans hcoh ?_
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  exact (expectedShortfall_coord hm i).le
+
+
+/-- **The comonotone coupling is the worst case for expected shortfall over any finite
+family**: among all couplings `π` of finitely many integrable margins `μ i`, the expected
+shortfall of the sum is largest, and equal to `∑ i, ES_α(μ i)`, at the comonotone coupling,
+the law of `u ↦ fun i ↦ quantile (μ i) u` for one uniform `u` on `(0, 1)`. The value-at-risk
+of the sum is the sum of the quantiles at every level (`valueAtRisk_quantile_sum`), so the
+coupling is what attains the subadditivity bound. The two-loss theorem
+`isGreatest_expectedShortfall_add` is the instance `ι := Fin 2`. -/
+theorem isGreatest_expectedShortfall_sum {ι : Type*} [Fintype ι] (μ : ι → Measure ℝ)
+    [∀ i, IsProbabilityMeasure (μ i)] (hμ : ∀ i, Integrable id (μ i)) {α : ℝ}
+    (hα : α ∈ Ioo 0 1) :
+    IsGreatest {r | ∃ π : Measure (ι → ℝ), IsProbabilityMeasure π ∧
+        (∀ i, π.map (fun x ↦ x i) = μ i) ∧ expectedShortfall (fun x ↦ ∑ i, x i) π α = r}
+      (∑ i, expectedShortfall id (μ i) α) := by
+  have hφm : Measurable fun x : ι → ℝ ↦ ∑ i, x i :=
+    Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
+  have hg : AEMeasurable (fun u i ↦ quantile (μ i) u) (volume.restrict (Ioo 0 1)) :=
+    AEMeasurable.of_eval fun i ↦ aemeasurable_quantile
+  have hmargin : ∀ i, Measure.map (fun x : ι → ℝ ↦ x i)
+      (Measure.map (fun u i ↦ quantile (μ i) u) (volume.restrict (Ioo 0 1))) = μ i := by
+    intro i
+    rw [AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply i).aemeasurable hg]
+    exact (hasLaw_quantile (μ i)).map_eq
+  constructor
+  · -- the comonotone coupling attains the bound
+    have hgprob : IsProbabilityMeasure (Measure.map (fun u i ↦ quantile (μ i) u)
+        (volume.restrict (Ioo 0 1))) := by
+      refine ⟨?_⟩
+      rw [Measure.map_apply_of_aemeasurable hg MeasurableSet.univ]
+      simp
+    have hlaw : Measure.map (fun x : ι → ℝ ↦ ∑ i, x i)
+        (Measure.map (fun u i ↦ quantile (μ i) u) (volume.restrict (Ioo 0 1)))
+        = Measure.map (fun u ↦ ∑ i, quantile (μ i) u) (volume.restrict (Ioo 0 1)) := by
+      rw [AEMeasurable.map_map_of_aemeasurable hφm.aemeasurable hg]
+      rfl
+    have hsum : EqOn
+        (valueAtRisk (fun x : ι → ℝ ↦ ∑ i, x i)
+          (Measure.map (fun u i ↦ quantile (μ i) u) (volume.restrict (Ioo 0 1))))
+        (fun u ↦ ∑ i, valueAtRisk id (μ i) u) (Ioo α 1) := by
+      intro u hu
+      have hu' : u ∈ Ioo 0 1 := ⟨hα.1.trans hu.1, hu.2⟩
+      have h := valueAtRisk_quantile_sum (μ := μ) hu' (Finset.univ : Finset ι)
+      rw [valueAtRisk] at h
+      simp only [valueAtRisk, hlaw, h, Measure.map_id]
+    refine ⟨Measure.map (fun u i ↦ quantile (μ i) u) (volume.restrict (Ioo 0 1)), hgprob,
+      hmargin, ?_⟩
+    rw [expectedShortfall, setIntegral_congr_fun measurableSet_Ioo hsum,
+      integral_finsetSum _ fun i _ ↦ integrableOn_valueAtRisk_Ioo (hμ i) hα, Finset.mul_sum]
+    refine Finset.sum_congr rfl
+      (f := fun i ↦ (1 - α)⁻¹ * ∫ u in Ioo α 1, valueAtRisk id (μ i) u)
+      (g := fun i ↦ expectedShortfall id (μ i) α) fun i _ ↦ by
+      rw [expectedShortfall]
+  · -- subadditivity along the coordinates, coherence's finite-sum form
+    rintro r ⟨π, hprob, hm, rfl⟩
+    exact expectedShortfall_sum_le (μ := μ) hm hμ hα
 
 end MathFinLib

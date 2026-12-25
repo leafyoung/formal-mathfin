@@ -5561,10 +5561,12 @@ attribute [blueprint "thm:law-invariant-hedge-ratio"
 attribute [blueprint "thm:comonotone-worst-case"
   (title := "The comonotone coupling is the worst case for expected shortfall")
   (uses := ["def:copula", "def:expected-shortfall", "thm:expected-shortfall-coherent"])
-  (statement := /-- For integrable margins $\mu,\nu$ and $\alpha\in(0,1)$, the largest
-  $\mathrm{ES}_\alpha(X+Y)$ over all couplings is $\mathrm{ES}_\alpha(\mu)+\mathrm{ES}_\alpha(\nu)$,
-  attained by the comonotonicity copula pushed through the two quantile functions. -/)]
-  MathFinLib.isGreatest_expectedShortfall_add
+  (statement := /-- For finitely many integrable margins $\mu_i$ and $\alpha\in(0,1)$, the
+  largest $\mathrm{ES}_\alpha(\sum_i X_i)$ over all couplings is
+  $\sum_i \mathrm{ES}_\alpha(\mu_i)$, attained by the comonotone coupling, the quantile
+  transforms of one uniform variable. The two-margin theorem
+  `MathFinLib.isGreatest_expectedShortfall_add` is the instance $\iota$ a two-point type. -/)]
+  MathFinLib.isGreatest_expectedShortfall_sum
 
 attribute [blueprint "def:value-at-risk"
   (title := "Value-at-risk")
