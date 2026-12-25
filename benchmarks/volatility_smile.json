@@ -1322,6 +1322,34 @@
           "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
         }
       }
+    },
+    {
+      "id": "mf-call-slope-strike-zero",
+      "name": "The Slope of the Call Price at Strike Zero",
+      "description": "For an integrable law on the nonnegative reals, the right derivative of the call transform at strike zero is minus the probability that the price is positive: -(1 - rho {0}), the mass off the atom. For an integrable, almost surely nonnegative law of mean one, the put-call parity companion ratio (C k + k - 1)/k tends to the mass the law holds at strike zero as the strike tends to zero from above.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.ModelFree.CallSlopeStrikeZero\n\nopen MeasureTheory Filter Set Topology MathFinLib\n\n/-- The right slope of the call transform at strike zero is minus the mass off the atom. -/\ntheorem call_slope_strike_zero {ρ : Measure ℝ} [IsProbabilityMeasure ρ]\n    (hρ : Integrable id ρ) (h0 : ∀ᵐ x ∂ρ, 0 ≤ x) :\n    HasDerivWithinAt (callTransform ρ) (-(1 - ρ.real {0})) (Set.Ioi 0) 0 :=\n  hasDerivWithinAt_callTransform_zero hρ h0\n\n/-- The put companion ratio tends to the atom mass for a mean-one law. -/\ntheorem call_put_companion_mass {ρ : Measure ℝ} [IsProbabilityMeasure ρ]\n    (hρ : Integrable id ρ) (hmean : ∫ x, x ∂ρ = 1) (h0 : ∀ᵐ x ∂ρ, 0 ≤ x) :\n    Tendsto (fun k ↦ (callTransform ρ k + k - 1) / k) (𝓝[>] 0) (𝓝 (ρ.real {0})) :=\n  callTransform_putCompanion_mass hρ hmean h0\n"
+      },
+      "metadata": {
+        "alignment_source": "Breeden and Litzenberger (1978), the first-order strike derivative of the call price; White (2012), eqs. (15)-(16) region",
+        "reference": "Breeden-Litzenberger 1978 (the strike derivative reads the digital; the small-strike ratio reads the atom mass)",
+        "citations": [
+          {
+            "key": "BreedenLitzenberger1978"
+          },
+          {
+            "key": "White2012EquityVarianceSwaps",
+            "locator": "eqs. (15)-(16)"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of both statements. The derivative statement is the right (one-sided) derivative within (0, infinity) at strike zero; the two-sided derivative fails at an atom (differentiableAt_integral_call_iff). The mass reading composes IsNormalizedCallPrice.putRatio_tendsto with the right derivative and isNormalizedCallPrice_integral_call, whose positivity hypothesis is almost-sure nonnegativity so an atom at zero is admitted. The density half of the small-strike limit (the White eq. (16) reading) is not proved here. Lives in MathFinLib/Models/ModelFree/CallSlopeStrikeZero.lean. Axioms-clean.",
+        "provenance": {
+          "source": "mathfinlib"
+        }
+      }
     }
   ]
 }

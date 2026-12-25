@@ -30,8 +30,9 @@ by at most the market's call price at `A` over `A`.
 Near strike zero the put companion `K ↦ C K + K − 1`, the put–call parity companion of `C` at
 unit forward, has two limits. With `d₀` the right derivative of `C` at `0`, `(C K + K − 1)/K`
 tends to `1 + d₀` as `K → 0⁺` (`IsNormalizedCallPrice.putRatio_tendsto`); when `C` prices a
-terminal law, `1 + d₀` is read as the mass that law holds at strike zero (that identification is
-not proved). With `C` differentiable on
+terminal law, `1 + d₀` is read as the mass that law holds at strike zero (that identification
+is `callTransform_putCompanion_mass`, for the call transform of an integrable, almost surely
+nonnegative, mean-one law). With `C` differentiable on
 some interval `(0, b)`, `b > 0`, with derivative `D`, if `(D t + 1)/t → c` as `t → 0⁺`, the ratio
 `(C K + K − 1)/K²` tends to `c / 2` as `K → 0⁺` (`IsNormalizedCallPrice.putRatioSq_tendsto`),
 the `c / 2` of White's eq. (16); when `C` prices a terminal law with no atom at zero, `c` is read
@@ -49,7 +50,8 @@ as that law's density at zero (not proved). When `1 + d₀ > 0` and `A > 0`, the
   most the market's call price at `A` over `A`.
 * `IsNormalizedCallPrice.putRatio_tendsto`: for a normalised call price function `C` with right
   derivative `d₀` at `0`, `(C K + K − 1)/K → 1 + d₀` as `K → 0⁺`; when `C` prices a terminal
-  law, the limit is read as the mass that law holds at strike zero (not proved).
+  law, the limit is read as the mass that law holds at strike zero
+  (`callTransform_putCompanion_mass` proves the reading at a law).
 * `IsNormalizedCallPrice.putRatioSq_tendsto`: for a normalised call price function `C`
   differentiable on some interval `(0, b)`, `b > 0`, with derivative `D`, if `(D t + 1)/t → c` as
   `t → 0⁺`, then `(C K + K − 1)/K² → c / 2` as `K → 0⁺`; when `C` prices a terminal law with
@@ -57,7 +59,8 @@ as that law's density at zero (not proved). When `1 + d₀ > 0` and `A > 0`, the
 * `IsNormalizedCallPrice.smallStrikeIntegral_diverge`: for a normalised call price function `C`
   with right derivative `d₀` at `0`, `1 + d₀ > 0` and `A > 0`, the integral of
   `(C K + K − 1)/K²` over `(a, A]` tends to infinity as `a → 0⁺`; when `C` prices a terminal
-  law, the hypothesis is read as positive mass of the law at strike zero (not proved).
+  law, the hypothesis is read as positive mass of the law at strike zero
+  (`callTransform_putCompanion_mass` proves the reading at a law).
 * `StripTail.tendsto_const_sub_log`: `θ · (c − log a)` tends to infinity as `a → 0⁺` for `θ > 0`.
   The comparison behind the divergence.
 
@@ -335,9 +338,10 @@ theorem StripTail.tendsto_const_sub_log {c θ : ℝ} (hθ : 0 < θ) :
 call price function `C` with right derivative `d₀` at `0`, `1 + d₀ > 0` and `A > 0`, the integral
 of the put companion `(C K + K − 1)/K²` over `(a, A]` tends to infinity as the lower cut-off `a`
 tends to `0`. When `C` prices a terminal law, the hypothesis is read as positive mass of the law at
-strike zero (not proved here). White's eq. (17) approximates the small-strike integral
-`∫₀^A P(k)/k² dk` by `P(A)/(2A) + θ`, with `θ` that mass; read with the put companion as the put
-price, this theorem says the integral has no finite value, but that reading is not proved. -/
+strike zero (`callTransform_putCompanion_mass` proves the reading at a law). White's eq. (17)
+approximates the small-strike integral `∫₀^A P(k)/k² dk` by `P(A)/(2A) + θ`, with `θ` that mass;
+read with the put companion as the put price, this theorem says the integral has no finite value,
+but that reading is not proved. -/
 theorem IsNormalizedCallPrice.smallStrikeIntegral_diverge {C : ℝ → ℝ}
     (hC : IsNormalizedCallPrice C) {d₀ : ℝ} (hd₀ : HasDerivWithinAt C d₀ (Set.Ioi 0) 0)
     (hθ : 0 < 1 + d₀) {A : ℝ} (hA : 0 < A) :

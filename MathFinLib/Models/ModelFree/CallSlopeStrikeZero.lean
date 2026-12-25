@@ -40,6 +40,8 @@ limit at a law that `Models/ModelFree/StrikeStripTail.lean` had left unproved.
 
 * [Breeden and Litzenberger, *Prices of state-contingent claims implicit in option
   prices*][BreedenLitzenberger1978]
+* [R. White, *Equity Variance Swap with Dividends*][White2012EquityVarianceSwaps], §1,
+  eqs. (15)–(16)
 
 ## Tags
 

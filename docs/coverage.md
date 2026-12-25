@@ -507,6 +507,28 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The slope of the call price at strike zero (2026-12-26)
+
+One new `full` entry in benchmarks/volatility_smile.json, from
+[`CallSlopeStrikeZero.lean`](../MathFinLib/Models/ModelFree/CallSlopeStrikeZero.lean).
+
+- `mf-call-slope-strike-zero`: the right derivative of the call transform of an integrable law
+  supported on the nonnegative reals is `−(1 − ρ {0})` at strike zero
+  (`hasDerivWithinAt_callTransform_zero`, the first-order Breeden–Litzenberger reading at the
+  kink an atom makes, via `tendsto_call_spread` at the variable `id`); and for an integrable,
+  almost surely nonnegative law of mean one, the put companion ratio
+  `(callTransform ρ k + k − 1)/k` tends to `ρ {0}`
+  (`callTransform_putCompanion_mass`, `IsNormalizedCallPrice.putRatio_tendsto` instantiated at
+  the law). This proves the mass reading of the small-strike limit that
+  `StrikeStripTail.lean`'s docstrings had marked not proved; the mass-half sentences there now
+  cite the theorem. To admit the atom at zero,
+  `isNormalizedCallPrice_integral_call`'s positivity hypothesis is generalised from pointwise
+  positivity to almost-sure nonnegativity (its two callers updated).
+
+Corpus counts: 1606 → 1607 entries, 1568 → 1569 `full`. Not proved: the density half of the
+small-strike limit (the White eq. (16) reading, open in #888), and the two-sided derivative at
+an atom (it fails; the one-sided slopes differ by the atom's mass).
+
 ### Stochastic Volterra equations: the solution notion (2026-12-25)
 
 Two new `full` entries in benchmarks/stochastic_calculus.json, from

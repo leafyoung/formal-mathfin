@@ -1129,6 +1129,7 @@ public import MathFinLib.Models.BlackScholes.MalliavinDelta
 public import MathFinLib.Models.ModelFree.PriceBounds
 public import MathFinLib.Models.ModelFree.CallPriceFunction
 public import MathFinLib.Models.ModelFree.MarketCallPrice
+public import MathFinLib.Models.ModelFree.CallSlopeStrikeZero
 public import MathFinLib.Models.ModelFree.StaticHedgeMarket
 public import MathFinLib.Models.ModelFree.RoperConverse
 -- Phase 13 additions:
