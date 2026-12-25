@@ -76,7 +76,7 @@ liquidation dynamic are not covered.
 * `bandEdges_ratio`: the two edges of one band are in the constant ratio
   `(A − 1)/A` (eq. (2)).
 * `bandUpperPrice_pos`, `bandUpperPrice_lt_of_lt`: band top prices are
-  positive and strictly decreasing in the band index `n`, for `A > 1`.
+  positive and strictly decreasing in the band index `n`, for `A > 1` and `p_base > 0`.
 * `bandUpperPrice_succ_eq_bandLowerPrice`: adjacent bands share an edge.
 * `currentUp_eq_currentDown_succ`: the "current up" price of band `n`
   equals the "current down" price of band `n + 1` — the no-gap condition
