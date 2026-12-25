@@ -528,6 +528,11 @@ observations `X_i = Θ + ε i` determine the conditional expectation of `Θ` exa
   the quantity that is `n/(n+κ)` in the discrete Bühlmann model; the continuous model does not meet
   that model's finite-alphabet hypothesis, so the two are parallel instances of one least-squares
   bound rather than an instantiation.
+- `mse_ge_credibilityPremium` and `condExp_nextClaim_gaussian` carry the weight in that beta form,
+  reusing the library's regression vocabulary. The observation-sum variance comes from the
+  library's single-index variance theorem (`variance_singleIndex_portfolio_eq_beta`, the reading of
+  the model in `BuhlmannCredibility`'s own introduction) when `a ≠ 0`, and directly from the
+  pairwise covariance table at the degenerate prior `a = 0`.
 
 Not proved: the Jewell exponential-family theorem (frontier node `thm:exact-credibility`), for which
 the normal-normal case is the canonical instance; unequal weights or exposure (Bühlmann–Straub); and
