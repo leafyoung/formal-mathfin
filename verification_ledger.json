@@ -2806,9 +2806,9 @@
     "mf-competitive-storage": {
       "benchmark_file": "commodities.json",
       "date": "2026-12-26",
-      "elapsed_s": 2.4,
-      "input_hash": "41b50009f834036d16a064b36d87f7a0f1caf9c212bb7b8a75a4a900c13bf70b",
-      "verified_at_commit": "01eb42bab"
+      "elapsed_s": 2.2,
+      "input_hash": "d553a3aa95107a2eb7bdeb036f0137981624a6ef4e3daadd423fc68b23ef41ba",
+      "verified_at_commit": "0fe0f905d"
     },
     "mf-complete-expectation-integral": {
       "benchmark_file": "actuarial.json",
