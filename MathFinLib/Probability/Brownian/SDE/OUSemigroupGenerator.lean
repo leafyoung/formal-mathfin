@@ -28,6 +28,7 @@ statements below assume `0 < κ`, `0 < t` and, through the variance, `σ ≠ 0`.
 
 ## Main results
 
+* `hasDerivAt_ouVar`: the variance moves at `σ²e^{-2κt}`.
 * `hasDerivAt_ouSemigroup_id`, `hasDerivAt_ouSemigroup_sq`: differential equations for the
   first two moments; their closed forms are `ouSemigroup_id_eq` and `ouSemigroup_sq_eq` in
   `OUSemigroup.lean`.
@@ -84,7 +85,7 @@ theorem hasDerivAt_ouSemigroup_id {σ κ x : ℝ} (hσ : σ ≠ 0) (hκ : 0 < κ
       (fun s hs ↦ ouSemigroup_id_eq hσ hκ (Set.mem_Ioi.mp hs)))
 
 /-- The OU variance moves at `σ²e^{-2κt}`: `d/dt ouVar σ κ t = σ²·e^{-2κt}`. -/
-private lemma hasDerivAt_ouVar {σ κ : ℝ} (hκ : κ ≠ 0) {t : ℝ} :
+theorem hasDerivAt_ouVar {σ κ : ℝ} (hκ : κ ≠ 0) {t : ℝ} :
     HasDerivAt (fun s : ℝ ↦ ouVar σ κ s) (σ ^ 2 * Real.exp (-(2 * κ * t))) t := by
   unfold ouVar ouHeatTime
   have h3 : HasDerivAt (fun s : ℝ ↦ Real.exp (-(2 * κ * s)))
@@ -737,7 +738,7 @@ theorem ouSemigroup_tendsto_zero {f f' : ℝ → ℝ} (hf : ∀ y, HasDerivAt f 
     have hId : Integrable (fun u ↦ (f (Real.exp (-(κ * t)) * x + u) - f (x + u))
         * heatKernel (ouVar σ κ t) u) volume :=
       (hIm.sub hIa).congr (Filter.Eventually.of_forall fun u ↦ (sub_mul _ _ _).symm)
-    have hK0 : ∀ u, 0 ≤ heatKernel (ouVar σ κ t) u := fun u ↦ heatKernel_nonneg hv u
+    have hK0 (u : ℝ) : 0 ≤ heatKernel (ouVar σ κ t) u := heatKernel_nonneg hv u
     have h1 : ∀ u, ‖(f (Real.exp (-(κ * t)) * x + u) - f (x + u)) * heatKernel (ouVar σ κ t) u‖
         ≤ Cf' * ‖Real.exp (-(κ * t)) * x - x‖ * heatKernel (ouVar σ κ t) u := by
       intro u

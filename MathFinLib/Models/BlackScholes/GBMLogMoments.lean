@@ -6,7 +6,6 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Models.BlackScholes.Call
-public import MathFinLib.Probability.Brownian.Ito.ItoLemma
 public import Mathlib.Algebra.Order.Star.Real
 
 /-!
@@ -21,11 +20,8 @@ with `Z ~ N(0, 1)`), the log-return `log(S_T/S₀)` is the affine function
 by Mathlib's affine maps of `gaussianReal` (`gaussianReal_const_mul`,
 `gaussianReal_const_add`). Its mean `(r − σ²/2)T` and variance `σ²T` are read off the law.
 
-The mean is the drift that Itô's formula gives `log S` for GBM with drift `r`: the
-`dt`-coefficient `itoDrift_log_gbm`, `r − σ²/2` (`Probability/Brownian/Ito/ItoLemma.lean`), times
-`T` (`bsLogReturn_mean_eq_itoDrift`). That identity compares two computations of the same
-number: the Itô drift is computed algebraically from `f = log`, and the mean from the Gaussian
-law. This file does not prove Itô's formula for `log S`.
+The mean is `T` times the drift `r − σ²/2` that Itô's formula gives `log S` for GBM with drift `r`
+(`BlackScholes.hasItoDifferential_log_pathAssets`, `Models/BlackScholes/BlackScholesSDE.lean`).
 
 ## Main definitions
 
@@ -38,7 +34,6 @@ law. This file does not prove Itô's formula for `log S`.
 * `bsLogReturn_hasLaw`: `bsLogReturn r σ T Z ~ N((r − σ²/2)T, σ²T)` under `BSCallHyp`.
 * `bsLogReturn_mean`: `E_Q[bsLogReturn] = (r − σ²/2)·T`.
 * `bsLogReturn_variance`: `Var_Q[bsLogReturn] = σ²T`.
-* `bsLogReturn_mean_eq_itoDrift`: the mean is `T` times the Itô drift of `log S`.
 
 ## References
 
@@ -104,13 +99,5 @@ theorem bsLogReturn_variance (h : BSCallHyp Q S_0 K r σ T Z) :
     Var[fun ω ↦ bsLogReturn r σ T (Z ω); Q] = σ ^ 2 * T := by
   rw [(bsLogReturn_hasLaw h).variance_eq, variance_id_gaussianReal,
     Real.coe_toNNReal _ (mul_nonneg (sq_nonneg σ) h.T_pos.le)]
-
-/-- **The mean log-return is `T` times the Itô drift of `log S`**: for any `S ≠ 0`,
-`E_Q[log(S_T/S₀)] = itoDrift (1/S) (−1/S²) (rS) (σS) · T`, where the right side is the
-`dt`-coefficient of `log` along GBM with drift `r` and volatility `σ` (`itoDrift_log_gbm`,
-`r − σ²/2`), integrated over `[0, T]`. -/
-theorem bsLogReturn_mean_eq_itoDrift (h : BSCallHyp Q S_0 K r σ T Z) {S : ℝ} (hS : S ≠ 0) :
-    ∫ ω, bsLogReturn r σ T (Z ω) ∂Q = itoDrift (1 / S) (-1 / S ^ 2) (r * S) (σ * S) * T := by
-  rw [bsLogReturn_mean h, itoDrift_log_gbm r σ S hS]
 
 end MathFinLib

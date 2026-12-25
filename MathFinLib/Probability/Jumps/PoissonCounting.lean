@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, axknxla
 -/
 module
 
 public import MathFinLib.Probability.Laws.ErlangSum
 public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.StrongLaw
 
 /-!
 # The Poisson marginal law from the arrival-time construction
@@ -17,12 +18,19 @@ construction route the textbook itself uses to *build* the Poisson process —
 and none of it is in Mathlib: there is no counting process, no link between
 arrival times and counts, and no Gamma-CDF difference identity.
 
+The count is tied to the interarrival times by `IsArrivalCount ξ N μ`: almost surely, at every
+time `t ≥ 0`, `n ≤ N t` exactly when the `n`-th arrival time is at most `t`. A Poisson process
+counts the arrivals of its own interarrival times (`IsPoissonProcess.isArrivalCount`,
+`Probability/Jumps/PoissonInterarrivalIID.lean`), so the hypotheses below can be met at every rate.
+Conversely the waiting times have a count as soon as their arrivals do not accumulate, for example
+if they are nonnegative and i.i.d. with a finite positive mean, whatever their law.
+
 This file derives the marginal from the construction:
 
 * the `k`-th arrival time `T k = ξ₀ + ⋯ + ξ_{k−1}` has the `Erlang(k, r) =
   gammaMeasure k r` law (`ErlangSum.map_sum_iidExp`, our Gamma convolution
   identity);
-* the counting event `{N t = k}` is the difference
+* the counting event `{N t = k}` is, almost surely, the difference
   `{T k ≤ t} \ {T (k+1) ≤ t}`;
 * the analytic heart: the **Gamma-CDF difference identity**
 
@@ -32,11 +40,22 @@ This file derives the marginal from the construction:
   theorem of calculus applied to `Φ_k(u) = (ru)ᵏ e^{−ru}/k!`, whose
   derivative telescopes to exactly `γ_k − γ_{k+1}`.
 
+## Main definitions
+
+* `arrivalTime ξ n`: the `n`-th arrival time `∑_{k<n} ξₖ` of the waiting times `ξ`.
+* `IsArrivalCount ξ N μ`: `N` counts the arrivals of the waiting times `ξ`.
+* `arrivalCount ξ t`: the number of arrivals by time `t`, as a function of the waiting times.
+
 ## Main results
 
+* `isArrivalCount_arrivalCount_of_tendsto`, `isArrivalCount_arrivalCount_of_iid`: nonnegative
+  waiting times whose arrival times tend to infinity are counted by `arrivalCount ξ`; this holds for
+  identically distributed, pairwise independent waiting times with a finite positive mean.
 * `PoissonCounting.map_count_eq_poissonMeasure` — for iid `Exp(r)`
   interarrivals and the counting process they generate,
-  `N t ∼ Poisson(r·t)` (Theorem 3.3.5, fully derived).
+  `N t ∼ Poisson(r·t)` (Theorem 3.3.5, fully derived). That the count is a Poisson process, with
+  independent increments, is `IsArrivalCount.exists_isPoissonProcess`
+  (`Probability/Jumps/PoissonWaitingTimes`).
 
 ## References
 
@@ -52,8 +71,119 @@ Poisson marginal law, MSC 60G55, MSC 60E05
 
 namespace MathFinLib
 
-open MeasureTheory ProbabilityTheory Real
+open MeasureTheory ProbabilityTheory Real Filter
 open scoped NNReal ENNReal Nat
+
+/-! ### Counting arrivals -/
+
+section ArrivalCount
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {ξ : ℕ → Ω → ℝ} {N : ℝ≥0 → Ω → ℕ}
+
+/-- The `n`-th **arrival time** `∑_{k<n} ξₖ` of the waiting times `ξ`. -/
+def arrivalTime (ξ : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) : ℝ :=
+  ∑ k ∈ Finset.range n, ξ k ω
+
+/-- `N` **counts the arrivals** of the waiting times `ξ`: almost surely, at every time `t`, at least
+`n` arrivals have happened exactly when the `n`-th arrival time is at most `t`. -/
+def IsArrivalCount (ξ : ℕ → Ω → ℝ) (N : ℝ≥0 → Ω → ℕ) (μ : Measure Ω) : Prop :=
+  ∀ᵐ ω ∂μ, ∀ (t : ℝ≥0) n, n ≤ N t ω ↔ arrivalTime ξ n ω ≤ t
+
+lemma measurable_arrivalTime_of_measurable (hξ : ∀ i, Measurable (ξ i)) (n : ℕ) :
+    Measurable (arrivalTime ξ n) :=
+  Finset.measurable_fun_sum _ fun i _ ↦ hξ i
+
+/-- **The number of arrivals by time `t`** of the waiting times `ξ`: the largest `n` whose arrival
+time `∑_{k<n} ξₖ` is at most `t`. It is `0` if there are infinitely many arrivals by time `t`. -/
+noncomputable def arrivalCount (ξ : ℕ → Ω → ℝ) (t : ℝ≥0) (ω : Ω) : ℕ :=
+  sSup {n | arrivalTime ξ n ω ≤ t}
+
+/-- The number of arrivals by time `t` of measurable waiting times is measurable. -/
+theorem measurable_arrivalCount (hξ : ∀ i, Measurable (ξ i)) (t : ℝ≥0) :
+    Measurable (arrivalCount ξ t) := by
+  classical
+  have h : arrivalCount ξ t = fun ω ↦ ⨆ n, if arrivalTime ξ n ω ≤ t then n else 0 := by
+    refine funext fun ω ↦ congrArg sSup (Set.ext fun n ↦ ⟨fun hn ↦ ⟨n, ite_eq_left hn⟩, ?_⟩)
+    rintro ⟨m, rfl⟩
+    by_cases hm : arrivalTime ξ m ω ≤ t
+    · simp [hm]
+    · simp only [hm, ite_false]
+      simp [arrivalTime]
+  rw [h]
+  exact Measurable.iSup fun n ↦ Measurable.ite
+    (measurableSet_le (measurable_arrivalTime_of_measurable hξ n) measurable_const)
+    measurable_const measurable_const
+
+/-- **Arrivals which do not accumulate have a count**: if the waiting times are almost surely
+nonnegative and the arrival times almost surely tend to infinity, then `arrivalCount ξ` counts the
+arrivals of `ξ`. -/
+theorem isArrivalCount_arrivalCount_of_tendsto (h0 : ∀ᵐ ω ∂μ, ∀ i, 0 ≤ ξ i ω)
+    (htop : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ arrivalTime ξ n ω) atTop atTop) :
+    IsArrivalCount ξ (arrivalCount ξ) μ := by
+  filter_upwards [h0, htop] with ω h1 h2 t n
+  have hmono : Monotone fun n ↦ arrivalTime ξ n ω := fun a b h ↦
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono h) fun i _ _ ↦ h1 i
+  have hbdd : BddAbove {n | arrivalTime ξ n ω ≤ t} := by
+    obtain ⟨m, hm⟩ := eventually_atTop.1 (h2.eventually_gt_atTop (t : ℝ))
+    exact ⟨m, fun k hk ↦ le_of_not_ge fun h ↦ (hm k h).not_ge hk⟩
+  have hne : {n | arrivalTime ξ n ω ≤ t}.Nonempty := ⟨0, by simp [arrivalTime]⟩
+  exact ⟨fun h ↦ (hmono h).trans (Nat.sSup_mem hne hbdd), fun h ↦ le_csSup hbdd h⟩
+
+/-- **The count of a renewal process**: pairwise independent, identically distributed waiting times
+which are almost surely nonnegative and integrable with a positive mean are counted by
+`arrivalCount ξ`. By the strong law of large numbers the `n`-th arrival time grows like `n` times
+the mean. -/
+theorem isArrivalCount_arrivalCount_of_iid (hint : Integrable (ξ 0) μ)
+    (hpos : 0 < ∫ ω, ξ 0 ω ∂μ) (hind : Pairwise fun i j ↦ IndepFun (ξ i) (ξ j) μ)
+    (hid : ∀ i, IdentDistrib (ξ i) (ξ 0) μ μ) (h0 : ∀ᵐ ω ∂μ, 0 ≤ ξ 0 ω) :
+    IsArrivalCount ξ (arrivalCount ξ) μ := by
+  refine isArrivalCount_arrivalCount_of_tendsto
+    (ae_all_iff.2 fun i ↦ (hid i).symm.ae_mem_snd measurableSet_Ici h0) ?_
+  filter_upwards [strong_law_ae_real ξ hint hind hid] with ω hω
+  refine Tendsto.congr' ?_ (hω.pos_mul_atTop hpos tendsto_natCast_atTop_atTop)
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hn)
+
+namespace IsArrivalCount
+
+/-- Almost surely the count at time `t` is `k` exactly when `t` lies between the `k`-th arrival
+and the next. -/
+theorem ae_eq_iff (hN : IsArrivalCount ξ N μ) (t : ℝ≥0) :
+    ∀ᵐ ω ∂μ, ∀ k, N t ω = k ↔ arrivalTime ξ k ω ≤ t ∧ (t : ℝ) < arrivalTime ξ (k + 1) ω := by
+  filter_upwards [hN] with ω h k
+  rw [← h t k, ← not_le, ← h t (k + 1)]
+  lia
+
+/-- A process that counts the arrivals of `ξ` is almost surely `arrivalCount ξ`, for all times at
+once. -/
+theorem ae_eq_arrivalCount (hN : IsArrivalCount ξ N μ) :
+    ∀ᵐ ω ∂μ, ∀ t, N t ω = arrivalCount ξ t ω := by
+  filter_upwards [hN] with ω h t
+  have : {n | arrivalTime ξ n ω ≤ t} = Set.Iic (N t ω) := Set.ext fun n ↦ (h t n).symm
+  rw [arrivalCount, this, csSup_Iic]
+
+/-- The count at a time is a random variable up to a null set. -/
+theorem aemeasurable_count (hN : IsArrivalCount ξ N μ) (hξ : ∀ i, Measurable (ξ i)) (t : ℝ≥0) :
+    AEMeasurable (N t) μ :=
+  ⟨_, measurable_arrivalCount hξ t, hN.ae_eq_arrivalCount.mono fun _ h ↦ h t⟩
+
+/-- What is independent of the waiting times is independent of the whole path of the count. -/
+theorem indepFun_path (hN : IsArrivalCount ξ N μ) {E : Type*} [MeasurableSpace E] {X : Ω → E}
+    (hind : IndepFun (fun ω i ↦ ξ i ω) X μ) : IndepFun (fun ω t ↦ N t ω) X μ := by
+  have h : Measurable fun (x : ℕ → ℝ) t ↦ arrivalCount (fun i (y : ℕ → ℝ) ↦ y i) t x :=
+    measurable_pi_iff.2 fun t ↦ measurable_arrivalCount (fun i ↦ measurable_pi_apply i) t
+  refine (hind.comp h measurable_id).congr ?_ .rfl
+  filter_upwards [hN.ae_eq_arrivalCount] with ω h1
+  exact funext fun t ↦ (h1 t).symm
+
+/-- What is independent of the waiting times is independent of the count at each time. -/
+theorem indepFun (hN : IsArrivalCount ξ N μ) (t : ℝ≥0) {E : Type*} [MeasurableSpace E] {X : Ω → E}
+    (hind : IndepFun (fun ω i ↦ ξ i ω) X μ) : IndepFun (N t) X μ :=
+  (hN.indepFun_path hind).comp (measurable_pi_apply t) measurable_id
+
+end IsArrivalCount
+
+end ArrivalCount
 
 namespace PoissonCounting
 
@@ -193,76 +323,66 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- **Theorem 3.3.5 (Poisson marginal law), fully derived from the arrival
 construction.** Let `ξ i` be iid `Exp(rate)` interarrival times and `N` the
-counting process they generate (`N t = k` iff the `k`-th arrival has happened
-by `t` but the `(k+1)`-st has not). Then `N t ∼ Poisson(rate · t)`.
+count of their arrivals (`IsArrivalCount`: `n ≤ N t` iff the `n`-th arrival has
+happened by `t`). Then `N t ∼ Poisson(rate · t)`.
 
 The proof composes the Erlang law of the arrival times (the Gamma convolution
 identity) with the Gamma-CDF difference identity. -/
 theorem map_count_eq_poissonMeasure [IsProbabilityMeasure μ]
     {rate : ℝ≥0} (hrate : 0 < rate)
     {ξ : ℕ → Ω → ℝ} (hmeas : ∀ i, Measurable (ξ i))
-    (hnonneg : ∀ i ω, 0 ≤ ξ i ω)
     (hlaw : ∀ i, μ.map (ξ i) = expMeasure rate)
     (hindep : iIndepFun ξ μ)
-    {N : ℝ → Ω → ℕ}
-    (hcount : ∀ t k ω, N t ω = k ↔
-      (∑ i ∈ Finset.range k, ξ i ω) ≤ t ∧ t < ∑ i ∈ Finset.range (k + 1), ξ i ω)
-    {t : ℝ} (ht : 0 ≤ t) :
-    μ.map (N t) = poissonMeasure (rate * ⟨t, ht⟩) := by
+    {N : ℝ≥0 → Ω → ℕ} (hcount : IsArrivalCount ξ N μ) (t : ℝ≥0) :
+    μ.map (N t) = poissonMeasure (rate * t) := by
   have hr : (0 : ℝ) < rate := NNReal.coe_pos.mpr hrate
-  -- arrival times
-  set T : ℕ → Ω → ℝ := fun k ω ↦ ∑ i ∈ Finset.range k, ξ i ω with hT
-  have hTmeas : ∀ k, Measurable (T k) := fun k ↦
-    Finset.measurable_sum _ fun i _ ↦ hmeas i
-  have hTmono : ∀ k ω, T k ω ≤ T (k + 1) ω := fun k ω ↦ by
-    rw [hT]
-    simp only [Finset.sum_range_succ]
-    exact le_add_of_nonneg_right (hnonneg k ω)
+  have ht : (0 : ℝ) ≤ t := t.2
+  have hTmeas : ∀ k, Measurable (arrivalTime ξ k) := measurable_arrivalTime_of_measurable hmeas
   -- the Erlang law of the k-th arrival
-  have hTlaw : ∀ k : ℕ, k ≠ 0 → μ.map (T k) = gammaMeasure k rate := by
+  have hTlaw : ∀ k : ℕ, k ≠ 0 → μ.map (arrivalTime ξ k) = gammaMeasure k rate := by
     intro k hk
     have h := ErlangSum.map_sum_iidExp hr hmeas hlaw hindep (Finset.range k)
       (Finset.nonempty_range_iff.mpr hk)
-    rwa [show (∑ i ∈ Finset.range k, ξ i) = T k from
+    rwa [show (∑ i ∈ Finset.range k, ξ i) = arrivalTime ξ k from
         funext fun ω ↦ Finset.sum_apply ω (Finset.range k) ξ,
       Finset.card_range] at h
   -- arrival events and their measures
-  have hTset_meas : ∀ k, MeasurableSet {ω | T k ω ≤ t} := fun k ↦
-    measurableSet_le (hTmeas k) measurable_const
-  have hF : ∀ k : ℕ, k ≠ 0 → μ {ω | T k ω ≤ t}
+  have hF : ∀ k : ℕ, k ≠ 0 → μ {ω | arrivalTime ξ k ω ≤ t}
       = ENNReal.ofReal (∫ s in (0:ℝ)..t, gammaPDFReal k rate s) := by
     intro k hk
     have hk1 : (1 : ℝ) ≤ ((k : ℕ) : ℝ) := by
       exact_mod_cast Nat.one_le_iff_ne_zero.mpr hk
-    have hmap : μ {ω | T k ω ≤ t} = μ.map (T k) (Set.Iic t) := by
+    have hmap : μ {ω | arrivalTime ξ k ω ≤ t} = μ.map (arrivalTime ξ k) (Set.Iic (t : ℝ)) := by
       rw [Measure.map_apply (hTmeas k) measurableSet_Iic]
       rfl
     rw [hmap, hTlaw k hk, gammaMeasure_Iic hk1 hr ht]
-  -- the counting event as a difference of arrival events
-  have hpre : ∀ k : ℕ,
-      (N t) ⁻¹' {k} = {ω | T k ω ≤ t} \ {ω | T (k + 1) ω ≤ t} := by
-    intro k
-    ext ω
-    simp [hcount t k ω, hT, not_le]
-  have hNmeas : Measurable (N t) := measurable_to_countable' fun k ↦ by
-    rw [hpre k]; exact (hTset_meas k).diff (hTset_meas (k + 1))
-  have hsub : ∀ k : ℕ, {ω | T (k + 1) ω ≤ t} ⊆ {ω | T k ω ≤ t} :=
-    fun k ω h ↦ le_trans (hTmono k ω) h
+  -- at least `k` arrivals by time `t` is the `k`-th arrival event, up to a null set
+  have hge : ∀ k : ℕ, {ω | k ≤ N t ω} =ᵐ[μ] {ω | arrivalTime ξ k ω ≤ t} := fun k ↦
+    Filter.eventuallyEqSet_iff.2 (hcount.mono fun ω h ↦ h t k)
   have hdiff : ∀ k : ℕ, μ ((N t) ⁻¹' {k})
-      = μ {ω | T k ω ≤ t} - μ {ω | T (k + 1) ω ≤ t} := by
+      = μ {ω | arrivalTime ξ k ω ≤ t} - μ {ω | arrivalTime ξ (k + 1) ω ≤ t} := by
     intro k
-    rw [hpre k, measure_sdiff (hsub k) (hTset_meas (k + 1)).nullMeasurableSet
-      (measure_ne_top μ _)]
+    have hpre : (N t) ⁻¹' {k} = {ω | k ≤ N t ω} \ {ω | k + 1 ≤ N t ω} := by
+      ext ω
+      simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_sdiff, Set.mem_ofPred_eq]
+      lia
+    have hnull : NullMeasurableSet {ω | k + 1 ≤ N t ω} μ :=
+      (measurableSet_le (hTmeas (k + 1)) measurable_const).nullMeasurableSet.congr
+        (hge (k + 1)).symm
+    rw [hpre, measure_sdiff
+        (Set.ofPred_subset_ofPred.2 fun ω (h : k + 1 ≤ N t ω) ↦ (Nat.le_succ k).trans h) hnull
+        (measure_ne_top μ _), measure_congr (hge k), measure_congr (hge (k + 1))]
   -- assemble per singleton
   refine Measure.ext_of_singleton fun k ↦ ?_
-  rw [Measure.map_apply hNmeas (measurableSet_singleton k),
+  rw [Measure.map_apply_of_aemeasurable (hcount.aemeasurable_count hmeas t)
+      (measurableSet_singleton k),
     poissonMeasure_singleton, hdiff k]
-  have hco : ((rate * ⟨t, ht⟩ : ℝ≥0) : ℝ) = (rate : ℝ) * t := rfl
+  have hco : ((rate * t : ℝ≥0) : ℝ) = (rate : ℝ) * t := rfl
   rcases Nat.eq_zero_or_pos k with rfl | hkpos
   · -- k = 0 : survival of the first arrival
-    have hT0 : {ω | T 0 ω ≤ t} = Set.univ := by
+    have hT0 : {ω | arrivalTime ξ 0 ω ≤ t} = Set.univ := by
       ext ω
-      simp [hT, ht]
+      simp [arrivalTime]
     have hexp_le : rexp (-((rate : ℝ) * t)) ≤ 1 :=
       Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg rate.coe_nonneg ht))
     rw [hT0, measure_univ, hF 1 one_ne_zero,

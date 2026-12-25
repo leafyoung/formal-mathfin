@@ -6,7 +6,8 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Models.Rates.ZCB
-public import MathFinLib.Probability.Brownian.Ito.ItoIntegralProcessGeneral
+public import MathFinLib.Probability.Brownian.Ito.IntegralBase
+public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonProcessGeneral
 
 /-!
 # The Heath–Jarrow–Morton model bundle
@@ -64,7 +65,8 @@ open scoped NNReal
 namespace MathFinLib
 namespace HJM
 
-open ItoIntegralL2 ItoIntegralCLM ItoIntegralProcessGeneral
+open ItoIntegralL2
+open FilteredIto.CommonProcessGeneral (itoProcessCLM)
 
 /-- **The HJM model bundle** on the horizon `[0,H]` over a Brownian motion `B`.
 `fwd t T ω = f(t,T)(ω)`, `drift s T = α(s,T)`, `vol s T = σ(s,T)`; `volLp T` is the `L²(trim_H)`
@@ -86,7 +88,7 @@ structure HJMModel {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Measure Ω) [Is
   /-- `f(·,T)` is an Itô process: initial value, drift integral and Itô integral. -/
   fwd_ito : ∀ T t, t ≤ T → t ≤ H → fwd t T =ᵐ[μ] fun ω ↦
     fwd 0 T ω + ∫ s in Set.Ioc 0 t, drift s T ω ∂timeMeasure +
-      itoProcessCLM hB H t hBmeas (volLp T) ω
+      itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t (volLp T) ω
   fwd_adapted : ∀ t T,
     StronglyMeasurable[(natFiltration hBmeas t : MeasurableSpace Ω)] (fwd t T)
   drift_meas : ∀ ω, Measurable fun p : ℝ≥0 × ℝ≥0 ↦ drift p.1 p.2 ω
@@ -127,6 +129,14 @@ noncomputable def starDrift (t T : ℝ≥0) (ω : Ω) : ℝ :=
 /-- **The integrated volatility** `σ*(t,T) = ∫_t^T σ(t,u) du`. -/
 noncomputable def starVol (t T : ℝ≥0) (ω : Ω) : ℝ :=
   ∫ u in Set.Ioc t T, M.vol t u ω ∂timeMeasure
+
+/-- After maturity the integrated drift is zero: `α*(s,T) = 0` for `s ≥ T`. -/
+lemma starDrift_of_ge {s T : ℝ≥0} (h : T ≤ s) (ω : Ω) : M.starDrift s T ω = 0 := by
+  simp [starDrift, Set.Ioc_eq_empty_of_le h]
+
+/-- After maturity the integrated volatility is zero: `σ*(s,T) = 0` for `s ≥ T`. -/
+lemma starVol_of_ge {s T : ℝ≥0} (h : T ≤ s) (ω : Ω) : M.starVol s T ω = 0 := by
+  simp [starVol, Set.Ioc_eq_empty_of_le h]
 
 /-- A bond is worth one at its own maturity: `P(T,T) = 1`. -/
 @[simp] lemma bond_self (T : ℝ≥0) (ω : Ω) : M.bond T T ω = 1 := by

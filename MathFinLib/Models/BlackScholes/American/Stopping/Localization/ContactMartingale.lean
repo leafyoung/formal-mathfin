@@ -78,17 +78,12 @@ theorem brownianInteriorRule_martingale {p : ℝ → ℝ → ℝ} {b : ℝ → �
   have hb : ∀ t ω, ‖U t ω‖ ≤ K :=
     classicalCandidate_norm_le (q := q) (σ := σ) (S := S) hp.toPutEnvelope brownian hK.le hr T
   obtain ⟨M,_hMcont,hM,heq⟩ := brownianInteriorRule_ito_representation hp hK hS hσ T n
-  have hθ : IsStoppingTime brownianAugFiltration (fun ω => (θ.time ω : WithTop ℝ≥0)) :=
-    fun t => brownianFiltration_le_aug t _ (θ.stopping t)
-  have hlocal : IsLocalMartingale X brownianAugFiltration gaussianLimit :=
-    isLocalMartingale_congr_ae (localMartingale_stopped_indicator hM hθ)
-      (fun t => (hXadapt t).mono (brownianFiltration_le_aug t)) (fun ω => (hXcont ω).isCadlag)
-      heq
+  have hlocal : IsLocalMartingale X brownianFiltration gaussianLimit :=
+    isLocalMartingale_congr_ae (localMartingale_stopped_indicator hM θ.stopping) hXadapt
+      (fun ω => (hXcont ω).isCadlag) heq
   have hXM : Martingale X brownianFiltration gaussianLimit :=
-    martingale_smaller_filtration brownianFiltration_le_aug
-      (bounded_localMartingale_is_martingale hlocal
-        (fun t => (hXadapt t).mono (brownianFiltration_le_aug t))
-        (fun t ω => (norm_sub_le _ _).trans (add_le_add (hb _ ω) (hb 0 ω)))) hXadapt
+    bounded_localMartingale_is_martingale hlocal hXadapt
+      fun t ω => (norm_sub_le _ _).trans (add_le_add (hb _ ω) (hb 0 ω))
   have hint : Integrable (U 0) gaussianLimit :=
     (integrable_const K).mono' (hU0.mono (brownianFiltration.le 0)).aestronglyMeasurable
       (Eventually.of_forall (hb 0))
@@ -101,10 +96,10 @@ theorem brownianClassicalContactRule_martingale {p : ℝ → ℝ → ℝ} {b : �
     (hp : DividendPutSolution (normalizedRate r σ) (normalizedRate q σ) p b)
     (hK : 0 < K) (hr : 0 ≤ r) (hS : 0 < S) (hσ : 0 < σ) (T : ℝ≥0) :
     Martingale (fun t ω => classicalCandidate brownian K r q σ S p T
-      (min t ((brownianClassicalContactRule hp hK hS T).time ω)) ω)
+      (min t ((brownianClassicalContactRule K S hp T).time ω)) ω)
       brownianFiltration gaussianLimit :=
   stoppedCandidate_martingale_of_rule_limit hp brownian_adapted continuous_brownian hK.le hr
-    (brownianClassicalContactRule hp hK hS T) (brownianInteriorRule hp T)
+    (brownianClassicalContactRule K S hp T) (brownianInteriorRule hp T)
     (Eventually.of_forall (brownianInteriorRule_tendsto hp hK hS T))
     (brownianInteriorRule_martingale hp hK hr hS hσ T)
 
@@ -112,9 +107,9 @@ theorem brownianClassicalContactRule_expectedReward {K r q σ S : ℝ}
     {p : ℝ → ℝ → ℝ} {b : ℝ → ℝ} (T : ℝ≥0)
     (hp : DividendPutSolution (normalizedRate r σ) (normalizedRate q σ) p b)
     (hK : 0 < K) (hr : 0 ≤ r) (hS : 0 < S) (hσ : 0 < σ) :
-    (∫ ω, putReward brownian K r q σ S (brownianClassicalContactRule hp hK hS T).time ω
+    (∫ ω, putReward brownian K r q σ S (brownianClassicalContactRule K S hp T).time ω
       ∂gaussianLimit) = K*p (Real.log (S/K)) (σ^2/2*(T : ℝ)) := by
-  let θ := brownianClassicalContactRule hp hK hS T
+  let θ := brownianClassicalContactRule K S hp T
   let U := classicalCandidate brownian K r q σ S p T
   have hm := (brownianClassicalContactRule_martingale hp hK hr hS hσ T).setIntegral_eq
     (i := 0) (j := T) zero_le (s := univ) MeasurableSet.univ

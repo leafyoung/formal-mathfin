@@ -77,7 +77,7 @@ omit [IsProbabilityMeasure P] in
 /-- With a stable process space, positive mass on a prescribed trajectory
 forces the entire trajectory of each gain to be zero. -/
 theorem IsStableProcessSpace.eq_zero_of_path_mass (hg : IsStableProcessSpace 𝓕 G)
-    (ht : MeasureTheory.Payoff.NoSmallLoss P (G.map (LinearMap.proj ⊤)))
+    (ht : MeasureTheory.Payoff.NoSmallLoss P (PointedCone.ofSubmodule (G.map (LinearMap.proj ⊤))))
     (hX : X ∈ G) {ω₀ : Ω} (h : P {ω | ∀ u, X u ω = X u ω₀} ≠ 0) (t : I) :
     X t ω₀ = 0 := by
   have upper (Y : I → Ω → ℝ) (hy : Y ∈ G) (hY : P {ω | ∀ u, Y u ω = Y u ω₀} ≠ 0) :
@@ -137,8 +137,8 @@ theorem eq_initial_of_path_mass (ha : ∀ j, StronglyAdapted 𝓕 (S j))
     have hτ : (u : WithTop I) < τ ω := by
       apply lt_of_not_ge
       intro hu
-      obtain ⟨s, _, hs⟩ := (hittingAfter_bot_le_iff_of_continuous (hc j ω)
-        (isClosed_le (continuous_const (y := (n : ℝ))) continuous_norm)).mp hu
+      obtain ⟨s, _, hs⟩ := (MathFinLib.hittingAfter_le_iff_of_isClosed
+        (isClosed_le (continuous_const (y := (n : ℝ))) continuous_norm) (hc j ω) ⊥ u).mp hu
       change (n : ℝ) ≤ ‖S j s ω‖ at hs
       rw [hw s] at hs
       exact hn.not_ge (hs.trans (hv (show s ∈ Icc ⊥ ⊤ from ⟨bot_le, le_top⟩)))
@@ -182,7 +182,7 @@ theorem noFreeLunchVanishingRisk_iff_constant_of_countable_paths
     obtain ⟨C, hC⟩ := hb' k
     have hi : Integrable (exitFamily S k ⊥) P :=
       Integrable.of_bound ((ha' k ⊥).mono (𝓕.le ⊥)).aestronglyMeasurable C (ae_of_all _ (hC _))
-    refine (martingale_const_fun 𝓕 P (ha' k ⊥) hi).congr_ae (ha' k) fun t ↦ ?_
+    refine (martingale_const_fun 𝓕 P (ha' k ⊥) hi).congr (ha' k) fun t ↦ ?_
     filter_upwards [h k.1] with ω hw
     unfold exitFamily stoppedFamily stoppedProcess
     by_cases hω : ω ∈ {ω | (⊥ : WithTop I) < hittingAfter (S k.1) {x | k.2 ≤ ‖x‖} ⊥ ω}

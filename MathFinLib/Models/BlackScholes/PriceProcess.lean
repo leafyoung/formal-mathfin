@@ -6,7 +6,7 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Models.BlackScholes.Completeness
-public import MathFinLib.Pricing.FTAP.Continuous.AdmissibleHedge
+public import MathFinLib.Pricing.FundedHedge
 import MathFinLib.Models.Jumps.JumpDiffusionBrownian
 import MathFinLib.Models.BlackScholes.DeltaHedge
 import BrownianMotion.Gaussian.StochasticProcesses
@@ -29,6 +29,8 @@ the discounted call price.
 * `priceAt_europeanCall_of_isPricingMeasure` and `priceAt_europeanPut_of_isPricingMeasure`
   evaluate the contracts at the current spot and remaining maturity.
 * `exists_admissibleGain_europeanCall` finances the call from its Black–Scholes value.
+* `exists_admissibleGain_callStrip` finances a finite strip of calls with different payment
+  dates: at each date the account is the payments made plus the value of the calls still alive.
 
 ## References
 
@@ -48,7 +50,6 @@ Black–Scholes, conditional expectation, self-financing, European option, JEL G
 open MeasureTheory ProbabilityTheory Set
 open scoped NNReal ENNReal
 open MathFinLib MathFinLib.Market MathFinLib.ItoIntegralL2
-open MathFinLib.ItoIntegralProcessContinuousModification
 
 namespace MathFinLib.Contracts.BlackScholes
 
@@ -75,14 +76,14 @@ lemma priceAt_eq_of_condExp (hS₀ : 0 < S_0) (hσ : 0 < σ) (ht : t ≤ T)
   let M := market μ hWmeas S_0 m r σ
   let θ := (m - r) / σ
   let G := constGirsanovMeasure hW hWmeas θ T
-  let B := constBtheta (μ := μ) hWmeas θ T
+  let B := girsanovDriver W θ T
   let Y (ω) := Real.exp (-r * (T - t : ℝ≥0)) * f (pathAssets S_0 r σ B () T ω)
   let F (ω) := c.pathPV (fun u ↦ M.deflator u ω) (scenarioAt M.asset ω)
   have := hQ.isProb
   have : IsProbabilityMeasure G := constGirsanovMeasure_isProbabilityMeasure hW hWmeas θ T
-  have hB : IsFilteredPreBrownian B M.𝓕 G := isFilteredPreBrownian_constBtheta hW hWmeas θ T
+  have hB : IsFilteredPreBrownian B M.𝓕 G := isFilteredPreBrownian_girsanovDriver hW hWmeas θ T
   have hpath {u} (hu : u ≤ T) : M.asset () u =ᵐ[G] pathAssets S_0 r σ B () u :=
-    pathAssets_physical_ae_eq hW hWmeas hσ.ne' T hu
+    ae_of_all _ (pathAssets_eq_girsanovDriver (W := W) (S_0 := S_0) (m := m) (r := r) hσ.ne' hu)
   have hF : F =ᵐ[G] Real.exp (-r * t) • Y := by
     filter_upwards [hpath le_rfl] with ω hw
     dsimp only [F, Y, Pi.smul_apply, smul_eq_mul]
@@ -100,7 +101,7 @@ lemma priceAt_eq_of_condExp (hS₀ : 0 < S_0) (hσ : 0 < σ) (ht : t ≤ T)
       show M.deflator t ω = _ from deflator_market μ hWmeas S_0 m r σ t ω]
     exact mul_div_cancel_left₀ _ (Real.exp_pos _).ne'
   have h : Q.trim (M.𝓕.le T) = G.trim (M.𝓕.le T) :=
-    trim_eq_of_isPricingMeasure hW hWmeas hWcont hS₀ hσ le_rfl hQ
+    trim_eq_of_isPricingMeasure hW hWmeas hWcont hS₀.ne' hσ.ne' le_rfl hQ
   refine (M.priceAt_contract_eq_of_trim_eq hfix hobs hd ht h.symm).symm.trans ?_
   refine ae_eq_of_ae_eq_trim (hm := M.𝓕.le T) ?_
   rw [h]
@@ -194,7 +195,7 @@ theorem exists_admissibleGain_europeanCall (hS₀ : 0 < S_0) (hK : 0 < K)
     continuousOn_deflated_market hWmeas hWcont
   have hN (ω) : M.numeraire 0 ω = 1 := by simp [M, market]
   obtain ⟨X, hx, he, hv⟩ := hG.replicates_europeanCall hc
-    (existsUnique_pricingLaw hW hWmeas hWcont hS₀ hσ) hN hK.le
+    (existsUnique_pricingLaw hW hWmeas hWcont hS₀.ne' hσ.ne') hN hK.le
   have hprice : M.price G (europeanCall K T) = a :=
     price_europeanCall_eq_bsCallPrice_of_isPricingMeasure hW hWmeas hWcont hS₀ hσ hT hG
   rw [hprice] at he hv
@@ -220,5 +221,102 @@ theorem exists_admissibleGain_europeanCall (hS₀ : 0 < S_0) (hK : 0 < K)
   filter_upwards [he, indistinguishable_of_modification hV hF hmod] with ω he' hω
   refine ⟨?_, fun t ht ↦ hω ⟨t, ht⟩⟩
   rw [he', add_sub_cancel, show M.deflator T ω = _ from deflator_market μ hWmeas S_0 m r σ T ω]
+
+/-- **The funded hedge of a strip of calls.** For calls with positive strikes paying at positive
+dates up to `T`, the sum of their Black–Scholes values plus one admissible gain delivers the
+discounted payoffs. Under each pricing measure and at each date, the ex-dividend price of the
+strip is the Black–Scholes value of the calls not yet paid, and the account is the discounted
+payments made plus the discounted value of those calls. -/
+theorem exists_admissibleGain_callStrip (hS₀ : 0 < S_0) (hσ : 0 < σ) (strike : ℕ → ℝ)
+    (date : ℕ → ℝ≥0) (n : ℕ) (hK : ∀ i < n, 0 < strike i) (hd₀ : ∀ i < n, 0 < date i)
+    (hdT : ∀ i < n, date i ≤ T) :
+    let M := market μ hWmeas S_0 m r σ
+    let c := payFlows date (fun i ↦ europeanCallPayoff (strike i) (date i)) n
+    let a := ∑ i ∈ Finset.range n, bsCallPrice (strike i) r σ S_0 (date i)
+    ∃ X, IsAdmissibleGain (M.intervalFiltration T) μ (M.continuousGains T) X ∧
+      X ⊤ =ᵐ[μ] (fun ω ↦ M.cashflowPV c ω - a) ∧
+      ∀ R, M.IsPricingMeasure T R → ∀ t : Icc 0 T,
+        let C := fun ω ↦ ∑ i ∈ (Finset.range n).filter (fun i ↦ t.val < date i),
+          bsCallFormula (strike i) r σ (M.asset () t ω) (date i - t.val : ℝ≥0)
+        M.exDividendPriceAt R t c =ᵐ[R] C ∧
+          (fun ω ↦ a + X t ω) =ᵐ[R] fun ω ↦ M.paidPV t c ω + Real.exp (-r * t.val) * C ω := by
+  intro M c a
+  have : IsProbabilityMeasure M.P := inferInstanceAs (IsProbabilityMeasure μ)
+  let G := constGirsanovMeasure hW hWmeas ((m - r) / σ) T
+  have hG : M.IsPricingMeasure T G := isPricingMeasure_constGirsanovMeasure hW hWmeas hσ.ne' le_rfl
+  have hN (ω) : M.numeraire 0 ω = 1 := by simp [M, market]
+  have heval (i : ℕ) (ω : Ω) :
+      (europeanCallPayoff (strike i) (date i)).eval (scenarioAt M.asset ω)
+        = max (M.asset () (date i) ω - strike i) 0 := by
+    simp [europeanCallPayoff, Payoff.eval, scenarioAt]
+  have hint (R : Measure Ω) (hR : M.IsPricingMeasure T R) (i : ℕ) (hi : i < n) :
+      Integrable (fun ω ↦ M.deflator (date i) ω *
+        (europeanCallPayoff (strike i) (date i)).eval (scenarioAt M.asset ω)) R := by
+    simp only [heval]
+    exact (hR.mono (hdT i hi)).integrable_deflator_mul_call hN (hK i hi).le ()
+  have hobs (i : ℕ) (hi : i < n) :
+      ∀ p ∈ (europeanCallPayoff (strike i) (date i)).obsList, p.2 ≤ date i := by
+    simp [europeanCallPayoff, Payoff.obsList]
+  have hsum : M.cashflowPV c = fun ω ↦ ∑ i ∈ Finset.range n, M.deflator (date i) ω *
+      (europeanCallPayoff (strike i) (date i)).eval (scenarioAt M.asset ω) := by
+    funext ω
+    rw [Market.cashflowPV, HasCashflows.pathPV_contract, pathPV_payFlows]
+  have hprice : M.price G c = a := by
+    rw [Market.price_eq_integral_cashflowPV, hsum,
+      integral_finsetSum _ fun i hi ↦ hint G hG i (Finset.mem_range.mp hi)]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    have hi := Finset.mem_range.mp hi
+    rw [← price_europeanCall_eq_bsCallPrice hW hWmeas (m := m) (hdT i hi) hσ.ne'
+      (NNReal.coe_pos.mpr (hd₀ i hi)), Market.price_eq_integral_cashflowPV]
+    refine integral_congr_ae (.of_forall fun ω ↦ ?_)
+    simp only [Market.cashflowPV, HasCashflows.pathPV_contract, europeanCall, Contract.pathPV_pay]
+    rfl
+  obtain ⟨X, hx, he, h⟩ := hG.exists_admissibleGain_deflatedGains
+    (continuousOn_deflated_market hWmeas hWcont)
+    (existsUnique_pricingLaw hW hWmeas hWcont hS₀.ne' hσ.ne')
+    (c := c) (b := 0) (payFlows_fixedDated _ _ _)
+    (obsList_payFlows_le _ _ _ fun i hi p hp ↦ (hobs i hi p hp).trans (hdT i hi))
+    (dates_payFlows_le _ _ _ hdT)
+    (ae_of_all _ fun ω ↦ by
+      rw [hsum]
+      refine Finset.sum_nonneg fun i _ ↦ mul_nonneg (M.deflator_pos _ _).le ?_
+      rw [heval]
+      exact le_max_right _ _)
+    (by
+      rw [hsum]
+      exact integrable_finsetSum _ fun i hi ↦ hint G hG i (Finset.mem_range.mp hi))
+  rw [hprice] at he h
+  refine ⟨X, hx, he, fun R hR t ↦ ?_⟩
+  intro C
+  have := hR.isProb
+  have hI : M.CashflowValueInputs R c :=
+    Market.CashflowValueInputs.payFlows M date _ n hobs (hint R hR)
+  have hex : M.exDividendPriceAt R t c =ᵐ[R] C := by
+    have hone : ∀ᵐ ω ∂R, ∀ i ∈ (Finset.range n).filter (fun i ↦ t.val < date i),
+        R[fun v ↦ M.deflator (date i) v *
+            (europeanCallPayoff (strike i) (date i)).eval (scenarioAt M.asset v) | M.𝓕 t] ω
+          = M.deflator t ω * bsCallFormula (strike i) r σ (M.asset () t ω)
+              (date i - t.val : ℝ≥0) := by
+      refine (Finset.eventually_all _).2 fun i hi ↦ ?_
+      obtain ⟨hin, hti⟩ := Finset.mem_filter.mp hi
+      have hin := Finset.mem_range.mp hin
+      have hcall : M.cashflowPV (europeanCall (strike i) (date i)) = fun v ↦
+          M.deflator (date i) v *
+            (europeanCallPayoff (strike i) (date i)).eval (scenarioAt M.asset v) := by
+        funext v
+        simp only [Market.cashflowPV, HasCashflows.pathPV_contract, europeanCall,
+          Contract.pathPV_pay]
+      filter_upwards [priceAt_europeanCall_of_isPricingMeasure hW hWmeas hWcont hS₀ (hK i hin) hσ
+        hti (hR.mono (hdT i hin))] with ω hω
+      rw [← hcall, ← hω, M.deflator_mul_priceAt]
+      rfl
+    filter_upwards [Market.exDividendPriceAt_payFlows M date
+      (fun i ↦ europeanCallPayoff (strike i) (date i)) n (hint R hR) t, hone] with ω h₁ h₂
+    rw [h₁, Finset.sum_congr rfl h₂, ← Finset.mul_sum,
+      mul_div_cancel_left₀ _ (M.deflator_pos t ω).ne']
+  refine ⟨hex, ?_⟩
+  filter_upwards [(h R hR hI t).1, hex] with ω h₁ h₂
+  rw [h₁, Market.deflatedGains, Pi.add_apply, h₂,
+    show M.deflator t ω = _ from deflator_market μ hWmeas S_0 m r σ t ω]
 
 end MathFinLib.Contracts.BlackScholes

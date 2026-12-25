@@ -17,9 +17,8 @@ of 100. How much initial capital keeps the probability of ever being ruined at m
 The figures are illustrative. Claims arrive after independent `Exp(50)` waiting times and their
 sizes are independent of the waiting times. The example builds these variables on a product space,
 checks the root `R = 0.1` of the Cramér–Lundberg equation, and applies the library's
-`cramerLundberg_embedded_ruin_le`, which bounds ruin at claim dates. The library's
-`exists_surplus_neg_iff_of_path` extends the bound to all times. A capital of 47 is enough:
-the probability that the surplus is ever negative is at most 1%.
+`cramerLundberg_ruin_le`. A capital of 47 is enough: the probability that the surplus is ever
+negative is at most 1%.
 
 This is an upper bound from Lundberg's inequality, not the exact ruin probability, so 47 is
 sufficient and not claimed to be the least such capital. There is no investment income, expense or
@@ -63,7 +62,7 @@ def wait (k : ℕ) (ω : ℕ → ℝ × ℝ) : ℝ := max (ω k).1 0
 def size (k : ℕ) (ω : ℕ → ℝ × ℝ) : ℝ := max (ω k).2 0
 
 /-- The number of claims that have arrived by time `t`. -/
-noncomputable def count (t : ℝ≥0) (ω : ℕ → ℝ × ℝ) : ℕ := sSup {n | arrivalTime wait n ω ≤ t}
+noncomputable def count : ℝ≥0 → (ℕ → ℝ × ℝ) → ℕ := arrivalCount wait
 
 theorem measurable_wait (k : ℕ) : Measurable (wait k) := by unfold wait; fun_prop
 
@@ -115,27 +114,9 @@ theorem indepFun_wait_size : IndepFun (wait 0) (size 0) law := by
 
 /-- Almost surely the claims keep arriving without accumulating in finite time, so `count` counts
 them: at least `n` claims have arrived by `t` exactly when the `n`-th arrival is at most `t`. -/
-theorem ae_count :
-    ∀ᵐ ω ∂law, ∀ (t : ℝ≥0) n, n ≤ count t ω ↔ arrivalTime wait n ω ≤ t := by
-  have hmean : ∫ ω, wait 0 ω ∂law = 1 / 50 := by
-    rw [(hasLaw_wait 0).integral_eq]
-    exact integral_id_expMeasure (by norm_num)
-  have hint : Integrable (wait 0) law := Integrable.of_integral_ne_zero (by rw [hmean]; norm_num)
-  have hiid := iid_of_claim (f := fun p ↦ max p.1 0) (by fun_prop)
-  filter_upwards [strong_law_ae_real wait hint (fun _ _ h ↦ hiid.1.indepFun h) hiid.2] with ω hω
-  rw [hmean] at hω
-  have htop : Tendsto (fun n ↦ arrivalTime wait n ω) atTop atTop := by
-    refine Tendsto.congr' ?_ (hω.pos_mul_atTop (by norm_num) tendsto_natCast_atTop_atTop)
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hn)
-  have hmono : Monotone fun n ↦ arrivalTime wait n ω := fun a b h ↦
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono h) fun _ _ _ ↦ le_max_right _ _
-  intro t n
-  have hbdd : BddAbove {n | arrivalTime wait n ω ≤ t} := by
-    obtain ⟨N, hN⟩ := eventually_atTop.1 (htop.eventually_gt_atTop (t : ℝ))
-    exact ⟨N, fun k hk ↦ le_of_not_ge fun h ↦ (hN k h).not_ge hk⟩
-  have hne : {n | arrivalTime wait n ω ≤ t}.Nonempty := ⟨0, by simp [arrivalTime]⟩
-  exact ⟨fun h ↦ (hmono h).trans (Nat.sSup_mem hne hbdd), fun h ↦ le_csSup hbdd h⟩
+theorem isArrivalCount_count : IsArrivalCount wait count law :=
+  isArrivalCount_arrivalCount (r := 50) (by norm_num)
+    (iid_of_claim (f := fun p ↦ max p.1 0) (by fun_prop)).1 fun i ↦ by simpa using hasLaw_wait i
 
 /-- `R = 0.1` solves the Cramér–Lundberg equation `50 (M(R) - 1) - 125 R = 0`. -/
 theorem adjustment :
@@ -149,13 +130,10 @@ theorem ruin_le (u : ℝ) :
     law {ω | ∃ t : ℝ≥0, cramerLundbergSurplus u 125 count size t ω < 0}
       ≤ ENNReal.ofReal (Real.exp (-(1 / 10) * u)) := by
   have hgap := iid_of_claim (f := fun p ↦ 125 * max p.1 0 - max p.2 0) (by fun_prop)
-  have hemb := cramerLundberg_embedded_ruin_le (P := law) (T := wait) (X := size) u
-    (lam := 50) (c := 125) (R := 1 / 10) (by norm_num) (by norm_num) (by norm_num)
-    measurable_wait measurable_size hgap.1 hgap.2 indepFun_wait_size (hasLaw_wait 0) adjustment
-  refine (measure_congr <| Filter.eventuallyEqSet_iff.2 ?_).trans_le hemb
-  filter_upwards [ae_count] with ω hω
-  exact exists_surplus_neg_iff_of_path (by norm_num) ω hω (fun _ ↦ le_max_right _ _)
-    fun _ ↦ le_max_right _ _
+  exact cramerLundberg_ruin_le u (lam := 50) (c := 125) (R := 1 / 10) (by norm_num) (by norm_num)
+    (by norm_num) isArrivalCount_count (fun _ ↦ ae_of_all _ fun _ ↦ le_max_right _ _)
+    (fun _ ↦ ae_of_all _ fun _ ↦ le_max_right _ _) measurable_wait measurable_size hgap.1 hgap.2
+    indepFun_wait_size (hasLaw_wait 0) adjustment
 
 /-- **A capital of 47 bounds the probability of ruin at any time by 1%.** -/
 theorem ruin_le_one_percent :

@@ -26,10 +26,9 @@ The price `S` in which the hedge is held is the Itô price `S₀ + (vol●B)` fo
 `vol` square-integrable against `dt ⊗ μ` and almost everywhere nonzero; here it is not shown to be
 the discounted Black–Scholes stock. That identification, for `vol = σ e^{−ru}S_u`, is
 `BlackScholesStockHedge`. Nothing here identifies the holding `ψ` with the delta `Φ(d₁)` of
-`europeanCall_deltaHedge`, which integrates the delta-hedge integrand against `B` on `[0, T']`,
-`T' < T`; for the stock's own volatility that is `europeanCall_hedge_in_stock_eq_delta`
-(`BlackScholesStockDelta`). What both hedges share is the capital they start from, the contract's
-value `bsCallPrice K r σ S₀ T`.
+`europeanCall_deltaHedge`; for the stock's own volatility that is
+`europeanCall_hedge_in_stock_eq_delta` (`BlackScholesStockDelta`). What both hedges share is the
+capital they start from, the contract's value `bsCallPrice K r σ S₀ T`.
 
 ## Main results
 
@@ -56,7 +55,7 @@ martingale representation, MSC 91G20, MSC 60H05, JEL G13
 open MathFinLib.ItoIntegralL2 (natFiltration)
 open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT)
 open MeasureTheory ProbabilityTheory
-open MathFinLib ItoIntegralCLM ItoIntegralAgainstMartingale ItoIntegralL2
+open MathFinLib ItoIntegralAgainstMartingale ItoIntegralL2
 open scoped NNReal
 
 namespace MathFinLib.Contracts.BlackScholes
@@ -126,10 +125,11 @@ theorem europeanCall_hedge_in_price {μ : Measure Ω} [IsProbabilityMeasure μ] 
     {S_0 K r σ : ℝ} (hS₀ : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ)
     (vol : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)))
     (hvol : ∀ᵐ z ∂(trimMeasureT (μ := μ) T (natFiltration hBmeas)), (vol : ℝ≥0 × Ω → ℝ) z ≠ 0) :
-    ∃! ψ : Lp ℝ 2 (bracketMeasure (μ := μ) T hBmeas vol),
+    ∃! ψ : Lp ℝ 2 (bracketMeasure (μ := μ) T vol),
       (fun ω ↦ (europeanCall K T).pathPV (fun u ↦ Real.exp (-r * u))
           (scenarioAt (pathAssets S_0 r σ B) ω)) =ᵐ[μ]
-        fun ω ↦ bsCallPrice K r σ S_0 T + (itoIntegralAgainstCLM hB T hBmeas vol ψ : Ω → ℝ) ω := by
+        fun ω ↦ bsCallPrice K r σ S_0 T + (itoIntegralAgainstCLM
+          (hB.isFilteredPreBrownian hBmeas) T vol ψ : Ω → ℝ) ω := by
   have hfix : (europeanCall K T).FixedDated := by simp [europeanCall, Contract.FixedDated]
   have hobs : ∀ p ∈ (europeanCall K T).obsList, p.2 ≤ T := by
     simp [europeanCall, europeanCallPayoff, Contract.obsList, Payoff.obsList]

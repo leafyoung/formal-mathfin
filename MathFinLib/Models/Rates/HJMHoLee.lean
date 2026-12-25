@@ -72,6 +72,8 @@ JEL E43, MSC 91G30
 
 @[expose] public section
 
+open MathFinLib.FilteredIto.CommonProcessGeneral (itoProcessCLM)
+
 open MathFinLib.ItoIntegralL2 (natFiltration)
 open MathFinLib.FilteredIto.CommonPredictable
   (trimMeasureT timeMeasureT ae_fst_mem_Ioc_trimMeasureT)
@@ -82,7 +84,10 @@ open scoped NNReal ENNReal
 namespace MathFinLib
 namespace HJM
 
-open ItoIntegralL2 ItoIntegralProcessGeneral ItoIntegralCLM WienerIntegralL2 WienerIntegralIto
+open ItoIntegralL2 WienerIntegralL2 WienerIntegralIto
+open FilteredIto.CommonProcessGeneral (itoProcessCLM)
+open FilteredIto.CommonIntegral (itoIntegralCLM)
+open FilteredIto.CommonLocality (itoIntegralCLM_restrictAfterCLM)
 
 section Constant
 
@@ -103,7 +108,8 @@ The deterministic embedding of `σ 𝟙_{(0,H]}` agrees up to `t` with that of t
 `itoIntegralCLM_restrictAfterCLM`), whose Wiener integral is the Brownian increment. -/
 theorem itoProcessCLM_detEmbed_constKernel (hB : IsPreBrownianReal B μ)
     (hBmeas : ∀ t, Measurable (B t)) (H : ℝ≥0) (σ : ℝ) {t : ℝ≥0} (ht : t ≤ H) :
-    itoProcessCLM hB H t hBmeas (detEmbed (μ := μ) H hBmeas (constKernel H σ))
+    itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t
+        (detEmbed (μ := μ) H hBmeas (constKernel H σ))
       =ᵐ[μ] fun ω ↦ σ * (B t ω - B 0 ω) := by
   obtain ⟨i, hi⟩ : ∃ i : WienerIntegralL2.StepIndex H, i.1 = ((0 : ℝ≥0), t) :=
     ⟨⟨(0, t), zero_le, ht⟩, rfl⟩
@@ -111,9 +117,11 @@ theorem itoProcessCLM_detEmbed_constKernel (hB : IsPreBrownianReal B μ)
   have e2 : i.1.2 = t := by rw [hi]
   set φ := detEmbed (μ := μ) H hBmeas (constKernel H σ) with hφ
   set g : Lp ℝ 2 (volume.restrict (Ioc (0 : ℝ) H)) := σ • stepIndicatorLp H i with hg
-  have hproc : itoProcessCLM hB H t hBmeas φ
-      = itoIntegralCLM hB H hBmeas (φ - restrictAfterCLM H t hBmeas φ) := by
-    rw [map_sub, itoIntegralCLM_restrictAfterCLM hB H t ht hBmeas φ, sub_sub_cancel]
+  have hproc : itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t φ
+      = itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) H
+        (φ - restrictAfterCLM H t φ) := by
+    erw [map_sub, itoIntegralCLM_restrictAfterCLM (hB.isFilteredPreBrownian hBmeas) H t ht
+        φ, sub_sub_cancel]
   -- `φ - 𝟙_{(t,H]} φ` is the embedding of the step `σ 𝟙_{(0,t]}`
   have hgc : ⇑g =ᵐ[volume.restrict (Ioc (0 : ℝ) H)]
       fun x ↦ σ * i.interval.indicator (fun _ ↦ (1 : ℝ)) x := by
@@ -123,10 +131,10 @@ theorem itoProcessCLM_detEmbed_constKernel (hB : IsPreBrownianReal B μ)
     rw [hg, h1, Pi.smul_apply, h3, smul_eq_mul]
   have hDg := coeFn_detEmbed (μ := μ) H hBmeas hgc
   have hDφ := coeFn_detEmbed (μ := μ) H hBmeas (coeFn_constKernel H σ)
-  have hsub : φ - restrictAfterCLM H t hBmeas φ = detEmbed (μ := μ) H hBmeas g := by
+  have hsub : φ - restrictAfterCLM H t φ = detEmbed (μ := μ) H hBmeas g := by
     refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_sub φ (restrictAfterCLM H t hBmeas φ),
-      coeFn_restrictAfterCLM H t hBmeas φ, hDφ, hDg,
+    filter_upwards [Lp.coeFn_sub φ (restrictAfterCLM H t φ),
+      coeFn_restrictAfterCLM H t φ, hDφ, hDg,
       ae_fst_mem_Ioc_trimMeasureT (μ := μ) H (natFiltration hBmeas)] with p h1 h2 h3 h4 h5
     have h3' : φ p = σ := h3
     rw [h1, Pi.sub_apply, h2, h3', h4]
@@ -144,9 +152,9 @@ theorem itoProcessCLM_detEmbed_constKernel (hB : IsPreBrownianReal B μ)
         exact ⟨NNReal.coe_pos.2 h5.1, NNReal.coe_le_coe.2 (not_lt.1 hpt)⟩
       rw [if_neg hpt, Set.indicator_of_mem hm]
       ring
-  have hW : itoIntegralCLM hB H hBmeas (detEmbed (μ := μ) H hBmeas g)
+  have hW : itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) H (detEmbed (μ := μ) H hBmeas g)
       = σ • wienerIncrementLp B hB i :=
-    calc itoIntegralCLM hB H hBmeas (detEmbed (μ := μ) H hBmeas g)
+    calc itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) H (detEmbed (μ := μ) H hBmeas g)
         = wienerIntegralLp B hB H g :=
           (DFunLike.congr_fun (wienerIntegralLp_eq_itoIntegralCLM hB H hBmeas) g).symm
       _ = σ • wienerIncrementLp B hB i := by

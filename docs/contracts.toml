@@ -10,7 +10,7 @@
 [helpers]
 # Building blocks: payoffs and flows that write the rows' contracts, not contracts of the
 # atlas themselves.
-names = ["MathFinLib.Contracts.Payoff.fixingSum", "MathFinLib.Contracts.Payoff.arithmeticMean", "MathFinLib.Contracts.payFlows", "MathFinLib.Contracts.Payoff.obsSum", "MathFinLib.Contracts.Payoff.obsProd", "MathFinLib.Contracts.Payoff.obsMax", "MathFinLib.Contracts.Payoff.call", "MathFinLib.Contracts.Payoff.put", "MathFinLib.Contracts.survivalPayoff", "MathFinLib.Contracts.redemptionPayoff", "MathFinLib.Contracts.maturityPayoff", "MathFinLib.DeFi.sqrtObs", "MathFinLib.DeFi.hodlPayoff", "MathFinLib.BlackScholes.AmericanPut.Stopping.dividendPutExercisePayoff"]
+names = ["MathFinLib.Contracts.Payoff.fixingSum", "MathFinLib.Contracts.Payoff.arithmeticMean", "MathFinLib.Contracts.payFlows", "MathFinLib.Contracts.Payoff.obsSum", "MathFinLib.Contracts.Payoff.obsProd", "MathFinLib.Contracts.Payoff.obsMax", "MathFinLib.Contracts.Payoff.call", "MathFinLib.Contracts.Payoff.put", "MathFinLib.Contracts.survivalPayoff", "MathFinLib.Contracts.redemptionPayoff", "MathFinLib.Contracts.maturityPayoff", "MathFinLib.DeFi.sqrtObs", "MathFinLib.DeFi.hodlPayoff", "MathFinLib.BlackScholes.AmericanPut.Stopping.dividendPutExercisePayoff", "MathFinLib.Contracts.BlackScholes.dividendCallExercise"]
 
 [[class]]
 key = "linear"
@@ -86,10 +86,10 @@ class = "linear"
 pays = "1 at T"
 status = ["W"]
 lean = ["MathFinLib.Contracts.zeroCouponBond"]
-library = ["MathFinLib.Contracts.bondPrice", "MathFinLib.Contracts.bondPrice_deflator_eq_priceAt", "MathFinLib.Contracts.value_zeroCouponBond", "MathFinLib.Rates.priceAt_pay_eq_zcbPrice", "MathFinLib.zcbPrice"]
-have = "`bondPrice` and its `priceAt` bridge, the flat-rate `zcbPrice` and its closed form, and the Vasicek, Hull–White, Ho–Lee and GSR bond prices"
-targets = "Affine bond prices as `Market.price` theorems and the CIR market"
-nodes = ["thm:zero-coupon-bond-price", "frontier:thm:affine-term-structure", "thm:cir-bond-loadings"]
+library = ["MathFinLib.Contracts.bondPrice", "MathFinLib.Contracts.bondPrice_deflator_eq_priceAt", "MathFinLib.Contracts.value_zeroCouponBond", "MathFinLib.Rates.priceAt_pay_eq_zcbPrice", "MathFinLib.zcbPrice", "MathFinLib.Rates.price_zeroCouponBond_cir"]
+have = "`bondPrice` and its `priceAt` bridge, the flat-rate `zcbPrice` and its closed form, the Vasicek, Hull–White, Ho–Lee and GSR bond prices, and the CIR bond as a market price (`Rates.price_zeroCouponBond_cir`)"
+targets = "Affine bond prices as `Market.price` theorems"
+nodes = ["thm:zero-coupon-bond-price", "frontier:thm:affine-term-structure", "thm:cir-bond-loadings", "thm:cir-bond-expectation"]
 
 [[contract]]
 n = 2
@@ -169,7 +169,7 @@ class = "linear"
 pays = "S_T − F at T"
 status = ["W"]
 lean = ["MathFinLib.Contracts.forward"]
-library = ["MathFinLib.Contracts.value_forward_of_martingale", "MathFinLib.storageForward_from_no_arbitrage", "MathFinLib.schwartzFuturesPrice_eq_integral", "MathFinLib.price_bondForward_eq_zero_iff", "MathFinLib.bondForwardDeliveryPrice_eq_formula"]
+library = ["MathFinLib.Contracts.value_forward_of_martingale", "MathFinLib.storageForward_from_no_arbitrage", "MathFinLib.schwartzFuturesPrice_eq_integral", "MathFinLib.Market.price_forward_eq_zero_iff", "MathFinLib.bondForwardDeliveryPrice_eq_formula"]
 have = "Forward value under the martingale law, storage carry, Schwartz futures and bond-forward cash-and-carry"
 targets = "F = S₀e^{(r−q)T} as a market theorem with the carry leg; the Schwartz forward curve"
 nodes = ["thm:put-call-parity", "thm:schwartz-commodity-futures"]
@@ -181,8 +181,8 @@ name = "FX forward"
 class = "linear"
 pays = "X_T − F at T"
 status = ["U"]
-library = ["MathFinLib.covered_interest_parity", "MathFinLib.market_covered_interest_parity"]
-have = "`covered_interest_parity`, `market_covered_interest_parity`"
+library = ["MathFinLib.covered_interest_parity", "MathFinLib.market_covered_interest_parity", "MathFinLib.Market.price_forward_eq_zero_iff", "MathFinLib.market_fx_drift_eq_rate_differential"]
+have = "`covered_interest_parity`, `market_covered_interest_parity`, `Market.price_forward_eq_zero_iff`, `market_fx_drift_eq_rate_differential`"
 targets = "covered interest parity in a two-currency market"
 nodes = ["def:fx-forward", "thm:interest-rate-parity"]
 
@@ -320,8 +320,8 @@ class = "european"
 pays = "bull call spread − bull put spread"
 status = ["W"]
 lean = ["MathFinLib.Contracts.boxSpread"]
-library = ["MathFinLib.Contracts.boxSpread_equiv", "MathFinLib.Contracts.value_boxSpread", "MathFinLib.box_spread_identity"]
-have = "`boxSpread_equiv` (static), `value_boxSpread` (every model, no hypothesis); `box_spread_identity` (on ℝ)"
+library = ["MathFinLib.Contracts.mk_boxSpread", "MathFinLib.Contracts.value_boxSpread", "MathFinLib.box_spread_identity"]
+have = "`mk_boxSpread` (static), `value_boxSpread` (every model, no hypothesis); `box_spread_identity` (on ℝ)"
 targets = "—"
 nodes = ["thm:static-parity"]
 
@@ -570,11 +570,11 @@ name = "Continuous single barrier (one or two assets, rebate)"
 class = "continuous-path"
 pays = "f(S_T)·1{M_T < B}, …"
 status = ["P"]
-library = ["MathFinLib.bboB1", "MathFinLib.ptDownOutCall", "MathFinLib.Contracts.ContinuousDownOutCall", "MathFinLib.Contracts.BlackScholes.value_continuousDownOutCall_eq_image", "MathFinLib.Contracts.BlackScholes.value_continuousDownOutCall_dividends_eq_image", "MathFinLib.Contracts.BlackScholes.knockOutValue_eq_heynenKatA"]
-modules = ["MathFinLib.Models.BlackScholes.BarrierReflection", "MathFinLib.Models.BlackScholes.ContinuousBarrierPrice", "MathFinLib.Models.BlackScholes.HeynenKatValuation"]
-have = "The zero-rebate down-and-out call at constant dividend yield with `0 < H < S` and `H ≤ K`, written as the cashflow structure `ContinuousDownOutCall` (not in the payoff language) and priced by reflection. With independent drivers the second asset can knock out a call or put on the first at an upper or lower barrier with zero rebate."
-targets = "Other strike regimes, correlated two-asset barriers, rebates and the remaining call, put and digital barrier contracts"
-nodes = ["thm:reflection-principle", "thm:continuous-down-out-call", "thm:dividend-down-out-call", "thm:heynen-kat-independent", "frontier:thm:barrier-lookback-closed-forms"]
+library = ["MathFinLib.bboB1", "MathFinLib.ptDownOutCall", "MathFinLib.Contracts.ContinuousDownOutCall", "MathFinLib.Contracts.BlackScholes.value_continuousDownOutCall_eq_image", "MathFinLib.Contracts.BlackScholes.value_continuousDownOutCall_dividends_eq_image", "MathFinLib.Contracts.BlackScholes.value_onAsset_knockOut_eq_image", "MathFinLib.price_exDividend_binaryBarrier_of_isPricingMeasure", "MathFinLib.price_exDividend_barrierOption_of_isPricingMeasure", "MathFinLib.Contracts.BlackScholes.price_exDividend_partialBarrierCall_of_isPricingMeasure", "MathFinLib.Contracts.BlackScholes.price_exDividend_barrierOption_knockOut_of_isPricingMeasure", "MathFinLib.Contracts.BlackScholes.knockOutValue_eq_heynenKatA"]
+modules = ["MathFinLib.Contracts.Instruments.ContinuousBarrier", "MathFinLib.Models.BlackScholes.BarrierReflection", "MathFinLib.Models.BlackScholes.BarrierClaimPrice", "MathFinLib.Models.BlackScholes.BinaryBarrierOption", "MathFinLib.Models.BlackScholes.ContinuousBarrierPrice", "MathFinLib.Models.BlackScholes.HeynenKatValuation"]
+have = "One asset with a constant dividend yield and zero rebate, written as the cashflow structure `BarrierClaim` (not in the payoff language): calls, puts and binaries, down or up, in or out, at any positive strike, priced under every pricing measure, the barrier watched over the whole life. Calls and puts watched until `t₁ ≤ T` are priced too, the knock-out call by the Heynen–Kat formula, and a knock-out on any payoff has the image formula. With independent drivers the second asset can knock out a call or put on the first at an upper or lower barrier with zero rebate."
+targets = "Correlated two-asset barriers, rebates, barriers watched only after the start of the life, and options that pay when the barrier is hit"
+nodes = ["thm:reflection-principle", "thm:barrier-image-payoff", "thm:binary-barrier-prices", "thm:partial-barrier-call-price", "thm:continuous-down-out-call", "thm:dividend-down-out-call", "thm:heynen-kat-independent", "frontier:thm:barrier-lookback-closed-forms"]
 
 [[contract]]
 n = 42
@@ -593,8 +593,11 @@ name = "One-touch and no-touch"
 class = "continuous-path"
 pays = "1 at τ_B; 1{τ_B > T} at T"
 status = ["E", "H", "P"]
-targets = "the first-passage law; at zero rates the one-touch is twice the digital"
-nodes = ["thm:reflection-principle"]
+library = ["MathFinLib.Contracts.BlackScholes.value_noTouch", "MathFinLib.Contracts.BlackScholes.value_oneTouch", "MathFinLib.Contracts.BlackScholes.price_exDividend_oneTouch_of_isPricingMeasure", "MathFinLib.Contracts.Binomial.price_oneTouch_of_isPricingMeasure", "MathFinLib.Contracts.Binomial.tendsto_crr_price_oneTouch"]
+modules = ["MathFinLib.Models.BlackScholes.BarrierClaimPrice", "MathFinLib.Models.Binomial.BarrierMarket", "MathFinLib.Models.Binomial.CRRInvariance"]
+have = "One unit at `T` if the barrier is reached, or is not reached, on `[0, t₁]`, `t₁ ≤ T`, as a `BarrierClaim` on an asset with constant volatility and rate: closed forms in both directions, the one-touch under every pricing measure, also with a constant dividend yield. In the binomial market the one-touch with an upper barrier is `upAndIn` on the payoff 1, and its prices in the Cox–Ross–Rubinstein trees converge to the Black–Scholes price"
+targets = "Payment when the barrier is hit; the price of the no-touch under every pricing measure"
+nodes = ["thm:reflection-principle", "thm:barrier-image-payoff", "thm:crr-one-touch-limit"]
 
 [[contract]]
 n = 44
@@ -633,11 +636,11 @@ name = "American put"
 class = "exercise"
 pays = "(K − S_t)⁺ at a chosen t ≤ T"
 status = ["X"]
-library = ["MathFinLib.BlackScholes.AmericanPut.Stopping.americanPutValue", "MathFinLib.americanPrice_eq_snellEnvelope", "MathFinLib.Contracts.Binomial.price_europeanPut_lt_americanPrice_of_deep_in_the_money"]
+library = ["MathFinLib.BlackScholes.AmericanPut.Stopping.americanPutValue", "MathFinLib.Contracts.BlackScholes.americanPrice_eq_price_europeanPut_add_premium", "MathFinLib.americanPrice_eq_snellEnvelope", "MathFinLib.Contracts.Binomial.price_europeanPut_lt_americanPrice_of_deep_in_the_money", "MathFinLib.Contracts.tendsto_americanPrice_crrMarket_europeanPutPayoff"]
 modules = ["MathFinLib.Probability.Discrete.SnellDuality"]
-have = "`americanPutValue` and its boundary tower, the total-return market price, `americanPrice_eq_snellEnvelope`, `price_europeanPut_lt_americanPrice_of_deep_in_the_money`, `SnellDuality`"
+have = "`americanPutValue` and its boundary tower, the total-return market price, the early-exercise premium as an integral, `americanPrice_eq_snellEnvelope`, `price_europeanPut_lt_americanPrice_of_deep_in_the_money`, `SnellDuality`; the price in the Cox–Ross–Rubinstein trees converges to the Black–Scholes price"
 targets = "price = Snell envelope = superhedging price; one object for the four American prices"
-nodes = ["thm:binomial-american-market", "frontier:thm:american-put-superhedging-price"]
+nodes = ["thm:binomial-american-market", "thm:crr-american-put-limit", "frontier:thm:american-put-superhedging-price"]
 
 [[contract]]
 n = 48
@@ -658,10 +661,10 @@ name = "Bermudan option"
 class = "exercise"
 pays = "exercise at t₁ < … < tₙ"
 status = ["V"]
-library = ["MathFinLib.bermudanPrice", "MathFinLib.binomialPrice_le_bermudanPrice_le_americanPrice"]
-have = "`bermudanPrice`, `binomialPrice_le_bermudanPrice_le_americanPrice`"
-targets = "European ≤ Bermudan ≤ American in every market; Bermudan → American as the grid refines"
-nodes = ["def:snell-envelope"]
+library = ["MathFinLib.bermudanPrice", "MathFinLib.binomialPrice_le_bermudanPrice_le_americanPrice", "MathFinLib.BlackScholes.AmericanPut.Stopping.tendsto_stoppingValue_exerciseGrid"]
+have = "`bermudanPrice`, `binomialPrice_le_bermudanPrice_le_americanPrice`; Bermudan → American as the grid refines, for bounded discounted payoffs with right-continuous paths (`tendsto_stoppingValue_exerciseGrid`)"
+targets = "European ≤ Bermudan ≤ American in every market"
+nodes = ["def:snell-envelope", "thm:bermudan-approximation"]
 
 [[contract]]
 n = 50
@@ -784,8 +787,8 @@ class = "rates"
 pays = "δ(K − L)⁺ at Tᵢ"
 status = ["W"]
 lean = ["MathFinLib.Contracts.floorlet", "MathFinLib.Contracts.floorletPayoff", "MathFinLib.Contracts.floor"]
-library = ["MathFinLib.Contracts.cap_sub_floor_equiv", "MathFinLib.Contracts.value_cap_sub_floor", "MathFinLib.Contracts.value_floorlet_black76"]
-have = "`cap_sub_floor_equiv` (static: cap − floor is the schedule of swaplets), `value_cap_sub_floor` (its value form), `value_floorlet_black76` (the Black-76 floorlet)"
+library = ["MathFinLib.Contracts.mk_cap_sub_floor", "MathFinLib.Contracts.value_cap_sub_floor", "MathFinLib.Contracts.value_floorlet_black76"]
+have = "`mk_cap_sub_floor` (static: cap − floor is the schedule of swaplets), `value_cap_sub_floor` (its value form), `value_floorlet_black76` (the Black-76 floorlet)"
 targets = "the swaplet schedule priced as the swap in every `BondModel`"
 nodes = ["thm:static-parity"]
 
@@ -797,8 +800,8 @@ class = "rates"
 pays = "(P(T₀,T) − K)⁺ at T₀"
 status = ["W"]
 lean = ["MathFinLib.Contracts.bondPut"]
-library = ["MathFinLib.Contracts.value_bondPut_vasicek", "MathFinLib.Contracts.value_bondPut_hullWhite", "MathFinLib.Contracts.value_bondPut_gsr"]
-have = "`value_bondPut_vasicek`, `value_bondPut_hullWhite`, `value_bondPut_gsr`"
+library = ["MathFinLib.Contracts.value_bondPut_vasicek", "MathFinLib.Contracts.value_bondPut_hullWhite", "MathFinLib.Contracts.value_bondPut_gsr", "MathFinLib.Contracts.value_bondPut_gsrN"]
+have = "`value_bondPut_vasicek`, `value_bondPut_hullWhite`, `value_bondPut_gsr`, `value_bondPut_gsrN`"
 targets = "—"
 nodes = ["thm:forward-measure"]
 
@@ -819,9 +822,9 @@ name = "European swaption"
 class = "rates"
 pays = "annuity × (S_{T₀} − K)⁺"
 status = ["W"]
-lean = ["MathFinLib.Contracts.payerSwaption"]
+lean = ["MathFinLib.Contracts.payerSwaption", "MathFinLib.Contracts.cashSettledPayerSwaption"]
 library = ["MathFinLib.Contracts.value_payerSwaption_black", "MathFinLib.swaption_payer_receiver_parity"]
-have = "`value_payerSwaption_black`, `swaption_payer_receiver_parity`"
+have = "`value_payerSwaption_black`, `swaption_payer_receiver_parity`; the cash-settled payer swaption against the physically settled one, under sufficient conditions on the last bond's yield at the expiry (`Models/Rates/ConvexityAdjustment.lean`)"
 targets = "payer − receiver = forward swap (parity); Black under the annuity measure"
 nodes = ["thm:change-of-numeraire"]
 
@@ -928,7 +931,7 @@ class = "volatility"
 pays = "VIX²_T = −(2/τ)𝔼_T[log(S_{T+τ}/F_T)]"
 status = ["V", "U"]
 targets = "VIX² is the fair variance strike on continuous paths; the VIX future ≤ √(forward VIX²)"
-nodes = ["frontier:thm:schrodinger-spx-vix"]
+nodes = ["thm:schrodinger-spx-vix"]
 
 [[contract]]
 n = 73
@@ -948,11 +951,11 @@ class = "credit"
 pays = "1{τ > T}, recovery at τ"
 status = ["W", "H"]
 lean = ["MathFinLib.Contracts.treasuryRecoveryBond"]
-library = ["MathFinLib.survivalFromIntensity", "MathFinLib.Contracts.value_treasuryRecoveryBond", "MathFinLib.Contracts.value_treasuryRecoveryAtDefault", "MathFinLib.Contracts.value_treasuryRecoveryBond_coxDefaultTime"]
+library = ["MathFinLib.survivalFromIntensity", "MathFinLib.Contracts.value_treasuryRecoveryBond", "MathFinLib.Contracts.value_treasuryRecoveryAtDefault", "MathFinLib.Contracts.value_treasuryRecoveryBond_coxDefaultTime", "MathFinLib.Cox.IsIntensity.value_defaultable", "MathFinLib.Cox.cir_survival_prod"]
 modules = ["MathFinLib.Models.Credit.HazardBootstrap", "MathFinLib.Models.Credit.Recovery"]
-have = "`survivalFromIntensity`, `HazardBootstrap`, `value_treasuryRecoveryBond` (the treasury recovery, paid at maturity, worth `D(T)(R + (1 − R)S(T))`), `value_treasuryRecoveryAtDefault` (paying that recovery at the default time has the same value, for a discount curve nonzero on `[0, T]`), `value_treasuryRecoveryBond_coxDefaultTime` (the value under the Cox default time). For a constant payment the at-default-versus-maturity gap is `ρ·E[(D(τ)−D(T))·1{τ≤T}]` (`value_scale_cdsProtectionAtDefault_sub_pay`), which the treasury recovery's per-path scale closes"
+have = "`survivalFromIntensity`, `HazardBootstrap`, `value_treasuryRecoveryBond` (the treasury recovery, paid at maturity, worth `D(T)(R + (1 − R)S(T))`), `value_treasuryRecoveryAtDefault` (paying that recovery at the default time has the same value, for a discount curve nonzero on `[0, T]`), `value_treasuryRecoveryBond_coxDefaultTime` (the value under the Cox default time). For a constant payment the at-default-versus-maturity gap is `ρ·E[(D(τ)−D(T))·1{τ≤T}]` (`value_scale_cdsProtectionAtDefault_sub_pay`), which the treasury recovery's per-path scale closes. For a random intensity and no recovery, any terminal claim paid on survival is worth the claim discounted at the short rate plus the intensity (`Cox.IsIntensity.value_defaultable`), and a CIR intensity gives the survival probability in closed form (`Cox.cir_survival_prod`)"
 targets = "spread = ∫λ under independence; the recovery conventions (market value, face value, treasury)"
-nodes = ["def:hazard-survival", "thm:intensity-default-model"]
+nodes = ["def:hazard-survival", "thm:intensity-default-model", "thm:defaultable-claim-value"]
 
 [[contract]]
 n = 75

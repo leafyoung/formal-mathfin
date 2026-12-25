@@ -35,9 +35,9 @@ from `t` on, where `σ*(s,t) = 0`). Three of the integrability hypotheses are de
 corollary `integral_discount_eq_of_detVol` of `Models/Rates/HJMDeterministicVol.lean`, where the
 volatility itself is deterministic (the drift integrability and the joint measurability of the
 stochastic term stay hypotheses), and the Ho–Lee model (`F(s) = σ(t − s)` on `(0,t]`) satisfies
-every hypothesis of that corollary (`Models/Rates/HJMHoLee.lean`). Without the determinism the
-conclusion is the martingale property of the discounted bond, which needs the Itô formula for the
-exponential and is not proved.
+every hypothesis of that corollary (`Models/Rates/HJMHoLee.lean`). For a random volatility the
+discounted bond is a martingale in a regular model with the drift condition and a bounded `σ*`
+(`HJMModel.IsRegular.martingale_discountedBond`, `Models/Rates/HJMDiscountedBond.lean`).
 
 ## Main results
 
@@ -66,17 +66,15 @@ open scoped NNReal
 namespace MathFinLib
 namespace HJM
 
-open ItoIntegralL2 ItoIntegralProcessGeneral StochasticFubini WienerIntegralL2
+open ItoIntegralL2 StochasticFubini WienerIntegralL2
+open FilteredIto.CommonProcessGeneral (itoProcessCLM)
+open FilteredIto.CommonLocality (itoIntegralCLM_eq_itoProcessCLM_of_vanishes_after)
 
 namespace HJMModel
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
   {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBmeas : ∀ t, Measurable (B t)} {H : ℝ≥0}
   (M : HJMModel μ hB hBmeas H)
-
-/-- The integrated volatility of a bond that has matured is zero: `σ*(s,t) = 0` for `s ≥ t`. -/
-lemma starVol_of_ge {s t : ℝ≥0} (h : t ≤ s) (ω : Ω) : M.starVol s t ω = 0 := by
-  simp [starVol, Ioc_eq_empty (not_lt.2 h)]
 
 /-- **The expected discount factor is the initial bond price** (deterministic integrated
 volatility). Let `t ≤ H`, `P(0,t) = P` deterministic, and suppose the integrated drift condition
@@ -113,8 +111,9 @@ theorem integral_discount_eq {t : ℝ≥0} (htH : t ≤ H) {P : ℝ} (hP : ∀ �
     hgF.mono fun p h ↦ h.trans (hdet p.1 p.2).symm
   have hvan : ∀ᵐ p ∂(trimMeasureT (μ := μ) H (natFiltration hBmeas)), t < p.1 → g p = 0 :=
     hg.mono fun p h hp ↦ by rw [h]; exact M.starVol_of_ge hp.le _
-  have hI : itoProcessCLM hB H t hBmeas g = wienerIntegralLp B hB H f := by
-    rw [← itoIntegralCLM_eq_itoProcessCLM_of_vanishes_after hB H t htH hBmeas g hvan, hgdef]
+  have hI : itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t g = wienerIntegralLp B hB H f := by
+    rw [← itoIntegralCLM_eq_itoProcessCLM_of_vanishes_after (hB.isFilteredPreBrownian hBmeas) H t
+        htH g hvan, hgdef]
     exact (DFunLike.congr_fun (WienerIntegralIto.wienerIntegralLp_eq_itoIntegralCLM hB H hBmeas)
       f).symm
   have hdyn := M.log_bond_dynamics (T := t) le_rfl htH hα hφ hψ hX g hg
@@ -170,7 +169,7 @@ end HJM
 
 namespace Contracts
 
-open HJM ItoIntegralL2 ItoIntegralProcessGeneral
+open HJM ItoIntegralL2
 
 variable {ι : Type*} {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ}

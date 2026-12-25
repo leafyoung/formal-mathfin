@@ -139,14 +139,16 @@ variable {Ω : Type*}
 /-- **The conditional one-period theorem.** Let `m ≤ m₁ ≤ m₀` be σ-algebras of a finite measure
 space and `X` an `m₁`-measurable vector (a one-period price increment). If no `m`-measurable
 position `θ` has an almost surely nonnegative gain `⟪θ, X⟫` that is not almost surely zero, then
-there is an `m₁`-measurable weight `Z` with values in `(0, 1]` such that the increment is fair
-under `Z • ν` against every bounded `m`-measurable position: `∫ g • (Z • X) dν = 0`. -/
+there is an `m₁`-measurable weight `Z` with values in `(0, 1]` such that `Z • X` is integrable and
+the increment is fair under `Z • ν` against every bounded `m`-measurable position:
+`∫ g • (Z • X) dν = 0`. -/
 theorem exists_onePeriodWeight {m m1 m0 : MeasurableSpace Ω} (hm : m ≤ m1) (hm1 : m1 ≤ m0)
     {ν : Measure Ω} [IsFiniteMeasure ν] {X : Ω → F} (hX : StronglyMeasurable[m1] X)
     (hNA : ∀ θ : Ω → F, StronglyMeasurable[m] θ → 0 ≤ᵐ[ν] (fun ω ↦ inner ℝ (θ ω) (X ω)) →
       (fun ω ↦ inner ℝ (θ ω) (X ω)) =ᵐ[ν] 0) :
     ∃ Z : Ω → ℝ, StronglyMeasurable[m1] Z ∧ (∀ ω, Z ω ∈ Set.Icc (0 : ℝ) 1) ∧
-      (∀ ω, 0 < Z ω) ∧ ∀ g : Ω → ℝ, StronglyMeasurable[m] g → (∃ K, ∀ ω, |g ω| ≤ K) →
+      (∀ ω, 0 < Z ω) ∧ Integrable (fun ω ↦ Z ω • X ω) ν ∧
+      ∀ g : Ω → ℝ, StronglyMeasurable[m] g → (∃ K, ∀ ω, |g ω| ≤ K) →
         ∫ ω, g ω • (Z ω • X ω) ∂ν = 0 := by
   classical
   have hm0 : m ≤ m0 := hm.trans hm1
@@ -253,33 +255,38 @@ theorem exists_onePeriodWeight {m m1 m0 : MeasurableSpace Ω} (hm : m ≤ m1) (h
   -- Step 5: the weight
   have hθ₀m1 : Measurable[m1] θ₀ := hθ₀m.mono hm le_rfl
   have hXm1 : Measurable[m1] X := hX.measurable
-  have hZm : Measurable[m1] (fun ω ↦ logistic (inner ℝ (θ₀ ω) (shrink (X ω))) *
+  have hZm : Measurable[m1] (fun ω ↦ Real.sigmoid (inner ℝ (θ₀ ω) (shrink (X ω))) *
       (1 + ‖X ω‖)⁻¹) := by
     letI : MeasurableSpace Ω := m1
-    exact (continuous_logistic.measurable.comp
+    exact (continuous_sigmoid.measurable.comp
         (hθ₀m1.inner (continuous_shrink.measurable.comp hXm1))).mul
       (((continuous_const.add continuous_norm).inv₀
         fun x ↦ (add_pos_of_pos_of_nonneg one_pos (norm_nonneg x)).ne').measurable.comp hXm1)
-  refine ⟨fun ω ↦ logistic (inner ℝ (θ₀ ω) (shrink (X ω))) * (1 + ‖X ω‖)⁻¹, hZm.stronglyMeasurable,
-    fun ω ↦ ⟨(mul_pos (logistic_pos _) (hc ω)).le, ?_⟩, fun ω ↦ mul_pos (logistic_pos _) (hc ω),
+  refine ⟨fun ω ↦ Real.sigmoid (inner ℝ (θ₀ ω) (shrink (X ω))) * (1 + ‖X ω‖)⁻¹,
+    hZm.stronglyMeasurable, fun ω ↦ ⟨(mul_pos (Real.sigmoid_pos _) (hc ω)).le, ?_⟩,
+    fun ω ↦ mul_pos (Real.sigmoid_pos _) (hc ω),
+    .of_bound ((hZm.mono hm1 le_rfl).smul hXm).aestronglyMeasurable 1 (ae_of_all _ fun ω ↦ ?_),
     fun g hg ⟨K, hK⟩ ↦ ?_⟩
   · have hc1 : (1 + ‖X ω‖)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [norm_nonneg (X ω)])
-    calc _ ≤ 1 * 1 := mul_le_mul (logistic_lt_one _).le hc1 (hc ω).le zero_le_one
+    calc _ ≤ 1 * 1 := mul_le_mul (Real.sigmoid_le_one _) hc1 (hc ω).le zero_le_one
       _ = 1 := one_mul 1
-  · have hpt (ω : Ω) : g ω • ((logistic (inner ℝ (θ₀ ω) (shrink (X ω))) * (1 + ‖X ω‖)⁻¹) • X ω)
-        = g ω • (logistic (inner ℝ (θ₀ ω) (shrink (X ω))) • shrink (X ω)) := by
+  · rw [mul_smul, norm_smul, Real.norm_eq_abs, abs_of_pos (Real.sigmoid_pos _)]
+    exact mul_le_one₀ (Real.sigmoid_le_one _) (norm_nonneg _) (norm_shrink_le _)
+  · have hpt (ω : Ω) : g ω • ((Real.sigmoid (inner ℝ (θ₀ ω) (shrink (X ω))) * (1 + ‖X ω‖)⁻¹) • X ω)
+        = g ω • (Real.sigmoid (inner ℝ (θ₀ ω) (shrink (X ω))) • shrink (X ω)) := by
       rw [mul_smul]; rfl
     simp_rw [hpt]
-    have hb3 (ω : Ω) : ‖g ω • (logistic (inner ℝ (θ₀ ω) (shrink (X ω))) • shrink (X ω))‖ ≤ K := by
+    have hb3 (ω : Ω) :
+        ‖g ω • (Real.sigmoid (inner ℝ (θ₀ ω) (shrink (X ω))) • shrink (X ω))‖ ≤ K := by
       rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-        abs_of_pos (logistic_pos _)]
-      calc |g ω| * (logistic _ * ‖shrink (X ω)‖) ≤ K * (1 * 1) :=
-            mul_le_mul (hK ω) (mul_le_mul (logistic_lt_one _).le (norm_shrink_le _)
-              (norm_nonneg _) zero_le_one) (mul_nonneg (logistic_pos _).le (norm_nonneg _))
+        abs_of_pos (Real.sigmoid_pos _)]
+      calc |g ω| * (Real.sigmoid _ * ‖shrink (X ω)‖) ≤ K * (1 * 1) :=
+            mul_le_mul (hK ω) (mul_le_mul (Real.sigmoid_le_one _) (norm_shrink_le _)
+              (norm_nonneg _) zero_le_one) (mul_nonneg (Real.sigmoid_nonneg _) (norm_nonneg _))
               ((abs_nonneg _).trans (hK ω))
         _ = K := by ring
     have hfm := stronglyMeasurable_uncurry_logistic hg.measurable hθ₀m
-    have hint3 : Integrable (fun ω ↦ g ω • (logistic (inner ℝ (θ₀ ω) (shrink (X ω))) •
+    have hint3 : Integrable (fun ω ↦ g ω • (Real.sigmoid (inner ℝ (θ₀ ω) (shrink (X ω))) •
         shrink (X ω))) ν :=
       Integrable.of_bound (stronglyMeasurable_comp_shrink hm0 hXm hfm).aestronglyMeasurable K
         (ae_of_all _ hb3)
@@ -298,8 +305,9 @@ theorem exists_isOnePeriodDensity {m0 : MeasurableSpace Ω} {𝓕 : Filtration �
     [IsFiniteMeasure ν] {S : ℕ → Ω → F} {t : ℕ} (hS₁ : StronglyMeasurable[𝓕 (t + 1)] (S (t + 1)))
     (hS₀ : StronglyMeasurable[𝓕 t] (S t)) (hNA : NoArbitrageAt 𝓕 ν S t) :
     ∃ Z, IsOnePeriodDensity 𝓕 ν S t Z := by
-  obtain ⟨Z, hZm, hZ01, hZpos, hZ⟩ := exists_onePeriodWeight (𝓕.mono t.le_succ) (𝓕.le (t + 1))
+  obtain ⟨Z, hZm, hZ01, hZpos, hZi, hZ⟩ := exists_onePeriodWeight (𝓕.mono t.le_succ) (𝓕.le (t + 1))
     (ν := ν) (X := S (t + 1) - S t) (hS₁.sub (hS₀.mono (𝓕.mono t.le_succ))) hNA
-  exact ⟨Z, hZm, hZ01, ae_of_all _ hZpos, fun g hg hgb ↦ by simpa using hZ g hg hgb⟩
+  exact ⟨Z, hZm, hZ01, ae_of_all _ hZpos, by simpa using hZi,
+    fun g hg hgb ↦ by simpa using hZ g hg hgb⟩
 
 end MathFinLib

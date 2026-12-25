@@ -24,7 +24,7 @@ Two measure-theoretic facts used by convexity arguments on expectations of expon
   lintegral), with equality exactly when `Λ` is a.s. its own mean (`exp` is strictly convex).
 
 * **The running integral.** For a family `h : ℝ → α → ℝ` of nonnegative functions, the
-  pathwise integral `ω ↦ ∫ s in (0)..T, h s ω` is nonnegative (`runningIntegral_nonneg`);
+  pathwise integral `ω ↦ ∫ s in (0)..T, h s ω` is nonnegative;
   for a jointly measurable family it is measurable (`runningIntegral_measurable`) and — under
   a σ-finite measure on the outcome space, interval-integrable paths, and an integrable running
   integral at `T` — its mean is the running integral of the means (`runningIntegral_mean_eq`,
@@ -32,7 +32,7 @@ Two measure-theoretic facts used by convexity arguments on expectations of expon
 
 ## Main definitions
 
-The module adds no definition; its five results are an inequality with its equality case and
+The module adds no definition; its four results are an inequality with its equality case and
 identifications.
 
 ## Main results
@@ -43,9 +43,8 @@ All declarations live in the namespace `MathFinLib.MixingJensen`.
   a measurable nonnegative random variable is integrable (bounded by 1).
 * `exp_jensen_of_nonneg`: the Jensen inequality for `exp ∘ (−·)` in `ENNReal` form, with its
   equality case (equality iff the random variable is a.s. its own mean).
-* `runningIntegral_nonneg`: the pathwise running integral of a nonnegative family is
-  nonnegative (no measurability needed); `runningIntegral_measurable`: for a jointly
-  measurable family it is measurable; `runningIntegral_mean_eq`: under a σ-finite measure on
+* `runningIntegral_measurable`: the pathwise running integral of a jointly
+  measurable family is measurable; `runningIntegral_mean_eq`: under a σ-finite measure on
   the outcome space at a horizon `T ≥ 0`, with interval-integrable paths and an integrable
   running integral, its mean is the running integral of the means.
 
@@ -69,16 +68,16 @@ open scoped NNReal ENNReal
 
 /-! ### Jensen for the exponential, in `ENNReal` form -/
 
-/-- The exponential of the negative of a nonnegative random variable is integrable under a
-finite measure: `rexp (-Λ)` is measurable and bounded by `1`. -/
+/-- The exponential of the negative of an almost surely nonnegative random variable is integrable
+under a finite measure: `rexp (-Λ)` is measurable and almost surely at most `1`. -/
 theorem integrable_exp_neg_of_nonneg {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
-    [IsFiniteMeasure μ] {Λ : Ω → ℝ} (hmeas : Measurable Λ) (hnn : ∀ ω, 0 ≤ Λ ω) :
-    Integrable (fun ω ↦ rexp (-Λ ω)) μ := by
+    [IsFiniteMeasure μ] {Λ : Ω → ℝ} (hmeas : AEStronglyMeasurable Λ μ)
+    (hnn : ∀ᵐ ω ∂μ, 0 ≤ Λ ω) : Integrable (fun ω ↦ rexp (-Λ ω)) μ := by
   refine Integrable.mono' (integrable_const (1 : ℝ))
-    (Real.measurable_exp.comp hmeas.neg |>.aestronglyMeasurable) ?_
-  filter_upwards with ω
+    (Real.continuous_exp.comp_aestronglyMeasurable hmeas.neg) ?_
+  filter_upwards [hnn] with ω hω
   rw [Real.norm_eq_abs, abs_of_nonneg (Real.exp_nonneg _)]
-  exact (Real.exp_le_exp.2 (neg_nonpos.2 (hnn ω))).trans (by rw [Real.exp_zero])
+  exact (Real.exp_le_exp.2 (neg_nonpos.2 hω)).trans (by rw [Real.exp_zero])
 
 /-- **Jensen's inequality for the exponential, in `ENNReal` form, with its equality case**: for a
 probability measure and an integrable random variable `Λ ≥ 0`, the exponential of the negative
@@ -90,7 +89,8 @@ theorem exp_jensen_of_nonneg {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure
     ENNReal.ofReal (rexp (-(∫ ω, Λ ω ∂μ))) ≤ ∫⁻ ω, ENNReal.ofReal (rexp (-Λ ω)) ∂μ ∧
       (ENNReal.ofReal (rexp (-(∫ ω, Λ ω ∂μ))) = ∫⁻ ω, ENNReal.ofReal (rexp (-Λ ω)) ∂μ ↔
         ∀ᵐ ω ∂μ, Λ ω = ∫ ω', Λ ω' ∂μ) := by
-  have hgi : Integrable (fun ω ↦ rexp (-Λ ω)) μ := integrable_exp_neg_of_nonneg hmeas hnn
+  have hgi : Integrable (fun ω ↦ rexp (-Λ ω)) μ := integrable_exp_neg_of_nonneg
+    hmeas.aestronglyMeasurable (ae_of_all _ hnn)
   have hconv : ENNReal.ofReal (∫ ω, rexp (-Λ ω) ∂μ)
       = ∫⁻ ω, ENNReal.ofReal (rexp (-Λ ω)) ∂μ :=
     ofReal_integral_eq_lintegral_ofReal hgi (Filter.Eventually.of_forall fun ω ↦ Real.exp_nonneg _)
@@ -119,14 +119,6 @@ theorem exp_jensen_of_nonneg {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure
     rw [hae, lintegral_const, IsProbabilityMeasure.measure_univ, mul_one]
 
 /-! ### The running integral of a nonnegative family -/
-
-/-- **The pathwise running integral is nonnegative**: for any family `h : ℝ → Ω → ℝ` with
-`0 ≤ h s ω`, the integral over `(0)..T` is nonnegative for every `T ≥ 0` and every path. -/
-theorem runningIntegral_nonneg {Ω : Type*} {h : ℝ → Ω → ℝ}
-    (hnn : ∀ s ω, 0 ≤ h s ω) {T : ℝ} (hT : 0 ≤ T) (ω : Ω) :
-    0 ≤ ∫ s in (0)..T, h s ω := by
-  rw [intervalIntegral.integral_of_le hT]
-  exact setIntegral_nonneg measurableSet_Ioc fun s _ ↦ hnn s ω
 
 /-- **The pathwise running integral is measurable**: for a jointly measurable family
 `h : ℝ → Ω → ℝ`, the map `ω ↦ ∫ s in (0)..T, h s ω` is measurable for `T ≥ 0`. -/
@@ -178,7 +170,8 @@ theorem runningIntegral_mean_eq {Ω : Type*} {m : MeasurableSpace Ω} {μ : Meas
       = ENNReal.ofReal (∫ ω : Ω, (∫ s in (0)..T, h s ω) ∂μ) := by
     rw [lintegral_congr_ae h2]
     exact (ofReal_integral_eq_lintegral_ofReal hΛint
-      (Filter.Eventually.of_forall fun ω ↦ runningIntegral_nonneg hnn hT ω)).symm
+      (Filter.Eventually.of_forall fun ω ↦
+        intervalIntegral.integral_nonneg_of_forall hT fun s ↦ hnn s ω)).symm
   have hfin : ∫⁻ p : Ω × ℝ, ENNReal.ofReal (h p.2 p.1)
       ∂(μ.prod (volume.restrict (Set.Ioc 0 T))) < ⊤ := by
     rw [hstep, hstep2]

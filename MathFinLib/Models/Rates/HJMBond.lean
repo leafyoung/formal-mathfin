@@ -25,7 +25,8 @@ A schedule of fixed cash flows sees the model only through the zero curve `𝔼[
   `∑ P(0, tᵢ) cᵢ`.
 * `value_fixedFlows_hjm_of_martingale` derives the pricing hypothesis from true martingales
   of discounted bonds stopped at maturity. A drift restriction alone gives no such guarantee.
-  For a direct result under deterministic volatility see `HJMDeterministicVol.lean`.
+  For a direct result see `HJMDeterministicVol.lean` (deterministic volatility) and
+  `HJMDiscountedBond.lean` (bounded integrated volatility).
 * `value_fixedFlows_hjm_flat`: unconditionally, for a deterministic flat forward curve
   `f(s,u) = r` (`s ≤ u`), the schedule is worth `∑ zcbPrice r 0 tᵢ · cᵢ`.
 
@@ -61,7 +62,7 @@ open scoped NNReal
 
 namespace MathFinLib.Contracts
 
-open ItoIntegralL2 ItoIntegralCLM HJM
+open ItoIntegralL2 HJM
 
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
   {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBmeas : ∀ t, Measurable (B t)} {H : ℝ≥0}

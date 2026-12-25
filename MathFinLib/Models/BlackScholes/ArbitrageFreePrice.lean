@@ -63,31 +63,32 @@ theorem price_europeanCall_eq_superReplication_and_deltaHedge
     letI : IsProbabilityMeasure Q₀ := constGirsanovMeasure_isProbabilityMeasure hW hWmeas θ H
     let hB := isPreBrownianReal_girsanovDriver hW hWmeas θ H
     let hBm := measurable_girsanovDriver hWmeas θ H
-    let vol := stockVol hB hBm (continuous_girsanovDriver hWcont θ H) T S_0 σ
+    let vol := stockVol hB hBm (fun ω ↦ continuous_girsanovDriver (hWcont ω) θ H) T S_0 σ
     let M := market μ hWmeas S_0 m r σ
     let call := europeanCall K T
     let claim := fun ω ↦ call.pathPV (fun t ↦ M.deflator t ω) (scenarioAt M.asset ω)
     let C := bsCallPrice K r σ S_0 T
-    let replicates := fun ψ : Lp ℝ 2 (bracketMeasure T hBm vol) ↦
-      claim =ᵐ[Q₀] fun ω ↦ C + itoIntegralAgainstCLM hB T hBm vol ψ ω
+    let replicates := fun ψ : Lp ℝ 2 (bracketMeasure T vol) ↦
+      claim =ᵐ[Q₀] fun ω ↦ C + itoIntegralAgainstCLM (hB.isFilteredPreBrownian hBm) T vol ψ ω
     M.price Q call = C ∧
-      (∀ t ≤ T, pricePath hB T hBm S_0 vol t =ᵐ[Q₀] M.deflated () t) ∧
-      sInf {x | ∃ ψ : Lp ℝ 2 (bracketMeasure T hBm vol),
-        claim ≤ᵐ[Q₀] fun ω ↦ x + itoIntegralAgainstCLM hB T hBm vol ψ ω} = C ∧
+      (∀ t ≤ T, pricePath (hB.isFilteredPreBrownian hBm) T S_0 vol t =ᵐ[Q₀] M.deflated () t) ∧
+      sInf {x | ∃ ψ : Lp ℝ 2 (bracketMeasure T vol),
+        claim ≤ᵐ[Q₀] fun ω ↦ x + itoIntegralAgainstCLM
+          (hB.isFilteredPreBrownian hBm) T vol ψ ω} = C ∧
       ∃ ψ, replicates ψ ∧
-        (⇑ψ =ᵐ[bracketMeasure T hBm vol]
-          fun z ↦ hedgeDelta K r σ S_0 T (girsanovDriver W θ H) z.1 z.2) ∧
+        (⇑ψ =ᵐ[bracketMeasure T vol]
+          fun z ↦ hedgeDelta K r σ T (pathAssets S_0 r σ (girsanovDriver W θ H) ()) z.1 z.2) ∧
         ∀ ψ', replicates ψ' → ψ' = ψ := by
   intro θ Q₀ hB hBm vol M call claim C replicates
   have : IsProbabilityMeasure Q₀ := constGirsanovMeasure_isProbabilityMeasure hW hWmeas θ H
-  have hBc := continuous_girsanovDriver hWcont θ H
+  have hBc (ω : Ω) := continuous_girsanovDriver (hWcont ω) θ H
   have hdeflated (t : ℝ≥0) (ht : t ≤ T) (ω : Ω) :
       M.deflated () t ω = pathAssets S_0 0 σ (girsanovDriver W θ H) () t ω := by
     simpa [M, θ, pathAssets] using
       (deflated_market_eq_girsanovDriver (μ := μ) (S_0 := S_0) (m := m) (r := r)
         hWmeas hσ.ne' (ht.trans hTH) ω)
   have hasset (ω : Ω) : M.asset () T ω = pathAssets S_0 r σ (girsanovDriver W θ H) () T ω :=
-    market_asset_eq_girsanovDriver hWmeas hσ.ne' hTH ω
+    pathAssets_eq_girsanovDriver hσ.ne' hTH ω
   have hfix : call.FixedDated := by simp [call, europeanCall, Contract.FixedDated]
   have hobs : call.obsList = [((), T)] := obsList_europeanCall K T
   have hclaim : claim = fun ω ↦ call.pathPV (fun t ↦ Real.exp (-r * t))

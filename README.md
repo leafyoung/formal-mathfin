@@ -12,9 +12,9 @@ hypothesis is stated and every step is checked by Lean's kernel. It covers stoch
 no-arbitrage theory, derivative pricing, fixed income, portfolio choice, risk measures and
 actuarial mathematics.
 
-The [corpus](docs/glossary.md#corpus) records 1350 results in [`benchmarks/`](benchmarks), each
-with a Lean statement, proof and literature references. Of these, 1311 are proved in
-full, 19 restate a lemma from Mathlib or BrownianMotion, and 20 are
+The [corpus](docs/glossary.md#corpus) records 1575 results in [`benchmarks/`](benchmarks), each
+with a Lean statement, proof and literature references. Of these, 1537 are proved in
+full, 19 restate a lemma from Mathlib or BrownianMotion, and 19 are
 [reduced cores](docs/glossary.md#status) that prove less than the result they are named after,
 and say so. The library contains no `sorry`, and a build-time audit checks that every library
 theorem the corpus cites depends only on the axioms `propext`, `Classical.choice` and
@@ -42,11 +42,15 @@ shows it holds whenever $`|r|\sqrt{T} < \sigma`$.
 The [landmarks page](https://formal-applied-math.github.io/mathfinlib/landmarks.html) prints
 the Lean statements of selected results below and describes the scope of each.
 
-- **Brownian motion.** The reflection principle, and almost surely no derivative at any time.
-- **Stochastic calculus.** Itô's formula for f(t, B_t) with no growth condition, and for one or
-  two Itô processes on one Brownian motion with continuous adapted coefficients; Lévy's characterization; Girsanov's theorem for
-  bounded θ; martingale representation; for Lipschitz coefficients, a unique fixed point of the
-  SDE's Picard map.
+- **Brownian motion.** The reflection principle, the law of the iterated logarithm, and almost
+  surely no derivative at any time.
+- **Stochastic calculus.** Itô's formula for f(t, B_t) with no growth condition, and for
+  finitely many Itô processes driven by finitely many independent Brownian motions with continuous
+  adapted coefficients; for finitely many semimartingales with jumps, on an open set which they and
+  their left limits do not leave; Lévy's characterization; Girsanov's theorem under
+  Novikov's condition; martingale representation for finitely many independent Brownian motions, of
+  integrable variables and of every local martingale; for Lipschitz coefficients, a stochastic
+  differential equation in several dimensions has exactly one solution, path by path.
 - **No arbitrage.** Both [fundamental theorems of asset pricing](docs/ftap.md) for finitely
   many assets and trading dates on a general probability space. For continuous paths, no free
   lunch with vanishing risk for limits of localized gains is equivalent to the existence of an
@@ -57,6 +61,10 @@ the Lean statements of selected results below and describes the scope of each.
   In the natural filtration of one Brownian motion, a separate theorem characterizes
   replication by price integrals. The minimum root-mean-square hedging error gives
   the sharp bound on price changes per unit of L² change in the pricing density.
+  When prices have no drift under the pricing law, and there are as many assets as independent
+  Brownian motions with an invertible loading matrix, every square-integrable claim on the
+  information of those Brownian motions is replicated, and the holdings are unique. A claim that
+  is only integrable is replicated by holdings whose value is a martingale, and these are unique.
 - **Black–Scholes.** The PDE from Feynman–Kac and a unique pricing law on terminal information.
   For positive spot, strike, volatility and maturity, all pricing measures give the canonical
   call and put values. The call price equals the terminal superreplication cost for holdings
@@ -70,20 +78,25 @@ the Lean statements of selected results below and describes the scope of each.
   if its total discounted payoff is square-integrable. Its initial cost is the contract value.
   For the European call the holding agrees with Φ(d₁) almost everywhere for the stock's bracket
   measure. An autocall redeems at the first scheduled barrier hit or at maturity.
-- **Trees and the limit.** Cox–Ross–Rubinstein converges to Black–Scholes.
+- **Trees and the limit.** Cox–Ross–Rubinstein converges to Black–Scholes: the call price, the
+  American put price with the premium for early exercise, and by Donsker's invariance principle the
+  law of the whole path of the log-price.
 - **The smile.** An exact polynomial-sign certificate for butterfly-free raw SVI; calendar
   arbitrage as monotone total variance; Dupire's equation in the sense of distributions, with no
   smoothness assumed of the call surface.
 - **The American put.** Its exercise boundary is convex in time to expiry for 0 ≤ q ≤ r, an open
   question settled here by Robert Martin's proof.
-- **Jumps and rates.** Merton's jump-diffusion price derived from the model; Vasicek and
-  Hull–White bonds, Jamshidian's bond options, swaptions under the annuity measure.
+- **Jumps and rates.** Merton's jump-diffusion price derived from a model whose price process solves
+  `dS = S₋ dX`, as a series and by Fourier inversion; Vasicek, Hull–White and Cox–Ingersoll–Ross
+  bonds, Jamshidian's bond options, swaptions under the annuity measure; the Heath–Jarrow–Morton
+  drift condition for regular models with one Brownian motion.
 - **[Discounted cash flow (DCF) valuation.](MathFinLib/Pricing/DCF/README.md)** Conditions under which
   discounting expected cash flows at the appropriate costs of capital yields the same firm value
   as risk-neutral valuation, including the APV, FTE, TCF and WACC approaches.
-- **Risk, insurance and choice.** On a finite state space, a coherent risk measure is the supremum
-  of expected losses over a set of probability vectors. Lundberg's bound on the probability of
-  ruin of a random-walk surplus. The von Neumann–Morgenstern theorem on finitely many outcomes.
+- **Risk, insurance and choice.** A coherent risk measure on bounded losses with the Fatou
+  property is the supremum of expected losses over a family of probability laws. If the surplus X of an insurer has
+  right-continuous paths and e^(−γX) is a supermartingale for some γ ≥ 0, ruin from the capital u has
+  probability at most e^(−γu); Lundberg's inequality for a random walk is a case. The von Neumann–Morgenstern theorem on finitely many outcomes.
 - **Markov chains.** The strong Markov property and the recurrence criterion on a countable state
   space. A nonempty finite irreducible chain has a unique stationary distribution, and its time
   averages converge to the stationary mean almost surely and in mean square. With aperiodicity, its
@@ -93,21 +106,20 @@ the Lean statements of selected results below and describes the scope of each.
 
 - **Every entry has a status**, and only `full` and `library_wrapper` entries may be cited as the
   named theorem. Each entry also publishes, beside its description, what it leaves out.
-- **Reduced cores.** Twenty of the results prove less than the theorem they are named after.
+- **Reduced cores.** Nineteen of the results prove less than the theorem they are named after.
   The [coverage table](docs/coverage.md#remaining-reduced-cores) lists the missing conclusions
-  and assumptions for every one, including the Brownian iterated-logarithm projection.
+  and assumptions for every one.
 - **Known gaps.** Girsanov is proved for predictable θ under Novikov's condition at the horizon.
   The martingale property of the density process is still open in that generality.
   A formula for the integrand of a general Brownian claim remains open
-  (Clark–Ocone, [#182](https://github.com/formal-applied-math/mathfinlib/issues/182)).
-  The continuous-path pricing theorems use limits of localized gains. Identifying them
-  with admissible semimartingale integrals and handling jumps remain open
-  ([#503](https://github.com/formal-applied-math/mathfinlib/issues/503),
-  [#505](https://github.com/formal-applied-math/mathfinlib/issues/505)).
-  The [finite-family Itô formula](docs/coverage.md#local-brownian-integrals) allows a
-  random start and continuous adapted coefficients without global bounds. Its general
-  test functions are spatial C². A separate time derivative with only C¹ regularity in
-  time is outside this statement.
+  (Clark–Ocone, [#886](https://github.com/formal-applied-math/mathfinlib/issues/886)).
+  In continuous time the [first fundamental theorem](docs/ftap.md) covers finitely many
+  semimartingale prices with jumps, on a finite horizon. If the jumps are not locally bounded, the
+  pricing laws make the prices σ-martingales. The second theorem and the
+  optional decomposition hold for the same prices. The [finite-family Itô
+  formula](docs/coverage.md#local-brownian-integrals) allows a random start and predictable
+  coefficients without global bounds, and functions with one continuous time derivative and two
+  continuous space derivatives on an open set of times and states.
 - **Below the elaborator.** Axiom pins on every constant the corpus cites, a comparator check of
   the [Palomar](docs/palomar.md) statements, and a monthly `leanchecker` replay of every module.
   BrownianMotion has `sorry`s of its own; the pins show that no cited theorem depends on one.

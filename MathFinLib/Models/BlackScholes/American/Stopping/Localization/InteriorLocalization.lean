@@ -27,7 +27,7 @@ proves the interior martingale properties from the PDE and Ito's formula.
   `brownianClassicalContactRule`.
 * `brownian_contact_martingale_of_interior_localMartingales`: under the same hypotheses and
   `0 ≤ r`, if the candidate stopped at each interior rule is a local martingale in
-  `brownianAugFiltration`, then the candidate stopped at the classical contact rule is a
+  `brownianFiltration`, then the candidate stopped at the classical contact rule is a
   martingale in `brownianFiltration` under `gaussianLimit`.
 
 ## Tags
@@ -58,7 +58,7 @@ theorem brownianInteriorRule_tendsto
     (hp : DividendPutSolution (normalizedRate r σ) (normalizedRate q σ) p b)
     (hK : 0 < K) (hS : 0 < S) (T : ℝ≥0) (ω : ℝ≥0 → ℝ) :
     Tendsto (fun n => (brownianInteriorRule (K := K) (S := S) hp T n).time ω) atTop
-      (𝓝 ((brownianClassicalContactRule hp hK hS T).time ω)) :=
+      (𝓝 ((brownianClassicalContactRule K S hp T).time ω)) :=
   interiorRule_tendsto_contact (classicalGap_adapted hp.toPutEnvelope brownian_adapted T)
     brownian_adapted (classicalGap_continuous hp.toPutEnvelope continuous_brownian T)
     continuous_brownian (classicalGap_nonneg hp.toPutEnvelope hK hS T)
@@ -68,13 +68,13 @@ theorem brownian_contact_martingale_of_interior_localMartingales
     (hp : DividendPutSolution (normalizedRate r σ) (normalizedRate q σ) p b)
     (hK : 0 < K) (hr : 0 ≤ r) (hS : 0 < S) (T : ℝ≥0)
     (hlocal : ∀ n, IsLocalMartingale (fun t ω => classicalCandidate brownian K r q σ S p T
-      (min t ((brownianInteriorRule (K := K) (S := S) hp T n).time ω)) ω) brownianAugFiltration
+      (min t ((brownianInteriorRule (K := K) (S := S) hp T n).time ω)) ω) brownianFiltration
           gaussianLimit) :
     Martingale (fun t ω => classicalCandidate brownian K r q σ S p T
-      (min t ((brownianClassicalContactRule hp hK hS T).time ω)) ω) brownianFiltration
+      (min t ((brownianClassicalContactRule K S hp T).time ω)) ω) brownianFiltration
           gaussianLimit :=
   stoppedCandidate_martingale_of_rule_limit hp brownian_adapted continuous_brownian hK.le hr
-    (brownianClassicalContactRule hp hK hS T) (brownianInteriorRule hp T)
+    (brownianClassicalContactRule K S hp T) (brownianInteriorRule hp T)
     (Eventually.of_forall (brownianInteriorRule_tendsto hp hK hS T))
     (fun n => brownian_stoppedCandidate_martingale_of_local hp hK hr _ (hlocal n))
 

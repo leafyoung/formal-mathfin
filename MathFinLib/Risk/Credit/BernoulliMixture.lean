@@ -78,6 +78,32 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbability
 
 /-! ### Joint default probabilities of a Bernoulli mixture -/
 
+/-- **Conditioning on the mixing variable.** Let the `Uᵢ` be independent uniforms on `(0, 1)`,
+independent of `Q`. The probability of an event of `(Q, U)` is the mean of the probability that the
+uniforms give to its section at `Q`: the joint law is the product of the law of `Q` and the uniform
+law on the cube. -/
+theorem measureReal_prodMk_mem_eq_integral {Q : Ω → ℝ} {U : ι → Ω → ℝ} (hQ : AEMeasurable Q P)
+    (hU : ∀ i, HasLaw (U i) (volume.restrict (Ioo 0 1)) P) (hUind : iIndepFun U P)
+    (hQU : Q ⟂ᵢ[P] fun ω i ↦ U i ω) {S : Set (ℝ × (ι → ℝ))} (hS : MeasurableSet S) :
+    P.real {ω | (Q ω, fun i ↦ U i ω) ∈ S} =
+      ∫ ω, (Measure.pi fun _ : ι ↦ volume.restrict (Ioo (0 : ℝ) 1)).real (Prod.mk (Q ω) ⁻¹' S)
+        ∂P := by
+  have hUv : AEMeasurable (fun ω i ↦ U i ω) P := .of_eval fun i ↦ (hU i).aemeasurable
+  set ν : Measure (ι → ℝ) := Measure.pi fun _ ↦ volume.restrict (Ioo (0 : ℝ) 1)
+  have hlawU : P.map (fun ω i ↦ U i ω) = ν := by
+    rw [(iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (hU i).aemeasurable).1 hUind]
+    exact congrArg Measure.pi (funext fun i ↦ (hU i).map_eq)
+  have hν : Measurable fun q ↦ ν (Prod.mk q ⁻¹' S) := measurable_measure_prodMk_left hS
+  calc P.real {ω | (Q ω, fun i ↦ U i ω) ∈ S}
+      = ((P.map Q).prod ν).real S := by
+        rw [← hlawU, ← (indepFun_iff_map_prod_eq_prod_map_map hQ hUv).1 hQU,
+          map_measureReal_apply_of_aemeasurable (hQ.prodMk hUv) hS]
+        rfl
+    _ = ∫ ω, ν.real (Prod.mk (Q ω) ⁻¹' S) ∂P := by
+        rw [measureReal_def, Measure.prod_apply hS, lintegral_map' hν.aemeasurable hQ]
+        exact (integral_toReal (hν.comp_aemeasurable hQ)
+          (.of_forall fun _ ↦ measure_lt_top _ _)).symm
+
 omit [Fintype ι] in
 /-- **Joint default probabilities of a Bernoulli mixture are moments of the mixing variable**
 (QRM Exercise Book, Ex. 11.11a). Obligor `i` defaults when `Uᵢ ≤ Q`, where the `Uᵢ` are independent
@@ -90,18 +116,11 @@ theorem measureReal_iInter_default_eq_integral_pow [Finite ι] {Q : Ω → ℝ} 
     P.real (⋂ i ∈ s, {ω | U i ω ≤ Q ω}) = ∫ ω, Q ω ^ s.card ∂P := by
   cases nonempty_fintype ι
   classical
-  have hUv : AEMeasurable (fun ω i ↦ U i ω) P :=
-    .of_eval fun i ↦ (hU i).aemeasurable
-  -- the joint law of `(Q, U)` is `law(Q) ⊗ Unif(0,1)^ι`
-  have hlawU : P.map (fun ω i ↦ U i ω) = Measure.pi fun _ ↦ volume.restrict (Ioo (0 : ℝ) 1) := by
-    rw [(iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (hU i).aemeasurable).1 hUind]
-    exact congrArg Measure.pi (funext fun i ↦ (hU i).map_eq)
-  have hjoint := (indepFun_iff_map_prod_eq_prod_map_map hQ hUv).1 hQU
   -- the joint default event is a preimage under `(Q, U)`
   let S : Set (ℝ × (ι → ℝ)) := ⋂ i ∈ s, {p | p.2 i ≤ p.1}
   have hS : MeasurableSet S := .biInter s.countable_toSet fun i _ ↦
     measurableSet_le ((measurable_pi_apply i).comp measurable_snd) measurable_fst
-  have hpre : ⋂ i ∈ s, {ω | U i ω ≤ Q ω} = (fun ω ↦ (Q ω, fun i ↦ U i ω)) ⁻¹' S := by
+  have hpre : ⋂ i ∈ s, {ω | U i ω ≤ Q ω} = {ω | (Q ω, fun i ↦ U i ω) ∈ S} := by
     ext ω; simp [S]
   -- given `Q = q ∈ [0, 1]`, the group defaults with probability `q ^ |s|`
   have hsec (q : ℝ) (hq : q ∈ Icc (0 : ℝ) 1) :
@@ -119,16 +138,10 @@ theorem measureReal_iInter_default_eq_integral_pow [Finite ι] {Q : Ω → ℝ} 
     split_ifs
     · exact uniformIoo_Iic hq.1 hq.2
     · exact measure_univ
-  have hint : Integrable (fun ω ↦ Q ω ^ s.card) P :=
-    .of_bound (hQ.pow_const _).aestronglyMeasurable 1 <| hQ01.mono fun ω hω ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (pow_nonneg hω.1 _)]
-      exact pow_le_one₀ hω.1 hω.2
-  rw [hpre, measureReal_def, ← Measure.map_apply_of_aemeasurable (hQ.prodMk hUv) hS, hjoint,
-    hlawU, Measure.prod_apply hS,
-        lintegral_map' (measurable_measure_prodMk_left hS).aemeasurable hQ,
-    lintegral_congr_ae (hQ01.mono fun ω hω ↦ hsec (Q ω) hω),
-    ← ofReal_integral_eq_lintegral_ofReal hint (hQ01.mono fun ω hω ↦ pow_nonneg hω.1 _),
-    ENNReal.toReal_ofReal (integral_nonneg_of_ae (hQ01.mono fun ω hω ↦ pow_nonneg hω.1 _))]
+  rw [hpre, measureReal_prodMk_mem_eq_integral hQ hU hUind hQU hS]
+  refine integral_congr_ae (hQ01.mono fun ω hω ↦ ?_)
+  beta_reduce
+  rw [measureReal_def, hsec _ hω, ENNReal.toReal_ofReal (pow_nonneg hω.1 _)]
 
 omit [Fintype ι] in
 /-- **The default covariance of a Bernoulli mixture is the variance of the mixing variable**
@@ -198,7 +211,7 @@ lemma injective_oneFactorPD (π : ℝ) {ρ : ℝ} (hρ : ρ ∈ Ioo 0 1) :
     Function.Injective (oneFactorPD π ρ) := fun x y hxy ↦ by
   have hs : 0 < √(1 - ρ) := Real.sqrt_pos.2 (sub_pos.2 hρ.2)
   have h := strictMono_Phi.injective hxy
-  rw [div_left_inj' hs.ne'] at h
+  rw [div_left_inj₀ hs.ne'] at h
   exact mul_left_cancel₀ (Real.sqrt_pos.2 hρ.1).ne' (by linarith)
 
 omit [IsProbabilityMeasure P] in
@@ -287,13 +300,12 @@ theorem oneFactor_measureReal_iInter_default [Finite ι] {π ρ : ℝ} {F : Ω �
   rfl
 
 omit [IsProbabilityMeasure P] in
-/-- **Each obligor defaults with probability `π`** in the one-factor Gaussian threshold model: the
-asset value `√ρ F + √(1 − ρ) ε` of independent standard normals is again standard normal, and it
-falls below `Φ⁻¹(π)` with probability `Φ(Φ⁻¹(π)) = π`. -/
-theorem oneFactor_measureReal_default {π ρ : ℝ} {F e : Ω → ℝ}
-    (hF : HasLaw F (gaussianReal 0 1) P) (he : HasLaw e (gaussianReal 0 1) P) (hFe : F ⟂ᵢ[P] e)
-    (hπ : π ∈ Ioo 0 1) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
-    P.real {ω | √ρ * F ω + √(1 - ρ) * e ω ≤ PhiInv π} = π := by
+/-- **The asset value of the one-factor Gaussian threshold model is standard normal**: for
+independent standard normals `F` and `e` and a correlation `0 ≤ ρ ≤ 1`, so is
+`√ρ F + √(1 − ρ) e`. -/
+theorem hasLaw_oneFactor {ρ : ℝ} {F e : Ω → ℝ} (hF : HasLaw F (gaussianReal 0 1) P)
+    (he : HasLaw e (gaussianReal 0 1) P) (hFe : F ⟂ᵢ[P] e) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
+    HasLaw (fun ω ↦ √ρ * F ω + √(1 - ρ) * e ω) (gaussianReal 0 1) P := by
   have hsum := gaussianReal_add_gaussianReal_of_indepFun
     (hFe.comp (measurable_const_mul √ρ) (measurable_const_mul √(1 - ρ)))
     (gaussianReal_const_mul hF √ρ) (gaussianReal_const_mul he √(1 - ρ))
@@ -302,11 +314,27 @@ theorem oneFactor_measureReal_default {π ρ : ℝ} {F e : Ω → ℝ}
     apply NNReal.coe_injective
     simp [Real.sq_sqrt hρ0, Real.sq_sqrt (sub_nonneg.2 hρ1)]
   rw [mul_zero, mul_zero, add_zero, hvar] at hsum
-  have hlaw : HasLaw (fun ω ↦ √ρ * F ω + √(1 - ρ) * e ω) (gaussianReal 0 1) P :=
-    ⟨(hF.aemeasurable.const_mul _).add (he.aemeasurable.const_mul _), by rw [← hsum]; rfl⟩
-  rw [hlaw.measureReal_eq (p := (· ≤ PhiInv π)) measurableSet_Iic]
-  change (gaussianReal 0 1).real (Iic (PhiInv π)) = π
-  rw [← cdf_eq_real, cdf_gaussianReal_zero_one, Phi_PhiInv hπ]
+  exact ⟨(hF.aemeasurable.const_mul _).add (he.aemeasurable.const_mul _), by rw [← hsum]; rfl⟩
+
+omit [IsProbabilityMeasure P] in
+/-- In the one-factor Gaussian threshold model the asset value `√ρ F + √(1 − ρ) e` falls below a
+threshold `c` with probability `Φ(c)`. -/
+theorem oneFactor_measureReal_le {ρ : ℝ} {F e : Ω → ℝ} (hF : HasLaw F (gaussianReal 0 1) P)
+    (he : HasLaw e (gaussianReal 0 1) P) (hFe : F ⟂ᵢ[P] e) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (c : ℝ) :
+    P.real {ω | √ρ * F ω + √(1 - ρ) * e ω ≤ c} = Phi c := by
+  rw [(hasLaw_oneFactor hF he hFe hρ0 hρ1).measureReal_eq (p := (· ≤ c)) measurableSet_Iic]
+  change (gaussianReal 0 1).real (Iic c) = Phi c
+  rw [← cdf_eq_real, cdf_gaussianReal_zero_one]
+
+omit [IsProbabilityMeasure P] in
+/-- **Each obligor defaults with probability `π`** in the one-factor Gaussian threshold model: the
+asset value `√ρ F + √(1 − ρ) ε` of independent standard normals is again standard normal, and it
+falls below `Φ⁻¹(π)` with probability `Φ(Φ⁻¹(π)) = π`. -/
+theorem oneFactor_measureReal_default {π ρ : ℝ} {F e : Ω → ℝ}
+    (hF : HasLaw F (gaussianReal 0 1) P) (he : HasLaw e (gaussianReal 0 1) P) (hFe : F ⟂ᵢ[P] e)
+    (hπ : π ∈ Ioo 0 1) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
+    P.real {ω | √ρ * F ω + √(1 - ρ) * e ω ≤ PhiInv π} = π := by
+  rw [oneFactor_measureReal_le hF he hFe hρ0 hρ1, Phi_PhiInv hπ]
 
 omit [Fintype ι] in
 /-- **The default covariance in the one-factor Gaussian threshold model is a variance**

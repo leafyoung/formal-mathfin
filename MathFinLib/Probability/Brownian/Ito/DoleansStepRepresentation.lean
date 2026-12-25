@@ -5,62 +5,20 @@ Authors: Raphael Coelho
 -/
 module
 
-public import MathFinLib.Probability.Brownian.Ito.ItoFormulaGBM
-public import MathFinLib.Probability.Brownian.Ito.ItoIntegralLocality
-public import MathFinLib.Probability.Brownian.Ito.ItoIntegralProcessIsometry
+public import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaScalar
+public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonLocality
+public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonProcessIsometry
 public import MathFinLib.Probability.Brownian.Girsanov.SimpleDoleansExponential
 
 /-!
-# The Doléans exponential of a deterministic step integrand is an Itô integral
+# The Doléans exponential of a deterministic step integrand
 
-The Wiener exponentials `∏ₖ exp(hₖ(B_{sₖ₊₁} − B_{sₖ}) − ½hₖ²(sₖ₊₁ − sₖ))` are the test
-family for the martingale representation theorem: they are total in `L²(𝓕_T)`, so an
-`F ⊥ range(∫·dB)` orthogonal to all of them is zero. To run that argument each of them
-must first be shown to *lie* in the range. This file does that.
-
-The telescoping is the whole idea. With `Dₙ` the exponential over the first `n` cells,
-
-  `Dₙ₊₁ − Dₙ = Eₙ·(M_{sₙ₊₁} − M_{sₙ})`,  `Eₙ = Dₙ/M_{sₙ}` `𝓕_{sₙ}`-measurable,
-
-where `M_t = exp(h_n B_t − ½h_n²t)` is the *constant*-integrand Doléans exponential —
-already an Itô integral, since it is `discountedGBM_eq_itoIntegral` at `S₀ = 1`. So each
-increment is `𝓕_{sₙ}`-scalar times an Itô integral, which `ItoIntegralLocality`'s
-`𝓕_a`-linearity turns back into an Itô integral, and the range is a submodule.
-
-Two general facts about the Itô integral are what make that sentence true, and both
-live one floor down, in `ItoIntegralLocality`.
-
-*Locality in time* is what converts the Itô formula's *terminal* identity
-`∫₀ᵀ φ dB = M_T − 1` into one for the inner increment `M_b − M_a` the telescoping needs:
-`itoIntegralCLM_restrictAfterCLM` says that restricting an integrand to `(u,T]`
-subtracts exactly `(φ●B)_u` from its integral, and `(φ●B)_u` is the `𝓕_u`-conditional
-expectation of `∫₀ᵀ φ dB` — which, `M` being Wald's martingale, is `M_u − 1`. Cutting
-the integrand at `a` and at `b` and subtracting gives the band integrand of
-`constDoleans_band_mem_range`.
-
-*The sample-side form of the integrand hypothesis* is what lets `Eₙ` — unbounded — be
-pulled inside. `itoIntegralCLM_smul_of_memLp` accepts `Eₙ·∫φ dB ∈ L²(μ)` in place of
-`Eₙ·φ ∈ L²(trim)`, and after rewriting along the band identity that requirement is
-exactly `Dₙ₊₁ − Dₙ ∈ L²(μ)`. So the only moment fact this file needs is that every step
-Doléans exponential has a second moment (`memLp_stepDoleansExp`) — proved by writing it
-as `exp(−c)·exp(∑ hₖΔBₖ)` and inducting on the *scale*, since the square of an
-`(n+1)`-fold exponential is the `n`-fold one at twice the scale times one lognormal
-factor, which Cauchy–Schwarz multiplies.
-
-That is also why the constant case is stated existentially here. The plan called for a
-version *naming* the integrand as `s ↦ σ·exp(σB_s − ½σ²s)`, to feed the `L²(trim)`
-hypothesis directly, and at the time that was not derivable from the tower's exported
-API: every link of the chain
-
-```
-cutoff_bddDeriv → ito_formula_td_localized → ito_formula_itoProcess → ito_formula_gbm
-  → discountedGBM_eq_itoIntegral
-```
-
-was a bare existential. The chain now carries the naming conjunct throughout, so the named
-form is one `obtain` away should a consumer want it. This file still does not: the
-sample-side transfer never needed the integrand's identity, only its integral's second
-moment, and stating what a proof does not use is what the `∃` here honestly records.
+The Wiener exponentials `∏ₖ exp(hₖ(B_{sₖ₊₁} − B_{sₖ}) − ½hₖ²(sₖ₊₁ − sₖ))` are the test family
+for the martingale representation theorem. This file defines them, identifies each with the
+simple Doléans exponential with constant multipliers, and shows that the exponential of a
+constant integrand, minus one, is an Itô integral. That each step exponential is a sum of Itô
+integrals, for finitely many drivers, is
+`exists_sum_itoIntegral_eq_prod_stepDoleans_sub_one`.
 
 ## Main definitions
 
@@ -69,14 +27,10 @@ moment, and stating what a proof does not use is what the `∃` here honestly re
 
 ## Main results
 
-* `constDoleans_sub_one_mem_range` — the constant-`σ` Doléans exponential, minus one, is an
-  Itô integral over `[0,T]`.
-* `constDoleans_band_mem_range` — the band form: the increment `M_b − M_a` is the integral of
-  an integrand supported on `(a,b]`, and the two support clauses come with it.
-* `constDoleans_shift_sub_one_mem_range` — that band renormalised by the `𝓕_a`-measurable
-  `1/M_a`, giving `M_T/M_a − 1`.
-* `stepDoleans_sub_one_mem_range` — **the theorem**: that exponential, minus one, lies in the
-  range of `∫₀ᵀ · dB`.
+* `constDoleans_sub_one_mem_range`: for a Brownian motion of any filtration, the Doléans
+  exponential of a constant integrand, minus one, is an Itô integral over `[0,T]`.
+* `stepDoleansExp_eq_simpleDoleansExp`: the step exponential is the simple one with constant
+  multipliers.
 
 ## Tags
 
@@ -86,150 +40,74 @@ telescoping, MSC 60H05, MSC 60G44
 
 @[expose] public section
 
-open MathFinLib.ItoIntegralL2 (natFiltration)
 open MathFinLib.FilteredIto.CommonLocality (restrictAfterCLM coeFn_restrictAfterCLM)
 open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT)
 namespace MathFinLib
 
-open MeasureTheory ProbabilityTheory Filter ItoIntegralCLM ItoIntegralL2
-open ItoIntegralProcessGeneral
+open MeasureTheory ProbabilityTheory Filter ItoIntegralL2
 open scoped NNReal ENNReal Topology
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B μ)
+  {B : ℝ≥0 → Ω → ℝ}
 
-include hB
+/-! ### The Doléans exponential of a constant integrand -/
 
-/-! ### The Doléans exponential of a constant integrand over a band -/
-
-/-- **Constant-`σ` Doléans exponential as an Itô integral.** `discountedGBM_eq_itoIntegral`
-at `S₀ = 1`, with `B 0 =ᵐ 0`: `exp(σB_T − σ²T/2) − 1 = ∫₀ᵀ σ·exp(σB_s − σ²s/2) dB_s`. -/
-theorem constDoleans_sub_one_mem_range (hBmeas : ∀ t, Measurable (B t))
-    (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) (T : ℝ≥0) (σ : ℝ) :
-    ∃ φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)),
+open MathFinLib.FilteredIto.CommonNoise MathFinLib.FilteredIto.CommonIto
+  MathFinLib.FilteredIto.LocalIto in
+/-- **The Doléans exponential of a constant integrand is an Itô integral.** Let `B` be a Brownian
+motion of a filtration `ℱ` with continuous paths. Then
+`exp(σB_T − σ²T/2) − 1 = ∫₀ᵀ σ·exp(σB_s − σ²s/2) dB_s`, the integral of a predictable integrand
+in `L²` over `[0,T]`. -/
+theorem constDoleans_sub_one_mem_range {ℱ : Filtration ℝ≥0 mΩ} (hB : IsFilteredPreBrownian B ℱ μ)
+    (hBc : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) (T : ℝ≥0) (σ : ℝ) :
+    ∃ φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ),
+      (⇑φ =ᵐ[trimMeasureT (μ := μ) T ℱ]
+        fun z ↦ σ * Real.exp (σ * B z.1 z.2 - σ ^ 2 * (z.1 : ℝ) / 2)) ∧
       (fun ω ↦ Real.exp (σ * B T ω - σ ^ 2 * (T : ℝ) / 2) - 1)
-        =ᵐ[μ] ⇑(itoIntegralCLM hB T hBmeas φ) := by
-  obtain ⟨gfx, -, hgfx⟩ := discountedGBM_eq_itoIntegral hB hBmeas hBcont T 1 σ
-  refine ⟨gfx, ?_⟩
-  filter_upwards [hgfx, ItoIntegralBrownian.eval_zero_ae hB hBmeas] with ω hω h0
-  rw [← hω, h0]
-  simp only [Pi.zero_apply, mul_zero, Real.exp_zero, one_mul, mul_one]
-  ring_nf
-
-/-- **The Doléans exponential of `σ·𝟙_{(a,b]}`, as an Itô integral over `[0,T]`.**
-The integrand is `σ·exp(σB_s − σ²s/2)` cut down to the band `(a,b]`; its integral is the
-increment `M_b − M_a` of the Wald exponential, because the Itô-integral process of the
-uncut integrand is `M_· − 1` (Wald's martingale property read through
-`itoProcessCLM_eq_condExpL2`). The two support clauses are what the caller needs: the
-first is the hypothesis of `𝓕_a`-linearity, the second keeps the induction's running
-integrand switched off past `b`. -/
-theorem constDoleans_band_mem_range (hBmeas : ∀ t, Measurable (B t))
-    (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) (a b T : ℝ≥0) (hab : a ≤ b) (hbT : b ≤ T)
-    (σ : ℝ) :
-    ∃ φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)),
-      (∀ᵐ p ∂(trimMeasureT (μ := μ) T (natFiltration hBmeas)), p.1 ≤ a → φ p = 0) ∧
-      (∀ᵐ p ∂(trimMeasureT (μ := μ) T (natFiltration hBmeas)), b < p.1 → φ p = 0) ∧
-      (fun ω ↦ Real.exp (σ * B b ω - σ ^ 2 * (b : ℝ) / 2)
-          - Real.exp (σ * B a ω - σ ^ 2 * (a : ℝ) / 2))
-        =ᵐ[μ] ⇑(itoIntegralCLM hB T hBmeas φ) := by
-  have : IsFilteredPreBrownian B (natFiltration hBmeas) μ := hB.isFilteredPreBrownian hBmeas
-  obtain ⟨ψ, hψ⟩ := constDoleans_sub_one_mem_range hB hBmeas hBcont T σ
-  have haT : a ≤ T := hab.trans hbT
-  -- the Itô-integral process of `ψ` is the Wald exponential minus one
-  have hproc (u : ℝ≥0) (huT : u ≤ T) :
-      ⇑(itoProcessCLM hB T u hBmeas ψ)
-        =ᵐ[μ] fun ω ↦ Real.exp (σ * B u ω - σ ^ 2 * (u : ℝ) / 2) - 1 := by
-    have hcondExpL2 : ⇑(itoProcessCLM hB T u hBmeas ψ)
-        =ᵐ[μ] μ[⇑(itoIntegralCLM hB T hBmeas ψ) | natFiltration hBmeas u] := by
-      rw [itoProcessCLM_eq_condExpL2 hB T u hBmeas ψ]
-      have h := (Lp.memLp (itoIntegralCLM hB T hBmeas ψ)).condExpL2_ae_eq_condExp
-        (𝕜 := ℝ) ((natFiltration hBmeas).le u)
-      rwa [Lp.toLp_coeFn] at h
-    refine hcondExpL2.trans ((condExp_congr_ae hψ.symm).trans ?_)
-    exact ((IsFilteredPreBrownian.waldExponential_isMartingale σ).sub
-      (martingale_const _ _ 1)).2 u T huT
-  have hcut := Lp.coeFn_sub (restrictAfterCLM T a hBmeas ψ) (restrictAfterCLM T b hBmeas ψ)
-  have hcuta := coeFn_restrictAfterCLM T a hBmeas ψ
-  have hcutb := coeFn_restrictAfterCLM T b hBmeas ψ
-  refine ⟨restrictAfterCLM T a hBmeas ψ - restrictAfterCLM T b hBmeas ψ, ?_, ?_, ?_⟩
-  · filter_upwards [hcut, hcuta, hcutb] with p h1 h2 h3 hpa
-    rw [h1, Pi.sub_apply, h2, h3, ite_eq_right (not_lt.mpr hpa),
-      ite_eq_right (not_lt.mpr (hpa.trans hab)), sub_self]
-  · filter_upwards [hcut, hcuta, hcutb] with p h1 h2 h3 hpb
-    rw [h1, Pi.sub_apply, h2, h3, ite_eq_left (lt_of_le_of_lt hab hpb), ite_eq_left hpb, sub_self]
-  · rw [map_sub, itoIntegralCLM_restrictAfterCLM hB T a haT hBmeas ψ,
-      itoIntegralCLM_restrictAfterCLM hB T b hbT hBmeas ψ]
-    filter_upwards [Lp.coeFn_sub (itoIntegralCLM hB T hBmeas ψ - itoProcessCLM hB T a hBmeas ψ)
-        (itoIntegralCLM hB T hBmeas ψ - itoProcessCLM hB T b hBmeas ψ),
-      Lp.coeFn_sub (itoIntegralCLM hB T hBmeas ψ) (itoProcessCLM hB T a hBmeas ψ),
-      Lp.coeFn_sub (itoIntegralCLM hB T hBmeas ψ) (itoProcessCLM hB T b hBmeas ψ),
-      hproc a haT, hproc b hbT] with ω h1 h2 h3 ha hb
-    rw [h1, Pi.sub_apply, h2, h3, Pi.sub_apply, Pi.sub_apply, ha, hb]
-    ring
-
-/-- **Shifted constant case.** The Doléans exponential of `σ·𝟙_{(a,T]}` — the band
-integrand of `constDoleans_band_mem_range` renormalised by the `𝓕_a`-measurable
-factor `1/M_a = exp(−σB_a + σ²a/2)`, which is exactly what turns the increment
-`M_T − M_a` into `M_T/M_a − 1`. -/
-theorem constDoleans_shift_sub_one_mem_range (hBmeas : ∀ t, Measurable (B t))
-    (hBcont : ∀ ω, Continuous fun u : ℝ≥0 ↦ B u ω) (a T : ℝ≥0) (haT : a ≤ T) (σ : ℝ) :
-    ∃ φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)),
-      (∀ᵐ p ∂(trimMeasureT (μ := μ) T (natFiltration hBmeas)), p.1 ≤ a → φ p = 0) ∧
-      (fun ω ↦ Real.exp (σ * (B T ω - B a ω) - σ ^ 2 * ((T : ℝ) - (a : ℝ)) / 2) - 1)
-        =ᵐ[μ] ⇑(itoIntegralCLM hB T hBmeas φ) := by
-  obtain ⟨χ, hχ0, -, hχval⟩ :=
-    constDoleans_band_mem_range hB hBmeas hBcont a T T haT le_rfl σ
-  have halg (ω : Ω) : Real.exp (-(σ * B a ω) + σ ^ 2 * (a : ℝ) / 2) *
-      (Real.exp (σ * B T ω - σ ^ 2 * (T : ℝ) / 2) - Real.exp (σ * B a ω - σ ^ 2 * (a : ℝ) / 2))
-      = Real.exp (σ * (B T ω - B a ω) - σ ^ 2 * ((T : ℝ) - (a : ℝ)) / 2) - 1 := by
-    rw [mul_sub, ← Real.exp_add, ← Real.exp_add,
-      show -(σ * B a ω) + σ ^ 2 * (a : ℝ) / 2 + (σ * B a ω - σ ^ 2 * (a : ℝ) / 2) = 0 by ring,
-      Real.exp_zero,
-      show -(σ * B a ω) + σ ^ 2 * (a : ℝ) / 2 + (σ * B T ω - σ ^ 2 * (T : ℝ) / 2)
-        = σ * (B T ω - B a ω) - σ ^ 2 * ((T : ℝ) - (a : ℝ)) / 2 by ring]
-  have hZm : Measurable[natFiltration hBmeas a]
-      (fun ω ↦ Real.exp (-(σ * B a ω) + σ ^ 2 * (a : ℝ) / 2)) := by
-    have hBa : Measurable[natFiltration hBmeas a] (B a) := by
-      have hle : MeasurableSpace.comap (B a) (inferInstance : MeasurableSpace ℝ)
-          ≤ natFiltration hBmeas a := le_iSup₂_of_le a le_rfl le_rfl
-      exact (measurable_iff_comap_le.mpr le_rfl).mono hle le_rfl
-    exact Real.measurable_exp.comp (((hBa.const_mul σ).neg).add_const _)
-  have hZI : MemLp (fun ω ↦ Real.exp (-(σ * B a ω) + σ ^ 2 * (a : ℝ) / 2) *
-      itoIntegralCLM hB T hBmeas χ ω) 2 μ := by
-    have hsrc : MemLp (fun ω ↦ Real.exp (σ * (B T ω - B a ω)
-        - σ ^ 2 * ((T : ℝ) - (a : ℝ)) / 2) - 1) 2 μ := by
-      refine (memLp_congr_ae ?_).mp
-        (((memLp_exp_incr hB a T σ).const_mul
-          (Real.exp (-(σ ^ 2 * ((T : ℝ) - (a : ℝ)) / 2)))).sub (memLp_const (1 : ℝ)))
-      filter_upwards with ω
-      simp only [Pi.sub_apply]
-      rw [← Real.exp_add, show -(σ ^ 2 * ((T : ℝ) - (a : ℝ)) / 2) + σ * (B T ω - B a ω)
-        = σ * (B T ω - B a ω) - σ ^ 2 * ((T : ℝ) - (a : ℝ)) / 2 from by ring]
-    refine (memLp_congr_ae ?_).mp hsrc
-    filter_upwards [hχval] with ω hω
-    rw [← hω]
-    exact (halg ω).symm
-  obtain ⟨ψ, hψcoe, hψval⟩ := itoIntegralCLM_smul_of_memLp hB T a hBmeas _ hZm χ hχ0 hZI
-  refine ⟨ψ, ?_, ?_⟩
-  · filter_upwards [hψcoe, hχ0] with p hp h0 hpa
-    rw [hp, h0 hpa, mul_zero]
-  · filter_upwards [hψval, hχval] with ω h1 h2
-    rw [h1, ← h2, halg ω]
+        =ᵐ[μ] ⇑(FilteredIto.CommonIntegral.itoIntegralCLM hB T φ) := by
+  have hf_t (t x : ℝ) : HasDerivAt (fun s ↦ Real.exp (σ * x - σ ^ 2 * s / 2))
+      (-(σ ^ 2 / 2) * Real.exp (σ * x - σ ^ 2 * t / 2)) t := by
+    have h := ((((hasDerivAt_id t).const_mul (σ ^ 2)).div_const 2).const_sub (σ * x)).exp
+    exact h.congr_deriv (by simp only [id_eq]; ring)
+  have hf_x (c t x : ℝ) : HasDerivAt (fun u ↦ c * Real.exp (σ * u - σ ^ 2 * t / 2))
+      (c * σ * Real.exp (σ * x - σ ^ 2 * t / 2)) x := by
+    have h := ((((hasDerivAt_id x).const_mul σ).sub_const (σ ^ 2 * t / 2)).exp).const_mul c
+    exact h.congr_deriv (by simp only [id_eq]; ring)
+  obtain ⟨φ, hφ, h⟩ := ito_formula_brownian_itoProcessCLM (T := T) hB hBc
+    (f := fun t x ↦ Real.exp (σ * x - σ ^ 2 * t / 2))
+    (f_t := fun t x ↦ -(σ ^ 2 / 2) * Real.exp (σ * x - σ ^ 2 * t / 2))
+    (f_x := fun t x ↦ σ * Real.exp (σ * x - σ ^ 2 * t / 2))
+    (f_xx := fun t x ↦ σ * σ * Real.exp (σ * x - σ ^ 2 * t / 2))
+    hf_t (fun t x ↦ by simpa using hf_x 1 t x) (fun t x ↦ hf_x σ t x)
+    (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop) (C := |σ|) (c := |σ|)
+    fun s _ x ↦ by
+      rw [abs_mul, abs_of_pos (Real.exp_pos _)]
+      gcongr
+      have h1 := le_abs_self (σ * x)
+      rw [abs_mul] at h1
+      have h2 : 0 ≤ σ ^ 2 * (s : ℝ) / 2 := by positivity
+      linarith
+  refine ⟨φ, hφ, ?_⟩
+  filter_upwards [h T le_rfl, hB.toIsPreBrownianReal.eval_zero_ae_eq_zero] with ω h1 h0
+  have hdrift : ∫ s in Set.Ioc 0 T, (-(σ ^ 2 / 2) * Real.exp (σ * B s ω - σ ^ 2 * (s : ℝ) / 2)
+      + 1 / 2 * (σ * σ * Real.exp (σ * B s ω - σ ^ 2 * (s : ℝ) / 2))) ∂timeMeasure = 0 :=
+    integral_eq_zero_of_ae (ae_of_all _ fun s ↦ by simp only [Pi.zero_apply]; ring)
+  rw [hdrift, add_zero, FilteredIto.CommonProcessGeneral.itoProcessCLM_terminal_eq, h0] at h1
+  simpa using h1
 
 /-! ### The step Doléans exponential -/
 
 /-- The Doléans exponential of a deterministic step integrand
 `h = Σ hₖ·1_{(sₖ, sₖ₊₁]}` over a monotone partition, evaluated at the horizon. It is the simple
 Doléans exponential `simpleDoleansExp` with constant multipliers, read at `s N`
-(`stepDoleansExp_eq_simpleDoleansExp`). `B` is explicit: Task 4 instantiates it at a `B` that the
-statement of the orthogonality hypothesis does not otherwise pin down. -/
+(`stepDoleansExp_eq_simpleDoleansExp`). -/
 noncomputable def stepDoleansExp (B : ℝ≥0 → Ω → ℝ) (s : ℕ → ℝ≥0) (h : ℕ → ℝ)
     (N : ℕ) (ω : Ω) : ℝ :=
   ∏ k ∈ Finset.range N,
     Real.exp (h k * (B (s (k + 1)) ω - B (s k) ω)
       - h k ^ 2 * ((s (k + 1) : ℝ) - (s k : ℝ)) / 2)
 
-omit mΩ hB in
+omit mΩ in
 /-- **The step exponential is the simple one with constant multipliers.** Over a monotone
 partition, `stepDoleansExp B s h N` is the simple Doléans exponential
 `simpleDoleansExp s (fun k _ ↦ h k) N` evaluated at the last partition point `s N`: each
@@ -248,156 +126,5 @@ theorem stepDoleansExp_eq_simpleDoleansExp {s : ℕ → ℝ≥0} (hs : Monotone 
       _ = simpleDoleansExp (X := B) s (fun k _ ↦ h k) n (s (n + 1)) ω
             * cellExp (X := B) (s n) (s (n + 1)) (fun _ ↦ h n) (s (n + 1)) ω := by
         rw [ih, simpleDoleansExp_frozen s hs _ n _ ω hsn, cellExp_of_ge_right hsn le_rfl]
-
-/-- Every moment of a step Doléans exponential exists — the induction's integrability
-feed. Stated for the exponential of the *increment sum* with an arbitrary scale `c`,
-which is what makes the induction step go through: the square of the `(n+1)`-fold
-exponential is the `n`-fold one at scale `2c` times a single lognormal factor, and
-Cauchy–Schwarz (`MemLp.integrable_mul`) multiplies them. -/
-lemma memLp_exp_stepSum (hBmeas : ∀ t, Measurable (B t)) (s : ℕ → ℝ≥0) (h : ℕ → ℝ) :
-    ∀ (m : ℕ) (c : ℝ), MemLp (fun ω ↦ Real.exp (c *
-      ∑ k ∈ Finset.range m, h k * (B (s (k + 1)) ω - B (s k) ω))) 2 μ := by
-  have hmeas (m : ℕ) (c : ℝ) : AEStronglyMeasurable (fun ω ↦ Real.exp (c *
-      ∑ k ∈ Finset.range m, h k * (B (s (k + 1)) ω - B (s k) ω))) μ :=
-    (Real.measurable_exp.comp ((Finset.measurable_sum _ fun k _ ↦
-      ((hBmeas (s (k + 1))).sub (hBmeas (s k))).const_mul (h k)).const_mul c)).aestronglyMeasurable
-  intro m
-  induction m with
-  | zero => intro c; simpa using memLp_const (1 : ℝ)
-  | succ n ih =>
-    intro c
-    rw [memLp_two_iff_integrable_sq (hmeas (n + 1) c)]
-    have hsq : (fun ω ↦ (Real.exp (c *
-          ∑ k ∈ Finset.range (n + 1), h k * (B (s (k + 1)) ω - B (s k) ω))) ^ 2)
-        = fun ω ↦ Real.exp (2 * c * ∑ k ∈ Finset.range n, h k * (B (s (k + 1)) ω - B (s k) ω))
-            * Real.exp (2 * c * h n * (B (s (n + 1)) ω - B (s n) ω)) := by
-      funext ω
-      rw [Finset.sum_range_succ, sq, ← Real.exp_add, ← Real.exp_add]
-      congr 1
-      ring
-    rw [hsq]
-    exact MemLp.integrable_mul (ih (2 * c))
-      (memLp_exp_incr hB (s n) (s (n + 1)) (2 * c * h n))
-
-private lemma memLp_stepDoleansExp (hBmeas : ∀ t, Measurable (B t)) (s : ℕ → ℝ≥0) (h : ℕ → ℝ)
-    (m : ℕ) : MemLp (stepDoleansExp B s h m) 2 μ := by
-  have hrw : stepDoleansExp B s h m = fun ω ↦
-      Real.exp (-∑ k ∈ Finset.range m, h k ^ 2 * ((s (k + 1) : ℝ) - (s k : ℝ)) / 2) *
-        Real.exp (1 * ∑ k ∈ Finset.range m, h k * (B (s (k + 1)) ω - B (s k) ω)) := by
-    funext ω
-    simp only [stepDoleansExp]
-    rw [← Real.exp_sum, Finset.sum_sub_distrib, one_mul, ← Real.exp_add]
-    congr 1
-    ring
-  rw [hrw]
-  exact (memLp_exp_stepSum hB hBmeas s h m 1).const_mul _
-
-omit hB in
-/-- The step Doléans exponential at stage `m` is `𝓕_{s m}`-measurable: every increment
-it multiplies has both endpoints at or before `s m`. -/
-private lemma measurable_stepDoleansExp (hBmeas : ∀ t, Measurable (B t)) {s : ℕ → ℝ≥0}
-    (hs : Monotone s) (h : ℕ → ℝ) (m : ℕ) :
-    Measurable[natFiltration hBmeas (s m)] (stepDoleansExp B s h m) := by
-  have hBm {v : ℝ≥0} (hv : v ≤ s m) : Measurable[natFiltration hBmeas (s m)] (B v) := by
-    have hle : MeasurableSpace.comap (B v) (inferInstance : MeasurableSpace ℝ)
-        ≤ natFiltration hBmeas (s m) := le_iSup₂_of_le v hv le_rfl
-    exact (measurable_iff_comap_le.mpr le_rfl).mono hle le_rfl
-  refine Finset.measurable_prod _ fun k hk ↦ ?_
-  have hk1 : k + 1 ≤ m := Finset.mem_range.mp hk
-  exact Real.measurable_exp.comp
-    ((((hBm (hs hk1)).sub (hBm (hs (Nat.le_of_succ_le hk1)))).const_mul (h k)).sub
-      measurable_const)
-
-/-- **The induction.** `Dₙ₊₁ − Dₙ = Eₙ·(M_{sₙ₊₁} − M_{sₙ})` with `Eₙ = Dₙ/M_{sₙ}`
-`𝓕_{sₙ}`-measurable: the band integrand of `constDoleans_band_mem_range` supplies the
-increment, `itoIntegralCLM_smul_of_memLp` pulls `Eₙ` inside, and the running
-integrand stays switched off past `sₙ₊₁` so the next step's `𝓕`-linearity applies. -/
-private theorem stepDoleans_aux (hBmeas : ∀ t, Measurable (B t))
-    (hBcont : ∀ ω, Continuous fun u : ℝ≥0 ↦ B u ω) (T : ℝ≥0) {s : ℕ → ℝ≥0} (hs : Monotone s)
-    (h : ℕ → ℝ) : ∀ n : ℕ, s n ≤ T →
-      ∃ φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)),
-        (∀ᵐ p ∂(trimMeasureT (μ := μ) T (natFiltration hBmeas)), s n < p.1 → φ p = 0) ∧
-        (fun ω ↦ stepDoleansExp B s h n ω - 1) =ᵐ[μ] ⇑(itoIntegralCLM hB T hBmeas φ) := by
-  intro n
-  induction n with
-  | zero =>
-    intro _
-    refine ⟨0, ?_, ?_⟩
-    · filter_upwards [Lp.coeFn_zero (E := ℝ) (p := 2)
-        (μ := trimMeasureT (μ := μ) T (natFiltration hBmeas))] with p hp _
-      simpa using hp
-    · have h0 : (fun ω : Ω ↦ stepDoleansExp B s h 0 ω - 1) = fun _ ↦ (0 : ℝ) := by
-        funext ω
-        simp [stepDoleansExp]
-      rw [map_zero, h0]
-      exact (Lp.coeFn_zero (E := ℝ) (p := 2) (μ := μ)).symm
-  | succ n ih =>
-    intro hsn1
-    have hstep : s n ≤ s (n + 1) := hs (Nat.le_succ n)
-    obtain ⟨φ, hφsupp, hφval⟩ := ih (hstep.trans hsn1)
-    obtain ⟨χ, hχ0, hχ1, hχval⟩ :=
-      constDoleans_band_mem_range hB hBmeas hBcont (s n) (s (n + 1)) T hstep hsn1 (h n)
-    have halg (ω : Ω) : (stepDoleansExp B s h n ω *
-          Real.exp (-(h n * B (s n) ω) + h n ^ 2 * (s n : ℝ) / 2)) *
-        (Real.exp (h n * B (s (n + 1)) ω - h n ^ 2 * ((s (n + 1) : ℝ)) / 2)
-          - Real.exp (h n * B (s n) ω - h n ^ 2 * (s n : ℝ) / 2))
-        = stepDoleansExp B s h (n + 1) ω - stepDoleansExp B s h n ω := by
-      have hprod : stepDoleansExp B s h (n + 1) ω
-          = stepDoleansExp B s h n ω * Real.exp (h n * (B (s (n + 1)) ω - B (s n) ω)
-              - h n ^ 2 * ((s (n + 1) : ℝ) - (s n : ℝ)) / 2) := by
-        simp only [stepDoleansExp, Finset.prod_range_succ]
-      have e1 : Real.exp (-(h n * B (s n) ω) + h n ^ 2 * (s n : ℝ) / 2) *
-          Real.exp (h n * B (s (n + 1)) ω - h n ^ 2 * ((s (n + 1) : ℝ)) / 2)
-          = Real.exp (h n * (B (s (n + 1)) ω - B (s n) ω)
-              - h n ^ 2 * ((s (n + 1) : ℝ) - (s n : ℝ)) / 2) := by
-        rw [← Real.exp_add]
-        congr 1
-        ring
-      have e2 : Real.exp (-(h n * B (s n) ω) + h n ^ 2 * (s n : ℝ) / 2) *
-          Real.exp (h n * B (s n) ω - h n ^ 2 * (s n : ℝ) / 2) = 1 := by
-        rw [← Real.exp_add,
-          show -(h n * B (s n) ω) + h n ^ 2 * (s n : ℝ) / 2
-            + (h n * B (s n) ω - h n ^ 2 * (s n : ℝ) / 2) = 0 by ring, Real.exp_zero]
-      rw [hprod, mul_assoc, mul_sub, e1, e2]
-      ring
-    have hZm : Measurable[natFiltration hBmeas (s n)] (fun ω ↦ stepDoleansExp B s h n ω *
-        Real.exp (-(h n * B (s n) ω) + h n ^ 2 * (s n : ℝ) / 2)) := by
-      have hBsn : Measurable[natFiltration hBmeas (s n)] (B (s n)) := by
-        have hle : MeasurableSpace.comap (B (s n)) (inferInstance : MeasurableSpace ℝ)
-            ≤ natFiltration hBmeas (s n) := le_iSup₂_of_le (s n) le_rfl le_rfl
-        exact (measurable_iff_comap_le.mpr le_rfl).mono hle le_rfl
-      exact (measurable_stepDoleansExp hBmeas hs h n).mul
-        (Real.measurable_exp.comp (((hBsn.const_mul (h n)).neg).add_const _))
-    have hZI : MemLp (fun ω ↦ (stepDoleansExp B s h n ω *
-        Real.exp (-(h n * B (s n) ω) + h n ^ 2 * (s n : ℝ) / 2)) *
-        itoIntegralCLM hB T hBmeas χ ω) 2 μ := by
-      refine (memLp_congr_ae ?_).mp ((memLp_stepDoleansExp hB hBmeas s h (n + 1)).sub
-        (memLp_stepDoleansExp hB hBmeas s h n))
-      filter_upwards [hχval] with ω hω
-      rw [Pi.sub_apply, ← hω, halg ω]
-    obtain ⟨ψ, hψcoe, hψval⟩ := itoIntegralCLM_smul_of_memLp hB T (s n) hBmeas _ hZm χ hχ0 hZI
-    refine ⟨φ + ψ, ?_, ?_⟩
-    · filter_upwards [Lp.coeFn_add φ ψ, hφsupp, hψcoe, hχ1] with p hadd hf hg hc hpb
-      rw [hadd, Pi.add_apply, hf (lt_of_le_of_lt hstep hpb), hg, hc hpb, mul_zero, add_zero]
-    · rw [map_add]
-      filter_upwards [Lp.coeFn_add (itoIntegralCLM hB T hBmeas φ)
-          (itoIntegralCLM hB T hBmeas ψ), hφval, hψval, hχval] with ω hadd hf hg hc
-      rw [hadd, Pi.add_apply, ← hf, hg, ← hc, halg ω]
-      ring
-
-/-- **The step-integrand Doléans exponential is an Itô integral.** For a monotone
-partition `s₀ ≤ … ≤ s_N = T` and deterministic heights `h`, the Doléans
-exponential `∏ₖ exp(hₖΔBₖ − ½hₖ²Δsₖ)`, minus one, lies in the range of `∫₀ᵀ · dB`.
-The partition need not start at `0`: the induction bottoms out at the empty product
-`D₀ = 1`, which is the zero integrand's integral whatever `s 0` is. -/
-theorem stepDoleans_sub_one_mem_range (hBmeas : ∀ t, Measurable (B t))
-    (hBcont : ∀ ω, Continuous fun u : ℝ≥0 ↦ B u ω) (T : ℝ≥0)
-    (s : ℕ → ℝ≥0) (hs : Monotone s) (h : ℕ → ℝ) (N : ℕ)
-    (hsN : s N = T) :
-    ∃ φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)),
-      (fun ω ↦ stepDoleansExp B s h N ω - 1)
-        =ᵐ[μ] ⇑(itoIntegralCLM hB T hBmeas φ) :=
-  let ⟨φ, _, hval⟩ := stepDoleans_aux hB hBmeas hBcont T hs h N hsN.le
-  ⟨φ, hval⟩
 
 end MathFinLib

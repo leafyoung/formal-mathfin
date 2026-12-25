@@ -268,7 +268,7 @@ def problem_data(records: list[dict], log: list[dict]) -> list[dict]:
         out.append(dict(id=r["id"], title=r["title"], mathematical_status=r["mathematical_status"],
                         lean_status=ls["status"], blueprint=ls.get("blueprint"),
                         needs=ls.get("needs", []), next=catedra.next_chair(r, log)[0],
-                        issue=r.get("issue_number")))
+                        issue=r.get("issue_number"), credit=research_problems.credit_text(r)))
     return out
 
 
@@ -496,8 +496,16 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python3 -m tools.verify.program_tree")
     ap.add_argument("index", help="decl-index.json (lake exe mathfinlib_index)")
     ap.add_argument("--off", metavar="CELL", help="list the off-map entries of a taxonomy cell")
+    ap.add_argument("--without", metavar="LABEL",
+                    help="how many more corpus entries, and islands, are off the map without this node")
     args = ap.parse_args(argv)
-    places = place_corpus(DeclIndex.load(args.index), load_nodes())
+    idx, nodes = DeclIndex.load(args.index), load_nodes()
+    places = place_corpus(idx, nodes)
+    if args.without:
+        rest = [n for n in nodes if n["label"] != args.without]
+        off = [sum(p.kind == "off-map" for p in x) for x in (places, place_corpus(idx, rest))]
+        print(off[1] - off[0], len(islands(rest)) - len(islands(nodes)))
+        return 0
     if args.off:
         for p in places:
             if p.kind == "off-map" and p.cell == args.off:

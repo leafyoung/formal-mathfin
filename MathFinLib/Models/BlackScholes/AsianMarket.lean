@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -58,7 +58,7 @@ include hW
 /-- The original probability prices the market when the asset grows at the short rate. -/
 theorem isPricingMeasure_riskNeutral (S r σ : ℝ) (T : ℝ≥0) :
     (market μ hm S r r σ).IsPricingMeasure T μ := by
-  have := hW.isFilteredPreBrownian_natFiltration hm
+  have := hW.isFilteredPreBrownian hm
   refine .of_isEquivProbMeasure ⟨inferInstance, .rfl, .rfl⟩ fun i ↦ ?_
   have he : (market μ hm S r r σ).deflated i =
       fun (t : ℝ≥0) ω ↦ Real.exp (-r * t) * (S * Real.exp ((r - σ ^ 2 / 2) * t + σ * W t ω)) := by
@@ -100,8 +100,7 @@ theorem averageStrike_price_bounds {S σ : ℝ} (r : ℝ) (hS : 0 < S) (hσ : 0 
   have hD : 0 ≤ D := (Real.exp_pos _).le
   have hV : V = D * ∫ ω, max (X ω) 0 ∂μ := by
     unfold V
-    rw [averageStrikeCall, Market.price_pay_of_numeraire_exp
-      (M := market μ hm S r r σ) (r := r) ⟨fun _ _ ↦ rfl⟩]
+    rw [averageStrikeCall, Market.price_pay_of_numeraire_exp (isMoneyMarket μ hm S r r σ)]
     congr 1
     refine integral_congr_ae (.of_forall fun ω ↦ ?_)
     simp only [Payoff.eval, Payoff.eval_arithmeticMean, scenarioAt, X, u, sum_avgStrikeWeight_mul]
@@ -115,7 +114,7 @@ theorem averageStrike_price_bounds {S σ : ℝ} (r : ℝ) (hS : 0 < S) (hσ : 0 
       (brownian_regression hW hm ts u σ (avgStrike_var_pos n ts σ hσ hle hlt)).1
     have hX : Integrable X μ := integrable_finsetSum _ fun i _ ↦
       ((isPricingMeasure_riskNeutral hW hm S r σ (ts i)).integrable_asset_of_numeraire_exp
-        (r := r) ⟨fun _ _ ↦ rfl⟩).const_mul (u i)
+        (isMoneyMarket μ hm S r r σ)).const_mul (u i)
     have hmean : (∫ ω, expSum u d c (Z ω) ∂μ) = ∫ ω, X ω ∂μ := by
       simpa only [setIntegral_univ] using! setIntegral_expSum_eq_of_preBrownian hW hm S r σ
         hS ts u (avgStrike_var_pos n ts σ hσ hle hlt) Set.univ MeasurableSet.univ
@@ -138,7 +137,7 @@ theorem averageStrike_price_one_fixing {S σ : ℝ} (r : ℝ) {t T : ℝ≥0}
       (market μ hm S r r σ).price μ (averageStrikeCall T ![t]) := by
   exact (condBoundCall_one_fixing S r σ t T hS hσ htT).2.trans (by
     rw [price_market, averageStrikeCall, Contract.value_pay]
-    have hf := value_forwardStartCall (hW.isFilteredPreBrownian_natFiltration hm)
+    have hf := value_forwardStartCall (hW.isFilteredPreBrownian hm)
       (r := r) hS zero_lt_one hσ ht htT
     simpa [forwardStartCall, Contract.value_pay, Payoff.eval_arithmeticMean, Payoff.eval,
       neg_mul] using hf.symm)

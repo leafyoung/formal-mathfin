@@ -21,8 +21,7 @@ conclusion across the identification:
 * the predictable density `ZTpred` agrees `μ`-a.e. with `contDoleansExp` of the continuous `θ`
   (`ZTpred_ae_eq_contDoleansExp`), because the representative `θ̂` of the class of `θ` equals `θ` on
   almost every `ω`-slice (`processToLpPredictable_ae_slice`);
-* the predictable process `BthetaPred` is a modification of `BthetaCont` on `[0,T]`
-  (`BthetaPred_ae_eq_BthetaCont`, by `driftContinuousMod_eq_setIntegral`);
+* the process `BthetaPred` is `BthetaCont` on `[0,T]` (`BthetaPred_eq_BthetaCont`);
 * being Brownian on `[0,T]` (`IsBrownianOn`) under `Q` is invariant under an a.e.-equal change of
   density (`Measure.withDensity_congr_ae`) and a modification of the process
   (`IsBrownianOn.congr_modification`).
@@ -47,7 +46,7 @@ Brownian motion; path continuity is not stated.
 * `itoIntPred_eq_itoIntCont`: the continuous Itô integral is the predictable one (by `rfl`).
 * `ZTpred_ae_eq_contDoleansExp`: the predictable density `ZTpred` equals `contDoleansExp` of
   `itoIntCont` and `θ`, `μ`-a.e.
-* `BthetaPred_ae_eq_BthetaCont`: for `u ≤ T`, `BthetaPred` agrees a.e. with `BthetaCont` at `u`.
+* `BthetaPred_eq_BthetaCont`: for `u ≤ T`, `BthetaPred` is `BthetaCont` at `u`.
 
 ## References
 
@@ -61,70 +60,58 @@ drift-corrected Brownian motion, Novikov-type bound, MSC 60H05, MSC 60J65, MSC 9
 
 @[expose] public section
 
-open MathFinLib.ItoIntegralL2 (natFiltration)
+open MathFinLib.FilteredIto.CommonIntegral (itoIntegralCLM)
 open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT)
 namespace MathFinLib
 
 open MeasureTheory ProbabilityTheory Filter NNReal
 open scoped NNReal ENNReal
-open ItoIntegralL2 ItoIntegralCLM ItoIntegralProcessContinuousModification
+open ItoIntegralL2
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ}
+  {B : ℝ≥0 → Ω → ℝ} {ℱ : Filtration ℝ≥0 mΩ}
 
 /-- The drift-corrected process `B^θ_u = B_u + ∫₀ᵘ θ ds`, the drift being `AdaptedDrift.driftPath`
 (the pathwise integral against `timeMeasure`). -/
 noncomputable def BthetaCont (B θ : ℝ≥0 → Ω → ℝ) (u : ℝ≥0) (ω : Ω) : ℝ :=
   B u ω + AdaptedDrift.driftPath θ u ω
 
-variable (hB : IsPreBrownianReal B μ)
+variable (hB : IsFilteredPreBrownian B ℱ μ)
 
 /-- The Itô integral `∫₀ᵀ θ dB` as a genuine function — the chosen `Lp`-representative of
 `itoIntegralCLM (processToLp θ)`. -/
-noncomputable def itoIntCont (hBmeas : ∀ t, Measurable (B t)) {θ : ℝ≥0 → Ω → ℝ}
-    (hadap : ∀ t, StronglyMeasurable[(natFiltration hBmeas t : MeasurableSpace Ω)] (θ t))
+noncomputable def itoIntCont {θ : ℝ≥0 → Ω → ℝ}
+    (hadap : ∀ t, StronglyMeasurable[(ℱ t : MeasurableSpace Ω)] (θ t))
     (hcont : ∀ ω, Continuous (fun s : ℝ≥0 ↦ θ s ω)) {C : ℝ} (hbdd : ∀ t ω, |θ t ω| ≤ C) (T : ℝ≥0) :
     Ω → ℝ :=
-  ⇑(itoIntegralCLM hB T hBmeas (processToLp (μ := μ) T hBmeas hadap hcont hbdd))
+  ⇑(itoIntegralCLM hB T (processToLp (μ := μ) T hadap hcont hbdd))
 
 section Bridge
 
-variable (hBmeas : ∀ t, Measurable (B t)) {θ : ℝ≥0 → Ω → ℝ}
-  (hadap : ∀ t, StronglyMeasurable[(natFiltration hBmeas t : MeasurableSpace Ω)] (θ t))
+variable {θ : ℝ≥0 → Ω → ℝ}
+  (hadap : ∀ t, StronglyMeasurable[(ℱ t : MeasurableSpace Ω)] (θ t))
   (hcont : ∀ ω, Continuous (fun s : ℝ≥0 ↦ θ s ω)) {C : ℝ} (hbdd : ∀ t ω, |θ t ω| ≤ C) (T : ℝ≥0)
 
 /-- **The continuous Itô integral is the predictable one.** A continuous adapted `θ` is
 predictable, and its two realizations in `Lp ℝ 2 (trimMeasureT T)` are the same class. -/
 theorem itoIntPred_eq_itoIntCont :
-    itoIntPred hB T hBmeas (isStronglyPredictable_of_bdd_adapted_cont hBmeas hadap hcont) hbdd
-      = itoIntCont hB hBmeas hadap hcont hbdd T := rfl
+    itoIntPred hB T (isStronglyPredictable_of_bdd_adapted_cont hadap hcont) hbdd
+      = itoIntCont hB hadap hcont hbdd T := rfl
 
 /-- **The predictable Doléans density is the continuous one, a.e.** The two `exp`-forms differ only
 in the quadratic-variation integrand, `θ̂` against `θ`, and these agree on almost every
 `ω`-slice. -/
 theorem ZTpred_ae_eq_contDoleansExp :
-    ZTpred hB T hBmeas (isStronglyPredictable_of_bdd_adapted_cont hBmeas hadap hcont) hbdd
-      =ᵐ[μ] contDoleansExp (itoIntCont hB hBmeas hadap hcont hbdd T) θ T :=
-  ZTpred_ae_eq_contDoleansExp_itoIntPred hB T hBmeas _ hbdd
+    ZTpred hB T (isStronglyPredictable_of_bdd_adapted_cont hadap hcont) hbdd
+      =ᵐ[μ] contDoleansExp (itoIntCont hB hadap hcont hbdd T) θ T :=
+  ZTpred_ae_eq_contDoleansExp_itoIntPred hB T _ hbdd
 
-/-- **The predictable drift-corrected process is a modification of the continuous one** on `[0,T]`:
-`driftContinuousMod θ̂ u = ∫₀ᵘ θ ds` a.e. (`driftContinuousMod_eq_setIntegral`, with `θ̂ = θ` on
-almost every `ω`-slice). -/
-theorem BthetaPred_ae_eq_BthetaCont {u : ℝ≥0} (hu : u ≤ T) :
-    BthetaPred (μ := μ) T hBmeas (isStronglyPredictable_of_bdd_adapted_cont hBmeas hadap hcont) hbdd
-        u =ᵐ[μ] BthetaCont B θ u := by
-  filter_upwards [driftContinuousMod_eq_setIntegral (μ := μ) T hBmeas
-      (processToLpPredictable (μ := μ) T hBmeas
-        (isStronglyPredictable_of_bdd_adapted_cont hBmeas hadap hcont) hbdd) hu,
-    processToLpPredictable_ae_slice (μ := μ) T hBmeas
-      (isStronglyPredictable_of_bdd_adapted_cont hBmeas hadap hcont) hbdd] with ω h1 h2
-  change B u ω + driftContinuousMod T hBmeas (processToLpPredictable (μ := μ) T hBmeas
-      (isStronglyPredictable_of_bdd_adapted_cont hBmeas hadap hcont) hbdd) u ω
-    = B u ω + AdaptedDrift.driftPath θ u ω
-  rw [h1, AdaptedDrift.driftPath]
-  congr 1
-  exact integral_congr_ae (ae_restrict_of_ae_restrict_of_subset
-    (Set.Ioc_subset_Ioc_right hu) (h2.mono fun s hs ↦ by simp only [hs]))
+omit mΩ [IsProbabilityMeasure μ] in
+/-- Up to the horizon `T`, where the drift of `BthetaPred` has not stopped, it is `BthetaCont`. -/
+theorem BthetaPred_eq_BthetaCont {u : ℝ≥0} (hu : u ≤ T) :
+    BthetaPred B θ T u = BthetaCont B θ u := by
+  ext ω
+  rw [BthetaPred, BthetaCont, min_eq_left hu]
 
 include hB in
 /-- **Continuous bounded-adapted-θ distributional Girsanov: the increments of `B^θ` under `Q`.** For
@@ -134,22 +121,21 @@ the Doléans density `Z_T = exp(−∫₀ᵀθ dB − ½∫₀ᵀθ² ds)`, the 
 independent increments (`HasIndepIncrements`), which fix its finite-dimensional laws on `[0,T]`;
 path continuity is not stated. The bounded predictable theorem
 `Btheta_isBrownianOn_predictable_of_bdd` at the (predictable) continuous `θ`, transported along
-`ZTpred_ae_eq_contDoleansExp` and `BthetaPred_ae_eq_BthetaCont`. -/
+`ZTpred_ae_eq_contDoleansExp` and `BthetaPred_eq_BthetaCont`. -/
 theorem Btheta_isBrownianOn_adapted :
     IsBrownianOn (μ.withDensity fun ω ↦
-      ENNReal.ofReal (contDoleansExp (itoIntCont hB hBmeas hadap hcont hbdd T) θ T ω)) T
+      ENNReal.ofReal (contDoleansExp (itoIntCont hB hadap hcont hbdd T) θ T ω)) T
       (BthetaCont B θ) := by
-  have hpred := isStronglyPredictable_of_bdd_adapted_cont hBmeas hadap hcont
-  have hZ : (fun ω ↦ ENNReal.ofReal (ZTpred hB T hBmeas hpred hbdd ω))
+  have hpred := isStronglyPredictable_of_bdd_adapted_cont hadap hcont
+  have hZ : (fun ω ↦ ENNReal.ofReal (ZTpred hB T hpred hbdd ω))
       =ᵐ[μ] fun ω ↦ ENNReal.ofReal
-        (contDoleansExp (itoIntCont hB hBmeas hadap hcont hbdd T) θ T ω) :=
-    (ZTpred_ae_eq_contDoleansExp hB hBmeas hadap hcont hbdd T).mono fun _ h ↦
+        (contDoleansExp (itoIntCont hB hadap hcont hbdd T) θ T ω) :=
+    (ZTpred_ae_eq_contDoleansExp hB hadap hcont hbdd T).mono fun _ h ↦
       congrArg ENNReal.ofReal h
-  have h := Btheta_isBrownianOn_predictable_of_bdd hB hBmeas hpred hbdd T
+  have h := Btheta_isBrownianOn_predictable_of_bdd hB hpred hbdd T
   rw [withDensity_congr_ae hZ] at h
   exact IsBrownianOn.congr_modification
-    (fun u hu ↦ (withDensity_absolutelyContinuous μ _).ae_eq
-      (BthetaPred_ae_eq_BthetaCont hBmeas hadap hcont hbdd T hu)) h
+    (fun u hu ↦ ae_of_all _ (congrFun (BthetaPred_eq_BthetaCont T hu))) h
 
 end Bridge
 
