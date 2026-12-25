@@ -61,9 +61,11 @@ exercise value on each side of the ex-date; for `r < 0` it is false.
   European call values, at the unshifted and the shifted strike.
 * `MathFinLib.Contracts.BlackScholes.expectedExercise_exDate_le_expectedExercise_expiry`: the
   ex-date threshold.
+* `MathFinLib.Contracts.BlackScholes.expectedExercise_le_spot`: for a driver with continuous
+  paths, every expected exercise value of the call is at most the spot.
 * `MathFinLib.Contracts.BlackScholes.blackApproximation_le_americanPrice`: the maximum of the two
-  European values bounds the American price from below, whenever the expected exercise values
-  are bounded above.
+  European values bounds the American price from below, for a driver with continuous paths
+  (`expectedExercise_le_spot`).
 * `MathFinLib.Contracts.BlackScholes.blackApproximation_eq_expiry_of_dividend_le_threshold`:
   under the threshold the maximum collapses to the shifted-strike value.
 
@@ -210,7 +212,7 @@ exercise value is the call on the deflated asset at a nonnegative strike, so it 
 deflated asset; the deflated asset, frozen at `T`, is a martingale under the Girsanov pricing
 measure, and optional stopping at a rule bounded by `T`
 (`Martingale.integral_stoppedProcess`) makes its mean `S₀`. This is the bound
-`hC` of `blackApproximation_le_americanPrice` with `C := S₀`; the driver's paths are assumed
+`blackApproximation_le_americanPrice` consumes; the driver's paths are assumed
 continuous at every point, which is what the optional-stopping theorem consumes (an
 `IsBrownianReal` driver has them only almost surely). -/
 theorem expectedExercise_le_spot
