@@ -317,7 +317,7 @@ private theorem tendsto_liquidityIndexStep_rpow_sub_threeTerm_deltaT
     have hc : ContinuousAt (fun ΔT : ℝ ↦ R * U * ΔT / Tyear) 0 := by fun_prop
     simpa using hc.tendsto
   refine (htaylor.comp hxT).congr' (Filter.Eventually.of_forall fun ΔT ↦ ?_)
-  show ((1 + R * U * ΔT / Tyear) ^ α
+  change ((1 + R * U * ΔT / Tyear) ^ α
         - (1 + α * (R * U * ΔT / Tyear)
           + α * (α - 1) / 2 * (R * U * ΔT / Tyear) ^ 2))
       / (R * U * ΔT / Tyear) ^ 2
@@ -348,7 +348,7 @@ theorem tendsto_liquidityIndexStep_rpow_sub_threeTerm (R U T Tyear α : ℝ) :
     Filter.Tendsto.const_div_atTop tendsto_natCast_atTop_atTop T
   refine (tendsto_liquidityIndexStep_rpow_sub_threeTerm_deltaT R U Tyear α |>.comp
     hxT).congr' (Filter.Eventually.of_forall fun n ↦ ?_)
-  show (liquidityIndexStep R U (T / (n: ℝ)) Tyear ^ α
+  change (liquidityIndexStep R U (T / (n: ℝ)) Tyear ^ α
         - 1 - α * (R * U * (T / (n: ℝ)) / Tyear)
         - α * (α - 1) / 2 * (R * U * (T / (n: ℝ)) / Tyear) ^ 2)
       / (R * U * (T / (n: ℝ)) / Tyear) ^ 2
