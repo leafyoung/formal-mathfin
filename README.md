@@ -12,8 +12,8 @@ hypothesis is stated and every step is checked by Lean's kernel. It covers stoch
 no-arbitrage theory, derivative pricing, fixed income, portfolio choice, risk measures and
 actuarial mathematics.
 
-The [corpus](docs/glossary.md#corpus) records 1607 results in [`benchmarks/`](benchmarks), each
-with a Lean statement, proof and literature references. Of these, 1569 are proved in
+The [corpus](docs/glossary.md#corpus) records 1584 results in [`benchmarks/`](benchmarks), each
+with a Lean statement, proof and literature references. Of these, 1546 are proved in
 full, 19 restate a lemma from Mathlib or BrownianMotion, and 19 are
 [reduced cores](docs/glossary.md#status) that prove less than the result they are named after,
 and say so. The library contains no `sorry`, and a build-time audit checks that every library
@@ -175,13 +175,14 @@ To depend on it, add to your `lakefile.toml`, with a `lean-toolchain` matching t
 [[require]]
 name = "MathFinLib"
 git = "https://github.com/formal-applied-math/mathfinlib"
-rev = "v3.1.0"
+rev = "v4.0.0"
 ```
 
 and `import MathFinLib`. [`scripts/reproduce.sh`](scripts/reproduce.sh) reproduces a release's claims
 from its tag; [`docs/README.md`](docs/README.md) indexes the rest of the documentation.
 
-For upgrades from v2, see the [MathFinLib migration guide](docs/migration-v3.md).
+For upgrades from v3, see [Upgrading to v4](docs/migration-v4.md), and from v2 the
+[MathFinLib migration guide](docs/migration-v3.md).
 
 ## Contributors
 
