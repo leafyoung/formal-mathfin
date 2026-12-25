@@ -505,6 +505,21 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The Aave liquidity index: continuous compounding and the binomial truncation (2026-12-25)
+
+`mf-aave-liquidity-index-continuous-limit`
+([`Aave.lean`](../MathFinLib/Markets/DeFi/Aave.lean)): the Aave v2 liquidity index's per-period
+growth factor `liquidityIndexStep R U ΔT Tyear = 1 + R·U·ΔT/Tyear` (whitepaper §3.1)
+compounds, over `n` equal splits of a horizon `T`, to continuous compounding at the liquidity rate
+(`tendsto_liquidityIndexStep_pow`, already on the tree), and its compound to a real exponent
+`α` is asymptotically equal to the whitepaper §4.1 three-term binomial truncation
+`1 + α·x + α(α−1)/2·x²` up to `o(x²)` at the year-fraction step
+`x = R·U·T/Tyear/n` (`tendsto_liquidityIndexStep_rpow_sub_threeTerm`, new; Taylor's theorem
+with a Peano remainder on `x > −1`). The corpus count goes 16 → 17 entries in
+`benchmarks/defi.json`. Not proved: the whitepaper's infinite binomial series (only the three-term
+asymptotic remainder is claimed); time-varying rates; the deployed rate strategy's reserve-factor
+split; and the whitepaper's "slight underpayment" remark, which is prose and is not claimed.
+
 ### One Itô integral (2026-12-25)
 
 The Itô integral is defined once, for a Brownian motion relative to a filtration

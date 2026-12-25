@@ -3680,6 +3680,10 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.DeFi.v3PositionValue_le_coveredCall
 
+/-- info: 'MathFinLib.DeFi.Aave.tendsto_liquidityIndexStep_rpow_sub_threeTerm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.Aave.tendsto_liquidityIndexStep_rpow_sub_threeTerm
+
 /-- info: 'MathFinLib.Execution.condExp_payoff_eq_quote' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Execution.condExp_payoff_eq_quote

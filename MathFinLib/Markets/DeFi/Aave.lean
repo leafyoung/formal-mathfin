@@ -6,6 +6,8 @@ Authors: Yang Ye, Raphael Coelho
 module
 
 public import MathFinLib.Models.Rates.PeriodicCompounding
+public import Mathlib.Analysis.Calculus.Taylor
+public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Algebra.Order.Star.Real
 
 /-!
@@ -56,10 +58,23 @@ health factor; the liquidity-index recurrence is §3.1 ("aTokens").
   equal update intervals, that power tends to `1 / zcbPrice (R·U) 0 (T/Tyear)` — continuous
   compounding at the liquidity rate, the library's zero-coupon bond
   (`Models/Rates/PeriodicCompounding.lean`). Time-varying rates are not covered by the limit.
+* `tendsto_liquidityIndexStep_rpow_sub_threeTerm`: the whitepaper's §4.1 three-term binomial
+  truncation of the compounded growth factor is asymptotically exact — compounding the
+  growth factor to a real exponent `α` along ever finer periods, the part beyond
+  `1 + α·x_n + α·(α−1)/2·x_n²` with `x_n = R·U·T/Tyear/n` is `o(x_n²)` as `n → ∞`
+  (Taylor's theorem with a Peano remainder). The whitepaper prints the expansion without a
+  remainder; the remainder claim is Taylor's.
 * `stableRateUpdate`, `stableRateUpdate_mem_interval`: the weighted-average new
   stable rate, shown to lie in `[SRprev, SRnew]` when the new borrower's rate is
   at least the pool's prior average, the prior stable debt is nonnegative and
   the new borrow is positive.
+
+## References
+
+* [Aave, *Aave Protocol V2 whitepaper*][Aave2020], §3.1 (aTokens: the liquidity-index
+  recurrence), §4.1 (Implementation of the pow function)
+* [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], §4.2 (continuous
+  compounding)
 
 ## Tags
 
@@ -229,6 +244,119 @@ theorem tendsto_liquidityIndexStep_pow (R U T Tyear : ℝ) :
     unfold liquidityIndexStep
     ring
   simpa only [h] using tendsto_one_add_div_pow_inv_zcbPrice (R * U) (T / Tyear)
+
+/-- The three-term truncation applied to the liquidity-index growth factor as the period's
+year fraction shrinks: the scaled remainder tends to `0`, i.e. the part of the compounded
+growth factor beyond `1 + α·x + α·(α−1)/2·x²` with `x = R·U·ΔT/Tyear` is `o(x²)` as
+`ΔT → 0` (Taylor's theorem with a Peano remainder on `x > −1`; the value at `0` is junk
+and outside the claim). -/
+private theorem tendsto_liquidityIndexStep_rpow_sub_threeTerm_deltaT
+    (R U Tyear α : ℝ) :
+    Tendsto (fun ΔT : ℝ ↦ ((liquidityIndexStep R U ΔT Tyear) ^ α
+          - 1 - α * (R * U * ΔT / Tyear)
+            - α * (α - 1) / 2 * (R * U * ΔT / Tyear) ^ 2)
+        / (R * U * ΔT / Tyear) ^ 2) (𝓝 0) (𝓝 0) := by
+  have hstep : ∀ y : ℝ, liquidityIndexStep R U y Tyear = 1 + R * U * y / Tyear := by
+    intro y
+    simp only [liquidityIndexStep]
+    ring
+  have hpos : ∀ x : ℝ, -1 < x → (0:ℝ) < 1 + x := by
+    intro x hx
+    linarith
+  have h1 : ∀ y : ℝ, deriv (fun z : ℝ ↦ (1:ℝ) + z) y = 1 := by
+    intro y
+    simp
+  have hdiff1 : ∀ y : ℝ, DifferentiableAt ℝ (fun z : ℝ ↦ (1:ℝ) + z) y := by
+    intro y
+    fun_prop
+  have hC2 : ContDiffOn ℝ 2 (fun x : ℝ ↦ (1 + x) ^ α) (Set.Ioi (-1)) :=
+    (contDiffOn_const.add contDiffOn_id).rpow_const_of_ne
+      fun x hx ↦ ne_of_gt (hpos x (Set.mem_Ioi.mp hx))
+  have hdiv : ∀ x : ℝ, -1 < x → deriv (fun y : ℝ ↦ (1 + y) ^ α) x
+      = α * (1 + x) ^ (α - 1) := by
+    intro x hx
+    rw [deriv_rpow_const (hdiff1 x) (Or.inl (ne_of_gt (hpos x hx))), h1 x]
+    ring
+  have hgeq : (fun x : ℝ ↦ deriv (fun y : ℝ ↦ (1 + y) ^ α) x)
+      =ᶠ[𝓝 (0:ℝ)] (fun x : ℝ ↦ α * (1 + x) ^ (α - 1)) := by
+    have hmem : Set.Ioi (-1 : ℝ) ∈ (𝓝 (0:ℝ)) :=
+      isOpen_Ioi.mem_nhds (Set.mem_Ioi.mpr (by norm_num))
+    filter_upwards [hmem] with x hx
+    exact hdiv x hx
+  have hd1 : deriv (fun y : ℝ ↦ (1 + y) ^ α) 0 = α := by
+    rw [hdiv 0 (by norm_num)]
+    simp
+  have hd2 : deriv (deriv (fun y : ℝ ↦ (1 + y) ^ α)) 0 = α * (α - 1) := by
+    have hinner : deriv (fun y : ℝ ↦ (1 + y) ^ (α - 1)) 0
+        = deriv (fun z : ℝ ↦ (1:ℝ) + z) 0 * (α - 1) * (1 + 0) ^ (α - 1 - 1) :=
+      deriv_rpow_const (hdiff1 0) (Or.inl (show (1:ℝ) + 0 ≠ 0 by norm_num))
+    rw [Filter.EventuallyEq.deriv_eq hgeq, deriv_const_mul_field (u := (α:ℝ)), hinner, h1 0]
+    simp
+  have hpolyEq : (fun x : ℝ ↦ taylorWithinEval (fun y : ℝ ↦ (1 + y) ^ α) 2 (Set.Ioi (-1)) 0 x)
+      = fun x : ℝ ↦ 1 + α * x + α * (α - 1) / 2 * x ^ 2 := by
+    funext x
+    have h0 : (0:ℝ) ∈ Set.Ioi (-1) := Set.mem_Ioi.mpr (by norm_num)
+    have hEq : ∀ k : ℕ, iteratedDerivWithin k (fun y : ℝ ↦ (1 + y) ^ α) (Set.Ioi (-1)) 0
+        = iteratedDeriv k (fun y : ℝ ↦ (1 + y) ^ α) 0 := by
+      intro k
+      have hE := iteratedDerivWithin_of_isOpen (n := k) (f := fun y : ℝ ↦ (1 + y) ^ α)
+        (s := Set.Ioi (-1)) isOpen_Ioi
+      exact hE h0
+    rw [taylor_within_apply]
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, hEq, iteratedDeriv_zero,
+      iteratedDeriv_one, hd1,
+      show iteratedDeriv 2 (fun y : ℝ ↦ (1 + y) ^ α) 0
+        = deriv (deriv (fun y : ℝ ↦ (1 + y) ^ α)) 0 from by
+        rw [iteratedDeriv_succ, iteratedDeriv_one], hd2, add_zero, Real.one_rpow]
+    ring
+  have htaylor := Real.taylor_tendsto (f := fun x : ℝ ↦ (1 + x) ^ α) (x₀ := 0) (n := 2)
+    (s := Set.Ioi (-1)) (convex_Ioi (-1)) (Set.mem_Ioi.mpr (by norm_num)) hC2
+  rw [nhdsWithin_eq_nhds.2 (isOpen_Ioi.mem_nhds (Set.mem_Ioi.mpr (by norm_num)))] at htaylor
+  simp only [hpolyEq, sub_zero] at htaylor
+  have hxT : Tendsto (fun ΔT : ℝ ↦ R * U * ΔT / Tyear) (𝓝 0) (𝓝 0) := by
+    have hc : ContinuousAt (fun ΔT : ℝ ↦ R * U * ΔT / Tyear) 0 := by fun_prop
+    simpa using hc.tendsto
+  refine (htaylor.comp hxT).congr' (Filter.Eventually.of_forall fun ΔT ↦ ?_)
+  show ((1 + R * U * ΔT / Tyear) ^ α
+        - (1 + α * (R * U * ΔT / Tyear)
+          + α * (α - 1) / 2 * (R * U * ΔT / Tyear) ^ 2))
+      / (R * U * ΔT / Tyear) ^ 2
+    = (liquidityIndexStep R U ΔT Tyear ^ α - 1 - α * (R * U * ΔT / Tyear)
+        - α * (α - 1) / 2 * (R * U * ΔT / Tyear) ^ 2)
+      / (R * U * ΔT / Tyear) ^ 2
+  rw [hstep]
+  ring
+
+/-- **Frequent-update truncation of the compounded liquidity index** (whitepaper §4.1,
+"Implementation of the pow function": the protocol evaluates compounded interest by the
+first three terms of the binomial expansion of `(1 + x)^α`). Splitting a horizon `T` into
+`n` equal periods and writing the year-fraction step `x_n = R·U·T/Tyear/n`, the part of
+the compounded growth factor `liquidityIndexStep R U (T / n) Tyear ^ α` beyond the
+three-term truncation `1 + α·x_n + α·(α−1)/2·x_n²` is `o(x_n²)` as `n → ∞`. The whitepaper
+prints the expansion without a remainder; the remainder claim is Taylor's. -/
+theorem tendsto_liquidityIndexStep_rpow_sub_threeTerm (R U T Tyear α : ℝ) :
+    Tendsto (fun n : ℕ ↦ ((liquidityIndexStep R U (T / n) Tyear) ^ α
+          - 1 - α * (R * U * T / Tyear / n)
+            - α * (α - 1) / 2 * (R * U * T / Tyear / n) ^ 2)
+        / (R * U * T / Tyear / n) ^ 2) atTop (𝓝 0) := by
+  have hxstep : ∀ n : ℕ, liquidityIndexStep R U (T / n) Tyear
+      = 1 + R * U * T / Tyear / n := by
+    intro n
+    simp only [liquidityIndexStep]
+    ring
+  have hxT : Tendsto (fun n : ℕ ↦ (T : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
+    Filter.Tendsto.const_div_atTop tendsto_natCast_atTop_atTop T
+  refine (tendsto_liquidityIndexStep_rpow_sub_threeTerm_deltaT R U Tyear α |>.comp
+    hxT).congr' (Filter.Eventually.of_forall fun n ↦ ?_)
+  show (liquidityIndexStep R U (T / (n: ℝ)) Tyear ^ α
+        - 1 - α * (R * U * (T / (n: ℝ)) / Tyear)
+        - α * (α - 1) / 2 * (R * U * (T / (n: ℝ)) / Tyear) ^ 2)
+      / (R * U * (T / (n: ℝ)) / Tyear) ^ 2
+    = (liquidityIndexStep R U (T / n) Tyear ^ α - 1 - α * (R * U * T / Tyear / n)
+        - α * (α - 1) / 2 * (R * U * T / Tyear / n) ^ 2)
+      / (R * U * T / Tyear / n) ^ 2
+  rw [hxstep n]
+  ring
 
 /-- **Aave v2 stable-rate weighted average** (whitepaper §3.4): when a new
 stable-rate borrow of size `SBnew` at rate `SRnew` joins an existing stable
