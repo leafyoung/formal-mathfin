@@ -10038,6 +10038,11 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Contracts.BlackScholes.expectedExercise_exDate_le_expectedExercise_expiry
 
+/-- info: 'MathFinLib.Contracts.BlackScholes.expectedExercise_le_spot' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Contracts.BlackScholes.expectedExercise_le_spot
+
 /-- info: 'MathFinLib.Contracts.BlackScholes.blackApproximation_le_americanPrice' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

@@ -10205,6 +10205,24 @@ value on each side of the ex-date and for `r < 0` is false; and Black's printed 
 substitution for the leg maturing at `T`, which prices the same forward but a different European
 value than the exact shifted-strike price the lower bound uses.
 
+### The expected exercise values of the dividend call are at most the spot (2026-12-26)
+
+One `full` entry updated, `mf-american-call-dividends`, in
+`MathFinLib/Models/BlackScholes/American/AmericanCallDividends.lean`; corpus counts unchanged
+(still one `full` entry for this area's delta). The new `expectedExercise_le_spot` proves that
+in the Black-Scholes market under its Girsanov pricing measure every expected exercise value of
+the dividend-call family is at most the spot `S0`: the exercise value at each time is a call on
+the deflated asset at a nonnegative strike (the plain strike before the ex-date, the shifted
+strike after it), so it is at most the deflated asset, and optional stopping at any rule
+bounded by the maturity (`Martingale.integral_stoppedProcess`) returns the deflated-asset
+martingale's mean `S0`. The driver's paths are assumed continuous at every point, the
+regularity the optional-stopping lemma consumes; an `IsBrownianReal` driver carries path
+continuity only almost surely, which is not enough for it. The statement of
+`blackApproximation_le_americanPrice` changed accordingly: the assumed bound `hC` on the
+expected exercise values is replaced by this hypothesis, so the entry's snippet now conjoins
+six statements with the bound among them. Not proved (unchanged from the entry's first
+delivery): the timing structure, and Black's printed escrowed-spot substitution.
+
 ### Proportional transaction costs and shadow prices on a finite space (2026-12-25)
 
 Three `full` entries in `benchmarks/portfolio_and_performance.json`.
