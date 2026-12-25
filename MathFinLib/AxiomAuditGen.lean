@@ -27,7 +27,7 @@ pick up `sorryAx` (a `sorry`) or a non-standard axiom without breaking
 
 The curated, storied audit is MathFinLib/AxiomAudit.lean (headliners + dated
 narrative); THIS file is its machine-written closure over the benchmark
-corpus (2666 MathFinLib constants, 30 upstream). Citations
+corpus (2679 MathFinLib constants, 30 upstream). Citations
 are resolved by declaration (tools/verify/mathfinlib_index.py), so a name cited
 unqualified under `open`, by dot notation on a hypothesis, or declared
 outside the MathFinLib namespace is pinned like any other. Statement-position
@@ -392,6 +392,42 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.CalibrationProblem.semistaticGains' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.CalibrationProblem.semistaticGains
+
+/-- info: 'MathFinLib.CompetitiveStorage.IsEquilibrium.eq_zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.CompetitiveStorage.IsEquilibrium.eq_zero_iff
+
+/-- info: 'MathFinLib.CompetitiveStorage.IsEquilibrium.forward_anti' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.CompetitiveStorage.IsEquilibrium.forward_anti
+
+/-- info: 'MathFinLib.CompetitiveStorage.IsEquilibrium.forward_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.CompetitiveStorage.IsEquilibrium.forward_lt
+
+/-- info: 'MathFinLib.CompetitiveStorage.IsEquilibrium.forward_lt_forward_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.CompetitiveStorage.IsEquilibrium.forward_lt_forward_zero
+
+/-- info: 'MathFinLib.CompetitiveStorage.IsEquilibrium.mem_Icc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.CompetitiveStorage.IsEquilibrium.mem_Icc
+
+/-- info: 'MathFinLib.CompetitiveStorage.IsEquilibrium.spot_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.CompetitiveStorage.IsEquilibrium.spot_eq
+
+/-- info: 'MathFinLib.CompetitiveStorage.IsEquilibrium.yield_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.CompetitiveStorage.IsEquilibrium.yield_eq
+
+/-- info: 'MathFinLib.CompetitiveStorage.existsUnique_isEquilibrium' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.CompetitiveStorage.existsUnique_isEquilibrium
+
+/-- info: 'MathFinLib.CompetitiveStorage.value_forward_eq_zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.CompetitiveStorage.value_forward_eq_zero_iff
 
 /-- info: 'MathFinLib.CompletelyMixable.mul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -1720,6 +1756,30 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.DeFi.spotPrice_two_eq_internalPrice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.DeFi.spotPrice_two_eq_internalPrice
+
+/-- info: 'MathFinLib.DeFi.stableswap_root_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.stableswap_root_exists
+
+/-- info: 'MathFinLib.DeFi.stableswap_root_mem_limits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.stableswap_root_mem_limits
+
+/-- info: 'MathFinLib.DeFi.stableswap_root_unique' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.stableswap_root_unique
+
+/-- info: 'MathFinLib.DeFi.stableswap_sum_deviation_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.stableswap_sum_deviation_le
+
+/-- info: 'MathFinLib.DeFi.stableswap_two_zero_eq_constantMean' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.stableswap_two_zero_eq_constantMean
+
+/-- info: 'MathFinLib.DeFi.stableswap_two_zero_swap_preserves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.stableswap_two_zero_swap_preserves
 
 /-- info: 'MathFinLib.DeFi.swapOut_two_eq_swapOutput' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -5681,10 +5741,6 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.condExp_intSum_eq_zero
 
-/-- info: 'MathFinLib.condExp_latent_gaussian' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.condExp_latent_gaussian
-
 /-- info: 'MathFinLib.condExp_shift_eq_integral_gaussianLimit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.condExp_shift_eq_integral_gaussianLimit
@@ -8940,10 +8996,6 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.mpUpperEdge_sub_mpLowerEdge' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.mpUpperEdge_sub_mpLowerEdge
-
-/-- info: 'MathFinLib.mse_ge_credibilityPremium' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.mse_ge_credibilityPremium
 
 /-- info: 'MathFinLib.mul_le_dotProduct_mulVec_equicorrelated' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
