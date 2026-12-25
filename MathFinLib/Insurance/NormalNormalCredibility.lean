@@ -37,6 +37,9 @@ None; the module states its results directly.
   credibility premium.
 * `MathFinLib.condExp_nextClaim_gaussian`: the premium is `E[Θ + ε' | X₁, …, Xₙ]` for a next
   claim `ε' ~ N(0, s)` independent of the observations.
+* `MathFinLib.credibility_weight_eq_beta`: the weight is the least-squares beta of `Θ` on the
+  observed average, the quantity that is `n/(n+κ)` in the discrete model of
+  `MathFinLib.BuhlmannCredibility`.
 
 ## References
 
@@ -44,7 +47,9 @@ The statements are the specification of the normal-normal exact-credibility case
 Gaussian case of exact credibility); the proofs stand on Mathlib's Gaussian and
 conditional-expectation library and on the library's least-squares beta.
 * [H. Bühlmann and A. Gisler, *A Course in Credibility Theory and its
-  Applications*][BuhlmannGisler2005]
+  Applications*][BuhlmannGisler2005]; the statements follow issue [#966](https://github.com/
+  formal-applied-math/mathfinlib/issues/966), which poses the exact strength of the discrete
+  result in this model
 
 ## Tags
 
@@ -205,9 +210,7 @@ theorem condExp_latent_gaussian {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω �
       (fun i ↦ (hΘm.add (hεm i)).aemeasurable) (fun _ i ↦ hcovWX' i)
   have hindW' : W ⟂ᵢ[P] fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω :=
     IndepFun.comp (β := Unit → ℝ) (γ := ℝ)
-      (φ := fun q : Unit → ℝ ↦ q ()) (ψ := id)
-      (hproc.indepFun_of_covariance_eq_zero (fun _ ↦ hWmem2.aemeasurable)
-        (fun i ↦ (hΘm.add (hεm i)).aemeasurable) (fun _ i ↦ hcovWX' i))
+      (φ := fun q : Unit → ℝ ↦ q ()) (ψ := id) hindW
       (measurable_pi_apply ()) measurable_id
   have hIndep : Indep (MeasurableSpace.comap W inferInstance)
       (MeasurableSpace.comap (fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω) inferInstance) P :=
