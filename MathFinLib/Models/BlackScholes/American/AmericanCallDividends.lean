@@ -214,7 +214,9 @@ measure, and optional stopping at a rule bounded by `T`
 (`Martingale.integral_stoppedProcess`) makes its mean `S₀`. This is the bound
 `blackApproximation_le_americanPrice` consumes; the driver's paths are assumed
 continuous at every point, which is what the optional-stopping theorem consumes (an
-`IsBrownianReal` driver has them only almost surely). -/
+`IsBrownianReal` driver has them only almost surely). The strike and the spot are taken
+strictly positive, the family's convention; at a zero strike the statement degenerates to
+the martingale's optional-stopping equality. -/
 theorem expectedExercise_le_spot
     (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
     (hcont : ∀ ω, Continuous (W · ω))
