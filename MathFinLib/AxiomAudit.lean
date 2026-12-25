@@ -1980,6 +1980,11 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.isGreatest_expectedShortfall_add
 
+/-- info: 'MathFinLib.isGreatest_expectedShortfall_sum' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.isGreatest_expectedShortfall_sum
+
 /-- info: 'MathFinLib.isMaxOn_meanVariance_iff' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

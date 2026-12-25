@@ -507,6 +507,23 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The comonotone worst case for expected shortfall over any finite family (2026-12-26)
+
+New `full` entry `mf-expected-shortfall-worst-case-n` in
+benchmarks/quantitative_risk_management.json, from
+[`Risk/DependenceUncertainty.lean`](../MathFinLib/Risk/DependenceUncertainty.lean).
+`isGreatest_expectedShortfall_sum` proves that for finitely many integrable margins the largest
+expected shortfall of the sum over all couplings is `∑ i, ES_α(μ i)`, attained by the comonotone
+coupling (the law of `u ↦ fun i ↦ quantile (μ i) u` for one uniform `u`); `valueAtRisk_quantile_sum`
+proves the comonotone sum's value-at-risk is the sum of the quantiles at every level. The blueprint
+tag `thm:comonotone-worst-case` moves from the two-loss theorem
+`isGreatest_expectedShortfall_add` to the general theorem, which the two-loss theorem now
+instances. Corpus counts before and after: 1606 → 1607 (full 1568 → 1569). What is not proved:
+the worst-case value-at-risk of a sum for heterogeneous margins (the delivered
+`Risk/CompleteMixability/WorstValueAtRisk.lean` result covers equal margins via complete
+mixability), and attainment stated through the comonotonicity copula object itself (the coupling
+here is the direct uniform pushforward of the coordinatewise quantile functions).
+
 ### Stochastic Volterra equations: the solution notion (2026-12-25)
 
 Two new `full` entries in benchmarks/stochastic_calculus.json, from
