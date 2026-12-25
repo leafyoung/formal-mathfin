@@ -104,8 +104,6 @@ namespace MathFinLib
 
 namespace DeFi
 
-variable {A p_base p_o p_up y₀ : ℝ}
-
 /-- **Band top edge price** `p↑(n)`: grown from the base price `p_base` by one band
 ratio `(A − 1)/A` per band index, `((A − 1)/A)^n · p_base` (eq. (11)). A price where
 `A > 1` and `p_base > 0` (`bandUpperPrice_pos`); at `A = 0` the ratio is junk. -/
@@ -145,8 +143,9 @@ noncomputable def currentUpPrice (p_o p_down : ℝ) : ℝ :=
 
 /-- **The amplified invariant** of one band: the constant-product shape on the real
 balances `x` (stablecoin) and `y` (collateral) shifted by the virtual balances `f`, `g`,
-`(x + f) · (y + g)` (eq. (1), written there as `I = (x + f)(y + g)` with `x₀ = x + f`,
-`y₀' = y + g`). The invariant while the oracle price stays fixed. -/
+`(x + f) · (y + g)` (eq. (1), written there as `I = (x + f)(y + g)` with the shifted
+balances `x′ = x + f`, `y′ = y + g`). The invariant while the oracle price stays
+fixed. -/
 noncomputable def llammaInvariant (x y f g : ℝ) : ℝ :=
   (x + f) * (y + g)
 
