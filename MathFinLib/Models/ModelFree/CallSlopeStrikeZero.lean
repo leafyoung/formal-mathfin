@@ -20,9 +20,10 @@ the atom: for an integrable law supported on the nonnegative reals, the right de
 positive (`hasDerivWithinAt_callTransform_zero`). Where `hasDerivAt_integral_call`
 (`Models/ModelFree/CallSpreadDigital.lean`) gives the two-sided strike derivative off the atoms,
 at an atom the left and right slopes differ by the atom's mass, and the right slope stays the
-digital at the strike: the bull-call spread out of strike zero pays `1` above zero and nothing
-below it. The proof reads `tendsto_call_spread` at the variable `id`, whose law is the law
-itself, and turns the mass off the atom into `1 − ρ {0}` from the support hypothesis.
+digital at the strike: the bull-call spread out of strike zero, which pays `min(x/h, 1)` above
+zero and nothing below it, tends to the digital `1_{0 < x}`. The proof reads
+`tendsto_call_spread` at the variable `id`, whose law is the law itself, and turns the mass off
+the atom into `1 − ρ {0}` from the support hypothesis.
 
 With a mean-one law the limit reads on the put–call parity companion `k ↦ C k + k − 1` of
 `IsNormalizedCallPrice.putRatio_tendsto`: the ratio `(C k + k − 1)/k` tends to the mass the law
@@ -41,7 +42,7 @@ limit at a law that `Models/ModelFree/StrikeStripTail.lean` had left unproved.
 * [Breeden and Litzenberger, *Prices of state-contingent claims implicit in option
   prices*][BreedenLitzenberger1978]
 * [R. White, *Equity Variance Swap with Dividends*][White2012EquityVarianceSwaps], §1,
-  eqs. (15)–(16)
+  eqs. (15)–(17)
 
 ## Tags
 

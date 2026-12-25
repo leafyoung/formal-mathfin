@@ -1332,7 +1332,7 @@
         "lean": "import MathFinLib.Models.ModelFree.CallSlopeStrikeZero\n\nopen MeasureTheory Filter Set Topology MathFinLib\n\n/-- The right slope of the call transform at strike zero is minus the mass off the atom. -/\ntheorem call_slope_strike_zero {ρ : Measure ℝ} [IsProbabilityMeasure ρ]\n    (hρ : Integrable id ρ) (h0 : ∀ᵐ x ∂ρ, 0 ≤ x) :\n    HasDerivWithinAt (callTransform ρ) (-(1 - ρ.real {0})) (Set.Ioi 0) 0 :=\n  hasDerivWithinAt_callTransform_zero hρ h0\n\n/-- The put companion ratio tends to the atom mass for a mean-one law. -/\ntheorem call_put_companion_mass {ρ : Measure ℝ} [IsProbabilityMeasure ρ]\n    (hρ : Integrable id ρ) (hmean : ∫ x, x ∂ρ = 1) (h0 : ∀ᵐ x ∂ρ, 0 ≤ x) :\n    Tendsto (fun k ↦ (callTransform ρ k + k - 1) / k) (𝓝[>] 0) (𝓝 (ρ.real {0})) :=\n  callTransform_putCompanion_mass hρ hmean h0\n"
       },
       "metadata": {
-        "alignment_source": "Breeden and Litzenberger (1978), the first-order strike derivative of the call price; White (2012), eqs. (15)-(16) region",
+        "alignment_source": "Breeden and Litzenberger (1978), the first-order strike derivative of the call price; White (2012), eqs. (15)-(17)",
         "reference": "Breeden-Litzenberger 1978 (the strike derivative reads the digital; the small-strike ratio reads the atom mass)",
         "citations": [
           {
@@ -1340,7 +1340,7 @@
           },
           {
             "key": "White2012EquityVarianceSwaps",
-            "locator": "eqs. (15)-(16)"
+            "locator": "eqs. (15)-(17)"
           }
         ],
         "difficulty": "intermediate",

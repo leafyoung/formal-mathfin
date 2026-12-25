@@ -33,7 +33,7 @@ convexity in the strike (`strictConvexOn_integral_call`,
 `Models/BlackScholes/StrikeConvexity.lean`),
 put–call parity (`Contracts.integral_call_sub_put`, `Pricing/Parity.lean`), differentiability in
 the strike (`hasDerivAt_integral_call`, `Models/ModelFree/CallSpreadDigital.lean`), and the call
-transform of a positive mean-one variable as a normalised call price function
+transform of a mean-one variable nonnegative almost surely as a normalised call price function
 (`isNormalizedCallPrice_integral_call`, `Models/ModelFree/MarketCallPrice.lean`).
 
 The law-level statements are primary: each property of `callTransform ρ` is proved once, and the
