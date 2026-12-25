@@ -70,6 +70,24 @@ private lemma isGaussianProcess_of_hasGaussianLaw {ι : Type*} [Fintype ι] {X :
   rw [heq]
   exact h.map_fun L
 
+omit [IsProbabilityMeasure P] in
+/-- The mean of a variable with a Gaussian law is the law's mean parameter. -/
+private lemma integral_eq_of_hasLaw_gaussianReal {m : ℝ} {v : ℝ≥0} {X : Ω → ℝ}
+    (hm : Measurable X) (h : HasLaw X (gaussianReal m v) P) :
+    ∫ ω, X ω ∂P = m := by
+  have h1 : ∫ y : ℝ, y ∂(P.map X) = ∫ ω, X ω ∂P := integral_map hm.aemeasurable (by fun_prop)
+  rw [h.map_eq, integral_id_gaussianReal] at h1
+  exact h1.symm
+
+omit [IsProbabilityMeasure P] in
+/-- The variance of a variable with a Gaussian law is the law's variance parameter. -/
+private lemma variance_eq_of_hasLaw_gaussianReal {m : ℝ} {v : ℝ≥0} {X : Ω → ℝ}
+    (hx : MemLp X 2 P) (h : HasLaw X (gaussianReal m v) P) :
+    Var[X; P] = (v : ℝ) := by
+  have hv : Var[id; P.map X] = Var[X; P] :=
+    variance_map (X := id) (Y := X) (by fun_prop) hx.aemeasurable
+  rw [← hv, h.map_eq, variance_id_gaussianReal]
+
 /-- **Exact credibility: the premium is the conditional expectation.** In the normal-normal
 model with latent parameter `Θ` of law `N(m, a)` and, given `Θ`, independent claims `ε i` of
 law `N(0, s)`, the observations are `X i = Θ + ε i`. Given them as data, the conditional
@@ -113,23 +131,12 @@ theorem condExp_latent_gaussian {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω �
   have hεg : ∀ i, HasGaussianLaw (ε i) P := fun i ↦ (hε i).hasGaussianLaw
   have hΘmem2 : MemLp Θ 2 P := hΘg.memLp_two
   have hεmem2 : ∀ i, MemLp (ε i) 2 P := fun i ↦ (hεg i).memLp_two
-  have hΘE : ∫ ω, Θ ω ∂P = m := by
-    have h1 : ∫ y : ℝ, y ∂(P.map Θ) = ∫ ω, Θ ω ∂P := integral_map hΘm.aemeasurable (by fun_prop)
-    rw [hΘ.map_eq, integral_id_gaussianReal] at h1
-    exact h1.symm
-  have hεE : ∀ i, ∫ ω, ε i ω ∂P = 0 := fun i ↦ by
-    have h1 : ∫ y : ℝ, y ∂(P.map (ε i)) = ∫ ω, ε i ω ∂P :=
-      integral_map (hεm i).aemeasurable (by fun_prop)
-    rw [(hε i).map_eq, integral_id_gaussianReal] at h1
-    exact h1.symm
-  have hΘVar : Var[Θ; P] = (a : ℝ) := by
-    have hvm : Var[id; P.map Θ] = Var[Θ; P] :=
-      variance_map (X := id) (Y := Θ) (by fun_prop) hΘmem2.aemeasurable
-    rw [← hvm, hΘ.map_eq, variance_id_gaussianReal]
-  have hεVar : ∀ i, Var[ε i; P] = (s : ℝ) := fun i ↦ by
-    have hvm : Var[id; P.map (ε i)] = Var[ε i; P] :=
-      variance_map (X := id) (Y := ε i) (by fun_prop) ((hεmem2 i).aemeasurable)
-    rw [← hvm, (hε i).map_eq, variance_id_gaussianReal]
+  have hΘE : ∫ ω, Θ ω ∂P = m := integral_eq_of_hasLaw_gaussianReal hΘm hΘ
+  have hεE : ∀ i, ∫ ω, ε i ω ∂P = 0 :=
+    fun i ↦ integral_eq_of_hasLaw_gaussianReal (hεm i) (hε i)
+  have hΘVar : Var[Θ; P] = (a : ℝ) := variance_eq_of_hasLaw_gaussianReal hΘmem2 hΘ
+  have hεVar : ∀ i, Var[ε i; P] = (s : ℝ) :=
+    fun i ↦ variance_eq_of_hasLaw_gaussianReal (hεmem2 i) (hε i)
   -- pairwise independence and covariances inside the family `(Θ, ε i)`
   have hpair : ∀ o o' : Option (Fin n), o ≠ o' → Gfam o ⟂ᵢ[P] Gfam o' :=
     fun o o' hne ↦ hind.indepFun hne
@@ -293,5 +300,152 @@ theorem condExp_latent_gaussian {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω �
   filter_upwards [hWcond, hksplit] with ω hωW hωk
   simp only [Pi.add_apply, hωW, hωk]
   ring
+
+/-- **The premium predicts the next claim.** For a next claim `ε'` of law `N(0, s)`
+independent of the observations, the conditional expectation of `Θ + ε'` given the data is the
+credibility premium itself: the credibility premium is the best prediction of the next claim. -/
+theorem condExp_nextClaim_gaussian {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω → ℝ} {ε' : Ω → ℝ}
+    {m : ℝ} {a s : ℝ≥0}
+    (hs : s ≠ 0) (hΘm : Measurable Θ) (hεm : ∀ i, Measurable (ε i)) (hm' : Measurable ε')
+    (hΘ : HasLaw Θ (gaussianReal m a) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 s) P)
+    (hε' : HasLaw ε' (gaussianReal 0 s) P)
+    (hind : iIndepFun (fun o : Option (Fin n) ↦ o.elim Θ ε) P)
+    (hind' : ε' ⟂ᵢ[P] fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω) :
+    P[fun ω ↦ Θ ω + ε' ω |
+        MeasurableSpace.comap (fun ω (i : Fin n) ↦ Θ ω + ε i ω) inferInstance]
+      =ᵐ[P] fun ω ↦ m + (n * a / (n * a + s) : ℝ) * ((∑ i, (Θ ω + ε i ω)) / n - m) := by
+  classical
+  have hmain := condExp_latent_gaussian hs hΘm hεm hΘ hε hind
+  have hε'mem2 : MemLp ε' 2 P := (hε'.hasGaussianLaw).memLp_two
+  have hleobs : MeasurableSpace.comap (fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω) inferInstance ≤ mΩ :=
+    (measurable_pi_iff.mpr fun i ↦ hΘm.add (hεm i)).comap_le
+  have hInd : Indep (MeasurableSpace.comap ε' inferInstance)
+      (MeasurableSpace.comap (fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω) inferInstance) P :=
+    (IndepFun_iff_Indep ε' (fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω) P).mp hind'
+  have hE' : ∫ ω, ε' ω ∂P = 0 := integral_eq_of_hasLaw_gaussianReal hm' hε'
+  have hcond' : P[ε' | MeasurableSpace.comap (fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω) inferInstance]
+      =ᵐ[P] fun _ ↦ (0 : ℝ) := by
+    have hcc := condExp_indep_eq (hm'.comap_le) hleobs
+      (Measurable.of_comap_le le_rfl).stronglyMeasurable hInd
+    rw [hE'] at hcc
+    exact hcc
+  refine (condExp_add ((hΘ.hasGaussianLaw.memLp_two).integrable one_le_two)
+    (hε'mem2.integrable one_le_two) _).trans ?_
+  filter_upwards [hmain, hcond'] with ω hωm hωc
+  simp only [Pi.add_apply]
+  rw [hωm, hωc]
+  simp
+
+/-- **No affine predictor of the sample mean beats the credibility premium.** In the
+normal-normal model with at least one observation, the credibility premium
+`m + Z (X̄ - m)` has mean squared error, as a predictor of `Θ`, at most that of every affine
+predictor `c + b X̄`: the affine half of Bühlmann's theorem, by the general least-squares
+property of the beta. -/
+theorem mse_ge_credibilityPremium {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω → ℝ} {m : ℝ} {a s : ℝ≥0}
+    (hn : 0 < n) (hs : s ≠ 0) (hΘm : Measurable Θ) (hεm : ∀ i, Measurable (ε i))
+    (hΘ : HasLaw Θ (gaussianReal m a) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 s) P)
+    (hind : iIndepFun (fun o : Option (Fin n) ↦ o.elim Θ ε) P)
+    (c b : ℝ) :
+    ∫ ω, (Θ ω - (m + (n * a / (n * a + s) : ℝ) * ((∑ i, (Θ ω + ε i ω)) / n - m))) ^ 2 ∂P
+      ≤ ∫ ω, (Θ ω - (c + b * ((∑ i, (Θ ω + ε i ω)) / n))) ^ 2 ∂P := by
+  classical
+  set Z : ℝ := (n * a / (n * a + s) : ℝ) with hZdef
+  have hnz : ((n : ℝ)) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hsp : 0 < (s : ℝ) := by
+    have hne : (s : ℝ) ≠ 0 := fun hc ↦ hs (NNReal.coe_eq_zero.mp hc)
+    exact lt_of_le_of_ne (NNReal.coe_nonneg s) (Ne.symm hne)
+  have hden : ((n : ℝ) * (a : ℝ) + (s : ℝ)) ≠ 0 := by
+    have h1 : 0 ≤ (n : ℝ) * (a : ℝ) := mul_nonneg (Nat.cast_nonneg n) (NNReal.coe_nonneg a)
+    linarith
+  set X : Ω → ℝ := fun ω ↦ ∑ i ∈ Finset.univ, (Θ ω + ε i ω) with hXdef
+  have hΘg : HasGaussianLaw Θ P := hΘ.hasGaussianLaw
+  have hεg : ∀ i, HasGaussianLaw (ε i) P := fun i ↦ (hε i).hasGaussianLaw
+  have hΘmem2 : MemLp Θ 2 P := hΘg.memLp_two
+  have hεmem2 : ∀ i, MemLp (ε i) 2 P := fun i ↦ (hεg i).memLp_two
+  have hΘE : ∫ ω, Θ ω ∂P = m := integral_eq_of_hasLaw_gaussianReal hΘm hΘ
+  have hεE : ∀ i, ∫ ω, ε i ω ∂P = 0 :=
+    fun i ↦ integral_eq_of_hasLaw_gaussianReal (hεm i) (hε i)
+  have hΘVar : Var[Θ; P] = (a : ℝ) := variance_eq_of_hasLaw_gaussianReal hΘmem2 hΘ
+  have hXmem2 : ∀ i, MemLp (fun ω ↦ Θ ω + ε i ω) 2 P := fun i ↦ hΘmem2.add (hεmem2 i)
+  have hpair : ∀ o o' : Option (Fin n), o ≠ o' →
+      (fun o : Option (Fin n) ↦ o.elim Θ ε) o ⟂ᵢ[P] (fun o : Option (Fin n) ↦ o.elim Θ ε) o' :=
+    fun o o' hne ↦ hind.indepFun hne
+  have hcovΘε : ∀ i, cov[Θ, ε i; P] = 0 := fun i ↦
+    (hpair none (some i) (by simp)).covariance_eq_zero hΘmem2 (hεmem2 i)
+  have hcovεΘ : ∀ i, cov[ε i, Θ; P] = 0 := fun i ↦
+    (hpair (some i) none (by simp)).covariance_eq_zero (hεmem2 i) hΘmem2
+  have hcovεε : ∀ i j, i ≠ j → cov[ε i, ε j; P] = 0 := fun i j hij ↦
+    (hpair (some i) (some j) (by intro hc; exact hij (Option.some.inj hc))).covariance_eq_zero
+      (hεmem2 i) (hεmem2 j)
+  have hcovXij : ∀ i j : Fin n,
+      cov[(fun ω ↦ Θ ω + ε i ω), (fun ω ↦ Θ ω + ε j ω); P] = (a : ℝ) + if i = j then (s : ℝ) else 0 := by
+    intro i j
+    show cov[(fun ω ↦ Θ ω + ε i ω), Θ + ε j; P] = (a : ℝ) + if i = j then (s : ℝ) else 0
+    rw [covariance_add_right (hXmem2 i) hΘmem2 (hεmem2 j)]
+    show cov[Θ + ε i, Θ; P] + cov[Θ + ε i, ε j; P] = (a : ℝ) + if i = j then (s : ℝ) else 0
+    rw [covariance_add_left hΘmem2 (hεmem2 i) hΘmem2,
+      covariance_self hΘmem2.aemeasurable, hΘVar, hcovεΘ i,
+      covariance_add_left hΘmem2 (hεmem2 i) (hεmem2 j), hcovΘε j]
+    by_cases hij : i = j
+    · subst hij
+      rw [covariance_self (hεmem2 i).aemeasurable,
+        variance_eq_of_hasLaw_gaussianReal (hεmem2 i) (hε i)]
+      simp
+    · rw [hcovεε i j hij]
+      simp [hij]
+  have hmemLpX : MemLp (fun ω ↦ ∑ i ∈ Finset.univ, (Θ ω + ε i ω)) 2 P :=
+    memLp_finsetSum Finset.univ (fun i _ ↦ hXmem2 i)
+  have hcovXX : cov[X, X; P] = (n : ℝ) * ((n : ℝ) * (a : ℝ) + (s : ℝ)) := by
+    rw [hXdef, covariance_fun_sum_fun_sum' (fun i (_ : i ∈ Finset.univ) ↦ hXmem2 i)
+      (fun i (_ : i ∈ Finset.univ) ↦ hXmem2 i)]
+    rw [Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ hcovXij i j]
+    have hinner : ∀ i : Fin n,
+        ∑ j, ((a : ℝ) + if i = j then (s : ℝ) else 0) = (n : ℝ) * a + s := by
+      intro i
+      rw [Finset.sum_add_distrib]
+      simp [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin,
+        Finset.sum_ite_eq]
+    rw [Finset.sum_congr rfl fun i _ ↦ hinner i]
+    simp [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
+    ring
+  have hvarX : Var[X; P] ≠ 0 := by
+    rw [← covariance_self hmemLpX.aemeasurable, hcovXX]
+    exact mul_ne_zero hnz hden
+  have hEX : ∫ ω, X ω ∂P = (n : ℝ) * m := by
+    rw [hXdef]
+    simp only []
+    rw [integral_finsetSum Finset.univ (fun i (_ : i ∈ Finset.univ) ↦ (hXmem2 i).integrable one_le_two)]
+    have hi : ∀ i : Fin n, ∫ a, (fun ω ↦ Θ ω + ε i ω) a ∂P = m := fun i ↦ by
+      simp only []
+      rw [integral_add ((hΘg.memLp_two).integrable one_le_two)
+        ((hεmem2 i).integrable one_le_two), hΘE, hεE i]
+      simp
+    rw [Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) ↦ hi i]
+    simp [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
+  have hcovΘX : cov[Θ, X; P] = (n : ℝ) * a := by
+    rw [hXdef]
+    rw [covariance_fun_sum_right' (fun i (_ : i ∈ Finset.univ) ↦ hXmem2 i) hΘmem2]
+    have hi : ∀ i : Fin n, cov[Θ, fun ω ↦ Θ ω + ε i ω; P] = (a : ℝ) := fun i ↦ by
+      show cov[Θ, Θ + ε i; P] = (a : ℝ)
+      rw [covariance_add_right hΘmem2 hΘmem2 (hεmem2 i),
+        covariance_self hΘmem2.aemeasurable, hΘVar, hcovΘε i, add_zero]
+    rw [Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) ↦ hi i]
+    simp [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
+  have haffL : ∀ t : ℝ, m + Z * (t / (n : ℝ) - m)
+      = m + ((n : ℝ) * (a : ℝ) / ((n : ℝ) * ((n : ℝ) * (a : ℝ) + (s : ℝ)))) *
+        (t - (n : ℝ) * m) := by
+    intro t
+    rw [hZdef]
+    field_simp
+  have haffR : ∀ t : ℝ, c + b * (t / (n : ℝ)) = c + (b / (n : ℝ)) * t := by
+    intro t
+    field_simp
+  have h' := integral_sq_affine_le hΘmem2 hmemLpX hvarX c (b / (n : ℝ))
+  rw [hΘE, hEX, beta, hcovΘX, ← covariance_self hmemLpX.aemeasurable, hcovXX] at h'
+  refine le_trans (le_of_eq (integral_congr_ae (Eventually.of_forall fun ω ↦
+    congrArg (fun u : ℝ ↦ (Θ ω - u) ^ 2) (haffL (∑ i, (Θ ω + ε i ω))))))
+    (le_trans h' (le_of_eq (integral_congr_ae (Eventually.of_forall fun ω ↦
+    congrArg (fun u : ℝ ↦ (Θ ω - u) ^ 2)
+      (haffR (∑ i, (Θ ω + ε i ω))).symm))))
 
 end MathFinLib
