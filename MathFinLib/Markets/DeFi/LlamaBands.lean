@@ -147,12 +147,13 @@ noncomputable def llammaInvariant (x y f g : ℝ) : ℝ :=
   (x + f) * (y + g)
 
 /-- **The two edges of one band are in the constant ratio** `(A − 1)/A` (eq. (2),
-`p↓/p↑ = (A−1)/A`), for `A > 1` and `p_base ≠ 0`. This ratio is the concentration
+`p↓/p↑ = (A−1)/A`), for `A > 1` and `p_base > 0`. This ratio is the concentration
 parameter's whole role in the band lattice: `A > 1` makes it lie in `(0, 1)`, which
 is what orders the bands. -/
-theorem bandEdges_ratio (A p_base : ℝ) (hA : 1 < A) (hp : p_base ≠ 0) (n : ℕ) :
+theorem bandEdges_ratio (A p_base : ℝ) (hA : 1 < A) (hp : 0 < p_base) (n : ℕ) :
     bandLowerPrice A p_base n / bandUpperPrice A p_base n = (A - 1) / A := by
   have hA0 : A ≠ 0 := by linarith
+  have hp0 : p_base ≠ 0 := ne_of_gt hp
   have hr0 : (A - 1) / A ≠ 0 := div_ne_zero (by linarith) hA0
   have hAr : A * ((A - 1) / A) = A - 1 := by
     field_simp
@@ -199,10 +200,10 @@ theorem currentUp_eq_currentDown_succ (A p_base p_o : ℝ) (n : ℕ) :
   rfl
 
 /-- **The virtual balances multiply to the band's liquidity constant**: `f · g =
-p_o · A · (A − 1) · y₀²`, for `p_o ≠ 0` and `p_up ≠ 0` (the junk points of the two
-ratios). The product is constant across the band — the fixed `k` of the shifted
-constant-product curve. -/
-theorem virtualF_mul_virtualG (A p_o p_up y₀ : ℝ) (hp_o : p_o ≠ 0) (hp_up : p_up ≠ 0) :
+p_o · A · (A − 1) · y₀²`, for `p_up ≠ 0` (the junk point of `virtualF`'s ratio). At
+`p_o = 0` both sides vanish, so no condition on `p_o` is needed. The product is
+constant across the band — the fixed `k` of the shifted constant-product curve. -/
+theorem virtualF_mul_virtualG (A p_o p_up y₀ : ℝ) (hp_up : p_up ≠ 0) :
     virtualF A p_o p_up y₀ * virtualG A p_o p_up y₀ = p_o * A * (A - 1) * y₀ ^ 2 := by
   unfold virtualF virtualG
   field_simp
