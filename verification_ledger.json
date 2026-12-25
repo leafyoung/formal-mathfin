@@ -2820,9 +2820,9 @@
     "mf-comonotone-worst-case-expected-shortfall": {
       "benchmark_file": "risk_measures.json",
       "date": "2026-12-25",
-      "elapsed_s": 2.9,
-      "input_hash": "dc534cbdb4df444248c37aecea2c5339e239726465dd29394a15ba4cf5185eb5",
-      "verified_at_commit": "63a435f"
+      "elapsed_s": 1.8,
+      "input_hash": "4e9e8ef51b133678f760c0aa468eaeee342692a002f64e873ee97dd6d450ff00",
+      "verified_at_commit": "621bc46"
     },
     "mf-compensated-claims-martingale": {
       "benchmark_file": "actuarial.json",
@@ -4552,6 +4552,13 @@
       "elapsed_s": 2.7,
       "input_hash": "a736c60e08ce27078076ed30fa3b8183742a51bf0423fb421ff29311d3df22f4",
       "verified_at_commit": "63a435f"
+    },
+    "mf-expected-shortfall-worst-case-n": {
+      "benchmark_file": "quantitative_risk_management.json",
+      "date": "2026-12-25",
+      "elapsed_s": 4.9,
+      "input_hash": "79a5f2a485650a9d14c839e7f78354a543ae9a6265148ed7d8bf58223e509a59",
+      "verified_at_commit": "621bc46"
     },
     "mf-expected-utility-integral": {
       "benchmark_file": "portfolio_and_performance.json",
@@ -9064,16 +9071,16 @@
     "mf-var-sum-capped-call-dual-bound": {
       "benchmark_file": "risk_measures.json",
       "date": "2026-12-25",
-      "elapsed_s": 2.8,
-      "input_hash": "12dde921c45d32a1a12446ce8954c04147180ace5226396b4aeb5032963b12bf",
-      "verified_at_commit": "63a435f"
+      "elapsed_s": 1.9,
+      "input_hash": "735f8633644bc59f2444b8bc170b0f17d5b15e4fd3d0ac891003dcb4719517aa",
+      "verified_at_commit": "621bc46"
     },
     "mf-var-sum-dual-bound-weak-duality": {
       "benchmark_file": "risk_measures.json",
       "date": "2026-12-25",
-      "elapsed_s": 2.4,
-      "input_hash": "db8ba01bb40fe26ab787e669c7489f401ec47d771c26d310e6dbd02859f3e3ba",
-      "verified_at_commit": "63a435f"
+      "elapsed_s": 1.9,
+      "input_hash": "3258ea3b541e1df4d9bd8f27fcb4c781770efda8f9a1da154bf8d78156a18c1c",
+      "verified_at_commit": "621bc46"
     },
     "mf-variance-optimal-hedge": {
       "benchmark_file": "no_arbitrage.json",
