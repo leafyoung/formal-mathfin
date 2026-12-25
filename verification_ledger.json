@@ -6509,9 +6509,9 @@
     "mf-llamma-band-identities": {
       "benchmark_file": "defi.json",
       "date": "2026-12-25",
-      "elapsed_s": 4.1,
-      "input_hash": "be337810266e66503b9ca720abf5cbc9486eef46270b0e8928e287fcfc868b84",
-      "verified_at_commit": "784d68b"
+      "elapsed_s": 4.9,
+      "input_hash": "ef8edede092b63ecedaa51e12566dcb7594c381339d43f9d7592d0581a39855a",
+      "verified_at_commit": "d9b5670"
     },
     "mf-log-contract-any-law": {
       "benchmark_file": "jumps_and_variance_swaps.json",
