@@ -720,9 +720,9 @@
     "mf-aave-liquidity-index-continuous-limit": {
       "benchmark_file": "defi.json",
       "date": "2026-12-25",
-      "elapsed_s": 3.8,
-      "input_hash": "e9321e565767d15a38522af1766ba45c8c103cc137c00049e6f33d6e548737a4",
-      "verified_at_commit": "92fe652"
+      "elapsed_s": 4.7,
+      "input_hash": "1c1e920fc30855516f85b76eb11dad35875ac77912c241bb64d5f06f05f20222",
+      "verified_at_commit": "61eeafa"
     },
     "mf-abcd-black76-rms-volatility": {
       "benchmark_file": "interest_rates.json",
