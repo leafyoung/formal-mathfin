@@ -25,8 +25,8 @@ function, is `exists_market_of_isNormalizedCallPrice` (`RoperConverse.lean`).
 
 ## Main results
 
-* `isNormalizedCallPrice_integral_call`: for a positive integrable `X` of mean one under a
-  probability measure, `k ↦ 𝔼[(X − k)⁺]` is a normalised call price function.
+* `isNormalizedCallPrice_integral_call`: for an integrable `X` of mean one under a probability
+  measure, nonnegative almost surely, `k ↦ 𝔼[(X − k)⁺]` is a normalised call price function.
 * `Market.IsPricingMeasure.price_obs_pos`: the claim delivering a positive asset has a positive
   price.
 * `Market.IsPricingMeasure.isNormalizedCallPrice`: the same for the calls of a market with unit
@@ -51,12 +51,15 @@ open scoped NNReal
 
 namespace MathFinLib
 
-/-- **The call prices of a positive mean-one variable are a normalised call price function.**
-Convexity is that of the payoff carried through the integral (`convexOn_integral_call`); the
-intrinsic bound is `𝔼[(X − K)⁺] ≥ 𝔼[X − K] = 1 − K`; the upper bound is `(X − K)⁺ ≤ X`; and the
-price vanishes at large strikes (`tendsto_integral_call_atTop`). -/
+/-- **The call prices of a mean-one variable are a normalised call price function.** For an
+integrable `X` of mean one under a probability measure, nonnegative almost surely (a positive
+`X` is the common case; an atom at zero is admitted), `k ↦ 𝔼[(X − K)⁺]` is a normalised call
+price function. Convexity is that of the payoff carried through the integral
+(`convexOn_integral_call`); the intrinsic bound is `𝔼[(X − K)⁺] ≥ 𝔼[X − K] = 1 − K`; the upper
+bound is `(X − K)⁺ ≤ X`; and the price vanishes at large strikes
+(`tendsto_integral_call_atTop`). -/
 theorem isNormalizedCallPrice_integral_call {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : Integrable X μ) (hpos : ∀ ω, 0 < X ω)
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : Integrable X μ) (hpos : ∀ᵐ ω ∂μ, 0 ≤ X ω)
     (hmean : ∫ ω, X ω ∂μ = 1) :
     IsNormalizedCallPrice fun k ↦ ∫ ω, max (X ω - k) 0 ∂μ := by
   have hint (k : ℝ) : Integrable (fun ω ↦ max (X ω - k) 0) μ :=
@@ -66,8 +69,9 @@ theorem isNormalizedCallPrice_integral_call {Ω : Type*} {mΩ : MeasurableSpace 
     (fun K hK ↦ ?_) ?_
   · calc 1 - K = ∫ ω, (X ω - K) ∂μ := by rw [integral_sub hX (integrable_const K), hmean]; simp
       _ ≤ _ := integral_mono (hX.sub (integrable_const K)) (hint K) fun ω ↦ le_max_left _ _
-  · exact hmean ▸ integral_mono (hint K) hX fun ω ↦
-      max_le (by linarith [Set.mem_Ioi.1 hK]) (hpos ω).le
+  · have hnn : (fun ω ↦ max (X ω - K) 0) ≤ᵐ[μ] X := by
+      filter_upwards [hpos] with ω hω using max_le (by linarith [Set.mem_Ioi.1 hK]) hω
+    exact hmean ▸ integral_mono_ae (hint K) hX hnn
   · exact tendsto_integral_call_atTop hX
 
 namespace Market
@@ -104,7 +108,7 @@ theorem IsPricingMeasure.isNormalizedCallPrice (hQ : M.IsPricingMeasure T Q)
     rw [hF]
     exact hQ.price_obs_pos hN hpos
   have key := isNormalizedCallPrice_integral_call (μ := Q) (X := fun ω ↦ M.asset () T ω / F)
-    (hint.div_const F) (fun ω ↦ div_pos (hpos ω) hFpos)
+    (hint.div_const F) (Eventually.of_forall fun ω ↦ (div_pos (hpos ω) hFpos).le)
     (by rw [integral_div, ← hF', div_self hFpos.ne'])
   refine key.of_eqOn fun k _ ↦ ?_
   simp only [price_europeanCall_of_numeraire_exp (r := 0) hN, neg_zero, zero_mul, Real.exp_zero,

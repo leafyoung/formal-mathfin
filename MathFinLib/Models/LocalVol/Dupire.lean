@@ -1340,7 +1340,7 @@ theorem isNormalizedCallPrice_callSurface (t : ℝ) {F : ℝ} (hF : 0 < F)
     (hmean : ∫ ω, X (Real.toNNReal t) ω ∂μ = F) :
     IsNormalizedCallPrice fun k ↦ callSurface μ X t (k * F) / F := by
   have h := isNormalizedCallPrice_integral_call (μ := μ) (X := fun ω ↦ X (Real.toNNReal t) ω / F)
-    (hX.div_const F) (fun ω ↦ div_pos (hpos ω) hF)
+    (hX.div_const F) (Eventually.of_forall fun ω ↦ (div_pos (hpos ω) hF).le)
     (by rw [integral_div, hmean, div_self hF.ne'])
   have hfun : (fun k ↦ callSurface μ X t (k * F) / F)
       = fun k ↦ ∫ ω, max (X (Real.toNNReal t) ω / F - k) 0 ∂μ := by
