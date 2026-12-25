@@ -797,9 +797,9 @@
     "mf-american-call-dividends": {
       "benchmark_file": "american_options.json",
       "date": "2026-12-25",
-      "elapsed_s": 6.4,
-      "input_hash": "46f8deeaf68d4ae5cb2b60e46255a609ae27107e29f1aa86351493e1dd545d09",
-      "verified_at_commit": "0a44080"
+      "elapsed_s": 8.9,
+      "input_hash": "47b0e66d9995790fef493c4c0e16a1e17173f44d43b3bab9d1f176e1a50eccd4",
+      "verified_at_commit": "3a23ac1"
     },
     "mf-american-ge-european": {
       "benchmark_file": "american_options.json",
