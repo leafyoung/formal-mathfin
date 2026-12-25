@@ -6506,6 +6506,13 @@
       "input_hash": "eefb07aed7e7ef75cd7815d4a43b47d0657379f5e7ef01a496853dd68e76b628",
       "verified_at_commit": "4323d24"
     },
+    "mf-llamma-band-identities": {
+      "benchmark_file": "defi.json",
+      "date": "2026-12-25",
+      "elapsed_s": 8.7,
+      "input_hash": "1430301a3b7702d0e4c9d47df2fe815739dbe321cc3d6f9971c7e3edcc30eebb",
+      "verified_at_commit": "c39fc90"
+    },
     "mf-log-contract-any-law": {
       "benchmark_file": "jumps_and_variance_swaps.json",
       "date": "2026-12-22",
