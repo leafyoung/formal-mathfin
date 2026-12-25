@@ -65,9 +65,13 @@ The next rungs, each carried by an open issue; the blueprint's
   [`hjm-program.md`](hjm-program.md#what-is-open)).
 * **Jumps.** The compound-Poisson jump-diffusion ([#305](https://github.com/formal-applied-math/mathfinlib/issues/305))
   is in the library with càdlàg paths (`exists_jumpDiffusionDrivers`), and its price solves
-  `dS = S₋ dX` (`JumpDiffusionDrivers.jumpDiffusionPrice_ae_eq_add_integral`). It supplies the
-  process for the Itô–Lévy formula ([#132](https://github.com/formal-applied-math/mathfinlib/issues/132))
-  and the pricing PIDE ([#133](https://github.com/formal-applied-math/mathfinlib/issues/133)).
+  `dS = S₋ dX` (`JumpDiffusionDrivers.jumpDiffusionPrice_ae_eq_add_integral`). With random
+  coefficients it satisfies the Itô–Lévy formula and, for a bounded `σ`, a bounded `f'` and a bounded
+  jump term, solves the martingale problem of its generator
+  (`JumpDiffusionDrivers.ito_levy_formula_jumps`, `JumpDiffusionDrivers.martingale_generator`); the
+  general form covers infinitely many jumps of finite variation (`IsItoLevyProcess.ito_levy_formula`). Next is
+  the pricing PIDE ([#133](https://github.com/formal-applied-math/mathfinlib/issues/133)). The formula
+  with compensated small jumps is open.
 * **Coherence.** The [pricing trunk](architecture.md#the-pricing-trunk) now connects each
   price in the audited inventory to the shared pricing functional. Connect corpus results to
   proved nodes and add the intermediate theorems that shorten their dependency paths.
@@ -88,7 +92,8 @@ papers, so these three are well measured.
   Kramkov–Schachermayer's utility maximisation in incomplete markets, and Fleming–Soner's
   controlled Markov processes. Since this count, Merton's problem without consumption and the
   verification theorem behind it are proved (`thm:merton-adapted-strategies`,
-  `thm:hjb-verification`; 2026-12-23).
+  `thm:hjb-verification`; 2026-12-23), and the verification theorem on an infinite horizon
+  (`thm:hjb-verification-infinite-horizon`; 2026-12-25).
 * **Market microstructure** (`choice/trading`): 6.7% of the field, 1.2% of the library (11
   entries, three proved nodes). It rests on Almgren–Chriss optimal execution, Kyle's insider
   trading model and Avellaneda–Stoikov market making.
@@ -114,7 +119,7 @@ An arrow means that the second result is proved with the first.
 theorem.
 
 * Consumption and an infinite horizon: `thm:hjb-verification-infinite-horizon` →
-  `thm:merton-consumption` → `thm:davis-norman`.
+  `thm:merton-consumption` → `thm:davis-norman`, the first one proved.
 * Duality: `def:utility-conjugate` → `thm:abstract-utility-duality` → `thm:kramkov-schachermayer`,
   and → `thm:robust-utility-duality`, all four proved. The same abstract theorem gives
   `thm:transaction-cost-duality`.
@@ -134,17 +139,74 @@ auctions and the Poisson random measure.
 * Order flow: `def:hawkes-process` → `thm:hawkes-nearly-unstable`.
 
 Some planned results stood alone because a definition or a theorem below them was missing. Those are
-on the frontier too: the derivative of a solution in its starting point, the Malliavin derivative,
-viscosity solutions, and the tails of random sums and perpetuities. The integral of integrands that
-are not locally bounded, the optional decomposition for continuous prices and Donsker's theorem were
-among them and are proved (`def:stochastic-integral-general`,
-`thm:optional-decomposition-continuous`, `thm:donsker-invariance`).
+on the frontier too: the tails of random sums and perpetuities. The integral of integrands that are
+not locally bounded, the optional decomposition for continuous prices, Donsker's theorem, the
+derivative of a solution in its starting point, the Malliavin derivative on Brownian paths, and
+viscosity solutions with their comparison theorem were among them and are proved
+(`def:stochastic-integral-general`, `thm:optional-decomposition-continuous`,
+`thm:donsker-invariance`, `thm:sde-flow-derivative`, `def:malliavin-derivative`,
+`def:viscosity-solution`, `thm:hjb-viscosity-comparison`).
+
+## Four more roads (2026-12-25)
+
+Seventy planned results, each with a statement checked against its source or derived again, and an
+issue that says what is there and what is missing. An arrow means that the second result is proved
+with the first.
+
+**Insurance.** Starts from the reserves, the Cox construction of a lifetime and the layers of a
+reinsurance contract.
+
+* Reinsurance and retirement as control problems: `thm:excess-of-loss-optimal`,
+  `thm:lifetime-ruin-investment`, `thm:merton-life-insurance`.
+* Between insurers: `thm:reinsurance-layers` → `thm:bowley-reinsurance`, and
+  `thm:conditional-mean-sharing`.
+* Premiums, reserves and lifetimes: `thm:additive-premium-principles`, `thm:exact-credibility`,
+  `thm:chain-ladder-poisson-likelihood`, `thm:forward-mortality-drift`, `thm:optimal-tontine`.
+* Liabilities in a market: `thm:risk-minimising-payment-processes`,
+  `thm:indifference-price-independent-risk`.
+
+**Rates and credit.** Starts from the drift condition of forward rates and the Cox default time.
+
+* What forces a model: `thm:affine-term-structure-necessary`, `thm:nelson-siegel-inconsistent`,
+  `thm:long-rates-never-fall`, `thm:positive-rates-potential`.
+* Existence: `thm:affine-diffusion-canonical`, `thm:hjmm-existence`.
+* A general default time: `thm:hazard-process-pricing` → `thm:immersion-hypothesis` →
+  `thm:default-density`, and → `thm:incomplete-information-intensity`.
+* Many names: `thm:granular-portfolio`, `thm:default-clustering-limit`,
+  `thm:eisenberg-noe-clearing`.
+
+**Volatility and exercise.** Starts from Heston's characteristic function, the American put and the
+embedding of laws in Brownian motion.
+
+* Rough and explosive volatility: `thm:stochastic-volterra-existence` → `thm:rough-heston-cf`, and
+  `thm:stochastic-vol-martingality`, `thm:heston-moment-explosion`.
+* American claims in continuous time: `thm:snell-envelope-continuous` →
+  `thm:american-superhedging-duality` → `thm:american-put-superhedging-price`, and
+  `thm:american-obstacle-viscosity`.
+* Bounds from the law at maturity: `thm:azema-yor-lookback-bound`,
+  `thm:root-rost-variance-bound`, `thm:martingale-transport-duality`.
+* Simulation: `thm:euler-maruyama-rates`, `thm:bismut-elworthy-li`,
+  `thm:binomial-american-put-rate`.
+
+**Risk, statistics and portfolios.** Starts from convex risk measures, the central limit theorem and
+the integral against a semimartingale.
+
+* What the axioms force: `thm:law-invariant-fatou` → `thm:kusuoka` →
+  `thm:coherent-elicitable-expectile`, and `thm:schmeidler-representation`.
+* Extremes: `def:regular-variation` → `thm:fisher-tippett-gnedenko` →
+  `thm:pickands-balkema-de-haan`, and → `thm:hill-estimator`.
+* Volatility from data: `thm:realised-variance-clt` → `thm:realised-variance-two-scales`.
+* Portfolios without a model: `thm:functionally-generated-portfolios` →
+  `thm:relative-arbitrage-volatility`, and `thm:universal-portfolio`.
+
+One more closes a gap in the control part: `thm:hjb-value-viscosity`, the value function as the
+viscosity solution of its equation, where the verification theorem needs a smooth one.
 
 ## What stays out
 
 Results that need mathematics Mathlib or BrownianMotion does not yet have, and that the library
 should not build for itself, are labelled `status:blocked-upstream`. The label is for the exception:
 a missing definition that the library can write down is planned here instead, as the noncentral
-chi-squared law is for the CEV price. [`upstreaming.md`](upstreaming.md) logs what the library
+chi-squared law was for the CEV price. [`upstreaming.md`](upstreaming.md) logs what the library
 contributes back. The library depends on Mathlib and BrownianMotion only. A third dependency is a
 decision for the maintainer, not a convenience.
