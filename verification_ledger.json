@@ -699,23 +699,23 @@
     "mf-aave-health-factor-first-passage-liquidation-probability": {
       "benchmark_file": "defi.json",
       "date": "2026-12-25",
-      "elapsed_s": 2.7,
-      "input_hash": "0880d6af84549233e02ac3f24f3e70e7d4586e6810e074c5e04c4e8f40992158",
-      "verified_at_commit": "3de8f00"
+      "elapsed_s": 3.0,
+      "input_hash": "2e5b115ab847391e7928febd6caaebe34c97b47b9c0c47310615846173c169a4",
+      "verified_at_commit": "5d20eca"
     },
     "mf-aave-health-factor-terminal-liquidation-probability": {
       "benchmark_file": "defi.json",
       "date": "2026-12-25",
-      "elapsed_s": 1.8,
-      "input_hash": "e9564b6ce841e076a4b02ea3c2ac65ae6bbc1821ee7216c3cb72df7823f739e0",
-      "verified_at_commit": "3de8f00"
+      "elapsed_s": 2.5,
+      "input_hash": "0989bbf0a2e3198177d981aea64a215ef051f2deeab31a6c58259872e770cc31",
+      "verified_at_commit": "5d20eca"
     },
     "mf-aave-health-factor-v2-liquidation-bounds": {
       "benchmark_file": "defi.json",
       "date": "2026-12-25",
-      "elapsed_s": 2.5,
-      "input_hash": "43b938e37496bcf49e3be69884ddee7835d8042c003b22fc691d34f16001ab7f",
-      "verified_at_commit": "3de8f00"
+      "elapsed_s": 2.4,
+      "input_hash": "1d3ca32c1fc541f7a57364fce80cce0723e178b315d895e56e4943398b73a50a",
+      "verified_at_commit": "5d20eca"
     },
     "mf-abcd-black76-rms-volatility": {
       "benchmark_file": "interest_rates.json",
