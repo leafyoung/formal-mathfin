@@ -102,7 +102,11 @@
         ],
         "difficulty": "introductory",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the conjunction. First conjunct: re-export of MathFinLib.DeFi.Aave.tendsto_liquidityIndexStep_pow (MathFinLib/Markets/DeFi/Aave.lean), which instantiates MathFinLib.tendsto_one_add_div_pow_inv_zcbPrice (MathFinLib/Models/Rates/PeriodicCompounding.lean) against the library's zero-coupon bond zcbPrice (MathFinLib/Models/Rates/ZCB.lean). Second conjunct: MathFinLib.DeFi.Aave.tendsto_liquidityIndexStep_rpow_sub_threeTerm, proved from Mathlib's Taylor theorem with Peano remainder (Real.taylor_tendsto) applied to (1+x)^α on x > −1. SCOPE: constant rate and utilization; the per-period growth factor is the library's liquidityIndexStep, and the compounding along equal period splits is the statement's own construction; the whitepaper's §4.1 infinite binomial series is not derived — only the three-term asymptotic remainder is claimed — and the whitepaper's 'slight underpayment' remark is prose and is not claimed. Rates that change between periods, and the reserve-factor split of the deployed rate strategy, are not covered."
+        "formalization_scope": "Full formal proof of the conjunction. First conjunct: re-export of MathFinLib.DeFi.Aave.tendsto_liquidityIndexStep_pow (MathFinLib/Markets/DeFi/Aave.lean), which instantiates MathFinLib.tendsto_one_add_div_pow_inv_zcbPrice (MathFinLib/Models/Rates/PeriodicCompounding.lean) against the library's zero-coupon bond zcbPrice (MathFinLib/Models/Rates/ZCB.lean). Second conjunct: MathFinLib.DeFi.Aave.tendsto_liquidityIndexStep_rpow_sub_threeTerm, proved from Mathlib's Taylor theorem with Peano remainder (Real.taylor_tendsto) applied to (1+x)^α on x > −1. SCOPE: constant rate and utilization; the per-period growth factor is the library's liquidityIndexStep, and the compounding along equal period splits is the statement's own construction; the whitepaper's §4.1 infinite binomial series is not derived — only the three-term asymptotic remainder is claimed — and the whitepaper's 'slight underpayment' remark is prose and is not claimed. Rates that change between periods, and the reserve-factor split of the deployed rate strategy, are not covered.",
+        "provenance": {
+          "model": "ZCode/GLM-5.3-flash",
+          "note": "GLM-5.3-flash drafted the theorem, the Taylor-theorem proof, the corpus entry and the checks; each round of the run's review gate re-derived the mathematics independently before filing."
+        }
       }
     },
     {
