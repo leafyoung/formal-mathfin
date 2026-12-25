@@ -916,6 +916,7 @@ label = "thm:exact-credibility"
 title = "Exact credibility for exponential families (Jewell)"
 statement = "Let ν be a σ-finite measure on ℝ, let b(θ) = log ∫ exp(θx) ν(dx), and let the set Θ of θ with b(θ) finite be a nonempty open interval. Take n₀ > 0 and x₀ in the interior of the convex hull of the support of ν. Then exp(n₀(x₀θ − b(θ))) is integrable over Θ. Give θ the prior density proportional to it, and let X_1, …, X_n be, given θ, independent with law exp(θx − b(θ)) ν(dx). Then b′(θ), the mean of one observation given θ, is integrable, E[b′(θ)] = x₀, and E[b′(θ) | X_1, …, X_n] = (n₀x₀ + X_1 + … + X_n)/(n₀ + n) almost surely: the Bayes premium is the affine credibility premium."
 uses = []
+core = ["mf-normal-normal-credibility"]
 area = "valuation/insurance"
 family = "insurance"
 ground = "Mathlib's exponential tilting and the derivatives of the cumulant generating function, integration by parts on an interval, and conditional distributions with Bayes' rule"
