@@ -62,8 +62,9 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbability
 
 omit [IsProbabilityMeasure P] in
 /-- A family whose full vector has a Gaussian law is a Gaussian process. -/
-private lemma isGaussianProcess_of_hasGaussianLaw {ι : Type*} [Fintype ι] {X : ι → Ω → ℝ}
+private lemma isGaussianProcess_of_hasGaussianLaw {ι : Type*} [Finite ι] {X : ι → Ω → ℝ}
     (h : HasGaussianLaw (fun ω ↦ (X · ω)) P) : IsGaussianProcess X P := by
+  have : Fintype ι := Fintype.ofFinite ι
   refine ⟨fun I ↦ ?_⟩
   let L : (ι → ℝ) →L[ℝ] ((i : I) → ℝ) := .pi fun x : I ↦ .proj (x : ι)
   have heq : (fun ω ↦ I.restrict (X · ω)) = fun ω ↦ L (X · ω) := rfl
@@ -182,7 +183,7 @@ theorem condExp_latent_gaussian {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω �
     have := i.isLt
     have hn : 0 < n := by omega
     have hnz : ((n : ℝ)) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    show cov[W, (fun (ω : Ω) ↦ Θ ω + ε i ω); P] = 0
+    change cov[W, (fun (ω : Ω) ↦ Θ ω + ε i ω); P] = 0
     rw [hWdef, show ((fun ω : Ω ↦ Θ ω + ε i ω) = Θ + ε i) from rfl,
       covariance_fun_sub_left (hΘmem2.const_mul (1 - Z)) hZsum (hXi i),
       covariance_const_mul_left, covariance_const_mul_left,
@@ -262,7 +263,7 @@ theorem condExp_latent_gaussian {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω �
       (fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω) inferInstance] G := by
     have hcomap : MeasurableSpace.comap G inferInstance ≤
         MeasurableSpace.comap (fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω) inferInstance := by
-      show MeasurableSpace.comap
+      change MeasurableSpace.comap
         ((fun v : Fin n → ℝ ↦ m + Z * ((∑ i, v i) / (n : ℝ) - m)) ∘
           (fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω)) inferInstance ≤
         MeasurableSpace.comap (fun (ω : Ω) (i : Fin n) ↦ Θ ω + ε i ω) inferInstance
@@ -378,11 +379,12 @@ theorem mse_ge_credibilityPremium {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω
     (hpair (some i) (some j) (by intro hc; exact hij (Option.some.inj hc))).covariance_eq_zero
       (hεmem2 i) (hεmem2 j)
   have hcovXij : ∀ i j : Fin n,
-      cov[(fun ω ↦ Θ ω + ε i ω), (fun ω ↦ Θ ω + ε j ω); P] = (a : ℝ) + if i = j then (s : ℝ) else 0 := by
+      cov[(fun ω ↦ Θ ω + ε i ω), (fun ω ↦ Θ ω + ε j ω); P]
+        = (a : ℝ) + if i = j then (s : ℝ) else 0 := by
     intro i j
-    show cov[(fun ω ↦ Θ ω + ε i ω), Θ + ε j; P] = (a : ℝ) + if i = j then (s : ℝ) else 0
+    change cov[(fun ω ↦ Θ ω + ε i ω), Θ + ε j; P] = (a : ℝ) + if i = j then (s : ℝ) else 0
     rw [covariance_add_right (hXmem2 i) hΘmem2 (hεmem2 j)]
-    show cov[Θ + ε i, Θ; P] + cov[Θ + ε i, ε j; P] = (a : ℝ) + if i = j then (s : ℝ) else 0
+    change cov[Θ + ε i, Θ; P] + cov[Θ + ε i, ε j; P] = (a : ℝ) + if i = j then (s : ℝ) else 0
     rw [covariance_add_left hΘmem2 (hεmem2 i) hΘmem2,
       covariance_self hΘmem2.aemeasurable, hΘVar, hcovεΘ i,
       covariance_add_left hΘmem2 (hεmem2 i) (hεmem2 j), hcovΘε j]
@@ -414,7 +416,9 @@ theorem mse_ge_credibilityPremium {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω
   have hEX : ∫ ω, X ω ∂P = (n : ℝ) * m := by
     rw [hXdef]
     simp only []
-    rw [integral_finsetSum Finset.univ (fun i (_ : i ∈ Finset.univ) ↦ (hXmem2 i).integrable one_le_two)]
+    have hintX : ∀ i : Fin n, Integrable (fun ω ↦ Θ ω + ε i ω) P :=
+      fun i ↦ (hXmem2 i).integrable one_le_two
+    rw [integral_finsetSum Finset.univ fun i (_ : i ∈ Finset.univ) ↦ hintX i]
     have hi : ∀ i : Fin n, ∫ a, (fun ω ↦ Θ ω + ε i ω) a ∂P = m := fun i ↦ by
       simp only []
       rw [integral_add ((hΘg.memLp_two).integrable one_le_two)
@@ -426,7 +430,7 @@ theorem mse_ge_credibilityPremium {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω
     rw [hXdef]
     rw [covariance_fun_sum_right' (fun i (_ : i ∈ Finset.univ) ↦ hXmem2 i) hΘmem2]
     have hi : ∀ i : Fin n, cov[Θ, fun ω ↦ Θ ω + ε i ω; P] = (a : ℝ) := fun i ↦ by
-      show cov[Θ, Θ + ε i; P] = (a : ℝ)
+      change cov[Θ, Θ + ε i; P] = (a : ℝ)
       rw [covariance_add_right hΘmem2 hΘmem2 (hεmem2 i),
         covariance_self hΘmem2.aemeasurable, hΘVar, hcovΘε i, add_zero]
     rw [Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) ↦ hi i]
