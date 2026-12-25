@@ -215,8 +215,8 @@ measure, and optional stopping at a rule bounded by `T`
 `blackApproximation_le_americanPrice` consumes; the driver's paths are assumed
 continuous at every point, which is what the optional-stopping theorem consumes (an
 `IsBrownianReal` driver has them only almost surely). The strike and the spot are taken
-strictly positive, the family's convention; at a zero strike the statement degenerates to
-the martingale's optional-stopping equality. -/
+strictly positive, the family's convention; at a zero strike and no dividend the statement
+degenerates to the martingale's optional-stopping equality. -/
 theorem expectedExercise_le_spot
     (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
     (hcont : ∀ ω, Continuous (W · ω))
@@ -226,7 +226,7 @@ theorem expectedExercise_le_spot
     ∫ ω, (market μ hWmeas S₀ m r σ).exerciseValue
         (dividendCallExercise D K r t₁) (θ.time ω) ω
         ∂ (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) ≤ S₀ := by
-  set Q := constGirsanovMeasure hW hWmeas ((m - r) / σ) H with hQdef
+  set Q := constGirsanovMeasure hW hWmeas ((m - r) / σ) H
   set X : ℝ≥0 → Ω → ℝ := fun t ↦ (market μ hWmeas S₀ m r σ).deflated () (min t T) with hX
   have hQprob := constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
   have hQμ := (isEquivProbMeasure_constGirsanovMeasure hW hWmeas ((m - r) / σ) H).ac
