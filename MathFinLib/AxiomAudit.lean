@@ -5788,6 +5788,10 @@ over the second-maturity forward `fxForward S₁ r δ (T − t₁)`. -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.DeFi.bandEdges_ratio
 
+/-- info: 'MathFinLib.DeFi.bandUpperPrice_pos' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.bandUpperPrice_pos
+
 /-- info: 'MathFinLib.DeFi.bandUpperPrice_lt_of_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.DeFi.bandUpperPrice_lt_of_lt

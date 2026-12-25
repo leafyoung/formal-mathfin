@@ -512,13 +512,14 @@ One `full` entry, `mf-llamma-band-identities` in `benchmarks/defi.json` (its sev
 Egorov's crvUSD whitepaper (2022), eq. (1)–(13). The band lattice: the two edge prices of band
 `n` are `((A−1)/A)^n·p_base` and `((A−1)/A)^(n+1)·p_base` (eq. (11)), in the constant ratio
 `(A−1)/A` (eq. (2), `bandEdges_ratio`); for `A > 1` and `p_base > 0` the top edge price is
-positive and strictly decreases in the band index (`bandUpperPrice_lt_of_lt`), and adjacent
+positive (`bandUpperPrice_pos`) and strictly decreases in the band index
+(`bandUpperPrice_lt_of_lt`), and adjacent
 bands share an edge (`bandUpperPrice_succ_eq_bandLowerPrice`), which makes the current up
 price of one band equal the current down price of the next — the no-gap condition of
 eq. (12)/(13) in the `n+1` form (`currentUp_eq_currentDown_succ`). The band invariant: the
 virtual balances of eq. (3) multiply to `p_o·A·(A−1)·y₀²` (`virtualF_mul_virtualG`), and at
-the band top the amplified invariant of eq. (1) is `p_o·A²·y₀²` (eq. (4),
-`llammaInvariant_at_top`).
+the band top, where the band holds only collateral (`x = 0`, `y = y₀`, `p_o = p_up`), the
+amplified invariant of eq. (1) is `p_o·A²·y₀²` (eq. (4), `llammaInvariant_at_top`).
 
 The per-band reduction: at a fixed oracle price the band is the library's constant-product pool
 at the shifted reserves `(x + f, y + g)` — the squared two-token equal-weight constant-mean

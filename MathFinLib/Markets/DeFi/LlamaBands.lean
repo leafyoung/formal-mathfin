@@ -34,9 +34,9 @@ Inside one band, trading works on **virtual balances**. For stablecoin
 amount `x`, collateral amount `y`, oracle price `p_o`, band top `p_up` and
 deposit measure `y₀`, the virtual balances are `virtualF` and `virtualG`
 (eq. (3)); their product is `p_o · A · (A − 1) · y₀²`
-(`virtualF_mul_virtualG`), and at the band's top, where `p_o = p_up`,
-the invariant equals `p_o · A² · y₀²` (eq. (4),
-`llammaInvariant_at_top`).
+(`virtualF_mul_virtualG`), and at the band's top, where `p_o = p_up` and the band
+holds only collateral (`x = 0`, `y = y₀`), the invariant equals `p_o · A² · y₀²`
+(eq. (4), `llammaInvariant_at_top`).
 
 The per-band reduction: at a fixed oracle price the band is exactly the
 library's constant-product pool of `ConstantProductAMM.lean` on the
@@ -82,8 +82,8 @@ liquidation dynamic are not covered.
   equals the "current down" price of band `n + 1` — the no-gap condition
   of eq. (12)/(13).
 * `virtualF_mul_virtualG`: `f · g = p_o · A · (A − 1) · y₀²`.
-* `llammaInvariant_at_top`: at the band top the invariant is
-  `p_o · A² · y₀²` (eq. (4)).
+* `llammaInvariant_at_top`: at the band top, where the band holds only collateral
+  (`x = 0`, `y = y₀`, `p_o = p_up`), the invariant is `p_o · A² · y₀²` (eq. (4)).
 * `bandInvariantSq_eq`, `bandSwapOut_eq`, `bandSwap_preserves_invariant`,
   `bandSpotPrice_eq`: the per-band reduction to the constant-product pool
   at shifted reserves `(x + f, y + g)`.
