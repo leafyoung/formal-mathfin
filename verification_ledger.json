@@ -2803,6 +2803,13 @@
       "input_hash": "d00c3e2a1f26de932dc5c9e7e7afa15a8304db0892953e9f7300df5bda89a026",
       "verified_at_commit": "ba646252b"
     },
+    "mf-competitive-storage": {
+      "benchmark_file": "commodities.json",
+      "date": "2026-12-26",
+      "elapsed_s": 2.4,
+      "input_hash": "41b50009f834036d16a064b36d87f7a0f1caf9c212bb7b8a75a4a900c13bf70b",
+      "verified_at_commit": "01eb42bab"
+    },
     "mf-complete-expectation-integral": {
       "benchmark_file": "actuarial.json",
       "date": "2026-12-22",
