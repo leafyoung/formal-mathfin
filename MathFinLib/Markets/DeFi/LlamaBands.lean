@@ -45,7 +45,8 @@ library's constant-product pool of `ConstantProductAMM.lean` on the
 constant-mean invariant at those reserves (`bandInvariantSq_eq`), a swap
 inside the band has the constant-product out-amount at those reserves
 (`bandSwapOut_eq`) and preserves the invariant (`bandSwap_preserves_invariant`),
-and the band's price is the pool's internal price (`bandSpotPrice_eq`).
+and the band's price is the pool's internal price (`bandSpotPrice_eq`; the whitepaper's
+eq. (5) prints the reciprocal ratio).
 The statements name the tagged two-token specialisations
 (`constantMeanInvariant_two_sq_eq`, `spotPrice_two_eq_internalPrice`,
 `swapOut_two_eq_swapOutput`) applied at the shifted reserves.
@@ -128,14 +129,17 @@ noncomputable def virtualF (A p_o p_up y₀ : ℝ) : ℝ :=
 noncomputable def virtualG (A p_o p_up y₀ : ℝ) : ℝ :=
   p_up / p_o * (A - 1) * y₀
 
-/-- **Current down price** `p_cd`: the price the band trades down to, `p_o³/p_up²`,
-found by substituting `x = 0` into the invariant (eq. (8)). A price for `p_o, p_up > 0`. -/
+/-- **Current down price** `p_cd`: the price the band trades down to, `p_o³/p_up²` —
+the pool's price at the all-collateral state. The whitepaper finds it by substituting
+`x = 0` into the invariant equation (eq. (8)); transcribed here as a definition. A
+price for `p_o, p_up > 0`. -/
 noncomputable def currentDownPrice (p_o p_up : ℝ) : ℝ :=
   p_o ^ 3 / p_up ^ 2
 
-/-- **Current up price** `p_cu`: the price the band trades up to, `p_o³/p_down²`,
-found by substituting `y = 0` into the invariant (eq. (8)). A price for
-`p_o, p_down > 0`. -/
+/-- **Current up price** `p_cu`: the price the band trades up to, `p_o³/p_down²` —
+the pool's price at the all-stablecoin state. The whitepaper finds it by substituting
+`y = 0` into the invariant equation (eq. (8)); transcribed here as a definition. A
+price for `p_o, p_down > 0`. -/
 noncomputable def currentUpPrice (p_o p_down : ℝ) : ℝ :=
   p_o ^ 3 / p_down ^ 2
 
@@ -169,8 +173,9 @@ theorem bandUpperPrice_pos (A p_base : ℝ) (hA : 1 < A) (hp : 0 < p_base) (n : 
   exact mul_pos (pow_pos hr n) hp
 
 /-- **Band top prices strictly decrease in the band index**: `m < n` puts band `n`
-strictly above band `m` in price. The `(0, 1)` band ratio `(A − 1)/A` (`A > 1`) raised
-to a higher power is smaller; `p_base > 0` passes the order to the price. -/
+strictly below band `m` in price (higher indices are lower down the price axis). The
+`(0, 1)` band ratio `(A − 1)/A` (`A > 1`) raised to a higher power is smaller;
+`p_base > 0` passes the order to the price. -/
 theorem bandUpperPrice_lt_of_lt (A p_base : ℝ) (hA : 1 < A) (hp : 0 < p_base)
     {m n : ℕ} (hmn : m < n) :
     bandUpperPrice A p_base n < bandUpperPrice A p_base m := by
@@ -210,13 +215,16 @@ theorem virtualF_mul_virtualG (A p_o p_up y₀ : ℝ) (hp_up : p_up ≠ 0) :
 
 /-- **The invariant at the band top** (eq. (4)): at `p_o = p_up` — the point where
 the band holds only collateral, `x = 0` and `y = y₀` — the amplified invariant is
-`p_o · A² · y₀²`, for `p_o ≠ 0`. -/
-theorem llammaInvariant_at_top (A p_o y₀ : ℝ) (hp_o : p_o ≠ 0) :
+`p_o · A² · y₀²`. At `p_o = 0` both sides vanish, so no condition on `p_o` is
+needed. -/
+theorem llammaInvariant_at_top (A p_o y₀ : ℝ) :
     llammaInvariant 0 y₀ (virtualF A p_o p_o y₀) (virtualG A p_o p_o y₀)
       = p_o * A ^ 2 * y₀ ^ 2 := by
-  unfold llammaInvariant virtualF virtualG
-  field_simp
-  ring
+  rcases eq_or_ne p_o 0 with rfl | hp_o
+  · simp [llammaInvariant, virtualF, virtualG]
+  · unfold llammaInvariant virtualF virtualG
+    field_simp
+    ring
 
 /-- **The band invariant is the squared two-token constant-mean invariant at the
 shifted reserves**: with the virtual balances `f`, `g` fixed (the oracle price fixed),
@@ -258,9 +266,11 @@ theorem bandSwap_preserves_invariant (x y f g Δ : ℝ) (hx : 0 < x + f) (hΔ : 
 /-- **The band's price is the pool's internal price at the shifted reserves**: the
 equal-weight two-token constant-mean spot price `spotPrice ![x + f, y + g] ![1/2, 1/2]
 0 1` is the constant-product internal price `(y + g)/(x + f)` — the tagged
-specialisation `spotPrice_two_eq_internalPrice` at the shifted reserves. The price
-reading is for positive reserves `(x + f, y + g)`; on a zero shifted stablecoin
-reserve the internal price is junk. -/
+specialisation `spotPrice_two_eq_internalPrice` at the shifted reserves. This is the
+collateral-out per stablecoin-in direction; the whitepaper's eq. (5) prints the band's
+price as `p = (f + x)/(g + y)`, the same ratio reciprocated (stablecoin-out per
+collateral-in). The price reading is for positive reserves `(x + f, y + g)`; on a zero
+shifted stablecoin reserve the internal price is junk. -/
 theorem bandSpotPrice_eq (x y f g : ℝ) :
     spotPrice (![x + f, y + g] : Fin 2 → ℝ) ![1 / 2, 1 / 2] 0 1
       = internalPrice (x + f) (y + g) :=

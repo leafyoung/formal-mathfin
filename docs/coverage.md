@@ -507,7 +507,7 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ### crvUSD LLAMMA band identities (2026-12-25)
 
-One `full` entry, `mf-llamma-band-identities` (`benchmarks/defi.json`'s seventeenth), in
+One `full` entry, `mf-llamma-band-identities` in `benchmarks/defi.json` (its seventeenth), in
 [LlamaBands](../MathFinLib/Markets/DeFi/LlamaBands.lean). All formulas are transcribed from
 Egorov's crvUSD whitepaper (2022), eq. (1)–(13). The band lattice: the two edge prices of band
 `n` are `((A−1)/A)^n·p_base` and `((A−1)/A)^(n+1)·p_base` (eq. (11)), in the constant ratio
@@ -526,13 +526,17 @@ invariant there is the amplified invariant (`bandInvariantSq_eq`), a swap of sta
 constant-product out-amount at those reserves (`bandSwapOut_eq`), trading preserves the
 amplified invariant (`bandSwap_preserves_invariant`), and the band's price is the pool's
 internal price (`bandSpotPrice_eq`). The reduction is the tagged two-token specialisations of
-`thm:balancer-invariant` applied at the shifted reserves.
+`thm:balancer-invariant` applied at the shifted reserves. The whitepaper's eq. (5) prints the
+band price as `p = (f + x)/(g + y)`, the cost in stablecoin of one unit of collateral; the
+library's `spotPrice` and `internalPrice` are the same ratio reciprocated, and the
+spot-price theorem states the library-internal direction.
 
 Not proved: the quadratic that solves for `y₀` (eq. (6)/(7), the `get_y0` computation), the
 whitepaper's derivation of the current prices (eq. (8)) from that quadratic — the no-gap
-identity here is proved from the band-lattice arithmetic instead — and the adiabatic end-state
-formulas (eq. (9)/(10), reported as numeric computations without a closed form) and the
-liquidation dynamic.
+identity here is proved from the band-lattice arithmetic instead — the printed orientation of
+eq. (5) (the theorem proves the library-internal direction, whose reciprocal is the printed
+form), and the adiabatic end-state formulas (eq. (9)/(10), reported as numeric computations
+without a closed form) and the liquidation dynamic.
 
 ### One Itô integral (2026-12-25)
 
