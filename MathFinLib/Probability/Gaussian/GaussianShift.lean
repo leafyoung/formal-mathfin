@@ -20,10 +20,12 @@ and the smoothed function `x ↦ E[p(x + U)]` moves its dependence on `x` into t
 The standard normal law, its density and the law of an independent pair are written `γ`, `ρ` and
 `ν` in the scope `MathFinLib.StandardNormal`, declared here and opened where it is used.
 
-The smoothing of a Borel function `p` with `|p y| ≤ A|y| + C` almost everywhere is therefore
-differentiable, with derivative `E[U p(x + U)]`. `FeynmanKacHeatEquation.hasDerivAt_feynmanU_x`
-is the heat-flow version for a continuous function dominated by `exp`; here `p` need not be
-continuous, and the bound may fail on a null set.
+The smoothing of a Borel function `p` is therefore differentiable, with derivative `E[U p(x + U)]`:
+`hasDerivAt_integral_comp_add_gaussianReal_of_le_exp` assumes `|p y| ≤ A exp (B|y|)` almost
+everywhere, and `hasDerivAt_integral_comp_add_gaussianReal` the linear bound `|p y| ≤ A|y| + C`.
+`FeynmanKacHeatEquation.hasDerivAt_feynmanU_x` is the heat-flow version, for a continuous function
+dominated by `exp` at any variance; here `p` need not be continuous, and the bound may fail on a
+null set.
 
 ## Main results
 
@@ -36,8 +38,9 @@ continuous, and the bound may fail on a null set.
 * `ae_pi_gaussianReal_iff`: finitely many independent nondegenerate normal variables have, jointly,
   the null sets of Lebesgue measure.
 * `integrable_comp_add_gaussianReal`: `p(x + U)` is integrable when `|p y| ≤ A|y| + C` a.e.
-* `hasDerivAt_integral_comp_add_gaussianReal`: then `x ↦ E[p(x + U)]` has derivative
-  `E[U p(x + U)]`.
+* `hasDerivAt_integral_comp_add_gaussianReal_of_le_exp`: `x ↦ E[p(x + U)]` has derivative
+  `E[U p(x + U)]` when `|p y| ≤ A exp (B|y|)` a.e.
+* `hasDerivAt_integral_comp_add_gaussianReal`: the same under the linear bound `|p y| ≤ A|y| + C`.
 
 ## References
 
@@ -167,11 +170,11 @@ lemma integrable_abs_add_mul_abs_add_mul_exp_neg_sq (c d : ℝ) :
   (integrable_abs_add_mul_abs_add_mul_exp_neg_mul_sq c d (1 / 4) (by norm_num)).congr
     (ae_of_all _ fun z ↦ by simp only; rw [show -(1 / 4 : ℝ) * z ^ 2 = -z ^ 2 / 4 from by ring])
 
-/-- **The Gaussian smoothing of a function of linear growth is differentiable**: if
-`|p y| ≤ A|y| + C` almost everywhere, `x ↦ E[p(x + U)]` has derivative `E[U p(x + U)]` at every
+/-- **The Gaussian smoothing of a function of exponential growth is differentiable**: if
+`|p y| ≤ A exp (B |y|)` almost everywhere, `x ↦ E[p(x + U)]` has derivative `E[U p(x + U)]` at every
 point. -/
-lemma hasDerivAt_integral_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}
-    (hg : ∀ᵐ y, |p y| ≤ A * |y| + C) (x₀ : ℝ) :
+lemma hasDerivAt_integral_comp_add_gaussianReal_of_le_exp (hp : Measurable p) {A B : ℝ}
+    (hg : ∀ᵐ y, |p y| ≤ A * Real.exp (B * |y|)) (x₀ : ℝ) :
     HasDerivAt (fun x ↦ ∫ u, p (x + u) ∂γ) (∫ u, u * p (x₀ + u) ∂γ) x₀ := by
   have hρ : Measurable ρ := measurable_gaussianPDFReal _ _
   have hρ0 : ∀ x, 0 ≤ ρ x := gaussianPDFReal_nonneg _ _
@@ -183,13 +186,12 @@ lemma hasDerivAt_integral_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}
     rw [this]; congr 1 with y; ring
   rw [e1, e2]
   set K := (√(2 * Real.pi))⁻¹ * Real.exp (1 / 2) with hK
-  have hK0 : 0 ≤ K := by positivity
-  set B := |A| + |A| * |x₀| + |C| with hB
-  have hB0 : 0 ≤ B := by positivity
+  set C := |A| * Real.exp (|B| * |x₀| + 4 * B ^ 2) with hC
   let bd : ℝ → ℝ := fun y ↦
-    K * B * ((|y - x₀| + 1) * (|y - x₀| + 1) * Real.exp (-(y - x₀) ^ 2 / 4))
+    K * C * ((|y - x₀| + 1) * (|y - x₀| + 1) * Real.exp (-(1 / 8) * (y - x₀) ^ 2))
   have hbd : Integrable bd :=
-    ((integrable_abs_add_mul_abs_add_mul_exp_neg_sq 1 1).comp_sub_right x₀).const_mul (K * B)
+    ((integrable_abs_add_mul_abs_add_mul_exp_neg_mul_sq 1 1 (1 / 8) (by norm_num)).comp_sub_right
+      x₀).const_mul (K * C)
   have hρb : ∀ y x, |x - x₀| ≤ 1 → ρ (y - x) ≤ K * Real.exp (-(y - x₀) ^ 2 / 4) := by
     intro y x hx
     simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one, hK]
@@ -197,38 +199,85 @@ lemma hasDerivAt_integral_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity)
     have : (x - x₀) ^ 2 ≤ 1 := by rw [← sq_abs]; nlinarith [abs_nonneg (x - x₀)]
     nlinarith [sq_nonneg ((y - x) - (x - x₀))]
-  have hgrow : ∀ y, |p y| ≤ A * |y| + C → |p y| ≤ B * (|y - x₀| + 1) := fun y h ↦ by
+  have hg' : ∀ᵐ y, |p y| ≤ |A| * Real.exp (|B| * |x₀|) * Real.exp (|B| * |y - x₀|) := by
+    filter_upwards [hg] with y hy
     have h1 : |y| ≤ |y - x₀| + |x₀| := by simpa using abs_add_le (y - x₀) x₀
-    calc |p y| ≤ |A| * |y| + |C| := h.trans (by gcongr <;> exact le_abs_self _)
-      _ ≤ |A| * (|y - x₀| + |x₀|) + |C| := by gcongr
-      _ ≤ B * (|y - x₀| + 1) := by
-          have : 0 ≤ (|A| * |x₀| + |C|) * |y - x₀| + |A| := by positivity
-          rw [hB]; linarith
+    calc |p y| ≤ |A| * Real.exp (|B| * |y|) := by
+          refine hy.trans ?_
+          gcongr
+          · exact le_abs_self A
+          · exact le_abs_self B
+      _ ≤ |A| * Real.exp (|B| * |x₀|) * Real.exp (|B| * |y - x₀|) := by
+          rw [mul_assoc, ← Real.exp_add]
+          refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (abs_nonneg A)
+          have := mul_le_mul_of_nonneg_left h1 (abs_nonneg B)
+          linarith
+  have hsq : ∀ z : ℝ, |B| * |z| ≤ z ^ 2 / 16 + 4 * B ^ 2 := fun z ↦ by
+    nlinarith [sq_nonneg (|z| - 8 * |B|), sq_abs z, sq_abs B]
+  have hexp : ∀ z : ℝ, Real.exp (|B| * |z| - z ^ 2 / 4)
+      ≤ Real.exp (4 * B ^ 2) * Real.exp (-(1 / 8) * z ^ 2) := by
+    intro z
+    rw [show -(1 / 8 : ℝ) * z ^ 2 = -z ^ 2 / 8 from by ring, ← Real.exp_add, Real.exp_le_exp]
+    have h1 := hsq z
+    linarith [sq_nonneg z]
+  have hsplit : ∀ z : ℝ, Real.exp (|B| * |z| - z ^ 2 / 4)
+      = Real.exp (-z ^ 2 / 4) * Real.exp (|B| * |z|) := fun z ↦ by
+    rw [← Real.exp_add]; congr 1; ring
+  have ha : ∀ y, (1 : ℝ) ≤ |y - x₀| + 1 := fun y ↦ by linarith [abs_nonneg (y - x₀)]
   have hb : ∀ᵐ y, ∀ x ∈ Metric.ball x₀ 1, ‖(y - x) * ρ (y - x) * p y‖ ≤ bd y := by
-    filter_upwards [hg] with y hy x hx
+    filter_upwards [hg'] with y hy x hx
     have hx : |x - x₀| ≤ 1 := by rw [← Real.dist_eq]; exact (Metric.mem_ball.1 hx).le
     rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (hρ0 _)]
     have h1 : |y - x| ≤ |y - x₀| + 1 := by
       have := abs_sub_le y x₀ x; rw [abs_sub_comm x₀ x] at this; linarith
     calc |y - x| * ρ (y - x) * |p y|
-        ≤ (|y - x₀| + 1) * (K * Real.exp (-(y - x₀) ^ 2 / 4)) * (B * (|y - x₀| + 1)) := by
-          gcongr
-          · exact hρ0 _
-          · exact hρb y x hx
-          · exact hgrow y hy
-      _ = bd y := by simp only [bd]; ring
+        ≤ (|y - x₀| + 1) * (K * Real.exp (-(y - x₀) ^ 2 / 4))
+            * (|A| * Real.exp (|B| * |x₀|) * Real.exp (|B| * |y - x₀|)) :=
+          mul_le_mul (mul_le_mul h1 (hρb y x hx) (hρ0 _) (by positivity)) hy (abs_nonneg _)
+            (by positivity)
+      _ = K * (|A| * Real.exp (|B| * |x₀|))
+            * ((|y - x₀| + 1)
+              * (Real.exp (-(y - x₀) ^ 2 / 4) * Real.exp (|B| * |y - x₀|))) := by ring
+      _ ≤ K * (|A| * Real.exp (|B| * |x₀|))
+            * ((|y - x₀| + 1) * (Real.exp (4 * B ^ 2) * Real.exp (-(1 / 8) * (y - x₀) ^ 2))) :=
+        mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left ((le_of_eq (hsplit (y - x₀)).symm).trans (hexp (y - x₀)))
+            (by positivity)) (by positivity)
+      _ = K * (|A| * (Real.exp (|B| * |x₀|) * Real.exp (4 * B ^ 2)))
+            * ((|y - x₀| + 1) * Real.exp (-(1 / 8) * (y - x₀) ^ 2)) := by ring
+      _ ≤ bd y := by
+          simp only [bd, hC, ← Real.exp_add]
+          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+          calc (|y - x₀| + 1) * Real.exp (-(1 / 8) * (y - x₀) ^ 2)
+              ≤ (|y - x₀| + 1) * ((|y - x₀| + 1) * Real.exp (-(1 / 8) * (y - x₀) ^ 2)) :=
+                mul_le_mul_of_nonneg_left
+                  (le_mul_of_one_le_left (Real.exp_nonneg _) (ha y)) (by positivity)
+            _ = (|y - x₀| + 1) * (|y - x₀| + 1) * Real.exp (-(1 / 8) * (y - x₀) ^ 2) := by ring
   have hi : Integrable fun y ↦ ρ (y - x₀) * p y := by
     refine hbd.mono' (by fun_prop) ?_
-    filter_upwards [hg] with y hy
+    filter_upwards [hg'] with y hy
     rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hρ0 _)]
     calc ρ (y - x₀) * |p y|
-        ≤ (K * Real.exp (-(y - x₀) ^ 2 / 4)) * (B * (|y - x₀| + 1)) * 1 := by
-          rw [mul_one]; gcongr
-          · exact hρb y x₀ (by simp)
-          · exact hgrow y hy
-      _ ≤ (K * Real.exp (-(y - x₀) ^ 2 / 4)) * (B * (|y - x₀| + 1)) * (|y - x₀| + 1) := by
-          gcongr; linarith [abs_nonneg (y - x₀)]
-      _ = bd y := by simp only [bd]; ring
+        ≤ (K * Real.exp (-(y - x₀) ^ 2 / 4))
+            * (|A| * Real.exp (|B| * |x₀|) * Real.exp (|B| * |y - x₀|)) :=
+          mul_le_mul (hρb y x₀ (by simp)) hy (abs_nonneg _) (by positivity)
+      _ = K * (|A| * Real.exp (|B| * |x₀|))
+            * (Real.exp (-(y - x₀) ^ 2 / 4) * Real.exp (|B| * |y - x₀|)) := by ring
+      _ ≤ K * (|A| * Real.exp (|B| * |x₀|))
+            * (Real.exp (4 * B ^ 2) * Real.exp (-(1 / 8) * (y - x₀) ^ 2)) :=
+        mul_le_mul_of_nonneg_left
+          ((le_of_eq (hsplit (y - x₀)).symm).trans (hexp (y - x₀))) (by positivity)
+      _ = K * (|A| * (Real.exp (|B| * |x₀|) * Real.exp (4 * B ^ 2)))
+            * Real.exp (-(1 / 8) * (y - x₀) ^ 2) := by ring
+      _ ≤ bd y := by
+          simp only [bd, hC, ← Real.exp_add]
+          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+          calc Real.exp (-(1 / 8) * (y - x₀) ^ 2)
+              ≤ (|y - x₀| + 1) * ((|y - x₀| + 1) * Real.exp (-(1 / 8) * (y - x₀) ^ 2)) :=
+                (le_mul_of_one_le_left (Real.exp_nonneg _) (ha y)).trans
+                  (mul_le_mul_of_nonneg_left (le_mul_of_one_le_left (Real.exp_nonneg _) (ha y))
+                    (by positivity))
+            _ = (|y - x₀| + 1) * (|y - x₀| + 1) * Real.exp (-(1 / 8) * (y - x₀) ^ 2) := by ring
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := bd)
     (F := fun x y ↦ ρ (y - x) * p y) (F' := fun x y ↦ (y - x) * ρ (y - x) * p y)
     (Metric.ball_mem_nhds x₀ one_pos)
@@ -238,6 +287,22 @@ lemma hasDerivAt_integral_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}
     ((hasDerivAt_id' x).const_sub y)).mul_const (p y)
   refine h.congr_deriv ?_
   ring
+
+/-- **The Gaussian smoothing of a function of linear growth is differentiable**: if
+`|p y| ≤ A|y| + C` almost everywhere, `x ↦ E[p(x + U)]` has derivative `E[U p(x + U)]` at every
+point. -/
+lemma hasDerivAt_integral_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}
+    (hg : ∀ᵐ y, |p y| ≤ A * |y| + C) (x₀ : ℝ) :
+    HasDerivAt (fun x ↦ ∫ u, p (x + u) ∂γ) (∫ u, u * p (x₀ + u) ∂γ) x₀ := by
+  refine hasDerivAt_integral_comp_add_gaussianReal_of_le_exp hp (A := |A| + |C|) (B := 1)
+    (hg.mono fun y hy ↦ hy.trans ?_) x₀
+  calc A * |y| + C ≤ |A| * |y| + |C| := by gcongr <;> exact le_abs_self _
+    _ ≤ (|A| + |C|) * Real.exp (1 * |y|) := by
+      have h1 : (1 : ℝ) ≤ Real.exp (1 * |y|) := Real.one_le_exp (by simp)
+      have h2 : |y| ≤ Real.exp (1 * |y|) := by linarith [Real.add_one_le_exp (1 * |y|)]
+      rw [add_mul]
+      exact add_le_add (mul_le_mul_of_nonneg_left h2 (abs_nonneg A))
+        (le_mul_of_one_le_right (abs_nonneg C) h1)
 
 /-- A function with `|p y| ≤ A|y| + C` almost everywhere is integrable at `x + U`. -/
 lemma integrable_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}
