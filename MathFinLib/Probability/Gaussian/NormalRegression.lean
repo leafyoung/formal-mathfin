@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Alfredo Garcia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Alfredo Garcia
+Authors: Alfredo Garcia, Yang Ye
 -/
 module
 
@@ -62,10 +62,7 @@ inequality, MSC 60E15
 namespace MathFinLib
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped ENNReal
-
-local notation "γ" => gaussianReal 0 1
-local notation "ρ" => gaussianPDFReal 0 1
+open scoped ENNReal MathFinLib.StandardNormal
 
 /-- The tail first moment of `|V|` on both sides: `E[|V|; |V| > t] = 2ϕ(t)` for `t ≥ 0`. -/
 lemma setLIntegral_abs_gaussianReal (t : ℝ) (ht : 0 ≤ t) :
@@ -157,8 +154,6 @@ lemma exists_lintegral_abs_mul_gaussianPDFReal_le {φ : ℝ → ℝ} (hφ : Meas
           _ ≤ _ := by gcongr
     _ = _ := by
         rw [← add_mul, ← ENNReal.ofReal_add ht0 (by positivity), ht, add_assoc]
-
-local notation "ν" => Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)
 
 /-- The first coordinate of a standard normal pair is square integrable. -/
 lemma memLp_fst_prod_gaussianReal : MemLp (fun z : ℝ × ℝ ↦ z.1) 2 ν :=

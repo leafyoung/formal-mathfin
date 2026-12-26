@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Alfredo Garcia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Alfredo Garcia, axknxla
+Authors: Alfredo Garcia, axknxla, Yang Ye
 -/
 module
 
@@ -16,6 +16,9 @@ public import Mathlib.Probability.HasLaw
 For `U ~ N(0, 1)` the law of `x + U` has the density `y ↦ ϕ(y − x)` and the null sets of Lebesgue
 measure, for every `x`. So an almost-everywhere property of the line passes to `x + U` and back,
 and the smoothed function `x ↦ E[p(x + U)]` moves its dependence on `x` into the smooth kernel.
+
+The standard normal law, its density and the law of an independent pair are written `γ`, `ρ` and
+`ν` in the scope `MathFinLib.StandardNormal`, declared here and opened where it is used.
 
 The smoothing of a Borel function `p` with `|p y| ≤ A|y| + C` almost everywhere is therefore
 differentiable, with derivative `E[U p(x + U)]`. `FeynmanKacHeatEquation.hasDerivAt_feynmanU_x`
@@ -53,8 +56,21 @@ namespace MathFinLib
 open MeasureTheory ProbabilityTheory Filter
 open scoped ENNReal NNReal
 
-local notation "γ" => gaussianReal 0 1
-local notation "ρ" => gaussianPDFReal 0 1
+namespace StandardNormal
+
+/-- The standard normal law `N(0, 1)`. The notations `γ`, `ρ` and `ν` are in the scope
+`MathFinLib.StandardNormal`: write `open scoped MathFinLib.StandardNormal` to use them. -/
+scoped notation "γ" => gaussianReal 0 1
+
+/-- The density of the standard normal law. -/
+scoped notation "ρ" => gaussianPDFReal 0 1
+
+/-- The law of a pair of independent standard normal variables. -/
+scoped notation "ν" => Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)
+
+end StandardNormal
+
+open scoped MathFinLib.StandardNormal
 
 /-- The Lebesgue integral of `G(x + U)` for `U ~ N(0, 1)`, against the shifted density. -/
 lemma lintegral_comp_add_gaussianReal (x : ℝ) {G : ℝ → ℝ≥0∞} (hG : Measurable G) :
@@ -114,18 +130,18 @@ Lebesgue measure. -/
 lemma ae_pi_gaussianReal_iff {ι : Type*} [Fintype ι] {m : ι → ℝ} {v : ι → ℝ≥0}
     (hv : ∀ i, v i ≠ 0) {q : (ι → ℝ) → Prop} :
     (∀ᵐ y ∂(Measure.pi fun i ↦ gaussianReal (m i) (v i)), q y) ↔ ∀ᵐ y, q y := by
-  have hfin {n : ℕ} {μ ν : Fin n → Measure ℝ} [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)]
-      (h : ∀ i, μ i ≪ ν i) : Measure.pi μ ≪ Measure.pi ν := by
+  have hfin {n : ℕ} {μ σ : Fin n → Measure ℝ} [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (σ i)]
+      (h : ∀ i, μ i ≪ σ i) : Measure.pi μ ≪ Measure.pi σ := by
     induction n with
-    | zero => rw [Measure.pi_of_empty μ, Measure.pi_of_empty ν]
+    | zero => rw [Measure.pi_of_empty μ, Measure.pi_of_empty σ]
     | succ n ih =>
       rw [← (measurePreserving_piFinSuccAbove μ 0).symm.map_eq,
-        ← (measurePreserving_piFinSuccAbove ν 0).symm.map_eq]
+        ← (measurePreserving_piFinSuccAbove σ 0).symm.map_eq]
       exact ((h 0).prod (ih fun i ↦ h _)).map (MeasurableEquiv.measurable _)
-  have hpi {μ ν : ι → Measure ℝ} [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)]
-      (h : ∀ i, μ i ≪ ν i) : Measure.pi μ ≪ Measure.pi ν := by
+  have hpi {μ σ : ι → Measure ℝ} [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (σ i)]
+      (h : ∀ i, μ i ≪ σ i) : Measure.pi μ ≪ Measure.pi σ := by
     let e := (Fintype.equivFin ι).symm
-    rw [← (measurePreserving_piCongrLeft μ e).map_eq, ← (measurePreserving_piCongrLeft ν e).map_eq]
+    rw [← (measurePreserving_piCongrLeft μ e).map_eq, ← (measurePreserving_piCongrLeft σ e).map_eq]
     exact (hfin fun i ↦ h (e i)).map (MeasurableEquiv.measurable _)
   exact ⟨fun h ↦ (hpi fun i ↦ gaussianReal_absolutelyContinuous' (m i) (hv i)).ae_le h,
     fun h ↦ (hpi fun i ↦ gaussianReal_absolutelyContinuous (m i) (hv i)).ae_le h⟩

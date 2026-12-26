@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Alfredo Garcia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Alfredo Garcia
+Authors: Alfredo Garcia, Yang Ye
 -/
 module
 
@@ -76,10 +76,7 @@ conditional expectation, Stein inequality, MSC 91B26, JEL D82, JEL G14
 namespace MathFinLib
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped NNReal ENNReal
-
-local notation "γ" => gaussianReal 0 1
-local notation "ν" => Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)
+open scoped NNReal ENNReal MathFinLib.StandardNormal
 
 /-- The coordinates of a standard normal pair are uncorrelated. -/
 lemma integral_snd_mul_fst_prod_gaussianReal : ∫ z : ℝ × ℝ, z.2 * z.1 ∂ν = 0 := by
