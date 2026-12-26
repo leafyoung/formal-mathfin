@@ -250,5 +250,128 @@ private theorem ssviPsi_endpoint_nonneg {x ρ : ℝ} (hρ2 : ρ ^ 2 < 1) (hρ0 :
   rw [hTrho]
   exact div_nonneg hT hρ20.le
 
+/-- The θ-derivative of the SSVI slice: for `φ` differentiable at `θ` and `|ρ| < 1`, the
+derivative is `(1 + ρ·φ(θ)k + R + θ·φ'(θ)·k·(ρ + (φ(θ)k + ρ)/R))/2`, with the radicand
+`≥ 1 − ρ² > 0` so `√` is differentiable there. -/
+private theorem hasDerivAt_ssviVariance_theta {φ : ℝ → ℝ} {ρ k θ : ℝ} (hφ : DifferentiableAt ℝ φ θ)
+    (habs : |ρ| < 1) :
+    HasDerivAt (fun θ ↦ ssviVariance θ (φ θ) ρ k)
+      ((1 / 2) * (1 + ρ * φ θ * k + Real.sqrt ((φ θ * k + ρ) * (φ θ * k + ρ) + (1 - ρ ^ 2)))
+        + θ / 2 * (ρ * (deriv φ θ * k)
+          + ((deriv φ θ * k) * (φ θ * k + ρ) + (φ θ * k + ρ) * (deriv φ θ * k))
+            / (2 * Real.sqrt ((φ θ * k + ρ) * (φ θ * k + ρ) + (1 - ρ ^ 2))))) θ := by
+  rcases abs_lt.mp habs with ⟨h1, h2⟩
+  have hρ2 : ρ ^ 2 < 1 := by nlinarith
+  have hφd := hφ.hasDerivAt
+  have hφk : HasDerivAt (fun θ ↦ φ θ * k) (deriv φ θ * k) θ := hφd.mul_const k
+  have hu : HasDerivAt (fun θ ↦ φ θ * k + ρ) (deriv φ θ * k) θ := hφk.add_const ρ
+  have hr : HasDerivAt (fun θ ↦ (φ θ * k + ρ) * (φ θ * k + ρ))
+      ((deriv φ θ * k) * (φ θ * k + ρ) + (φ θ * k + ρ) * (deriv φ θ * k)) θ := hu.mul hu
+  have hrad : (φ θ * k + ρ) * (φ θ * k + ρ) + (1 - ρ ^ 2) ≠ 0 := by
+    have := mul_self_nonneg (φ θ * k + ρ)
+    linarith
+  exact ((hasDerivAt_id θ).div_const 2).mul
+    (((hasDerivAt_const (1:ℝ) θ).add ((hasDerivAt_const ρ θ).mul hφk)).add (hr.sqrt hrad))
+
+/-- **The θ-conditions make the slice non-decreasing in the total variance** (the
+`∂_θ w ≥ 0` step of the proof of the calendar theorem): for `|ρ| < 1` and `φ` satisfying the
+θ-conditions, the SSVI slice at log-moneyness `k` is non-decreasing in `θ` on `θ > 0`. At
+`ρ = 0` the printed upper bound is infinite and only `0 ≤ ∂_θ(θφ(θ))` is used. -/
+theorem monotoneOn_ssviVariance_theta {φ : ℝ → ℝ} {ρ : ℝ} (habs : |ρ| < 1)
+    (hcond : ssviCalendarCondition φ ρ) (k : ℝ) :
+    MonotoneOn (fun θ ↦ ssviVariance θ (φ θ) ρ k) (Ioi 0) := by
+  have hρ2 : ρ ^ 2 < 1 := by
+    rcases abs_lt.mp habs with ⟨h1, h2⟩
+    nlinarith
+  have hd : ∀ θ : ℝ, 0 < θ → 0 ≤ deriv (fun θ ↦ ssviVariance θ (φ θ) ρ k) θ := by
+    intro θ hθ
+    have hφp : 0 < φ θ := hcond.2.1 θ hθ
+    have hφd : DifferentiableAt ℝ φ θ :=
+      (hcond.1 θ (mem_Ioi.mpr hθ)).differentiableAt (Ioi_mem_nhds hθ)
+    have hGprod : deriv (fun ζ ↦ ζ * φ ζ) θ = φ θ + θ * deriv φ θ := by
+      rw [deriv_mul (show DifferentiableAt ℝ (fun ζ ↦ ζ) θ from differentiableAt_id) hφd,
+        deriv_id]
+      simp only [one_mul]
+      ring
+    have hrad0 : 0 ≤ (φ θ * k) ^ 2 + 2 * ρ * (φ θ * k) + 1 := by
+      have := sq_nonneg (φ θ * k + ρ)
+      linarith
+    have hrad0' : 0 ≤ (φ θ * k + ρ) * (φ θ * k + ρ) + (1 - ρ ^ 2) := by
+      have := sq_nonneg (φ θ * k + ρ)
+      linarith
+    set R : ℝ := Real.sqrt ((φ θ * k) ^ 2 + 2 * ρ * (φ θ * k) + 1) with hRdef
+    have hR0' : 0 < R := Real.sqrt_pos.mpr (by nlinarith [sq_nonneg (φ θ * k + ρ), hρ2])
+    have hR2 : R ^ 2 = (φ θ * k) ^ 2 + 2 * ρ * (φ θ * k) + 1 := Real.sq_sqrt hrad0
+    have hRstar : Real.sqrt ((φ θ * k + ρ) * (φ θ * k + ρ) + (1 - ρ ^ 2)) = R := by
+      rw [hRdef]
+      congr 1
+      ring
+    have h2eq : 2 * (ssviPsi0 (φ θ * k) ρ
+        + deriv (fun ζ ↦ ζ * φ ζ) θ / φ θ * ssviPsi1 (φ θ * k) ρ)
+        = (1 / 2) * (1 + ρ * φ θ * k
+            + Real.sqrt ((φ θ * k + ρ) * (φ θ * k + ρ) + (1 - ρ ^ 2)))
+          + θ / 2 * (ρ * (deriv φ θ * k)
+            + ((deriv φ θ * k) * (φ θ * k + ρ) + (φ θ * k + ρ) * (deriv φ θ * k))
+              / (2 * Real.sqrt ((φ θ * k + ρ) * (φ θ * k + ρ) + (1 - ρ ^ 2)))) := by
+      rw [ssviPsi0, ssviPsi1, hGprod, hRstar]
+      field_simp [hφp.ne', hR0'.ne']
+      ring_nf
+      rw [hR2]
+      ring
+    have hpos : 0 ≤ φ θ * ssviPsi0 (φ θ * k) ρ
+        + deriv (fun ζ ↦ ζ * φ ζ) θ * ssviPsi1 (φ θ * k) ρ := by
+      have hG := hcond.2.2 θ hθ
+      by_cases hρ0 : ρ = 0
+      · subst hρ0
+        have hpsi1 : 0 ≤ ssviPsi1 (φ θ * k) 0 := by
+          rw [ssviPsi1]
+          have hform : φ θ * k * ((φ θ * k + 0) / Real.sqrt ((φ θ * k) ^ 2 + 2 * 0 * (φ θ * k) + 1)
+              + 0) = (φ θ * k) ^ 2 / Real.sqrt ((φ θ * k) ^ 2 + 2 * 0 * (φ θ * k) + 1) := by
+            field_simp [show Real.sqrt ((φ θ * k) ^ 2 + 2 * 0 * (φ θ * k) + 1) ≠ 0 from by
+              positivity]
+            ring
+          rw [hform]
+          exact div_nonneg (sq_nonneg _) (by positivity)
+        exact add_nonneg (mul_nonneg hφp.le (ssviPsi0_nonneg habs)) (mul_nonneg hG.1 hpsi1)
+      · have hpsi0 : 0 ≤ ssviPsi0 (φ θ * k) ρ := ssviPsi0_nonneg habs
+        by_cases hpsi1 : 0 ≤ ssviPsi1 (φ θ * k) ρ
+        · exact add_nonneg (mul_nonneg hφp.le hpsi0) (mul_nonneg hG.1 hpsi1)
+        · have hbound : deriv (fun ζ ↦ ζ * φ ζ) θ
+              ≤ (1 + Real.sqrt (1 - ρ ^ 2)) / ρ ^ 2 * φ θ := hG.2 hρ0
+          have hneg : ssviPsi1 (φ θ * k) ρ < 0 := by linarith
+          have hstep : deriv (fun ζ ↦ ζ * φ ζ) θ * ssviPsi1 (φ θ * k) ρ
+              ≤ (1 + Real.sqrt (1 - ρ ^ 2)) / ρ ^ 2 * φ θ * ssviPsi1 (φ θ * k) ρ :=
+            mul_le_mul_of_nonpos_right hbound hneg.le
+          have hcore : 0 ≤ ssviPsi0 (φ θ * k) ρ
+              + (1 + Real.sqrt (1 - ρ ^ 2)) / ρ ^ 2 * ssviPsi1 (φ θ * k) ρ :=
+            ssviPsi_endpoint_nonneg hρ2 hρ0
+          have hprod : φ θ * (ssviPsi0 (φ θ * k) ρ
+              + (1 + Real.sqrt (1 - ρ ^ 2)) / ρ ^ 2 * ssviPsi1 (φ θ * k) ρ)
+              = φ θ * ssviPsi0 (φ θ * k) ρ
+                + (1 + Real.sqrt (1 - ρ ^ 2)) / ρ ^ 2 * φ θ * ssviPsi1 (φ θ * k) ρ := by ring
+          rw [hprod] at hcore
+          linarith
+    have hW := hasDerivAt_ssviVariance_theta hφd habs
+    rw [hW.deriv, ← h2eq]
+    have hpsi : 0 ≤ ssviPsi0 (φ θ * k) ρ
+        + deriv (fun ζ ↦ ζ * φ ζ) θ / φ θ * ssviPsi1 (φ θ * k) ρ := by
+      calc 0 ≤ (φ θ * ssviPsi0 (φ θ * k) ρ
+            + deriv (fun ζ ↦ ζ * φ ζ) θ * ssviPsi1 (φ θ * k) ρ) / φ θ :=
+            div_nonneg hpos hφp.le
+        _ = ssviPsi0 (φ θ * k) ρ
+            + deriv (fun ζ ↦ ζ * φ ζ) θ / φ θ * ssviPsi1 (φ θ * k) ρ := by
+            rw [add_div, mul_div_cancel_left₀ _ hφp.ne', ← div_mul_eq_mul_div]
+    exact mul_nonneg (by norm_num) hpsi
+  intro a ha b hb hab
+  have hDiff : ∀ θ : ℝ, 0 < θ → DifferentiableAt ℝ (fun θ ↦ ssviVariance θ (φ θ) ρ k) θ :=
+    fun θ hθ =>
+      (hasDerivAt_ssviVariance_theta ((hcond.1 θ (mem_Ioi.mpr hθ)).differentiableAt) habs).differentiableAt
+  have hcW : ContinuousOn (fun θ ↦ ssviVariance θ (φ θ) ρ k) (Ioi 0) :=
+    fun θ hθ => (hDiff θ hθ).continuousAt.continuousWithinAt
+  have hdW : DifferentiableOn ℝ (fun θ ↦ ssviVariance θ (φ θ) ρ k) (Ioi 0) :=
+    fun θ hθ => (hDiff θ hθ).differentiableWithinAt
+  rw [interior_Ioi] at *
+  exact monotoneOn_of_deriv_nonneg convex_Ioi hcW hdW hd
+
 end SVI
 end MathFin
