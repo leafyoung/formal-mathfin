@@ -5217,3 +5217,8 @@ Classical.choice, Quot.sound] -/
 Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFin.impliedVol_exDate_gt
+
+/-- info: 'MathFin.price_cumDividendPut_eq_bsShiftedStrike' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFin.price_cumDividendPut_eq_bsShiftedStrike

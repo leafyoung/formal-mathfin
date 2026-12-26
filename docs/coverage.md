@@ -136,8 +136,9 @@ White eq. (24)); the affine-dividend forward from no arbitrage — at the state 
 (the post-drop carried value plus the discounted cash equals the spot), the fair forward is
 `F = e^{rT} retentionProd β n (S₀ − ∑ αᵢ e^{−r τᵢ} / retentionProd β (i+1))`
 (`forward_price_affineDividends`, White eq. (26); the ex-date discount uses the retention
-factor up to and including the ex-date), and the same constraint rearranged is the stock
-floor `S₀ ≥ ∑ αᵢ e^{−r τᵢ} / retentionProd β (i+1)` (`stockFloor_affineDividends`,
+factor up to and including the ex-date), and the same constraint rearranged, with nonnegative
+state prices and nonnegative terminal prices, is the stock floor
+`S₀ ≥ ∑ αᵢ e^{−r τᵢ} / retentionProd β (i+1)` (`stockFloor_affineDividends`,
 White eq. (27)), with the pure-cash specialisation `S₀ ≥ ∑ αᵢ e^{−r τᵢ}`
 (`stockFloor_cashDividends`). On the option level, with `C` the terminal deduction whose
 discounted value is the schedule's price: the put-side strike map
@@ -149,9 +150,9 @@ bounds `c ≥ max (S₀ − D − K e^{−rT}, 0)` and `p ≥ max (D + K e^{−r
 (`price_cumDividendCall_ge`, `price_cumDividendPut_ge`, Hull eqs. (11.8), (11.9)); the
 proportional model, the European call's price equals the continuous-yield formula with
 `e^{−qT} = ∏_{i < n} (1 − β i)` (`price_proportionalDivCall_eq_bsDiv`); and the ex-date
-implied-volatility jump — values are continuous across the ex-date (the escrowed map),
-while the escrowed spot is strictly below the pre-ex-date spot, so the implied volatility
-solving the post-ex-date price is strictly larger, and unique
+implied-volatility jump (White, eqs. (29) to (31)) — values are continuous across the
+ex-date, the post-ex-date spot is strictly below the pre-ex-date spot, so the implied
+volatility solving the post-ex-date price is strictly larger, and unique
 (`escrowedCallValue_exDate_eq`, `impliedVol_exDate_gt`).
 
 Not proved: no American option under the piecewise-lognormal discrete-dividend model, no

@@ -44,11 +44,11 @@ identities:
 * **Proportional discrete dividends are a continuous yield for Europeans**: if
   `e^{−qT} = ∏ (1 − β i)`, the expected discounted payoff of the proportional model is the
   continuous-yield formula `bsDivCallFormula K r q σ S₀ T` exactly.
-* **The escrowed value and the ex-date implied-volatility jump** (Hull, ch. 15): the escrowed
-  value function is invariant under moving an ex-date dividend from the still-to-come
-  deduction to the already-paid spot, while the volatility that reproduces the same value at
-  the reduced spot strictly exceeds the pre-ex-date volatility whenever the value stays in
-  the no-arbitrage range there.
+* **The escrowed value and the ex-date implied-volatility jump**: the escrowed value
+  function is invariant under moving an ex-date dividend from the still-to-come deduction to
+  the already-paid spot (Hull, ch. 15; White, eq. (31)), and the volatility that reproduces
+  the same value at the post-ex-date spot strictly exceeds the pre-ex-date volatility
+  whenever the value stays in the no-arbitrage range there (White, eqs. (29) and (30)).
 
 The piecewise-lognormal discrete-dividend model has no closed-form vanilla price, and none is
 claimed here (Healy 2021); the escrowed value is Hull's substitution model, exact for the
@@ -94,7 +94,8 @@ forward and an approximation in general.
 
 * [R. White, *Equity Variance Swap with Dividends*][White2012EquityVarianceSwaps], eqs. (18),
   (20), (24), (26), (27) (the affine recursion, the ladder, the growth factor, the forward,
-  the floor; following Buehler 2010 and Bermúdez 2006).
+  the floor) and eqs. (29) to (31) (the ex-date value continuity and the implied-volatility
+  jump; following Buehler 2010 and Bermúdez 2006).
 * [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], ch. 11, eqs. (11.8) to
   (11.10) (the dividend lower bounds and parity); ch. 5, eq. (5.2) (known income); ch. 15,
   "Dividends" (the escrowed substitution).
@@ -221,9 +222,9 @@ terminal value alone is then the grown retention product times the reduced spot,
 
 which is `forward_price_from_no_arbitrage` applied at the spot `Λ(S)` reduced by the carried
 dividends. At `β = 0` the constraint and the forward are `DiscreteDividends.lean`'s
-cash-only forms (Hull, eq. (5.2)). The financial reading places the ex-dates in `[0, T]` and
-the rates below one; the statement carries neither as a hypothesis, but the divisions need
-the retention products to be nonzero. -/
+cash-only forms (Hull, eq. (5.2)). The financial reading places the ex-dates in `[0, T]`;
+the statement carries the rates below one on the scheduled ex-dates (`hβ`), which is also
+what keeps the retention products nonzero, but not the ex-date placement. -/
 theorem forward_price_affineDividends
     (s : Finset ι) (q : ι → ℝ) (S : ι → ℝ) (S₀ r T : ℝ) (α β : ℕ → ℝ) (τ : ℕ → ℝ) (n : ℕ)
     (hβ : ∀ i ∈ Finset.range n, β i < 1)

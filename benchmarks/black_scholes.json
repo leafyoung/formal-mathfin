@@ -166,7 +166,7 @@
       },
       "metadata": {
         "chapter": 9,
-        "reference": "Discrete-dividend process layer (Hull ch. 11, eqs. (11.8)–(11.10); White 2012, eqs. (18)–(28))",
+        "reference": "Discrete-dividend process layer (Hull ch. 11, eqs. (11.8)–(11.10); White 2012, eqs. (18)–(27), (29)–(31))",
         "citations": [
           {
             "key": "Hull",
@@ -178,7 +178,7 @@
           },
           {
             "key": "White2012EquityVarianceSwaps",
-            "locator": "sec. 2, eqs. (18)–(28)"
+            "locator": "sec. 2, eqs. (18)–(27), (29)–(31)"
           },
           {
             "key": "Healy2021CashDividends",
@@ -187,7 +187,7 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the snippet's parity statement and, in the module, of every item the description names: the affine recursion and its carried-value identity, the growth factor, the affine-dividend forward and stock floor at the state prices of forward_price_from_no_arbitrage (with the dividends discounted to TODAY by the retention factor at the ex-date, White's R(t, τ_j)), the two lower bounds, the proportional-model yield equivalence at the bsDivCallFormula reparametrisation, and the ex-date implied-volatility jump (values continuous, the ex-date vol strictly higher at the escrowed map, unique). Dividends are deterministic and known. The parity snippet prices the cum-dividend call and put through the Black-Scholes market's Girsanov pricing measure with C the terminal-deduction form of the schedule (compounded at r to T; its discounted value is the schedule's price). No statement prices an American option under the piecewise-lognormal model and no reinvested-holdings portfolio price is defined (the ladder is an identity on share counts and carried cash, the growth factor its multiplicative form). Axioms-clean.",
+        "formalization_scope": "Full formal proof of the snippet's parity statement and, in the module, of every item the description names: the affine recursion and its carried-value identity, the growth factor, the affine-dividend forward and stock floor at the state prices of forward_price_from_no_arbitrage (with the dividends discounted to TODAY by the retention factor at the ex-date, White's R(t, τ_j)), the two lower bounds, the proportional-model yield equivalence at the bsDivCallFormula reparametrisation, and the ex-date implied-volatility jump (values continuous, the post-ex-date spot strictly below the pre-ex-date spot, the ex-date vol strictly higher, unique). Dividends are deterministic and known. The parity snippet prices the cum-dividend call and put through the Black-Scholes market's Girsanov pricing measure with C the terminal-deduction form of the schedule (compounded at r to T; its discounted value is the schedule's price). No statement prices an American option under the piecewise-lognormal model and no reinvested-holdings portfolio price is defined (the ladder is an identity on share counts and carried cash, the growth factor its multiplicative form). Axioms-clean.",
         "provenance": {
           "source": "mathfin",
           "upstream": "MathFin/Models/BlackScholes/DividendProcess.lean",
