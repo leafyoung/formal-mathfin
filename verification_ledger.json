@@ -7542,6 +7542,13 @@
       "input_hash": "856d6d76dfd88fb4bc2de16006dd502e3006ea544850a0f548973723550877dc",
       "verified_at_commit": "80b02bb"
     },
+    "mf-normal-normal-credibility": {
+      "benchmark_file": "actuarial.json",
+      "date": "2026-12-26",
+      "elapsed_s": 6.0,
+      "input_hash": "4b976738fe4fefec4b2e29f4a874ea7611b788189b53c3e4174131e2d727c589",
+      "verified_at_commit": "37ed451"
+    },
     "mf-nth-moment-terminal": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-12-25",
