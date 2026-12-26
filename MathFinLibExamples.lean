@@ -42,6 +42,7 @@ public import MathFinLibExamples.Applications.DelbaenStress
 public import MathFinLibExamples.Applications.DeltaHedgeJumps
 public import MathFinLibExamples.Applications.DeltaWeight
 public import MathFinLibExamples.Applications.DependenceCalibration
+public import MathFinLibExamples.Applications.DiscountedBrownianReward
 public import MathFinLibExamples.Applications.DiscreteDeltaHedge
 public import MathFinLibExamples.Applications.DividendStream
 public import MathFinLibExamples.Applications.DividendWait
@@ -64,6 +65,7 @@ public import MathFinLibExamples.Applications.FiniteUtilityMarket
 public import MathFinLibExamples.Applications.ForcingShiftSpread
 public import MathFinLibExamples.Applications.FlooredRate
 public import MathFinLibExamples.Applications.ForeignRateParity
+public import MathFinLibExamples.Applications.ForwardStartBounds
 public import MathFinLibExamples.Applications.FundedDividendHedge
 public import MathFinLibExamples.Applications.GarchDiffusion
 public import MathFinLibExamples.Applications.GaussianExponentialHedge
@@ -98,6 +100,7 @@ public import MathFinLibExamples.Applications.PathwiseDelta
 public import MathFinLibExamples.Applications.PayerSwap
 public import MathFinLibExamples.Applications.PerpetuityTransversality
 public import MathFinLibExamples.Applications.PerpetuityValuation
+public import MathFinLibExamples.Applications.PerpetualPowerStream
 public import MathFinLibExamples.Applications.PolicyReserve
 public import MathFinLibExamples.Applications.PriceLevelTarget
 public import MathFinLibExamples.Applications.Provenance
@@ -262,6 +265,8 @@ Each application states what the library supplies and what it does not.
   from. A rule given by a formula gets its stress laws from the convex representation.
 * `Applications.DependenceCalibration`: invert a Gaussian calibration, recover the missing
   correlation band, and reject three lognormal quotes that are separately feasible.
+* `Applications.DiscountedBrownianReward`: shows that the bounded viscosity solution of the
+  stationary equation of a discounted Brownian reward is unique, is explicit and is its value.
 * `Applications.DiscreteDeltaHedge`: bounds the expected shortfall of a sold call whose delta
   hedge is rebalanced on a finite grid, and finds a number of dates that keeps it below a stated
   amount.
@@ -320,6 +325,8 @@ Each application states what the library supplies and what it does not.
 * `Applications.ForeignRateParity`: in the Garman-Kohlhagen family no volatility reproduces an
   illustrative quoted call-less-put, and the euro rate the quote implies is above the deposit rate
   by more than 50 basis points.
+* `Applications.ForwardStartBounds`: the cheapest and the dearest martingale model for a
+  forward-start call when only calls are quoted, and two hedges with one strike.
 * `Applications.FundedDividendHedge`: the holdings that fund a two-date dividend stream with a
   terminal value, the same claim valued with the stock as numéraire and up to a stopping date, and
   its exposure netted against a debt.
@@ -401,6 +408,8 @@ Each application states what the library supplies and what it does not.
   because the two sides are independent as processes.
 * `Applications.PayerSwap`: a par payer swap valued just before and after settling its first
   coupon.
+* `Applications.PerpetualPowerStream`: obtains the value of a stream that pays a power of a
+  geometric Brownian motion from the verification theorem, checking transversality from moments.
 * `Applications.PerpetuityTransversality`: derives a geometric perpetuity value under two Poisson
   laws with an unbounded likelihood ratio and isolates the constant residual excluded by
   transversality.
