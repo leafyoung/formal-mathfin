@@ -148,22 +148,24 @@ lemma ae_pi_gaussianReal_iff {ι : Type*} [Fintype ι] {m : ι → ℝ} {v : ι 
 
 variable {p : ℝ → ℝ}
 
-/-- A product of two affine functions of `|z|` is integrable against `exp(−z²/4)`. -/
-lemma integrable_abs_add_mul_abs_add_mul_exp_neg_sq (c d : ℝ) :
-    Integrable fun z : ℝ ↦ (|z| + c) * (|z| + d) * Real.exp (-z ^ 2 / 4) := by
-  have h0 : Integrable fun z : ℝ ↦ Real.exp (-z ^ 2 / 4) := by
-    have := integrable_exp_neg_mul_sq (b := 1 / 4) (by norm_num)
-    refine this.congr (ae_of_all _ fun z ↦ ?_); simp only; congr 1; ring
-  have h1 : Integrable fun z : ℝ ↦ |z| * Real.exp (-z ^ 2 / 4) := by
-    have := (integrable_mul_exp_neg_mul_sq (b := 1 / 4) (by norm_num)).abs
-    refine this.congr (ae_of_all _ fun z ↦ ?_)
-    simp only [abs_mul, Real.abs_exp]; congr 2; ring
-  have h2 : Integrable fun z : ℝ ↦ z ^ 2 * Real.exp (-z ^ 2 / 4) := by
-    have := integrable_rpow_mul_exp_neg_mul_sq (b := 1 / 4) (by norm_num) (s := 2) (by norm_num)
-    refine this.congr (ae_of_all _ fun z ↦ ?_)
-    simp only [Real.rpow_two]; congr 2; ring
+/-- A product of two affine functions of `|z|` is integrable against `exp(−b z²)` for `0 < b`. -/
+private lemma integrable_abs_add_mul_abs_add_mul_exp_neg_mul_sq (c d b : ℝ) (hb : 0 < b) :
+    Integrable fun z : ℝ ↦ (|z| + c) * (|z| + d) * Real.exp (-b * z ^ 2) := by
+  have h0 : Integrable fun z : ℝ ↦ Real.exp (-b * z ^ 2) := integrable_exp_neg_mul_sq hb
+  have h1 : Integrable fun z : ℝ ↦ |z| * Real.exp (-b * z ^ 2) :=
+    (integrable_mul_exp_neg_mul_sq hb).abs.congr
+      (ae_of_all _ fun z ↦ by simp only [abs_mul, Real.abs_exp])
+  have h2 : Integrable fun z : ℝ ↦ z ^ 2 * Real.exp (-b * z ^ 2) :=
+    (integrable_rpow_mul_exp_neg_mul_sq hb (s := 2) (by norm_num)).congr
+      (ae_of_all _ fun z ↦ by simp only [Real.rpow_two])
   refine ((h2.add (h1.const_mul (c + d))).add (h0.const_mul (c * d))).congr (ae_of_all _ fun z ↦ ?_)
   simp only [Pi.add_apply]; rw [← sq_abs z]; ring
+
+/-- A product of two affine functions of `|z|` is integrable against `exp(−z²/4)`. -/
+lemma integrable_abs_add_mul_abs_add_mul_exp_neg_sq (c d : ℝ) :
+    Integrable fun z : ℝ ↦ (|z| + c) * (|z| + d) * Real.exp (-z ^ 2 / 4) :=
+  (integrable_abs_add_mul_abs_add_mul_exp_neg_mul_sq c d (1 / 4) (by norm_num)).congr
+    (ae_of_all _ fun z ↦ by simp only; rw [show -(1 / 4 : ℝ) * z ^ 2 = -z ^ 2 / 4 from by ring])
 
 /-- **The Gaussian smoothing of a function of linear growth is differentiable**: if
 `|p y| ≤ A|y| + C` almost everywhere, `x ↦ E[p(x + U)]` has derivative `E[U p(x + U)]` at every
