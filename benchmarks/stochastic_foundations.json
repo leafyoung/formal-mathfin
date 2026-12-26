@@ -160,7 +160,7 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof. Re-export of MathFinLib.snellEnvelope_optimalStopping (MathFinLib/Probability/Discrete/DiscreteStoppingValue.lean), assembled from snellEnvelope_supermartingale, the minimality of the envelope among dominating supermartingales, stoppingValue_eq_integral_snellEnvelope and snellContact_optimal. SCOPE: time set ℕ with a finite horizon N, the full exercise set (snellEnvelope with X = univ), real-valued integrable reward on a probability space; the value is the supremum of E[Z_τ] over StoppingRule 𝓕 N (stopping times bounded by N). The conditional statement at a stopping time and the largest optimal time are mf-snell-conditional-attainment and mf-snell-largest-optimal-time."
+        "formalization_scope": "Full formal proof. Re-export of MathFinLib.snellEnvelope_optimalStopping (MathFinLib/Probability/Discrete/DiscreteStoppingValue.lean), assembled from snellEnvelope_supermartingale, the minimality of the envelope among dominating supermartingales, stoppingValue_eq_integral_snellEnvelope and snellContactOn_univ_optimal. SCOPE: time set ℕ with a finite horizon N, the full exercise set (snellEnvelope with X = univ), real-valued integrable reward on a probability space; the value is the supremum of E[Z_τ] over StoppingRule 𝓕 N (stopping times bounded by N). The conditional statement at a stopping time and the largest optimal time are mf-snell-conditional-attainment and mf-snell-largest-optimal-time."
       }
     },
     {
@@ -182,14 +182,14 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof. Re-export of MathFinLib.exists_condExp_stoppedValue_eq_snellEnvelope (MathFinLib/Probability/Discrete/SnellAttainment.lean); the equality is condExp_stoppedValue_snellContactAfter. Proof: Doob decomposition U = M + A; the compensator A does not move across the continuation region (predictablePart_snellEnvelope_succ_of_lt), so A_τ = A_σ, which is F_σ-measurable; E[M_τ | F_σ] = M_σ by optional sampling for the martingale M (Martingale.stoppedValue_ae_eq_condExp_of_le); Z_τ = U_τ at the contact. The upper bound is condExp_stoppedValue_le_snellEnvelope. SCOPE: ℕ-indexed filtration, finite horizon N, full exercise set, stopping times valued in ℕ∞ and bounded by N; the maximiser is the explicit first contact snellContactAfter, which at σ = 0 is snellContact."
+        "formalization_scope": "Full formal proof. Re-export of MathFinLib.exists_condExp_stoppedValue_eq_snellEnvelope (MathFinLib/Probability/Discrete/SnellAttainment.lean); the equality is condExp_stoppedValue_snellContactAfter. Proof: Doob decomposition U = M + A; the compensator A does not move across the continuation region (predictablePart_snellEnvelope_succ_of_lt), so A_τ = A_σ, which is F_σ-measurable; E[M_τ | F_σ] = M_σ by optional sampling for the martingale M (Martingale.stoppedValue_ae_eq_condExp_of_le); Z_τ = U_τ at the contact. The upper bound is condExp_stoppedValue_le_snellEnvelope. SCOPE: ℕ-indexed filtration, finite horizon N, full exercise set, stopping times valued in ℕ∞ and bounded by N; the maximiser is the explicit first contact snellContactAfter, which at σ = 0 is snellContactOn with every date exercisable."
       }
     },
     {
       "id": "mf-snell-largest-optimal-time",
       "name": "Snell Envelope: the Largest Optimal Stopping Time",
       "domain": "stopping_times",
-      "description": "For an adapted integrable reward Z and a horizon N, with A the predictable part of the Doob decomposition of the Snell envelope U, the first index at which A decreases (N if none) is a stopping time bounded by N whose expected reward equals E[U_0], the value of the optimal stopping problem, and every stopping time τ ≤ N with E[Z_τ] = E[U_0] satisfies τ ≤ that index almost surely. The first contact time is also optimal (snellContact_optimal).",
+      "description": "For an adapted integrable reward Z and a horizon N, with A the predictable part of the Doob decomposition of the Snell envelope U, the first index at which A decreases (N if none) is a stopping time bounded by N whose expected reward equals E[U_0], the value of the optimal stopping problem, and every stopping time τ ≤ N with E[Z_τ] = E[U_0] satisfies τ ≤ that index almost surely. The first contact time is also optimal (snellContactOn_univ_optimal).",
       "code": {
         "lean": "import MathFinLib.Probability.Discrete.SnellAttainment\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\n/-- **The largest optimal stopping time.** The first index at which the compensator of the Snell\nenvelope decreases is a stopping time with values in `[0, N]` that attains the value `𝔼[U_0]` of\nthe optimal stopping problem, and every stopping time `τ ≤ N` that attains it is a.s. at most\nthat index. Re-export of `snellLargestTime_stopping`, `integral_stoppedValue_snellLargestTime`\nand `ae_le_snellLargestTime`. -/\ntheorem snell_largest_optimal_time {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}\n    [IsProbabilityMeasure P] {𝓕 : Filtration ℕ ‹MeasurableSpace Ω›} {Z : ℕ → Ω → ℝ}\n    (ha : Adapted 𝓕 Z) (hi : ∀ i, Integrable (Z i) P) (N : ℕ) :\n    IsStoppingTime 𝓕 (fun ω ↦ ((snellLargestTime P 𝓕 Z N ω : ℕ) : ℕ∞)) ∧\n      (∀ ω, snellLargestTime P 𝓕 Z N ω ≤ N) ∧\n      ∫ ω, Z (snellLargestTime P 𝓕 Z N ω) ω ∂P =\n        ∫ ω, snellEnvelope P 𝓕 Set.univ Z N 0 ω ∂P ∧\n      ∀ τ : Ω → ℕ, IsStoppingTime 𝓕 (fun ω ↦ ((τ ω : ℕ) : ℕ∞)) → (∀ ω, τ ω ≤ N) →\n        ∫ ω, Z (τ ω) ω ∂P = ∫ ω, snellEnvelope P 𝓕 Set.univ Z N 0 ω ∂P →\n        ∀ᵐ ω ∂P, τ ω ≤ snellLargestTime P 𝓕 Z N ω :=\n  ⟨snellLargestTime_stopping N, snellLargestTime_le N, integral_stoppedValue_snellLargestTime ha hi N,\n    fun _ hτ hb hopt ↦ ae_le_snellLargestTime ha hi hτ hb hopt⟩\n"
       },
@@ -233,13 +233,13 @@
       "id": "mf-ito-drift-expectation-constructed",
       "name": "Integrated Itô–Drift Identity",
       "domain": "stochastic_calculus",
-      "description": "Let X have the Itô differential dX = β dt + Σⱼ δⱼ dBʲ on [0, T], for a finite family of independent Brownian motions with continuous paths on any filtration, with X, β and δ jointly measurable in time and outcome and β, δ bounded. Let f be twice continuously differentiable with f' and f'' bounded, and f(X_0) integrable. Then for every τ ≤ T, f(X_τ) is integrable and E[f(X_τ)] = E[f(X_0)] + ∫₀^τ E[f'(X_s) β_s + ½ f''(X_s) Σⱼ δⱼ(s)²] ds.",
+      "description": "Let X have the Itô differential dX = β dt + Σⱼ δⱼ dBʲ on [0, T], for a finite family of independent Brownian motions with continuous paths on any filtration, with X, β and δ jointly measurable in time and outcome, β integrable and each δⱼ square integrable over time and outcome. Let f be twice continuously differentiable with f' and f'' bounded, and f(X_0) integrable. Then for every τ ≤ T, f(X_τ) is integrable and E[f(X_τ)] = E[f(X_0)] + ∫₀^τ E[f'(X_s) β_s + ½ f''(X_s) Σⱼ δⱼ(s)²] ds.",
       "code": {
-        "lean": "import MathFinLib.Probability.Brownian.SDE.ItoExpectation\n\nopen MeasureTheory ProbabilityTheory MathFinLib\nopen MathFinLib.FilteredIto.CommonNoise\nopen MathFinLib.ItoIntegralL2 (timeMeasure)\nopen scoped NNReal\n\n/-- **The integrated Itô–drift identity**\n`E f(X_τ) = E f(X_0) + ∫₀^τ E[f′(X_s) β_s + ½ f″(X_s) ∑ⱼ δⱼ²] ds` for `dX = β dt + ∑ⱼ δⱼ dBʲ`\nwith bounded coefficients. -/\ntheorem ito_drift_expectation {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}\n    [IsProbabilityMeasure μ] {ℱ : Filtration ℝ≥0 mΩ} {J : Type*} [Fintype J]\n    {B : J → ℝ≥0 → Ω → ℝ} (hB : IsBrownianFamily B ℱ μ)\n    (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) {T : ℝ≥0}\n    {X β : ℝ≥0 → Ω → ℝ} {δ : J → ℝ≥0 → Ω → ℝ} (hX : HasItoDifferential hB T X β δ)\n    (hXm : Measurable (Function.uncurry X)) (hβ : Measurable (Function.uncurry β))\n    (hδ : ∀ j, Measurable (Function.uncurry (δ j))) {Cb Cd : ℝ} (hβC : ∀ s ω, |β s ω| ≤ Cb)\n    (hδC : ∀ j s ω, |δ j s ω| ≤ Cd) {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f) {C1 C2 : ℝ}\n    (h1 : ∀ x, |deriv f x| ≤ C1) (h2 : ∀ x, |deriv (deriv f) x| ≤ C2)\n    (hX0 : Integrable (fun ω ↦ f (X 0 ω)) μ) {τ : ℝ≥0} (hτ : τ ≤ T) :\n    Integrable (fun ω ↦ f (X τ ω)) μ ∧ ∫ ω, f (X τ ω) ∂μ = ∫ ω, f (X 0 ω) ∂μ\n      + ∫ s in Set.Ioc 0 τ, ∫ ω, (deriv f (X s ω) * β s ω\n          + 1 / 2 * (deriv (deriv f) (X s ω) * ∑ j, δ j s ω * δ j s ω)) ∂μ ∂timeMeasure :=\n  HasItoDifferential.integral_comp_eq hBc hX hXm hβ hδ hβC hδC hf h1 h2 hX0 hτ\n"
+        "lean": "import MathFinLib.Probability.Brownian.SDE.ItoExpectation\n\nopen MeasureTheory ProbabilityTheory MathFinLib\nopen MathFinLib.FilteredIto.CommonNoise\nopen MathFinLib.ItoIntegralL2 (timeMeasure)\nopen scoped NNReal ENNReal\n\n/-- **The integrated Itô–drift identity**\n`E f(X_τ) = E f(X_0) + ∫₀^τ E[f′(X_s) β_s + ½ f″(X_s) ∑ⱼ δⱼ²] ds` for `dX = β dt + ∑ⱼ δⱼ dBʲ`\nwith `β` in `L¹(dt ⊗ P)` and each `δⱼ` in `L²(dt ⊗ P)`. -/\ntheorem ito_drift_expectation {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}\n    [IsProbabilityMeasure μ] {ℱ : Filtration ℝ≥0 mΩ} {J : Type*} [Fintype J]\n    {B : J → ℝ≥0 → Ω → ℝ} (hB : IsBrownianFamily B ℱ μ)\n    (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) {T : ℝ≥0}\n    {X β : ℝ≥0 → Ω → ℝ} {δ : J → ℝ≥0 → Ω → ℝ} (hX : HasItoDifferential hB T X β δ)\n    (hXm : Measurable (Function.uncurry X)) (hβ : Measurable (Function.uncurry β))\n    (hδ : ∀ j, Measurable (Function.uncurry (δ j)))\n    (hβ1 : ∫⁻ ω, ∫⁻ s in Set.Ioc 0 T, ‖β s ω‖ₑ ∂timeMeasure ∂μ ≠ ∞)\n    (hδ2 : ∀ j, ∫⁻ ω, ∫⁻ s in Set.Ioc 0 T, ‖δ j s ω‖ₑ ^ 2 ∂timeMeasure ∂μ ≠ ∞)\n    {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f) {C1 C2 : ℝ}\n    (h1 : ∀ x, |deriv f x| ≤ C1) (h2 : ∀ x, |deriv (deriv f) x| ≤ C2)\n    (hX0 : Integrable (fun ω ↦ f (X 0 ω)) μ) {τ : ℝ≥0} (hτ : τ ≤ T) :\n    Integrable (fun ω ↦ f (X τ ω)) μ ∧ ∫ ω, f (X τ ω) ∂μ = ∫ ω, f (X 0 ω) ∂μ\n      + ∫ s in Set.Ioc 0 τ, ∫ ω, (deriv f (X s ω) * β s ω\n          + 1 / 2 * (deriv (deriv f) (X s ω) * ∑ j, δ j s ω * δ j s ω)) ∂μ ∂timeMeasure :=\n  HasItoDifferential.integral_comp_eq hBc hX hXm hβ hδ hβ1 hδ2 hf h1 h2 hX0 hτ\n"
       },
       "metadata": {
         "chapter": 7,
-        "reference": "B. Øksendal, Stochastic Differential Equations, 6th ed., Springer (2003), §7.4 (Dynkin's formula; here the expectation form for an Itô process with bounded adapted coefficients); Saporito Ch 7",
+        "reference": "B. Øksendal, Stochastic Differential Equations, 6th ed., Springer (2003), §7.4 (Dynkin's formula; here the expectation form for an Itô process with adapted coefficients, β in L¹(dt ⊗ P) and δ in L²(dt ⊗ P)); Saporito Ch 7",
         "citations": [
           {
             "key": "Oksendal2003",
@@ -252,7 +252,7 @@
         ],
         "difficulty": "advanced",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the statement as written. Re-export of HasItoDifferential.integral_comp_eq (MathFinLib/Probability/Brownian/SDE/ItoExpectation.lean). Deterministic times τ ≤ T, not stopping times; bounded coefficients and bounded f', f''. Axioms-clean."
+        "formalization_scope": "Full formal proof of the statement as written. Re-export of HasItoDifferential.integral_comp_eq (MathFinLib/Probability/Brownian/SDE/ItoExpectation.lean). Deterministic times τ ≤ T, not stopping times; β in L¹(dt ⊗ P), each δⱼ in L²(dt ⊗ P), and bounded f', f''. Axioms-clean."
       }
     },
     {
@@ -700,6 +700,118 @@
         "difficulty": "advanced",
         "formalization_status": "full",
         "formalization_scope": "Full formal proof of the statement as written. That Q exists is a hypothesis. The family may be uncountable, and its functions need no exponential moments. The limit need not be a linear combination. Lives in MathFinLib/Probability/Laws/Entropy/LogDensityClosure.lean. Axioms-clean.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-alexandrov-second-order-expansion",
+      "name": "Alexandrov's Theorem",
+      "description": "Alexandrov's theorem. Let f be a convex function on an open convex subset s of a finite-dimensional real inner product space, and μ an additive Haar measure, for example Lebesgue measure. For μ-almost every x in s there are a vector p and a positive semidefinite symmetric operator A with f(x+h) = f(x) + ⟨p,h⟩ + ½⟨Ah,h⟩ + o(‖h‖²) as h → 0, and every choice of subgradients of f on s, as a function of the point, has the derivative A at x.",
+      "domain": "measure_theory",
+      "code": {
+        "lean": "import MathFinLib.Probability.Analysis.AlexandrovTheorem\n\nopen MeasureTheory Filter Asymptotics\nopen scoped Topology RealInnerProductSpace\n\n/-- A convex function on an open convex set has a second-order Taylor expansion at almost every\npoint of the set. -/\ntheorem alexandrov_second_order_expansion {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]\n    {s : Set E} (hs : IsOpen s) {f : E → ℝ} (hf : ConvexOn ℝ s f) :\n    ∀ᵐ x ∂μ, x ∈ s → ∃ (p : E) (A : E →L[ℝ] E), A.IsPositive ∧\n      ((fun h ↦ f (x + h) - f x - ⟪p, h⟫ - ⟪A h, h⟫ / 2) =o[𝓝 0] fun h ↦ ‖h‖ ^ 2) ∧\n      ∀ σ : E → E, (∀ y ∈ s, ∀ z ∈ s, f y + ⟪σ y, z - y⟫ ≤ f z) → HasFDerivAt σ A x :=\n  ConvexOn.ae_exists_hasFDerivAt_subgradient hs hf\n"
+      },
+      "metadata": {
+        "reference": "Crandall, Ishii and Lions, User's guide to viscosity solutions of second order partial differential equations (Bulletin of the AMS 27, 1992), Theorem A.2",
+        "citations": [
+          {
+            "key": "CrandallIshiiLions1992",
+            "locator": "Theorem A.2"
+          },
+          {
+            "key": "Rockafellar1970",
+            "locator": "cited for the subject, the book was not read"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Lives in MathFinLib/Probability/Analysis/AlexandrovTheorem.lean and is derived from Rademacher's theorem for the proximal map, the null image of the points with a singular derivative and the gradient of the Moreau envelope. The source states the expansion for semiconvex functions on the whole space; here the function is convex on an open convex set, and the module has the semiconvex case (ae_exists_hasSecondOrderExpansionAt_of_convexOn_add). The derivative of the subgradients is not in the source's statement. SCOPE: an expansion at the point; nothing is said about a second derivative in a neighbourhood, and the singular part of the second derivative is not seen: a function that is piecewise linear with a kink has the operator 0 at almost every point. Finite dimension only.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-ishii-theorem-on-sums",
+      "name": "The Theorem on Sums (Ishii's Lemma)",
+      "description": "The theorem on sums of Crandall and Ishii. For each i in a finite index set let uᵢ be upper semicontinuous on a locally closed subset Oᵢ of a finite-dimensional real inner product space, and let φ be a function on the product space that is C² at x. If ∑ uᵢ(yᵢ) − φ(y) has a local maximum at x relative to the product of the Oᵢ, then for every ε > 0 there are symmetric operators Xᵢ such that (Dᵢφ(x), Xᵢ) belongs to the closed second-order superjet of uᵢ at xᵢ relative to Oᵢ and, in the sense of quadratic forms, −(1/ε + ‖A‖) ≤ diag(Xᵢ) ≤ A + εA², where A = D²φ(x).",
+      "domain": "measure_theory",
+      "code": {
+        "lean": "import MathFinLib.Probability.Analysis.Viscosity.TheoremOnSums\n\nopen Set MathFinLib\nopen scoped RealInnerProductSpace Gradient\n\n/-- The theorem on sums of Crandall and Ishii for a test function that is `C²` at the point. -/\ntheorem ishii_theorem_on_sums {ι : Type*} [Fintype ι] {E : ι → Type*}\n    [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℝ (E i)]\n    [∀ i, FiniteDimensional ℝ (E i)] {O : ∀ i, Set (E i)} (hO : ∀ i, IsLocallyClosed (O i))\n    {u : ∀ i, E i → ℝ} (hu : ∀ i, UpperSemicontinuousOn (u i) (O i)) {x : PiLp 2 E}\n    (hx : ∀ i, x i ∈ O i) {φ : PiLp 2 E → ℝ} (hφ : ContDiffAt ℝ 2 φ x)\n    (hmax : IsLocalMaxOn (fun y ↦ ∑ i, u i (y i) - φ y) {y | ∀ i, y i ∈ O i} x)\n    {ε : ℝ} (hε : 0 < ε) :\n    ∃ X : ∀ i, E i →L[ℝ] E i, (∀ i, (∇ φ x i, X i) ∈ closedSuperjet (O i) (u i) (x i)) ∧\n      ∀ h : PiLp 2 E, -(1 / ε + ‖fderiv ℝ (∇ φ) x‖) * ‖h‖ ^ 2 ≤ ∑ i, ⟪X i (h i), h i⟫ ∧\n        ∑ i, ⟪X i (h i), h i⟫ ≤\n          ⟪fderiv ℝ (∇ φ) x h, h⟫ + ε * ‖fderiv ℝ (∇ φ) x h‖ ^ 2 :=\n  exists_mem_closedSuperjet_of_isLocalMaxOn_sum hO hu hx hφ hmax hε\n"
+      },
+      "metadata": {
+        "reference": "Crandall, Ishii and Lions, User's guide to viscosity solutions of second order partial differential equations (Bulletin of the AMS 27, 1992), Theorem 3.2",
+        "citations": [
+          {
+            "key": "CrandallIshiiLions1992",
+            "locator": "Theorem 3.2"
+          },
+          {
+            "key": "CrandallIshii1990",
+            "locator": "cited for the theorem, the paper was not read"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Lives in MathFinLib/Probability/Analysis/Viscosity/TheoremOnSums.lean and is derived from Alexandrov's theorem and Jensen's lemma on the maxima of semiconvex functions through sup-convolutions. The norm is the operator norm on the Hilbert sum of the spaces. The bounds are written with quadratic forms; blockDiagonalOperator_mem_Icc has them in the order of operators. The module has the version for any element of the superjet of the sum (exists_mem_closedSuperjet_of_mem_superjet_sum) and Ishii's lemma for two functions and the penalty α|x − y|²/2 (exists_mem_closedSuperjet_closedSubjet_of_isLocalMaxOn). SCOPE: the elliptic theorem, not the parabolic one; finite dimension only.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-viscosity-stability-locally-uniform",
+      "name": "Stability of Viscosity Solutions",
+      "description": "Let O be a locally closed subset of a finite-dimensional real inner product space, and let wₙ be a viscosity solution of Gₙ(x, w, Dw, D²w) = 0 in O for all large n. If wₙ → u locally uniformly on O, and Gₙ → F locally uniformly with F continuous, then u is a viscosity solution of F(x, u, Du, D²u) = 0 in O. No derivative of wₙ has to exist or converge.",
+      "domain": "measure_theory",
+      "code": {
+        "lean": "import MathFinLib.Probability.Analysis.Viscosity.ViscositySolution\n\nopen Filter MathFinLib\n\n/-- A locally uniform limit of viscosity solutions is a viscosity solution of the limit equation. -/\ntheorem viscosity_stability_locally_uniform {E ι : Type*} [NormedAddCommGroup E]\n    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {l : Filter ι} [l.NeBot] {O : Set E}\n    (hO : IsLocallyClosed O) {F : E → ℝ → E → (E →L[ℝ] E) → ℝ}\n    {G : ι → E → ℝ → E → (E →L[ℝ] E) → ℝ} {w : ι → E → ℝ} {u : E → ℝ}\n    (hw : ∀ᶠ n in l, IsViscositySolution (G n) O (w n)) (hwu : TendstoLocallyUniformlyOn w u l O)\n    (hG : TendstoLocallyUniformly (fun n (z : E × ℝ × E × (E →L[ℝ] E)) ↦\n      G n z.1 z.2.1 z.2.2.1 z.2.2.2) (fun z ↦ F z.1 z.2.1 z.2.2.1 z.2.2.2) l)\n    (hF : Continuous fun z : E × ℝ × E × (E →L[ℝ] E) ↦ F z.1 z.2.1 z.2.2.1 z.2.2.2) :\n    IsViscositySolution F O u :=\n  IsViscositySolution.of_tendstoLocallyUniformlyOn hO hw hwu hG hF\n"
+      },
+      "metadata": {
+        "reference": "Crandall, Ishii and Lions, User's guide to viscosity solutions of second order partial differential equations (Bulletin of the AMS 27, 1992), section 6",
+        "citations": [
+          {
+            "key": "CrandallIshiiLions1992",
+            "locator": "section 2 for the definition, section 6 for the limits"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Lives in MathFinLib/Probability/Analysis/Viscosity/ViscositySolution.lean. A viscosity solution is defined there by C² test functions that touch it from above and from below relative to O; the source defines it by jets, and the two definitions are proved equal for a subsolution if F is lower semicontinuous in the second derivative (isViscositySubsolution_iff_superjet). The index n runs through any filter that is not trivial. The statement is derived from the one on half-relaxed limits (IsViscositySubsolution.of_relaxedLimit, IsViscositySupersolution.of_relaxedLimit), which asks for no uniform convergence. SCOPE: it is assumed that the limit u exists; no existence theorem is proved.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-viscosity-comparison-discounted-hjb",
+      "name": "Comparison for a Hamilton-Jacobi-Bellman Equation in the Viscosity Sense",
+      "description": "Comparison for δu − sup_a (b_a·Du + ½ tr(σ_aσ_aᵀD²u) + f_a) = 0 on a finite-dimensional real inner product space, with δ > 0 and a nonempty set of controls. The b_a and σ_a are Lipschitz with one constant and bounded in a at the point 0, and the f_a are uniformly equicontinuous and bounded above in a at every point; bounded coefficients that are Lipschitz uniformly in a satisfy this. Then a viscosity subsolution that is bounded above lies below every viscosity supersolution that is bounded below. The volatility may be degenerate.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Probability.Analysis.Viscosity.ViscosityComparison\n\nopen Set MathFinLib\nopen scoped RealInnerProductSpace NNReal InnerProduct\n\n/-- Comparison for `δ u - sup_a (b_a · Du + tr (σ_a σ_aᵀ D²u) / 2 + f_a) = 0` on the whole space. -/\ntheorem viscosity_comparison_discounted_hjb {E G A : Type*} [NormedAddCommGroup E]\n    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup G] [InnerProductSpace ℝ G]\n    [FiniteDimensional ℝ G] [Nonempty A] {b : A → E → E} {σ : A → E → G →L[ℝ] E}\n    {f : A → E → ℝ} {K : ℝ≥0} {δ : ℝ} (hδ : 0 < δ)\n    (hb : ∀ a, LipschitzWith K (b a)) (hb₀ : BddAbove (range fun a ↦ ‖b a 0‖))\n    (hσ : ∀ a, LipschitzWith K (σ a)) (hσ₀ : BddAbove (range fun a ↦ ‖σ a 0‖))\n    (hf : UniformEquicontinuous f) (hf' : ∀ x, BddAbove (range fun a ↦ f a x)) {u v : E → ℝ}\n    (hu : IsViscositySubsolution (fun x r p X ↦ δ * r - ⨆ a, (⟪b a x, p⟫ +\n      (σ a x ∘L (σ a x)† ∘L X).toLinearMap.trace ℝ E / 2 + f a x)) univ u)\n    (hv : IsViscositySupersolution (fun x r p X ↦ δ * r - ⨆ a, (⟪b a x, p⟫ +\n      (σ a x ∘L (σ a x)† ∘L X).toLinearMap.trace ℝ E / 2 + f a x)) univ v)\n    (hub : BddAbove (range u)) (hvb : BddBelow (range v)) (x : E) : u x ≤ v x :=\n  IsViscositySubsolution.le_of_discounted_hjb hδ hb hb₀ hσ hσ₀ hf hf' hu hv hub hvb x\n"
+      },
+      "metadata": {
+        "reference": "Crandall, Ishii and Lions, User's guide to viscosity solutions of second order partial differential equations (Bulletin of the AMS 27, 1992), sections 3 and 5; H. Pham, Continuous-time Stochastic Control and Optimization with Financial Applications (2009), Chapter 4",
+        "citations": [
+          {
+            "key": "CrandallIshiiLions1992",
+            "locator": "Theorem 3.3 and section 5"
+          },
+          {
+            "key": "Pham2009",
+            "locator": "cited for the subject, the book was not read"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Lives in MathFinLib/Probability/Analysis/Viscosity/ViscosityComparison.lean and is derived from Ishii's lemma by doubling the variables, with the penalty log(1 + |x|²) at infinity. The module also has the comparison on open sets with boundary values and a discount rate that depends on state and control (IsViscositySubsolution.le_of_hjbOperator), at most one bounded viscosity solution (IsViscositySolution.eq_of_hjbOperator), and the principle for operators with the structure condition of the source (IsViscositySubsolution.le_of_structure_condition). SCOPE: no existence of a solution; the value function of the control problem is not identified with the solution; no finite horizon; without the bounds on the sub- and supersolution nothing is proved, and uniqueness among unbounded functions can fail (the worked example PriceLevelTarget).",
         "provenance": {
           "model": "claude-opus-5-6",
           "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."

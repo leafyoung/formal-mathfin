@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, axknxla
 -/
 module
 
@@ -140,10 +140,11 @@ lemma timeMeasure_singleton (a : ℝ≥0) : timeMeasure {a} = 0 := by
   rw [timeMeasure, measurableEmbedding_nnrealCoe.comap_apply, Set.image_singleton,
     Real.volume_singleton]
 
+instance : NullSingletonClass timeMeasure := ⟨timeMeasure_singleton⟩
 
 /-- **The elementary integrand** `Z·1_{(a,b]}`: a bounded weight on `Ω` switched on over a
-time band. It is the atom of every simple process (`rectTerm` in `Filtered/CommonL2` is this at
-the band `p` with weight `V.value p`) and the integrand on which a stochastic integral is pinned
+time band. It is the atom of every simple process (`rectTerm` in `Filtered/SimpleIntegralL2` is this
+at the band `p` with weight `V.value p`) and the integrand on which a stochastic integral is pinned
 to its Riemann–Stieltjes value. It depends on neither the driver nor the
 filtration. -/
 noncomputable def elemIntegrand (a b : ℝ≥0) (Z : Ω → ℝ) : ℝ≥0 × Ω → ℝ :=
@@ -160,7 +161,7 @@ lemma ae_fst_ne_zero_prod (μ : Measure Ω) [SFinite μ] :
 /-- **Band-overlap reconciliation (pure ℝ).** The time-indexed Itô isometry expresses the
 overlap of two predictable rectangles as `max 0 (min(p.2∧t, q.2∧t) − max(p.1∧t, q.1∧t))`
 (each endpoint individually truncated at `t`), whereas the band-restricted cross-integral
-(in `Filtered/CommonProcessIsometry`) produces `max 0 (min(p.2∧q.2, t) − max(p.1, q.1))` (the joint
+(in `Filtered/ProcessIsometry`) produces `max 0 (min(p.2∧q.2, t) − max(p.1, q.1))` (the joint
 overlap intersected with `(0,t]`). These are equal: both measure the length of
 `(p.1,p.2] ∩ (q.1,q.2] ∩ (0,t]`. When the joint overlap is nonempty its left endpoint
 `max p.1 q.1 < t`, so the individual `∧t`-truncations on the left are inert; when empty,

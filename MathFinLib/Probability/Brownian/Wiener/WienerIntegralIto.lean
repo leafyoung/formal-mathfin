@@ -1,14 +1,15 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, axknxla
 -/
 module
 
 public import MathFinLib.Probability.Brownian.Ito.IntegralBase
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonIntegral
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoIntegral
 public import MathFinLib.Probability.Brownian.Wiener.WienerIntegralIndicator
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonL2
+public import MathFinLib.Probability.Brownian.Ito.Filtered.SimpleIntegralL2
+public import MathFinLib.Probability.Brownian.Ito.Filtered.PredictableModification
 
 /-!
 # The Wiener integral is the Itô integral of a deterministic integrand
@@ -22,6 +23,8 @@ construction. This file identifies them: embedding `f ∈ L²((0, T])` as the de
 
 ## Main definitions
 
+* `timeEmbed`: a square-integrable function of `s ∈ (0, T]` as the predictable process
+  `(s, ω) ↦ f s`, for an arbitrary filtration.
 * `detEmbed`: the isometric embedding `L²((0, T]) → L²(trimMeasureT T)` sending a kernel `f` to
   the deterministic process `(s, ω) ↦ f s`.
 
@@ -82,31 +85,19 @@ lemma measurePreserving_coe_timeMeasureHorizon (T : ℝ≥0) :
   · rintro ⟨hx, h0, hT⟩
     exact ⟨⟨x, h0.le⟩, ⟨hx, by exact_mod_cast h0, by exact_mod_cast hT⟩, rfl⟩
 
-/-- The time coordinate `ℝ≥0 × Ω → ℝ≥0` is measurable for the predictable σ-algebra: every
-`(a, ∞) × Ω` is a countable union of basic predictable rectangles `(a, n] × Ω`. -/
+/-- The time coordinate `ℝ≥0 × Ω → ℝ≥0` is measurable for the predictable σ-algebra. -/
 lemma measurable_fst_predictable (𝓕 : Filtration ℝ≥0 mΩ) :
-    Measurable[𝓕.predictable, inferInstance] (Prod.fst : ℝ≥0 × Ω → ℝ≥0) := by
-  let : MeasurableSpace (ℝ≥0 × Ω) := 𝓕.predictable
-  refine measurable_of_Ioi fun a ↦ ?_
-  have : (Prod.fst : ℝ≥0 × Ω → ℝ≥0) ⁻¹' Set.Ioi a = ⋃ n : ℕ, Set.Ioc a n ×ˢ (Set.univ : Set Ω) := by
-    ext ⟨t, ω⟩
-    simp only [Set.mem_preimage, Set.mem_Ioi, Set.mem_iUnion, Set.mem_prod, Set.mem_Ioc,
-      Set.mem_univ, and_true]
-    exact ⟨fun h ↦ (exists_nat_ge t).imp fun n hn ↦ ⟨h, hn⟩, fun ⟨_, h, _⟩ ↦ h⟩
-  rw [this]
-  exact MeasurableSet.iUnion fun n ↦ measurableSet_predictable_Ioc_prod (𝓕 := 𝓕) a n
-      MeasurableSet.univ
+    Measurable[𝓕.predictable, inferInstance] (Prod.fst : ℝ≥0 × Ω → ℝ≥0) :=
+  (isStronglyPredictable_of_time 𝓕 (stronglyMeasurable_id (α := ℝ≥0))).measurable
 
 variable [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ}
 
-/-- The time coordinate carries the predictable trim `trimMeasureT T` to `timeMeasureT T`: the
-trim does not change the measure of a set measurable for the coarser σ-algebra, and `μ` is a
-probability measure. -/
-lemma measurePreserving_fst_trimMeasure (T : ℝ≥0) (hBmeas : ∀ t, Measurable (B t)) :
-    @MeasurePreserving _ _ (ItoIntegralL2.natFiltration (mΩ := mΩ) hBmeas).predictable _
-      Prod.fst (trimMeasureT (μ := μ) T (natFiltration hBmeas))
-          (timeMeasureT T) := by
-  set 𝓕 := ItoIntegralL2.natFiltration (mΩ := mΩ) hBmeas
+/-- The time coordinate carries the predictable trim `trimMeasureT T` to `timeMeasureT T`, for every
+filtration: the trim does not change the measure of a set measurable for the coarser σ-algebra, and
+`μ` is a probability measure. -/
+lemma measurePreserving_fst_trimMeasure (T : ℝ≥0) (𝓕 : Filtration ℝ≥0 mΩ) :
+    @MeasurePreserving _ _ 𝓕.predictable _ Prod.fst (trimMeasureT (μ := μ) T 𝓕)
+      (timeMeasureT T) := by
   let : MeasurableSpace (ℝ≥0 × Ω) := 𝓕.predictable
   refine ⟨measurable_fst_predictable 𝓕, ?_⟩
   ext A hA
@@ -114,15 +105,27 @@ lemma measurePreserving_fst_trimMeasure (T : ℝ≥0) (hBmeas : ∀ t, Measurabl
     trim_measurableSet_eq _ ((measurable_fst_predictable 𝓕) hA), ← Set.prod_univ,
     Measure.prod_prod, measure_univ, mul_one]
 
+/-- **A function of time as a predictable integrand**: the isometry
+`L²(timeMeasureT T) → L²(trimMeasureT T)` sending `f` to the process `(s, ω) ↦ f s`, for every
+filtration. -/
+noncomputable def timeEmbed (T : ℝ≥0) (𝓕 : Filtration ℝ≥0 mΩ) :
+    Lp ℝ 2 (timeMeasureT T) →ₗᵢ[ℝ] Lp ℝ 2 (trimMeasureT (μ := μ) T 𝓕) :=
+  let : MeasurableSpace (ℝ≥0 × Ω) := 𝓕.predictable
+  Lp.compMeasurePreservingₗᵢ ℝ Prod.fst (measurePreserving_fst_trimMeasure T 𝓕)
+
+theorem coeFn_timeEmbed {T : ℝ≥0} {𝓕 : Filtration ℝ≥0 mΩ} (f : Lp ℝ 2 (timeMeasureT T)) :
+    timeEmbed (μ := μ) T 𝓕 f =ᵐ[trimMeasureT (μ := μ) T 𝓕] fun z ↦ f z.1 :=
+  let : MeasurableSpace (ℝ≥0 × Ω) := 𝓕.predictable
+  Lp.coeFn_compMeasurePreserving f (measurePreserving_fst_trimMeasure T 𝓕)
+
 /-- **The deterministic integrands inside the Itô space**: the isometry
 `L²((0, T]) → L²(trimMeasureT T)` sending `f` to the process `(s, ω) ↦ f s`, the composite of
-composition with the coercion `ℝ≥0 → ℝ` and with the time coordinate. -/
+composition with the coercion `ℝ≥0 → ℝ` and `timeEmbed` for the natural filtration. -/
 noncomputable def detEmbed (T : ℝ≥0) (hBmeas : ∀ t, Measurable (B t)) :
     Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) T)) →ₗᵢ[ℝ]
       Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)) :=
-  (Lp.compMeasurePreservingₗᵢ ℝ Prod.fst (measurePreserving_fst_trimMeasure (μ := μ) T hBmeas)).comp
+  (timeEmbed T (natFiltration hBmeas)).comp
     (Lp.compMeasurePreservingₗᵢ ℝ ((↑) : ℝ≥0 → ℝ) (measurePreserving_coe_timeMeasureHorizon T))
-
 
 /-- **The deterministic embedding is the process `(s, ω) ↦ F s`**: if the kernel `f ∈ L²((0,H])`
 is `F` almost everywhere, `detEmbed f` is `(s, ω) ↦ F s` almost everywhere. -/
@@ -133,7 +136,7 @@ theorem coeFn_detEmbed (H : ℝ≥0) (hBmeas : ∀ t, Measurable (B t))
       =ᵐ[trimMeasureT (μ := μ) H (natFiltration hBmeas)] fun p ↦ F (p.1 : ℝ) := by
   let : MeasurableSpace (ℝ≥0 × Ω) := (natFiltration hBmeas).predictable
   have hcoe := measurePreserving_coe_timeMeasureHorizon H
-  have hfst := measurePreserving_fst_trimMeasure (μ := μ) H hBmeas
+  have hfst := measurePreserving_fst_trimMeasure (μ := μ) H (natFiltration hBmeas)
   have h1 : ⇑(Lp.compMeasurePreserving ((↑) : ℝ≥0 → ℝ) hcoe f)
       =ᵐ[timeMeasureT H] fun s ↦ F (s : ℝ) :=
     (Lp.coeFn_compMeasurePreserving f hcoe).trans (hcoe.quasiMeasurePreserving.ae_eq_comp hf)
@@ -153,12 +156,12 @@ lemma detEmbed_stepIndicatorLp (T : ℝ≥0) (hBmeas : ∀ t, Measurable (B t)) 
     ((measurePreserving_coe_timeMeasureHorizon T).quasiMeasurePreserving.ae_eq_comp
       (indicatorConstLp_coeFn (p := 2) (c := (1 : ℝ)) (hs := i.measurableSet_interval)
         (hμs := i.restrict_interval_ne_top)))
-  have hB := (measurePreserving_fst_trimMeasure (μ := μ) T hBmeas).quasiMeasurePreserving.ae_eq_comp
-      hA
+  have hB := (measurePreserving_fst_trimMeasure (μ := μ) T
+    (natFiltration hBmeas)).quasiMeasurePreserving.ae_eq_comp hA
   have h2 := Lp.coeFn_compMeasurePreserving (p := 2)
     ((Lp.compMeasurePreservingₗᵢ ℝ ((↑) : ℝ≥0 → ℝ) (measurePreserving_coe_timeMeasureHorizon T))
       (stepIndicatorLp T i))
-    (measurePreserving_fst_trimMeasure (μ := μ) T hBmeas)
+    (measurePreserving_fst_trimMeasure (μ := μ) T (natFiltration hBmeas))
   filter_upwards [h2, hB, ae_simpleAssemblyT_iocSPT (μ := μ) (natFiltration hBmeas) i.2.1 i.2.2
       (F := Set.univ) MeasurableSet.univ]
     with z hz2 hz3 hz5

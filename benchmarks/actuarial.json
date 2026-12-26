@@ -215,67 +215,6 @@
       }
     },
     {
-      "id": "mf-survival-ccdf-zero",
-      "name": "Survival Function at Age Zero S_X(0)=1",
-      "description": "Ito's ccdfX_0_1: the survival function of the age at death is 1 at age 0, since X > 0 almost surely.",
-      "domain": "mathematical_finance",
-      "code": {
-        "lean": "import MathFinLib.Insurance.SurvivalModel\n\nopen MeasureTheory ProbabilityTheory\nopen MathFinLib.SurvivalModel\n\n/-- **`S_X(0) = 1`**: everyone is alive at age `0`, since the age at death `X > 0`\nalmost surely — Ito's `ccdfX_0_1`. Re-exports `MathFinLib.SurvivalModel.survivalFunction_zero`. -/\ntheorem survival_at_zero\n    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ}\n    (hpos : ∀ᵐ ω ∂P, 0 < X ω) :\n    survivalFunction P X 0 = 1 :=\n  MathFinLib.SurvivalModel.survivalFunction_zero hpos\n"
-      },
-      "metadata": {
-        "chapter": 11,
-        "reference": "Yosuke Ito, AFP Actuarial Mathematics, Survival_Model (ccdfX_0_1)",
-        "citations": [
-          {
-            "key": "ItoAFPActuarial"
-          }
-        ],
-        "difficulty": "intermediate",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof, our own design: X > 0 a.e. makes {X > 0} an ae-full event, so P{X>0} = 1 via measure_congr on the ae-equality to univ. The AFP entry (Ito, Actuarial Mathematics, Survival_Model) was consulted as a source and is cited. Axioms-clean.",
-        "provenance": {
-          "source": "afp-actuarial-mathematics",
-          "issue": 112,
-          "upstream": "Yosuke Ito, AFP Actuarial Mathematics (Survival_Model), BSD — consulted as a source, cited"
-        }
-      }
-    },
-    {
-      "id": "mf-insurance-premium-principles",
-      "name": "Classical loaded premium rules and their mean bounds",
-      "description": "For nonnegative loss moments and loadings, each of the expected-value, variance and standard-deviation premium rules gives an amount at least as large as the mean.",
-      "domain": "mathematical_finance",
-      "code": {
-        "lean": "import MathFinLib.Insurance.ActuarialInsurance\n\nopen MathFinLib\n\n/-- The three classical loaded premium principles with nonnegative loadings price at or above the pure premium (the mean loss). -/\ntheorem mf_insurance_premium_principles (μ σ2 σ θ α β : ℝ) (hμ : 0 ≤ μ) (hσ2 : 0 ≤ σ2)\n    (hσ : 0 ≤ σ) (hθ : 0 ≤ θ) (hα : 0 ≤ α) (hβ : 0 ≤ β) :\n    expectedValuePremium θ μ ≥ μ ∧ variancePremium α μ σ2 ≥ μ ∧ stdDevPremium β μ σ ≥ μ :=\n  MathFinLib.premium_ge_mean μ σ2 σ θ α β hμ hσ2 hσ hθ hα hβ\n"
-      },
-      "metadata": {
-        "chapter": 0,
-        "reference": "Kaas, Goovaerts, Dhaene and Denuit (2008), §5.3",
-        "citations": [
-          {
-            "key": "KaasEtAl2008",
-            "locator": "§5.3"
-          }
-        ],
-        "difficulty": "small",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof in MathFinLib/Insurance/ActuarialInsurance.lean. Each principle carries its own named bound (expectedValuePremium_ge_mean, variancePremium_ge_mean, stdDevPremium_ge_mean — one-term mul_nonneg certificates); premium_ge_mean bundles them. Re-export from MathFinLib. Axioms-clean. Introduces definitions: expectedValuePremium, variancePremium, stdDevPremium (new-defs review class). The expected-value loading has a separate contract bridge, expectedValuePremium_eq_value_scale. The variance and standard-deviation rules depend on the corresponding loss moments.",
-        "provenance": {
-          "statement_source": "magistral-autoform",
-          "statement_model": "magistral-medium",
-          "source": "leanstral-autoform",
-          "model": "labs-leanstral-1-5",
-          "issue": 85,
-          "new_defs": [
-            "expectedValuePremium",
-            "variancePremium",
-            "stdDevPremium"
-          ],
-          "refined": "signature-bound def arguments + docstrings (docBlame); unused hσ_eq hypothesis and unused Insurance import removed; per-principle lemmas extracted, bundle derived from them"
-        }
-      }
-    },
-    {
       "id": "mf-life-annuity-due-constant-force",
       "name": "Life Annuity-Due Under a Constant Force of Mortality",
       "domain": "mathematical_finance",
@@ -1236,6 +1175,31 @@
         "difficulty": "advanced",
         "formalization_status": "full",
         "formalization_scope": "MathFinLib/Insurance/CramerAsymptotics.lean applies the key renewal theorem to e^{Ru}ψ(u). The net-profit condition c > λE[X₀] is derived from the adjustment equation, not assumed. The claim law may have atoms. The Poisson process and the positive root are hypotheses (existence of the root under conditions on the claim moment generating function is mf-lundberg-adjustment-coefficient-exists)."
+      }
+    },
+    {
+      "id": "mf-normal-normal-credibility",
+      "name": "Exact Credibility: Normal Claims with a Normal Risk Parameter",
+      "description": "With a latent risk parameter Theta ~ N(m, a) and, given Theta, i.i.d. N(0, s) claim noises, the n observations X_i = Theta + eps_i determine Theta's conditional expectation exactly: E[Theta | observations] = m + Z*(X_bar - m), the credibility premium with weight Z = n*a/(n*a + s), and among affine decision rules of the observed average it minimises squared error, its weight being the least-squares beta of Theta on X_bar.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Insurance.NormalNormalCredibility\n\nopen MeasureTheory ProbabilityTheory\nopen scoped NNReal\n\n/-- Exact credibility, normal claims with a normal risk parameter: the conditional expectation of\n`Θ` given the observations is the credibility premium, its weight is the least-squares beta of\n`Θ` on `X̄`, and among affine rules of `X̄` it minimises squared error. -/\ntheorem normal_normal_credibility_thm {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω → ℝ} {m : ℝ} {a s : ℝ≥0}\n    (hs : s ≠ 0) (hΘm : Measurable Θ) (hεm : ∀ i, Measurable (ε i))\n    (hΘ : HasLaw Θ (gaussianReal m a) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 s) P)\n    (hind : iIndepFun (fun o : Option (Fin n) ↦ o.elim Θ ε) P) :\n    P[Θ | MeasurableSpace.comap (fun ω (i : Fin n) ↦ Θ ω + ε i ω) inferInstance]\n      =ᵐ[P] fun ω ↦ m + (n * a / (n * a + s) : ℝ) * ((∑ i, (Θ ω + ε i ω)) / n - m) :=\n  MathFinLib.condExp_latent_gaussian hs hΘm hεm hΘ hε hind\n\ntheorem normal_normal_credibility_mse_thm {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω → ℝ} {m : ℝ} {a s : ℝ≥0}\n    (hn : 0 < n) (hs : s ≠ 0) (hΘm : Measurable Θ) (hεm : ∀ i, Measurable (ε i))\n    (hΘ : HasLaw Θ (gaussianReal m a) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 s) P)\n    (hind : iIndepFun (fun o : Option (Fin n) ↦ o.elim Θ ε) P) (c b : ℝ) :\n    ∫ ω, (Θ ω - (m + MathFinLib.beta cov[Θ, fun ω ↦ 1 / (n : ℝ) * ∑ i, (Θ ω + ε i ω); P]\n        Var[fun ω ↦ 1 / (n : ℝ) * ∑ i, (Θ ω + ε i ω); P]\n          * ((∑ i, (Θ ω + ε i ω)) / n - m))) ^ 2 ∂P\n      ≤ ∫ ω, (Θ ω - (c + b * ((∑ i, (Θ ω + ε i ω)) / n))) ^ 2 ∂P :=\n  MathFinLib.mse_ge_credibilityPremium hn hs hΘm hεm hΘ hε hind c b\n\ntheorem credibility_weight_eq_beta_thm {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {n : ℕ} {Θ : Ω → ℝ} {ε : Fin n → Ω → ℝ} {m : ℝ} {a s : ℝ≥0}\n    (hn : 0 < n) (hs : s ≠ 0)\n    (hΘ : HasLaw Θ (gaussianReal m a) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 s) P)\n    (hind : iIndepFun (fun o : Option (Fin n) ↦ o.elim Θ ε) P) :\n    MathFinLib.beta cov[Θ, fun ω ↦ 1 / (n : ℝ) * ∑ i, (Θ ω + ε i ω); P]\n        Var[fun ω ↦ 1 / (n : ℝ) * ∑ i, (Θ ω + ε i ω); P]\n      = (n * a / (n * a + s) : ℝ) :=\n  MathFinLib.credibility_weight_eq_beta hn hs hΘ hε hind\n"
+      },
+      "metadata": {
+        "chapter": 11,
+        "reference": "Exact credibility in the normal-normal model (Bühlmann & Gisler, A Course in Credibility Theory and its Applications)",
+        "citations": [
+          {
+            "key": "BuhlmannGisler2005"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. condExp_latent_gaussian in MathFinLib/Insurance/NormalNormalCredibility.lean proves the verbatim statement from the joint Gaussianity of (Θ, ε_1..ε_n, W), where W is the centred residual (1−Z)·Θ − (Z/n)·∑ε (the proof's hThetaForm: Θ − premium = W − (1−Z)·m): the joint law is Gaussian (iIndepFun.hasGaussianLaw via the continuous-linear-map route), independence of W from the observations follows from vanishing covariances, and the identity is a linear-combination fact about Gaussian conditional means. credibility_weight_eq_beta identifies the premium's weight as the least-squares beta of Θ on X̄ — the quantity that is n/(n+κ) in the discrete Bühlmann model (buhlmann_mse_le), whose finite-alphabet hypothesis this continuous model does not meet; the observation-sum variance is derived from the library's single-index variance theorem variance_singleIndex_portfolio_eq_beta when a ≠ 0, and directly from the pairwise covariance table at the degenerate prior a = 0. mse_ge_credibilityPremium states the optimality with the weight in beta form and instantiates the library's least-squares affine bound MathFinLib.integral_sq_affine_le. condExp_nextClaim_gaussian, in the module but not restated in this snippet, gives the premium as the conditional mean of a fresh claim. The beta-form statements — the two restated here as well as the module's next-claim corollary — carry 0 < n, which keeps the averaged argument of beta meaningful; at n = 0 the main theorem's premium is the prior mean. The hypothesis s ≠ 0 is a verbatim pin from the issue statement: at s = 0 the noises are a.s. zero, the observations reveal Θ, and the statements survive, so the hypothesis narrows the statement to the case the issue poses rather than guarding its truth. Axioms-clean.",
+        "provenance": {
+          "model": "ZCode/GLM-5.3",
+          "note": "Drafted with ZCode (GLM-5.3, high thinking) in the contributor's offpeak pipeline under the contributor's direction; the statement is transcribed from issue #966."
+        }
       }
     }
   ]

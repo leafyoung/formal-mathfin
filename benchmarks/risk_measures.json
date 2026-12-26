@@ -135,104 +135,12 @@
       }
     },
     {
-      "id": "mf-gaussian-var-translation",
-      "name": "Gaussian VaR Translation Invariance",
-      "description": "gaussianVaR (μ + c) σ z = gaussianVaR μ σ z + c for all real μ, σ, z, c: translation of the closed-form function μ + σ z in its location parameter, the parameter form of the Artzner-Delbaen-Eber-Heath translation axiom. A statement about real numbers, not about random variables or a risk measure. The closed-form lemma behind mf-gaussian-var-translation-law.",
-      "domain": "mathematical_finance",
-      "code": {
-        "lean": "import MathFinLib.Risk.CoherentAxioms\n\nopen MathFinLib\n\ntheorem gaussian_var_translation_thm (μ σ z c : ℝ) :\n    MathFinLib.gaussianVaR (μ + c) σ z = MathFinLib.gaussianVaR μ σ z + c :=\n  MathFinLib.gaussianVaR_translation μ σ z c\n"
-      },
-      "metadata": {
-        "chapter": 13,
-        "reference": "Coherent risk measure axioms (Artzner-Delbaen-Eber-Heath 1999; McNeil-Frey-Embrechts Ch 2.3)",
-        "citations": [
-          {
-            "key": "ArtznerDelbaenEberHeath1999"
-          },
-          {
-            "key": "McNeilFreyEmbrechts",
-            "locator": "Ch 2.3"
-          }
-        ],
-        "difficulty": "beginner",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof via ring. Lives in MathFinLib/Risk/CoherentAxioms.lean. Axioms-clean."
-      }
-    },
-    {
-      "id": "mf-gaussian-cvar-translation",
-      "name": "Gaussian CVaR Translation Invariance",
-      "description": "gaussianCVaR (μ + c) σ z α = gaussianCVaR μ σ z α + c for all real μ, σ, z, α, c: location shift of the closed form μ + σ φ(z)/(1 − α), the parameter form of the translation axiom. A statement about real numbers, not about random variables or a risk measure. The closed-form lemma behind mf-gaussian-es-translation-law.",
-      "domain": "mathematical_finance",
-      "code": {
-        "lean": "import MathFinLib.Risk.CoherentAxioms\n\nopen MathFinLib\n\ntheorem gaussian_cvar_translation_thm (μ σ z α c : ℝ) :\n    MathFinLib.gaussianCVaR (μ + c) σ z α =\n      MathFinLib.gaussianCVaR μ σ z α + c :=\n  MathFinLib.gaussianCVaR_translation μ σ z α c\n"
-      },
-      "metadata": {
-        "chapter": 13,
-        "reference": "Coherent risk measure axioms (Artzner-Delbaen-Eber-Heath 1999; McNeil-Frey-Embrechts Ch 2.3)",
-        "citations": [
-          {
-            "key": "ArtznerDelbaenEberHeath1999"
-          },
-          {
-            "key": "McNeilFreyEmbrechts",
-            "locator": "Ch 2.3"
-          }
-        ],
-        "difficulty": "beginner",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof via ring. Lives in MathFinLib/Risk/CoherentAxioms.lean. Axioms-clean."
-      }
-    },
-    {
-      "id": "mf-gaussian-var-pos-homog",
-      "name": "Gaussian VaR Positive Homogeneity",
-      "description": "gaussianVaR (λ μ) (|λ| σ) z = λ · gaussianVaR μ σ z for λ ≥ 0 and all real μ, σ, z: scaling both parameters of the closed form μ + σ z, the parameter form of the Artzner-Delbaen-Eber-Heath positive-homogeneity axiom. A statement about real numbers, not about random variables or a risk measure. The closed-form lemma behind mf-gaussian-var-pos-homog-law.",
-      "domain": "mathematical_finance",
-      "code": {
-        "lean": "import MathFinLib.Risk.CoherentAxioms\n\nopen MathFinLib\n\ntheorem gaussian_var_pos_homog_thm (μ σ z : ℝ) {l : ℝ} (hl : 0 ≤ l) :\n    MathFinLib.gaussianVaR (l * μ) (|l| * σ) z = l * MathFinLib.gaussianVaR μ σ z :=\n  MathFinLib.gaussianVaR_positiveHomogeneity μ σ z hl\n"
-      },
-      "metadata": {
-        "chapter": 13,
-        "reference": "Coherent risk measure axioms (Artzner-Delbaen-Eber-Heath 1999)",
-        "citations": [
-          {
-            "key": "ArtznerDelbaenEberHeath1999"
-          }
-        ],
-        "difficulty": "beginner",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof via ring. Lives in MathFinLib/Risk/CoherentAxioms.lean. Axioms-clean."
-      }
-    },
-    {
-      "id": "mf-gaussian-cvar-pos-homog",
-      "name": "Gaussian CVaR Positive Homogeneity",
-      "description": "gaussianCVaR (λ μ) (|λ| σ) z α = λ · gaussianCVaR μ σ z α for λ ≥ 0 and all real μ, σ, z, α: scaling both parameters of the closed form μ + σ φ(z)/(1 − α), the parameter form of the positive-homogeneity axiom. A statement about real numbers, not about random variables or a risk measure. The closed-form lemma behind mf-gaussian-es-pos-homog-law.",
-      "domain": "mathematical_finance",
-      "code": {
-        "lean": "import MathFinLib.Risk.CoherentAxioms\n\nopen MathFinLib\n\ntheorem gaussian_cvar_pos_homog_thm (μ σ z α : ℝ) {l : ℝ} (hl : 0 ≤ l) :\n    MathFinLib.gaussianCVaR (l * μ) (|l| * σ) z α =\n      l * MathFinLib.gaussianCVaR μ σ z α :=\n  MathFinLib.gaussianCVaR_positiveHomogeneity μ σ z α hl\n"
-      },
-      "metadata": {
-        "chapter": 13,
-        "reference": "Coherent risk measure axioms (Artzner-Delbaen-Eber-Heath 1999)",
-        "citations": [
-          {
-            "key": "ArtznerDelbaenEberHeath1999"
-          }
-        ],
-        "difficulty": "beginner",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof via ring. Lives in MathFinLib/Risk/CoherentAxioms.lean. Axioms-clean."
-      }
-    },
-    {
       "id": "mf-gaussian-var-monotone",
-      "name": "Gaussian VaR Monotonicity in Mean",
-      "description": "gaussianVaR μ₁ σ z ≤ gaussianVaR μ₂ σ z when μ₁ ≤ μ₂, for the same real σ and z: monotonicity of the closed form μ + σ z in the mean parameter. Not the Artzner-Delbaen-Eber-Heath monotonicity axiom, which orders random variables.",
+      "name": "Value-at-Risk Is Monotone",
+      "description": "For losses X ≤ Y almost surely on a probability space and α in (0, 1), VaR_α(X) ≤ VaR_α(Y). No distributional assumption.",
       "domain": "mathematical_finance",
       "code": {
-        "lean": "import MathFinLib.Risk.CoherentAxioms\n\nopen MathFinLib\n\ntheorem gaussian_var_monotone_thm {μ₁ μ₂ σ z : ℝ} (hμ : μ₁ ≤ μ₂) :\n    MathFinLib.gaussianVaR μ₁ σ z ≤ MathFinLib.gaussianVaR μ₂ σ z :=\n  MathFinLib.gaussianVaR_monotone_mean hμ\n"
+        "lean": "import MathFinLib.Risk.ValueAtRisk\n\nopen MeasureTheory MathFinLib\n\n/-- Value-at-risk is monotone in the loss. -/\ntheorem value_at_risk_monotone {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {X Y : Ω → ℝ} (hX : AEMeasurable X P) (hY : AEMeasurable Y P)\n    (hXY : X ≤ᵐ[P] Y) {α : ℝ} (hα : α ∈ Set.Ioo 0 1) :\n    valueAtRisk X P α ≤ valueAtRisk Y P α :=\n  MathFinLib.valueAtRisk_mono hX hY hXY hα\n"
       },
       "metadata": {
         "chapter": 13,
@@ -244,28 +152,7 @@
         ],
         "difficulty": "beginner",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof via linarith on the definition. Lives in MathFinLib/Risk/CoherentAxioms.lean. Axioms-clean."
-      }
-    },
-    {
-      "id": "mf-gaussian-cvar-monotone",
-      "name": "Gaussian CVaR Monotonicity in Mean",
-      "description": "gaussianCVaR μ₁ σ z α ≤ gaussianCVaR μ₂ σ z α when μ₁ ≤ μ₂, for the same real σ, z and α: monotonicity of the closed form μ + σ φ(z)/(1 − α) in the mean parameter. Not the Artzner-Delbaen-Eber-Heath monotonicity axiom, which orders random variables.",
-      "domain": "mathematical_finance",
-      "code": {
-        "lean": "import MathFinLib.Risk.CoherentAxioms\n\nopen MathFinLib\n\ntheorem gaussian_cvar_monotone_thm {μ₁ μ₂ σ z α : ℝ} (hμ : μ₁ ≤ μ₂) :\n    MathFinLib.gaussianCVaR μ₁ σ z α ≤ MathFinLib.gaussianCVaR μ₂ σ z α :=\n  MathFinLib.gaussianCVaR_monotone_mean hμ\n"
-      },
-      "metadata": {
-        "chapter": 13,
-        "reference": "Coherent risk measure axioms — monotonicity (Artzner-Delbaen-Eber-Heath 1999)",
-        "citations": [
-          {
-            "key": "ArtznerDelbaenEberHeath1999"
-          }
-        ],
-        "difficulty": "beginner",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof via linarith on the definition. Lives in MathFinLib/Risk/CoherentAxioms.lean. Axioms-clean."
+        "formalization_scope": "Full formal proof. Re-export of MathFinLib.valueAtRisk_mono (Risk/ValueAtRisk.lean)."
       }
     },
     {
@@ -492,7 +379,7 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full derivation: the Rockafellar-Uryasev VARIATIONAL theorem for the Gaussian loss L = mu + sigma*Z — IsLeast: CVaR_alpha is the least value of g(c) = c + E[(L-c)+]/(1-alpha) over all thresholds c, attained at c = VaR_alpha (gaussianCVaR_isLeast_ruObjective, Risk/RockafellarUryasev.lean). Minimality by the pointwise certificate (L-c)+ >= (L-c)*1_{Z>z} integrated against the Gaussian density; the attained value via the expected-shortfall closed form E[(Z-z)+] = phi(z) - z(1-Phi(z)) built on the truncated-first-moment primitive. Quantile-parametrized (z with Phi(z) = alpha). Axioms-clean."
+        "formalization_scope": "Full derivation: the Rockafellar-Uryasev VARIATIONAL theorem for the Gaussian loss L = mu + sigma*Z. IsLeast: CVaR_alpha is the least value of g(c) = c + E[(L-c)+]/(1-alpha) over all thresholds c, attained at c = VaR_alpha (gaussianCVaR_isLeast_ruObjective, Risk/RockafellarUryasev.lean). Minimality is the theorem for every integrable loss (expectedShortfall_le_rockafellarUryasev) applied to sigma*Z + mu; the attained value is computed from the stop-loss transform E[(Z-z)+] = phi(z) - z(1-Phi(z)). Quantile-parametrized (z with Phi(z) = alpha). Axioms-clean."
       }
     },
     {
@@ -2536,6 +2423,64 @@
         "difficulty": "advanced",
         "formalization_status": "full",
         "formalization_scope": "Full formal proof of the statement as written. Continuous prices only. For prices with jumps the module shows that the limit is the supremum of E_Q[H] over the local martingale laws of finite entropy. Lives in MathFinLib/Risk/ExponentialEntropyDuality.lean. Axioms-clean.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-coherent-risk-gradient-unique-scenario",
+      "name": "Gradient of a Coherent Risk Measure and Its Worst-Case Scenario",
+      "description": "Let ρ be a coherent risk measure of losses on a finite state space. A worst-case scenario of a loss L is a probability vector q of the representing set of ρ with ∑ qᵢ Lᵢ = ρ(L). Then ρ is differentiable at L with the gradient q if and only if q is the only worst-case scenario of L.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.ScenarioGradient\n\nopen MeasureTheory MathFinLib\n\n/-- A coherent risk measure on a finite state space has the gradient `q` at the loss `L` exactly\nwhen `q` is the only representing vector whose expected loss is `ρ L`. -/\ntheorem coherent_risk_gradient_iff_unique_scenario {ι : Type*} [Fintype ι] [MeasurableSpace ι]\n    [MeasurableSingletonClass ι] {P : Measure ι} [IsFiniteMeasure P] {ρ : (ι → ℝ) → ℝ}\n    (hρ : IsCoherentRiskMeasure P ρ) {q L : EuclideanSpace ℝ ι} :\n    HasGradientAt (fun K : EuclideanSpace ℝ ι ↦ ρ K) q L ↔\n      {r ∈ representingSet ρ | ∑ i, r i * L i = ρ L} = {⇑q} :=\n  hρ.hasGradientAt_iff\n"
+      },
+      "metadata": {
+        "reference": "The dual representation of Artzner, Delbaen, Eber and Heath, Coherent measures of risk (Mathematical Finance 9, 1999), and the fact of convex analysis that a finite convex function is differentiable exactly where it has one subgradient (Rockafellar, Convex Analysis, 1970)",
+        "citations": [
+          {
+            "key": "ArtznerDelbaenEberHeath1999",
+            "locator": "cited for the representation"
+          },
+          {
+            "key": "Rockafellar1970",
+            "locator": "cited for the subject, the book was not read"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Lives in MathFinLib/Risk/ScenarioGradient.lean: the subgradients of ρ at L are the worst-case scenarios of L (isSubgradientAt_iff), and a finite convex function on a finite-dimensional space has the gradient p at a point exactly when p is its only subgradient there (ConvexOn.hasGradientAt_iff_forall_isSubgradientAt_iff). Losses are elements of EuclideanSpace ℝ ι because the gradient needs an inner product. SCOPE: finite state space only; on an infinite space the representing set need not contain a worst-case scenario.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-euler-contributions-ae-unique",
+      "name": "Euler Contributions Are Unique at Almost Every Portfolio",
+      "description": "Let ρ be a coherent risk measure on a finite state space and X the matrix of the losses of one unit of each of finitely many lines in each state. For Lebesgue-almost every vector w of sizes (long or short), all worst-case scenarios q of the loss wX of the firm give the lines the same expected losses Xq. These contributions are the gradient of w ↦ ρ(wX), so they are the Euler allocation, and for every choice of a worst-case scenario at each vector of sizes the contributions are differentiable at w, with a positive semidefinite symmetric derivative.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.ScenarioGradient\n\nopen MeasureTheory MathFinLib Matrix\n\n/-- At almost every vector `w` of sizes all worst-case scenarios of the loss `w ᵥ* X` give the same\ncontributions, these are the gradient of the risk in the sizes, and they are differentiable at `w`\nfor every choice of the scenarios. -/\ntheorem euler_contributions_ae_unique {ι κ : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace ι]\n    [MeasurableSingletonClass ι] {P : Measure ι} [IsFiniteMeasure P] {ρ : (ι → ℝ) → ℝ}\n    (hρ : IsCoherentRiskMeasure P ρ) (X : Matrix κ ι ℝ) :\n    ∀ᵐ w : EuclideanSpace ℝ κ, ∃ (c : EuclideanSpace ℝ κ)\n      (A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ), A.IsPositive ∧\n      HasGradientAt (fun v : EuclideanSpace ℝ κ ↦ ρ (v ᵥ* X)) c w ∧\n      (∀ q ∈ worstScenarios ρ (w ᵥ* X), X *ᵥ q = c) ∧\n      ∀ s : EuclideanSpace ℝ κ → ι → ℝ,\n        (∀ v : EuclideanSpace ℝ κ, s v ∈ worstScenarios ρ (v ᵥ* X)) →\n        HasFDerivAt (fun v ↦ (WithLp.toLp 2 (X *ᵥ s v) : EuclideanSpace ℝ κ)) A w := by\n  filter_upwards [hρ.ae_exists_contribution_eq X] with w ⟨c, A, hA, hexp, hq, hs⟩\n  exact ⟨c, A, hA, HasSecondOrderExpansionAt.hasGradientAt hexp, hq, hs⟩\n"
+      },
+      "metadata": {
+        "reference": "Alexandrov's theorem applied to the dual representation of a coherent risk measure; D. Tasche, Capital allocation to business units and sub-portfolios: the Euler principle, arXiv:0708.2542 (2008), for the Euler allocation",
+        "citations": [
+          {
+            "key": "Tasche2008",
+            "locator": "cited for the Euler allocation, the paper was not read"
+          },
+          {
+            "key": "CrandallIshiiLions1992",
+            "locator": "Theorem A.2, for Alexandrov's theorem"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Lives in MathFinLib/Risk/ScenarioGradient.lean, from ConvexOn.ae_exists_hasFDerivAt_subgradient. That the contributions times the sizes add up to the risk is dotProduct_mulVec_of_mem_worstScenarios there; the case X = 1 says that almost every loss has only one worst-case scenario (ae_exists_worstScenarios_eq). SCOPE: finite state space; almost every vector of sizes and not a given one, so a tie at particular sizes is not excluded. For expected shortfall on a finite state space, which is piecewise linear in the sizes, the derivative is 0 almost everywhere and the content is the uniqueness; that it is 0 is not proved.",
         "provenance": {
           "model": "claude-opus-5-6",
           "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."

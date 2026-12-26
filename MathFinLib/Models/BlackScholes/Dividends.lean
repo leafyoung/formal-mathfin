@@ -31,6 +31,7 @@ The **Garman–Kohlhagen** FX call is the same theorem read with `r = r_d` (dome
 
 * `bsDivCallPrice`, `bsDivPutPrice`: the canonical values at dividend yield `q`.
 * `bsDivCallFormula`, `bsDivPutFormula`: the corresponding analytic expressions.
+* `bsDivOptionFormula`: the call or put expression, selected by a `Bool`.
 * `quantoForward`: the quanto-adjusted forward `S_0 · exp((r_dom − ρ σ_S σ_FX) T)`.
 
 ## Main results
@@ -41,8 +42,6 @@ The **Garman–Kohlhagen** FX call is the same theorem read with `r = r_d` (dome
 * `bs_dividends_call_eq_bsDivCallPrice`: the discounted expected payoff is the canonical value.
 * `bsDivCallPrice_eq_formula`, `bsDivPutPrice_eq_formula`: the values' closed forms for positive
   spot, strike, volatility and maturity.
-* `quanto_correction_factor`: for `S_0 > 0`,
-  `quantoForward / (S_0 e^{r_dom T}) = exp(−ρ σ_S σ_FX T)`.
 
 ## References
 
@@ -69,6 +68,20 @@ noncomputable def bsDivCallFormula (K r q σ : ℝ) (S τ : ℝ) : ℝ :=
 /-- The analytic dividend-adjusted put formula. -/
 noncomputable def bsDivPutFormula (K r q σ : ℝ) (S τ : ℝ) : ℝ :=
   Real.exp (-(q * τ)) * bsPutFormula K (r - q) σ S τ
+
+/-- The Black–Scholes price of the European call or put with strike `K` at the spot `s`, a time `τ`
+before maturity, on an asset with the dividend yield `q`. The signed closed form `juVE` of
+`American/JuZhongZeroRateLimit.lean` has the same two values (`juVE_one`, `juVE_neg_one`). -/
+noncomputable def bsDivOptionFormula (isCall : Bool) (K r q σ s τ : ℝ) : ℝ :=
+  bif isCall then bsDivCallFormula K r q σ s τ else bsDivPutFormula K r q σ s τ
+
+@[fun_prop]
+theorem measurable_bsDivOptionFormula (isCall : Bool) (K r q σ τ : ℝ) :
+    Measurable fun s ↦ bsDivOptionFormula isCall K r q σ s τ := by
+  have := continuous_Phi.measurable
+  cases isCall <;>
+    simp only [bsDivOptionFormula, Bool.cond_true, Bool.cond_false, bsDivCallFormula,
+      bsDivPutFormula, bsCallFormula, bsPutFormula, bsd2, bsd1] <;> fun_prop
 
 /-- The dividend-adjusted call uses the prepaid forward as the spot in the Garman model. -/
 noncomputable def bsDivCallPrice (K r q σ S τ : ℝ) : ℝ :=
@@ -173,17 +186,5 @@ joint MGF. -/
 risk-neutral measure with quanto drift adjustment `−ρ σ_S σ_FX`. -/
 noncomputable def quantoForward (S_0 r_dom ρ σ_S σ_FX T : ℝ) : ℝ :=
   S_0 * Real.exp ((r_dom - ρ * σ_S * σ_FX) * T)
-
-/-- **Quanto correction factor**: ratio of quanto-adjusted forward to
-unadjusted domestic forward equals `exp(−ρ σ_S σ_FX T)`. -/
-theorem quanto_correction_factor (S_0 r_dom ρ σ_S σ_FX T : ℝ) (hS : 0 < S_0) :
-    quantoForward S_0 r_dom ρ σ_S σ_FX T / (S_0 * Real.exp (r_dom * T))
-      = Real.exp (-(ρ * σ_S * σ_FX * T)) := by
-  unfold quantoForward
-  have hS_ne : S_0 ≠ 0 := hS.ne'
-  have h_exp_pos : 0 < Real.exp (r_dom * T) := Real.exp_pos _
-  rw [mul_div_mul_left _ _ hS_ne, ← Real.exp_sub]
-  congr 1
-  ring
 
 end MathFinLib
