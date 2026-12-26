@@ -20,7 +20,7 @@ A latent risk parameter `Θ ~ N(m, a)` produces, conditionally on `Θ`, independ
 `ε i ~ N(0, s)`, so the observed claims are `X i = Θ + ε i` and the sample mean is
 `X̄ = (∑ i, X i)/n`. In this model the credibility premium `m + Z (X̄ - m)` with weight
 `Z = n a / (n a + s)` is not only the best affine predictor of `Θ` (as the finite-mixture
-theorem `buhlmann_mse_le` gives for general mixtures): it is the conditional expectation
+theorem `buhlmann_mse_le` gives for general finite mixtures): it is the conditional expectation
 `E[Θ | X₁, …, Xₙ]`, the best predictor of all (`condExp_latent_gaussian`). The premium also
 predicts the next claim (`condExp_nextClaim_gaussian`), and the affine half of Bühlmann's
 theorem holds in this model by the general least-squares property of the beta
