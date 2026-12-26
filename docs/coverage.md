@@ -590,7 +590,6 @@ own yet; the entry that cites the per-order cumulants
 check in `MathFinLibTest/JumpCumulants.lean` applies the general theorem at `n = 5`, the order
 the instances do not reach.
 
-
 ### Exact credibility in the normal-normal model (2026-12-26)
 
 One `full` entry: `mf-normal-normal-credibility` in benchmarks/actuarial.json, from the new module
@@ -623,6 +622,7 @@ Not proved: the Jewell exponential-family theorem (frontier node `thm:exact-cred
 the normal-normal case is the canonical instance; unequal weights or exposure (Bühlmann–Straub); and
 the degenerate case `s = 0`, where the observations reveal `Θ` and the statement is excluded by
 hypothesis.
+
 ### The follow-ups of the review, and the entries without a place on the tree (2026-12-25)
 
 All `full`. Twenty entries that were a lemma of a stronger one are folded into it
