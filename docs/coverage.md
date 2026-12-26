@@ -507,8 +507,6 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
-<<<<<<< HEAD
-=======
 ### Exact credibility in the normal-normal model (2026-12-26)
 
 One `full` entry: `mf-normal-normal-credibility` in benchmarks/actuarial.json, from the new module
@@ -822,7 +820,6 @@ Not proved: regularity of the local time in the level, and the local time of a p
 The [worked example](../MathFinLibExamples/Applications/StopLossStartGain.lean) finds the error in a
 hedge that holds the stock only above the strike: its mean shortfall is the time value of the call.
 
->>>>>>> wave5/exact-credibility-normal-normal
 ### Corollaries of put–call parity (2026-12-25)
 
 One new `full` entry in benchmarks/contracts.json, `mf-parity-corollaries`, on two modules.
@@ -905,14 +902,9 @@ The [instalment example](../MathFinLibExamples/Applications/InstalmentCall.lean)
 paid in two instalments, the second optional, has a first instalment plus discounted second
 instalment never less than the price of the call: the excess is the price of the put on it.
 
-<<<<<<< HEAD
-Not proved: that an underlying put has a critical price, which needs a first strike below the
-discounted second one, and the identification with `Market.priceAt` when there are dividends.
-=======
 An underlying put has exactly one critical price when the first strike is positive and below the
 discounted second one (`existsUnique_criticalPrice_put`). Not proved: the identification with
 `Market.priceAt` when there are dividends.
->>>>>>> wave5/exact-credibility-normal-normal
 
 ### The Student-t copula and its tail dependence (2026-12-25)
 
