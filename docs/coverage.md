@@ -523,7 +523,8 @@ observations `X_i = Θ + ε i` determine the conditional expectation of `Θ` exa
   expectation the same premium, so the premium prices the next risk.
 - `mse_ge_credibilityPremium`: among affine rules of `X̄`, the credibility premium minimises squared
   error — the library's distribution-free bound `integral_sq_affine_le` (the engine behind
-  `buhlmann_mse_le`) instantiated in the model, with `Var X̄ = (n·a + s)/n ≠ 0` from `s ≠ 0`.
+  `buhlmann_mse_le`) instantiated in the model, with `Var X̄ = (n·a + s)/n ≠ 0` from `0 < n` and
+  `s ≠ 0`.
 - `credibility_weight_eq_beta`: the premium's weight is the least-squares beta of `Θ` on `X̄` —
   the quantity that is `n/(n+κ)` in the discrete Bühlmann model; the continuous model does not meet
   that model's finite-alphabet hypothesis, so the two are parallel instances of one least-squares
