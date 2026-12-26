@@ -38,6 +38,9 @@ null set.
 * `ae_pi_gaussianReal_iff`: finitely many independent nondegenerate normal variables have, jointly,
   the null sets of Lebesgue measure.
 * `integrable_comp_add_gaussianReal`: `p(x + U)` is integrable when `|p y| ≤ A|y| + C` a.e.
+* `integrable_abs_add_mul_abs_add_mul_exp_neg_sq` and
+  `integrable_abs_add_mul_abs_add_mul_exp_neg_mul_sq`: a product of two affine functions of `|z|`
+  times `exp(−z²/4)`, resp. `exp(−e z²)` with `0 < e`, is integrable.
 * `hasDerivAt_integral_comp_add_gaussianReal_of_le_exp`: `x ↦ E[p(x + U)]` has derivative
   `E[U p(x + U)]` when `|p y| ≤ A exp (B|y|)` a.e.
 * `hasDerivAt_integral_comp_add_gaussianReal`: the same under the linear bound `|p y| ≤ A|y| + C`.
@@ -151,8 +154,9 @@ lemma ae_pi_gaussianReal_iff {ι : Type*} [Fintype ι] {m : ι → ℝ} {v : ι 
 
 variable {p : ℝ → ℝ}
 
-/-- A product of two affine functions of `|z|` is integrable against `exp(−b z²)` for `0 < b`. -/
-private lemma integrable_abs_add_mul_abs_add_mul_exp_neg_mul_sq (c d b : ℝ) (hb : 0 < b) :
+/-- A product of two affine functions of `|z|` is integrable against `exp(−b z²)`: for any real `c`
+and `d` and any `0 < b`, `z ↦ (|z| + c) * (|z| + d) * exp(−b z²)` is integrable. -/
+lemma integrable_abs_add_mul_abs_add_mul_exp_neg_mul_sq (c d b : ℝ) (hb : 0 < b) :
     Integrable fun z : ℝ ↦ (|z| + c) * (|z| + d) * Real.exp (-b * z ^ 2) := by
   have h0 : Integrable fun z : ℝ ↦ Real.exp (-b * z ^ 2) := integrable_exp_neg_mul_sq hb
   have h1 : Integrable fun z : ℝ ↦ |z| * Real.exp (-b * z ^ 2) :=
