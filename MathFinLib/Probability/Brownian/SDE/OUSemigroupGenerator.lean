@@ -182,61 +182,15 @@ private lemma integrable_dK_shift {f : ℝ → ℝ} (hfc : Continuous f) {C : �
 
 /-- **Space derivative of the heat flow for a bounded payoff.** For `h` continuous with
 `|h| ≤ C` and `t > 0`, `x' ↦ feynmanU h t x'` is differentiable with derivative
-`∫ z, h z·((z − x)/t)·K(t, z − x)`: the bounded-payoff counterpart of `hasDerivAt_feynmanU_x`,
-which assumes the one-sided bound `|h z| ≤ eᶻ`. The derivative falls on the kernel. -/
+`∫ z, h z·((z − x)/t)·K(t, z − x)`: the instance `A = |C|`, `B = 0` of
+`hasDerivAt_feynmanU_x_of_le_exp`, and the bounded-payoff counterpart of `hasDerivAt_feynmanU_x`,
+which assumes the one-sided bound `|h z| ≤ eᶻ`. -/
 private theorem hasDerivAt_feynmanU_x_bdd {t : ℝ} (ht : 0 < t) {h : ℝ → ℝ} (hhc : Continuous h)
     {C : ℝ} (hh : ∀ z, |h z| ≤ C) (x : ℝ) :
     HasDerivAt (fun x' ↦ feynmanU h t x')
-      (∫ z, h z * ((z - x) / t * heatKernel t (z - x)) ∂volume) x := by
-  change HasDerivAt (fun x' ↦ ∫ z, h z * heatKernel t (z - x') ∂volume)
-      (∫ z, h z * ((z - x) / t * heatKernel t (z - x)) ∂volume) x
-  have h2t : (0 : ℝ) < 2 * t := by positivity
-  have hC : (0 : ℝ) ≤ C := (abs_nonneg (h 0)).trans (hh 0)
-  refine hasDerivAt_integral_mul_kernelFamily (φ := fun x' z ↦ heatKernel t (z - x'))
-    (φ' := fun x' z ↦ (z - x') / t * heatKernel t (z - x'))
-    (p₀ := x) (r := 1) hhc (by norm_num)
-    (fun _ ↦ continuous_heatKernel_shift)
-    (((continuous_id.sub continuous_const).div_const t).mul continuous_heatKernel_shift)
-    (integrable_bdd_mul_shift hhc.measurable hh ht)
-    ((((integrable_sq_shift (x := x) h2t).add
-        (((integrable_heatKernel h2t).comp_sub_right x).const_mul 2)).const_mul C).const_mul
-      (Real.sqrt 2 * Real.exp (1 / (2 * t)) / t))
-    ?_ (fun z x' _ ↦ hasDerivAt_heatKernel_x ht z x')
-  · refine Filter.Eventually.of_forall fun z x' hx' ↦ ?_
-    rw [Metric.mem_ball, Real.dist_eq] at hx'
-    have hKsnn : 0 ≤ heatKernel t (z - x') := heatKernel_nonneg ht _
-    have hKshift : heatKernel t (z - x')
-        ≤ Real.sqrt 2 * Real.exp (1 / (2 * t)) * heatKernel (2 * t) (z - x) := by
-      simpa [one_pow] using heatKernel_shift_le ht hx' z
-    have htri : |z - x'| ≤ |z - x| + |x - x'| := by
-      have hsplit : z - x' = (z - x) + (x - x') := by ring
-      rw [hsplit]; exact abs_add_le _ _
-    have hxx : |x - x'| ≤ 1 := by rw [abs_sub_comm]; linarith [hx']
-    have habs2 : |z - x'| ≤ (z - x) ^ 2 + 2 := by
-      have hsq : |z - x| ≤ (z - x) ^ 2 + 1 := by
-        nlinarith [sq_nonneg (|z - x| - 1), sq_abs (z - x), abs_nonneg (z - x)]
-      linarith
-    have hsq : (0 : ℝ) ≤ (z - x) ^ 2 + 2 := by positivity
-    rw [show ‖h z * ((z - x') / t * heatKernel t (z - x'))‖
-        = 1 / t * (|h z| * (|z - x'| * heatKernel t (z - x'))) from by
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_div, abs_of_nonneg hKsnn, abs_of_nonneg ht.le]
-      ring]
-    calc 1 / t * (|h z| * (|z - x'| * heatKernel t (z - x')))
-        ≤ 1 / t * (C * (|z - x'| * heatKernel t (z - x'))) := by
-          refine mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_right (hh z) (mul_nonneg (abs_nonneg _) hKsnn)) (by positivity)
-      _ ≤ 1 / t * (C * (((z - x) ^ 2 + 2) * heatKernel t (z - x'))) := by
-          refine mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right habs2 hKsnn) hC)
-            (by positivity)
-      _ ≤ 1 / t * (C * (((z - x) ^ 2 + 2)
-          * (Real.sqrt 2 * Real.exp (1 / (2 * t)) * heatKernel (2 * t) (z - x)))) := by
-          refine mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hKshift hsq) hC)
-            (by positivity)
-      _ = (Real.sqrt 2 * Real.exp (1 / (2 * t)) / t)
-          * (C * ((z - x) ^ 2 * heatKernel (2 * t) (z - x)
-              + 2 * heatKernel (2 * t) (z - x))) := by ring
+      (∫ z, h z * ((z - x) / t * heatKernel t (z - x)) ∂volume) x :=
+  hasDerivAt_feynmanU_x_of_le_exp ht hhc (A := |C|) (B := 0)
+    (fun z ↦ (hh z).trans_eq (by simp [abs_of_nonneg ((abs_nonneg (h 0)).trans (hh 0))])) x
 
 /-- The time-derivative integrand `f z·K(v, z − w)·((z − w)² − v)/(2v²)` is integrable for a
 bounded payoff (`v > 0`). -/
