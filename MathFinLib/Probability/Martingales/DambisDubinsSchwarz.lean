@@ -502,6 +502,7 @@ private theorem exists_isBracket_bounded (hA : IsLocalBracket 𝓕 P M A)
       (∀ n, Martingale (stoppedProcess (fun t ω ↦ M t ω ^ 2 - A t ω) (ρ n)) 𝓕 P) ∧
       (∀ (n : ℕ) (t : ℝ≥0) (ω : Ω), ‖stoppedProcess M (ρ n) t ω‖ ≤ (n + 1 : ℕ)) ∧
       (∀ (n : ℕ) (t : ℝ≥0) (ω : Ω), ‖stoppedProcess A (ρ n) t ω‖ ≤ (n + 1 : ℕ)) ∧
+      (∀ (n : ℕ) (ω : Ω), ⊥ < ρ n ω) ∧
       ∀ (T : ℝ≥0) (ω : Ω), ∀ᶠ n in atTop, (T : WithTop ℝ≥0) ≤ ρ n ω := by
   set Z : ℝ≥0 → Ω → ℝ × ℝ := fun t ω ↦ (M t ω, A t ω)
   have hZ : StronglyAdapted 𝓕 Z := fun t ↦ (had t).prodMk (hA.adapted t)
@@ -522,7 +523,7 @@ private theorem exists_isBracket_bounded (hA : IsLocalBracket 𝓕 P M A)
     rw [le_bot_iff.1 hs.2, mem_ofPred_eq, hZ0, norm_zero] at hst
     exact absurd hst (not_le.2 (Nat.cast_pos.2 n.succ_pos))
   refine ⟨ρ, hρ, fun n ↦ ?_, fun n ↦ ?_, fun n t ω ↦ hMb n t ω,
-    fun n t ω ↦ hAb n t ω, fun T ω ↦ ?_⟩
+    fun n t ω ↦ hAb n t ω, fun n ω ↦ hpos n ω, fun T ω ↦ ?_⟩
   · exact martingale_stoppedProcess_of_locally_bounded hM had hc (hρ n) (hpos n)
       fun _ ↦ ⟨_, fun t _ ω ↦ hMb n t ω⟩
   · have hbound : ∀ (t : ℝ≥0) (ω : Ω),
@@ -538,5 +539,147 @@ private theorem exists_isBracket_bounded (hA : IsLocalBracket 𝓕 P M A)
       fun _ ↦ ⟨_, fun t _ ω ↦ hbound t ω⟩
   · have h := (tendsto_hittingAfter_norm_atTop (hZc ω) ⊥).comp (tendsto_add_atTop_nat 1)
     exact (h.eventually (lt_mem_nhds (WithTop.coe_lt_top T))).mono fun n hn ↦ hn.le
+
+/-! ### The second moment at the inverse of the bracket -/
+
+/-- The path of a stopped process is continuous. -/
+private theorem continuous_stoppedProcess_path {X : ℝ≥0 → Ω → ℝ}
+    (hc : ∀ ω, Continuous fun t ↦ X t ω) (ρ : Ω → WithTop ℝ≥0) (ω : Ω) :
+    Continuous fun t ↦ stoppedProcess X ρ t ω := by
+  simp only [stoppedProcess]
+  exact (hc ω).comp (continuous_untopA_min (ρ ω))
+
+/-- The stopped square-minus-bracket martingale has mean zero at the inverse time, so the
+second moment of the localized value `M^{ρ_m}` read at `τ_w` is at most `w`: it equals the
+A-moment, and `A^{ρ_m}` read at `τ_w` is at most `A_{τ_w} = w`. -/
+private theorem stoppedValue_sq_le_of_localization (hA : IsLocalBracket 𝓕 P M A)
+    (hM : IsLocalMartingale M 𝓕 P) (had : StronglyAdapted 𝓕 M)
+    (hc : ∀ ω, Continuous fun t ↦ M t ω) (h0 : ∀ ω, M 0 ω = 0)
+    {ρ : ℕ → Ω → WithTop ℝ≥0} (hρstop : ∀ n, IsStoppingTime 𝓕 (ρ n))
+    (hpos : ∀ n ω, ⊥ < ρ n ω)
+    (hMρ : ∀ n, Martingale (stoppedProcess M (ρ n)) 𝓕 P)
+    (hYρ : ∀ n, Martingale (stoppedProcess (fun t ω ↦ M t ω ^ 2 - A t ω) (ρ n)) 𝓕 P)
+    (hMb : ∀ n t ω, ‖stoppedProcess M (ρ n) t ω‖ ≤ (n + 1 : ℕ))
+    (hAb : ∀ n t ω, ‖stoppedProcess A (ρ n) t ω‖ ≤ (n + 1 : ℕ))
+    (hreach : ∀ᵐ ω ∂P, ∀ u : ℝ≥0, ∃ s, u ≤ A s ω) (w : ℝ≥0) (m : ℕ) :
+    ∫ ω, stoppedValue (stoppedProcess M (ρ m)) (bracketInverse A w) ω ^ 2 ∂P ≤ (w : ℝ) := by
+  have hτstop : IsStoppingTime 𝓕 (bracketInverse A w) :=
+    isStoppingTime_bracketInverse hA.continuous (fun ω ↦ hA.mono ω) hA.adapted w
+  have hτfin : ∀ᵐ ω ∂P, bracketInverse A w ω ≠ ⊤ :=
+    hreach.mono fun ω hω ↦ bracketInverse_lt_top_of_reaches hA.continuous
+      (fun ω ↦ hA.mono ω) w ω (hω w)
+  have hAτw : stoppedValue A (bracketInverse A w) =ᵐ[P] fun _ ↦ (w : ℝ) := by
+    filter_upwards [hreach] with ω hω
+    simp only [stoppedValue]
+    exact apply_bracketInverse_eq hA.continuous (fun ω ↦ hA.mono ω) (fun ω ↦ hA.zero ω)
+      w ω (hω w)
+  set FX : ℝ≥0 → Ω → ℝ := fun t ω ↦ M t ω ^ 2 - A t ω with hFX
+  have hFXad : StronglyAdapted 𝓕 FX := fun t ↦ ((had t).pow 2).sub (hA.adapted t)
+  have hFXc : ∀ ω, Continuous fun t ↦ FX t ω := fun ω ↦ ((hc ω).pow 2).sub (hA.continuous ω)
+  have hYbnd (t : ℝ≥0) (ω : Ω) : ‖stoppedProcess FX (ρ m) t ω‖
+      ≤ ((m + 1 : ℕ) : ℝ) ^ 2 + (m + 1 : ℕ) := by
+    refine (norm_sub_le _ _).trans (add_le_add ?_ (hAb m t ω))
+    rw [norm_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hMb m t ω) 2
+  have hSAdY : StronglyAdapted 𝓕 (stoppedProcess FX (ρ m)) := by
+    have h := hFXad.stoppedProcess_indicator
+      (fun ω ↦ (hFXc ω).isCadlag.isRightContinuous) (hρstop m)
+    rw [stoppedProcess_indicator_eq (hpos m)] at h
+    exact h
+  have hprogY : IsStronglyProgressive 𝓕 (stoppedProcess FX (ρ m)) :=
+    hSAdY.isStronglyProgressive_of_rightContinuous
+      (fun ω ↦ (continuous_stoppedProcess_path hFXc (ρ m) ω).isRightContinuous)
+  have hprogM : IsStronglyProgressive 𝓕 (stoppedProcess M (ρ m)) :=
+    (hMρ m).stronglyAdapted.isStronglyProgressive_of_rightContinuous
+      (fun ω ↦ (continuous_stoppedProcess_path hc (ρ m) ω).isRightContinuous)
+  have hprogA : IsStronglyProgressive 𝓕 (stoppedProcess A (ρ m)) := by
+    have h := hA.adapted.stoppedProcess_indicator
+      (fun ω ↦ (hA.continuous ω).isCadlag.isRightContinuous) (hρstop m)
+    rw [stoppedProcess_indicator_eq (hpos m)] at h
+    exact h.isStronglyProgressive_of_rightContinuous
+      (fun ω ↦ (continuous_stoppedProcess_path hA.continuous (ρ m) ω).isRightContinuous)
+  have hintY : Integrable (stoppedValue (stoppedProcess FX (ρ m)) (bracketInverse A w)) P :=
+    Integrable.of_bound
+      (((stronglyMeasurable_stoppedValue hprogY
+        (fun ω ↦ (continuous_stoppedProcess_path hFXc (ρ m) ω).isRightContinuous)
+        hτstop).mono hτstop.measurableSpace_le |>.aestronglyMeasurable))
+      (((m + 1 : ℕ) : ℝ) ^ 2 + (m + 1 : ℕ)) (ae_of_all P fun ω ↦ by
+        simpa only [stoppedValue, stoppedProcess] using hYbnd _ ω)
+  -- zero mean at τ_w through the bridge at σ = 0
+  have hzero : ∫ ω, stoppedValue (stoppedProcess FX (ρ m)) (bracketInverse A w) ω ∂P = 0 := by
+    set σ0 : Ω → WithTop ℝ≥0 := fun _ ↦ ((0 : ℝ≥0) : WithTop ℝ≥0) with hσ0
+    have hbr := condExp_stoppedValue_of_le (hYρ m)
+      (fun ω ↦ continuous_stoppedProcess_path hFXc (ρ m) ω)
+      (integrable_const (((m + 1 : ℕ) : ℝ) ^ 2 + (m + 1 : ℕ)))
+      (ae_of_all P fun ω t ↦ hYbnd t ω)
+      (isStoppingTime_const 𝓕 (0 : ℝ≥0)) hτstop (fun ω ↦ bot_le) hτfin
+    have hY0 : stoppedValue (stoppedProcess FX (ρ m)) σ0 = fun _ ↦ (0 : ℝ) := by
+      funext ω
+      simp only [stoppedValue, stoppedProcess, hσ0, coe_untopA]
+      have h0le : ((0 : ℝ≥0) : WithTop ℝ≥0) ≤ ρ m ω := zero_le
+      rw [min_eq_left h0le, hFX]
+      simp [h0, hA.zero]
+    have : SigmaFinite (P.trim (isStoppingTime_const 𝓕 (0 : ℝ≥0)).measurableSpace_le) :=
+      (isFiniteMeasure_trim _).toSigmaFinite
+    have h1 : ∫ ω, stoppedValue (stoppedProcess FX (ρ m)) (bracketInverse A w) ω ∂P
+        = ∫ ω, P[stoppedValue (stoppedProcess FX (ρ m)) (bracketInverse A w)
+            | (isStoppingTime_const 𝓕 (0 : ℝ≥0)).measurableSpace] ω ∂P :=
+      (integral_condExp (isStoppingTime_const 𝓕 (0 : ℝ≥0)).measurableSpace_le).symm
+    rw [h1, integral_congr_ae hbr.symm, hY0]
+    simp
+  have hintM : Integrable (fun ω ↦ stoppedValue (stoppedProcess M (ρ m))
+      (bracketInverse A w) ω ^ 2) P :=
+    Integrable.of_bound
+      (((stronglyMeasurable_stoppedValue hprogM
+        (fun ω ↦ (continuous_stoppedProcess_path hc (ρ m) ω).isRightContinuous)
+        hτstop).mono hτstop.measurableSpace_le).pow 2 |>.aestronglyMeasurable)
+      (((m + 1 : ℕ) : ℝ) ^ 2) (ae_of_all P fun ω ↦ by
+        simp only [stoppedValue, stoppedProcess]
+        rw [norm_pow]
+        exact pow_le_pow_left₀ (norm_nonneg _) (hMb m _ ω) 2)
+  have hintA : Integrable (fun ω ↦ stoppedValue (stoppedProcess A (ρ m))
+      (bracketInverse A w) ω) P :=
+    Integrable.of_bound
+      (((stronglyMeasurable_stoppedValue hprogA
+        (fun ω ↦ (continuous_stoppedProcess_path hA.continuous (ρ m) ω).isRightContinuous)
+        hτstop).mono hτstop.measurableSpace_le |>.aestronglyMeasurable))
+      (((m + 1 : ℕ) : ℝ)) (ae_of_all P fun ω ↦ by
+        simpa only [stoppedValue, stoppedProcess] using hAb m _ ω)
+  have hAE : stoppedValue (stoppedProcess FX (ρ m)) (bracketInverse A w) =ᵐ[P]
+      fun ω ↦ stoppedValue (stoppedProcess M (ρ m)) (bracketInverse A w) ω ^ 2
+        - stoppedValue (stoppedProcess A (ρ m)) (bracketInverse A w) ω :=
+    Eventually.of_forall fun ω ↦ by simp only [stoppedValue, stoppedProcess, hFX]
+  have hsplit : ∫ ω, stoppedValue (stoppedProcess M (ρ m)) (bracketInverse A w) ω ^ 2 ∂P
+      = ∫ ω, stoppedValue (stoppedProcess A (ρ m)) (bracketInverse A w) ω ∂P := by
+    have h1 : ∫ ω, stoppedValue (stoppedProcess FX (ρ m)) (bracketInverse A w) ω ∂P
+        = ∫ ω, (stoppedValue (stoppedProcess M (ρ m)) (bracketInverse A w) ω ^ 2
+          - stoppedValue (stoppedProcess A (ρ m)) (bracketInverse A w) ω) ∂P :=
+      integral_congr_ae hAE
+    rw [hzero, integral_sub hintM hintA] at h1
+    linarith
+  have hAle : ∫ ω, stoppedValue (stoppedProcess A (ρ m)) (bracketInverse A w) ω ∂P
+      ≤ (w : ℝ) := by
+    have hpt : stoppedValue (stoppedProcess A (ρ m)) (bracketInverse A w) ≤ᵐ[P]
+        stoppedValue A (bracketInverse A w) := by
+      filter_upwards [hτfin] with ω hfin
+      obtain ⟨t₀, ht₀⟩ : ∃ t₀ : ℝ≥0, (t₀ : WithTop ℝ≥0) = bracketInverse A w ω :=
+        WithTop.ne_top_iff_exists.1 hfin
+      have h1 : (min (t₀ : WithTop ℝ≥0) (ρ m ω)).untopA ≤ t₀ :=
+        WithTop.coe_le_coe.1 ((coe_untopA_min t₀ (ρ m ω)).trans_le (min_le_left _ _))
+      show A ((min (((bracketInverse A w ω).untopA : ℝ≥0) : WithTop ℝ≥0) (ρ m ω)).untopA) ω
+        ≤ A (bracketInverse A w ω).untopA ω
+      rw [← ht₀, coe_untopA]
+      exact (hA.mono ω) h1
+    have hintAval : Integrable (stoppedValue A (bracketInverse A w)) P :=
+      (integrable_const (w : ℝ)).congr hAτw.symm
+    calc ∫ ω, stoppedValue (stoppedProcess A (ρ m)) (bracketInverse A w) ω ∂P
+        ≤ ∫ ω, stoppedValue A (bracketInverse A w) ω ∂P :=
+          integral_mono_ae hintA hintAval hpt
+      _ = (w : ℝ) := by
+        rw [integral_congr_ae hAτw]
+        simp
+  calc ∫ ω, stoppedValue (stoppedProcess M (ρ m)) (bracketInverse A w) ω ^ 2 ∂P
+      = ∫ ω, stoppedValue (stoppedProcess A (ρ m)) (bracketInverse A w) ω ∂P := hsplit
+    _ ≤ (w : ℝ) := hAle
 
 end MathFinLib
