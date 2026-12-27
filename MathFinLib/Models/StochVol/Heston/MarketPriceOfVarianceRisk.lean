@@ -112,6 +112,7 @@ def variancePriceOfRisk (lam : ℝ) (V : ℝ≥0 → Ω → ℝ) : ℝ≥0 → �
   fun s ω ↦ lam * √(V s ω)
 
 omit mΩ in
+omit mΩ in
 theorem variancePriceOfRisk_def (lam : ℝ) (V : ℝ≥0 → Ω → ℝ) (s : ℝ≥0) (ω : Ω) :
     variancePriceOfRisk lam V s ω = lam * √(V s ω) := rfl
 
@@ -245,6 +246,7 @@ private theorem eqOn_of_eqOn_rat {d : ℝ≥0 → ℝ} {T : ℝ≥0} (hd : Conti
   rw [hrat q hq0 hqT, zero_sub, abs_neg] at hclose
   linarith [hpos, hclose]
 
+omit mΩ in
 /-- The Riemann–Itô sums of an integrand against the drift-corrected Brownian are the sums
 against the original Brownian plus the drift correction, on every path. -/
 private theorem riemannσ_bthetaPred {B Bθ θpr : ℝ≥0 → Ω → ℝ} {u : ℝ≥0} (ω : Ω) (n : ℕ)
