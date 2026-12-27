@@ -487,4 +487,56 @@ private theorem condExp_stoppedValue_of_le (hX : Martingale X 𝓕 P)
 
 end Bridge
 
+/-! ### A localization with all bounds exported -/
+
+/-- **A localization with the bounds on the table.** The bracket-localization
+`IsLocalBracket.exists_isBracket_stoppedProcess` hides the bound on the bracket behind its
+`IsBracket` output; this version stops the pair `(M, A)` at the exit times of `(M, A)` itself
+and exports the bound on both stopped factors and on the stopped square-minus-bracket
+martingale, which the time-change proof needs as a domination input. -/
+private theorem exists_isBracket_bounded (hA : IsLocalBracket 𝓕 P M A)
+    (hM : IsLocalMartingale M 𝓕 P) (had : StronglyAdapted 𝓕 M)
+    (hc : ∀ ω, Continuous fun t ↦ M t ω) (h0 : ∀ ω, M 0 ω = 0) :
+    ∃ ρ : ℕ → Ω → WithTop ℝ≥0, (∀ n, IsStoppingTime 𝓕 (ρ n)) ∧
+      (∀ n, Martingale (stoppedProcess M (ρ n)) 𝓕 P) ∧
+      (∀ n, Martingale (stoppedProcess (fun t ω ↦ M t ω ^ 2 - A t ω) (ρ n)) 𝓕 P) ∧
+      (∀ (n : ℕ) (t : ℝ≥0) (ω : Ω), ‖stoppedProcess M (ρ n) t ω‖ ≤ (n + 1 : ℕ)) ∧
+      (∀ (n : ℕ) (t : ℝ≥0) (ω : Ω), ‖stoppedProcess A (ρ n) t ω‖ ≤ (n + 1 : ℕ)) ∧
+      ∀ (T : ℝ≥0) (ω : Ω), ∀ᶠ n in atTop, (T : WithTop ℝ≥0) ≤ ρ n ω := by
+  set Z : ℝ≥0 → Ω → ℝ × ℝ := fun t ω ↦ (M t ω, A t ω)
+  have hZ : StronglyAdapted 𝓕 Z := fun t ↦ (had t).prodMk (hA.adapted t)
+  have hZc (ω : Ω) : Continuous fun t ↦ Z t ω := (hc ω).prodMk (hA.continuous ω)
+  have hZ0 (ω : Ω) : Z ⊥ ω = 0 := Prod.ext (h0 ω) (hA.zero ω)
+  set ρ : ℕ → Ω → WithTop ℝ≥0 := fun n ↦ hittingAfter Z {x | ((n + 1 : ℕ) : ℝ) ≤ ‖x‖} ⊥ with hρdef
+  have hρ (n : ℕ) : IsStoppingTime 𝓕 (ρ n) := hZ.isStoppingTime_hittingAfter_norm hZc _ _
+  have hbd (n : ℕ) (t : ℝ≥0) (ω : Ω) : ‖stoppedProcess Z (ρ n) t ω‖ ≤ (n + 1 : ℕ) :=
+    norm_stoppedProcess_hittingAfter_le hZc (by rw [hZ0, norm_zero]; exact Nat.cast_nonneg _) t
+  have hMb (n : ℕ) (t : ℝ≥0) (ω : Ω) : ‖stoppedProcess M (ρ n) t ω‖ ≤ (n + 1 : ℕ) :=
+    (norm_fst_le (stoppedProcess Z (ρ n) t ω)).trans (hbd n t ω)
+  have hAb (n : ℕ) (t : ℝ≥0) (ω : Ω) : ‖stoppedProcess A (ρ n) t ω‖ ≤ (n + 1 : ℕ) :=
+    (norm_snd_le (stoppedProcess Z (ρ n) t ω)).trans (hbd n t ω)
+  have hpos (n : ℕ) (ω : Ω) : ⊥ < ρ n ω := by
+    by_contra h
+    obtain ⟨s, hs, hst⟩ := (hittingAfter_le_iff_of_isClosed
+      (isClosed_le continuous_const continuous_norm) (hZc ω) _ (⊥ : ℝ≥0)).1 (not_lt.1 h)
+    rw [le_bot_iff.1 hs.2, mem_ofPred_eq, hZ0, norm_zero] at hst
+    exact absurd hst (not_le.2 (Nat.cast_pos.2 n.succ_pos))
+  refine ⟨ρ, hρ, fun n ↦ ?_, fun n ↦ ?_, fun n t ω ↦ hMb n t ω,
+    fun n t ω ↦ hAb n t ω, fun T ω ↦ ?_⟩
+  · exact martingale_stoppedProcess_of_locally_bounded hM had hc (hρ n) (hpos n)
+      fun _ ↦ ⟨_, fun t _ ω ↦ hMb n t ω⟩
+  · have hbound : ∀ (t : ℝ≥0) (ω : Ω),
+        ‖stoppedProcess (fun t ω ↦ M t ω ^ 2 - A t ω) (ρ n) t ω‖
+          ≤ ((n + 1 : ℕ) : ℝ) ^ 2 + (n + 1 : ℕ) := by
+      intro t ω
+      refine (norm_sub_le _ _).trans (add_le_add ?_ (hAb n t ω))
+      rw [norm_pow]
+      exact pow_le_pow_left₀ (norm_nonneg _) (hMb n t ω) 2
+    exact martingale_stoppedProcess_of_locally_bounded hA.localMartingale
+      (fun t ↦ ((had t).pow 2).sub (hA.adapted t))
+      (fun ω ↦ ((hc ω).pow 2).sub (hA.continuous ω)) (hρ n) (hpos n)
+      fun _ ↦ ⟨_, fun t _ ω ↦ hbound t ω⟩
+  · have h := (tendsto_hittingAfter_norm_atTop (hZc ω) ⊥).comp (tendsto_add_atTop_nat 1)
+    exact (h.eventually (lt_mem_nhds (WithTop.coe_lt_top T))).mono fun n hn ↦ hn.le
+
 end MathFinLib
