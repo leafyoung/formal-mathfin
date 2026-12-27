@@ -553,7 +553,7 @@ private theorem continuous_stoppedProcess_path {X : ℝ≥0 → Ω → ℝ}
 second moment of the localized value `M^{ρ_m}` read at `τ_w` is at most `w`: it equals the
 A-moment, and `A^{ρ_m}` read at `τ_w` is at most `A_{τ_w} = w`. -/
 private theorem stoppedValue_sq_le_of_localization (hA : IsLocalBracket 𝓕 P M A)
-    (hM : IsLocalMartingale M 𝓕 P) (had : StronglyAdapted 𝓕 M)
+    (_hM : IsLocalMartingale M 𝓕 P) (had : StronglyAdapted 𝓕 M)
     (hc : ∀ ω, Continuous fun t ↦ M t ω) (h0 : ∀ ω, M 0 ω = 0)
     {ρ : ℕ → Ω → WithTop ℝ≥0} (hρstop : ∀ n, IsStoppingTime 𝓕 (ρ n))
     (hpos : ∀ n ω, ⊥ < ρ n ω)
