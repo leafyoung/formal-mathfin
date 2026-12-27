@@ -152,4 +152,84 @@ theorem not_uniformIntegrable_stoppedProcess_hitOne (hW : IsBrownianReal W μ)
     integral_congr_ae hW.eval_zero_ae_eq_zero, integral_const] at hmean
   simp at hmean
 
+
+/-! ### The drawdown before the win -/
+
+/-- **The event of falling `q` below the start before the win**: the path is at most `-q` at
+some time before its first hit of the level `1`. -/
+noncomputable def fallEvent (W : ℝ≥0 → Ω → ℝ) (q : ℝ) : Set Ω :=
+  {ω | ∃ t : ℝ≥0, (t : WithTop ℝ≥0) < hittingAfter W (Set.Ici 1) 0 ω ∧ W t ω ≤ -q}
+
+/-- **The exit event of a fall of depth `q`**: the stopped wealth exits `(-q, 1)` at its lower
+end. Almost surely this is the same event as `fallEvent W q`, and it is measurable. -/
+noncomputable def exitEvent (W : ℝ≥0 → Ω → ℝ) (q : ℝ) : Set Ω :=
+  {ω | stoppedValue W (hittingAfter W (Set.Ioo (-q) 1)ᶜ 0) ω = -q}
+
+/-- **The drawdown before the win**: the largest positive rational depth the path reaches before
+its first hit of `1`, as a countable supremum of measurable indicators. On continuous paths this
+is `-m`, where `m` is the lowest value before the win. -/
+noncomputable def drawdown (W : ℝ≥0 → Ω → ℝ) (ω : Ω) : ℝ :=
+  ⨆ q : {q : ℚ // 0 < q}, Set.indicator (exitEvent W (q : ℝ)) (fun _ ↦ (q : ℝ)) ω
+
+/-- Deeper falls are contained in shallower ones, pathwise. -/
+theorem fallEvent_antitone {q q' : ℝ} (hqq : q ≤ q') :
+    fallEvent W q' ⊆ fallEvent W q := by
+  intro ω ⟨t, htlt, hWt⟩
+  exact ⟨t, htlt, le_trans hWt (by linarith)⟩
+
+omit [IsProbabilityMeasure μ] in
+/-- The exit event is almost surely the fall event. -/
+theorem exitEvent_congr_fallEvent (hW : IsBrownianReal W μ) (hWm : ∀ t, Measurable (W t))
+    {q : ℝ} (hq : 0 < q) :
+    exitEvent W q =ᵐ[μ] fallEvent W q := by
+  have hfin : ∀ᵐ ω ∂μ, hittingAfter W (Set.Ioo (-q) 1)ᶜ 0 ω ≠ ⊤ :=
+    hW.ae_hittingAfter_compl_Ioo_ne_top hWm (-q) one_pos
+  have hzero : ∀ᵐ ω ∂μ, W 0 ω ∈ Set.Ioo (-q) 1 := hW.ae_zero_mem_Ioo (by linarith) one_pos
+  filter_upwards [hW.cont, hzero, hfin] with ω hc h0 hfin'
+  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 hfin'
+  have hinside : ∀ u : ℝ≥0, u < s → W u ω < 1 := by
+    intro u hu
+    have hmem := mem_Icc_of_le_hittingAfter_compl_Ioo (X := W) hc h0
+      (ht := hs ▸ WithTop.coe_le_coe.2 hu.le)
+    by_contra hcon
+    have hWge : 1 ≤ W u ω := not_lt.1 hcon
+    have hu_comp : W u ω ∈ (Set.Ioo (-q) 1)ᶜ := by simp [Set.mem_compl_iff, Set.mem_Ioo, hWge]
+    have hhit : hittingAfter W (Set.Ioo (-q) 1)ᶜ 0 ω ≤ (u : WithTop ℝ≥0) :=
+      hittingAfter_le_of_mem zero_le hu_comp
+    have hcontra : hittingAfter W (Set.Ioo (-q) 1)ᶜ 0 ω <
+        hittingAfter W (Set.Ioo (-q) 1)ᶜ 0 ω :=
+      calc hittingAfter W (Set.Ioo (-q) 1)ᶜ 0 ω ≤ (u : WithTop ℝ≥0) := hhit
+        _ < (s : WithTop ℝ≥0) := WithTop.coe_lt_coe.2 hu
+        _ = hittingAfter W (Set.Ioo (-q) 1)ᶜ 0 ω := hs
+    exact absurd hcontra (lt_irrefl _)
+  constructor
+  · intro hω
+    have hw1 : W s ω = -q := by
+      rw [exitEvent, mem_ofPred_eq, stoppedValue, ← hs] at hω
+      exact hω
+    have hs_lt : s < hittingAfter W (Set.Ici 1) 0 ω := by
+      by_contra hcon
+      obtain ⟨u, ⟨hu0, hus⟩, hWu⟩ :=
+        (hittingAfter_le_iff_of_isClosed isClosed_Ici hc 0 _).1 (not_lt.1 hcon)
+      have hWu' : (1 : ℝ) ≤ W u ω := by simpa using Set.mem_Ici.mp hWu
+      rcases lt_or_eq_of_le hus with hult | hueq
+      · linarith [hinside u hult, hWu']
+      · rw [hueq] at hWu'
+        linarith [hw1, hWu']
+    exact ⟨s, hs_lt, hw1.le⟩
+  · intro ⟨t, htlt, hWt⟩
+    have ht'fin : hittingAfter W (Set.Ioo (-q) 1)ᶜ 0 ω ≤ (t : WithTop ℝ≥0) :=
+      hittingAfter_le_of_mem zero_le (by simp [Set.mem_compl_iff, Set.mem_Ioo, hWt])
+    have hle : hittingAfter W (Set.Ioo (-q) 1)ᶜ 0 ω ≠ ⊤ :=
+      ne_top_of_le_ne_top (WithTop.coe_ne_top (a := t)) ht'fin
+    obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 hle
+    rcases eq_or_eq_of_hittingAfter_compl_Ioo_eq hc h0 hs.symm with hcase | hcase
+    · rw [exitEvent, mem_ofPred_eq, stoppedValue, ← hs]
+      show W s ω = -q
+      exact hcase
+    · have h1 : hittingAfter W (Set.Ici 1) 0 ω ≤ (s : WithTop ℝ≥0) :=
+        hittingAfter_le_of_mem zero_le (by simpa using hcase.ge)
+      rw [← hs] at ht'fin
+      exact absurd (lt_of_le_of_lt (le_trans h1 ht'fin) htlt) (lt_irrefl _)
+
 end MathFinLib.DoublingStrategy
