@@ -92,7 +92,8 @@ namespace MathFinLib.Heston
 
 open MeasureTheory ProbabilityTheory Set Filter Topology
 open MathFinLib.FilteredIto
-open MathFinLib.AdaptedDrift (driftPath)
+open MathFinLib.FilteredIto.LocalIto (localItoMod PathwiseSquareIntegrable)
+open MathFinLib.AdaptedDrift
 open MathFinLib.ItoLocalMartingale (nullsAlg)
 open MathFinLib.ItoIntegralL2 (timeMeasure)
 open MathFinLib.ItoIsometryAdapted
@@ -249,10 +250,10 @@ private theorem eqOn_of_eqOn_rat {d : ℝ≥0 → ℝ} {T : ℝ≥0} (hd : Conti
 omit mΩ in
 /-- The Riemann–Itô sums of an integrand against the drift-corrected Brownian are the sums
 against the original Brownian plus the drift correction, on every path. -/
-private theorem riemannσ_bthetaPred {B Bθ θpr : ℝ≥0 → Ω → ℝ} {u : ℝ≥0} (ω : Ω) (n : ℕ)
+private theorem riemannσ_bthetaPred {B Bθ θpr g : ℝ≥0 → Ω → ℝ} {u : ℝ≥0} (ω : Ω) (n : ℕ)
     (h : ∀ v ≤ u, Bθ v ω = B v ω + driftPath θpr v ω) :
-    riemannσ (B := Bθ) θpr u n ω
-      = riemannσ (B := B) θpr u n ω + ∑ k ∈ Finset.range n, θpr (unifPart u n k) ω
+    riemannσ (B := Bθ) g u n ω
+      = riemannσ (B := B) g u n ω + ∑ k ∈ Finset.range n, g (unifPart u n k) ω
           * (driftPath θpr (unifPart u n (k + 1)) ω - driftPath θpr (unifPart u n k) ω) := by
   simp only [riemannσ, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
@@ -264,5 +265,80 @@ private theorem riemannσ_bthetaPred {B Bθ θpr : ℝ≥0 → Ω → ℝ} {u : 
     h _ (unifPart_le_T (by have hkn := Finset.mem_range.1 hk; omega))
   rw [e1, e2]
   ring
+
+/-- **The integrator shift at a fixed time**: under `Q`, with `B + ∫θ` a Brownian motion of
+the filtration and `Q ≪ μ`, the local Itô integral of an adapted continuous integrand against
+the corrected Brownian differs from the original integral by the drift correction `∫₀ᵗ σθ ds`,
+outside a `Q`-null set. The sums against the corrected Brownian converge in `Q`-measure, the
+sums against the original Brownian in `μ`-measure and hence also in `Q`-measure, and the
+correction sums converge on every path, so two subsequences with almost-everywhere convergence
+agree. -/
+private theorem localItoMod_bthetaPred_add_driftShift_at (hB : IsFilteredPreBrownian B ℱ μ)
+    (hBc : ∀ ω, Continuous fun t ↦ B t ω) {T : ℝ≥0} (hT : 0 < (T : ℝ))
+    (θpr : ℝ≥0 → Ω → ℝ)
+    (hθc : ∀ ω, Continuous fun s ↦ θpr s ω)
+    (hθint : ∀ ω, Integrable (fun s ↦ θpr s ω) (timeMeasureT T))
+    {σ : ℝ≥0 → Ω → ℝ} (hσ : StronglyAdapted ℱ σ) (hσc : ∀ ω, Continuous fun t ↦ σ t ω)
+    (hσL : PathwiseSquareIntegrable ℱ T σ)
+    {Q : Measure Ω} [IsProbabilityMeasure Q]
+    (hBθQ : IsFilteredPreBrownian (BthetaPred B θpr T) ℱ Q) (hQμ : Q ≪ μ)
+    (t : ℝ≥0) (ht : t ≤ T) :
+    ∀ᵐ ω ∂Q, localItoMod (μ := Q) hBθQ hσL t ω
+      = localItoMod hB hσL t ω + ∫ s in Set.Ioc 0 t, σ s ω * θpr s ω ∂timeMeasure := by
+  have hBcθ : ∀ ω, Continuous fun u ↦ BthetaPred B θpr T u ω := fun ω ↦
+    continuous_BthetaPred (hBc ω) (hθint ω)
+  have hcorr (ω : Ω) : Tendsto (fun n : ℕ ↦ ∑ k ∈ Finset.range n,
+      σ (unifPart t n k) ω * (driftPath θpr (unifPart t n (k + 1)) ω
+        - driftPath θpr (unifPart t n k) ω)) atTop
+      (𝓝 (∫ s in Set.Ioc 0 t, σ s ω * θpr s ω ∂timeMeasure)) := by
+    obtain ⟨Cσ, hCσ⟩ := exists_pathBound hσc t ω
+    obtain ⟨Cθ, hCθ⟩ := exists_pathBound hθc t ω
+    -- the lemma's drift must be bounded along the whole path: cut `θpr` at `t`, where it
+    -- agrees with `θpr` on the whole integration range
+    have hθbc : Continuous fun s : ℝ≥0 ↦ θpr (min s t) ω :=
+      (hθc ω).comp (continuous_id.min continuous_const)
+    have hθbb : ∀ s : ℝ≥0, |θpr (min s t) ω| ≤ Cθ := fun s ↦
+      hCθ _ (min_le_right s t)
+    have hgb : ∀ s ∈ Set.Icc ((0 : ℝ≥0)) t, |σ s ω| ≤ Cσ := fun s hs ↦ hCσ s hs.2
+    have hmain := tendsto_sum_mul_driftPath_sub hθbc hθbb t
+      (ContinuousOn.mono (hσc ω).continuousOn (subset_univ _)) hgb
+    have hconv : ∀ (v : ℝ≥0), v ≤ t →
+        driftPath (fun s ω ↦ θpr (min s t) ω) v ω = driftPath θpr v ω :=
+      fun v hv ↦ driftPath_congr (fun s hs ↦ by rw [min_eq_left (hs.2.trans hv)])
+    rw [setIntegral_congr_fun measurableSet_Ioc (fun s hs ↦ by
+      rw [min_eq_left hs.2])] at hmain
+    refine hmain.congr fun n ↦ ?_
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    rw [hconv _ (unifPart_le_T (T := t) (n := n) (j := k)
+          (le_of_lt (Finset.mem_range.1 hk))),
+      hconv _ (unifPart_le_T (T := t) (n := n) (j := k + 1)
+          (by have hkn := Finset.mem_range.1 hk; omega))]
+  have hQsum : TendstoInMeasure Q
+      (fun n ↦ riemannσ (B := BthetaPred B θpr T) σ t n) atTop
+      (localItoMod (μ := Q) hBθQ hσL t) :=
+    tendstoInMeasure_riemannσ_localItoMod hBθQ hBcθ hσ hσc hσL hT ht
+  have hμsum : TendstoInMeasure μ (fun n ↦ riemannσ (B := B) σ t n) atTop
+      (localItoMod hB hσL t) :=
+    tendstoInMeasure_riemannσ_localItoMod hB hBc hσ hσc hσL hT ht
+  obtain ⟨ns, hns, haeQ⟩ := hQsum.exists_seq_tendsto_ae
+  obtain ⟨ms, hms, haeμ⟩ := (hμsum.comp hns.tendsto_atTop).exists_seq_tendsto_ae
+  have haeμQ : ∀ᵐ ω ∂Q, Tendsto
+      (fun k : ℕ ↦ riemannσ (B := B) σ t (ns (ms k)) ω)
+      atTop (𝓝 (localItoMod hB hσL t ω)) := by
+    exact ae_iff.2 (hQμ (ae_iff.1 haeμ))
+  filter_upwards [haeQ, haeμQ] with ω h1 h2
+  have h1c : Tendsto
+      (fun k : ℕ ↦ riemannσ (B := BthetaPred B θpr T) σ t (ns (ms k)) ω)
+      atTop (𝓝 (localItoMod (μ := Q) hBθQ hσL t ω)) := h1.comp hms.tendsto_atTop
+  have hc := (hcorr ω).comp (hns.tendsto_atTop.comp hms.tendsto_atTop)
+  have hid : ∀ k : ℕ, riemannσ (B := BthetaPred B θpr T) σ t (ns (ms k)) ω
+      = riemannσ (B := B) σ t (ns (ms k)) ω
+        + ∑ i ∈ Finset.range (ns (ms k)), σ (unifPart t (ns (ms k)) i) ω
+            * (driftPath θpr (unifPart t (ns (ms k)) (i + 1)) ω
+              - driftPath θpr (unifPart t (ns (ms k)) i) ω) :=
+    fun k ↦ riemannσ_bthetaPred ω _ (fun v hv ↦ by
+      rw [BthetaPred, min_eq_left (hv.trans ht)])
+  exact tendsto_nhds_unique (h1c.congr hid) (h2.add hc)
+
 
 end MathFinLib.Heston
