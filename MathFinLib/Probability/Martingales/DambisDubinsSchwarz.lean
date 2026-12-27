@@ -682,4 +682,141 @@ private theorem stoppedValue_sq_le_of_localization (hA : IsLocalBracket 𝓕 P M
       = ∫ ω, stoppedValue (stoppedProcess A (ρ m)) (bracketInverse A w) ω ∂P := hsplit
     _ ≤ (w : ℝ) := hAle
 
+
+/-- **The second moment at the inverse of the bracket is the level**: for a continuous local
+martingale `M` with bracket `A` reaching every level, `∫ (M_{τ_w})² ≤ w` and `M_{τ_w}` is
+integrable — Fatou over the localized values, each of whose second moments is at most `w`. -/
+private theorem stoppedValue_sq_integrable (hA : IsLocalBracket 𝓕 P M A)
+    (hM : IsLocalMartingale M 𝓕 P) (had : StronglyAdapted 𝓕 M)
+    (hc : ∀ ω, Continuous fun t ↦ M t ω) (h0 : ∀ ω, M 0 ω = 0)
+    (hreach : ∀ᵐ ω ∂P, ∀ u : ℝ≥0, ∃ s, u ≤ A s ω) (w : ℝ≥0) :
+    ∫ ω, stoppedValue M (bracketInverse A w) ω ^ 2 ∂P ≤ (w : ℝ) ∧
+      Integrable (fun ω ↦ stoppedValue M (bracketInverse A w) ω) P := by
+  obtain ⟨ρ, hρstop, hMρ, hYρ, hMb, hAb, hpos, hT⟩ :=
+    exists_isBracket_bounded hA hM had hc h0
+  have hτstop : IsStoppingTime 𝓕 (bracketInverse A w) :=
+    isStoppingTime_bracketInverse hA.continuous (fun ω ↦ hA.mono ω) hA.adapted w
+  have hτfin : ∀ᵐ ω ∂P, bracketInverse A w ω ≠ ⊤ :=
+    hreach.mono fun ω hω ↦ bracketInverse_lt_top_of_reaches hA.continuous
+      (fun ω ↦ hA.mono ω) w ω (hω w)
+  have hprogM (m : ℕ) : IsStronglyProgressive 𝓕 (stoppedProcess M (ρ m)) :=
+    (hMρ m).stronglyAdapted.isStronglyProgressive_of_rightContinuous
+      (fun ω ↦ (continuous_stoppedProcess_path hc (ρ m) ω).isRightContinuous)
+  have hprog0 : IsStronglyProgressive 𝓕 M :=
+    had.isStronglyProgressive_of_rightContinuous (fun ω ↦ (hc ω).isRightContinuous)
+  have hSM0 : StronglyMeasurable[mΩ]
+      (stoppedValue M (bracketInverse A w)) :=
+    (stronglyMeasurable_stoppedValue hprog0 (fun ω ↦ (hc ω).isRightContinuous)
+      hτstop).mono hτstop.measurableSpace_le
+  have hconv : ∀ᵐ ω ∂P, Tendsto (fun m : ℕ ↦ stoppedValue (stoppedProcess M (ρ m))
+      (bracketInverse A w) ω) atTop (𝓝 (stoppedValue M (bracketInverse A w) ω)) := by
+    filter_upwards [hτfin] with ω hfin
+    have hTω : ∀ᶠ n in atTop, (((bracketInverse A w ω).untopA : ℝ≥0) : WithTop ℝ≥0) ≤ ρ n ω :=
+      hT _ ω
+    have hev : ∀ᶠ n in atTop, stoppedValue (stoppedProcess M (ρ n)) (bracketInverse A w) ω
+        = stoppedValue M (bracketInverse A w) ω := by
+      refine hTω.mono fun n hn ↦ ?_
+      simp only [stoppedValue, stoppedProcess]
+      rw [min_eq_left hn, coe_untopA]
+    exact tendsto_nhds_of_eventually_eq hev
+  have hlim : ∀ᵐ ω ∂P, ENNReal.ofReal (stoppedValue M (bracketInverse A w) ω ^ 2)
+      = liminf (fun m : ℕ ↦ ENNReal.ofReal
+        (stoppedValue (stoppedProcess M (ρ m)) (bracketInverse A w) ω ^ 2)) atTop := by
+    filter_upwards [hconv] with ω hconvω
+    exact ((ENNReal.continuous_ofReal.comp (continuous_pow 2)).tendsto
+      (stoppedValue M (bracketInverse A w) ω)).comp hconvω |>.liminf_eq.symm
+  have hSMsq (m : ℕ) : StronglyMeasurable[mΩ] (fun ω ↦
+      stoppedValue (stoppedProcess M (ρ m)) (bracketInverse A w) ω ^ 2) :=
+    ((stronglyMeasurable_stoppedValue (hprogM m)
+      (fun ω ↦ (continuous_stoppedProcess_path hc (ρ m) ω).isRightContinuous)
+      hτstop).mono hτstop.measurableSpace_le).pow 2
+  have hintM (m : ℕ) : Integrable (fun ω ↦ stoppedValue (stoppedProcess M (ρ m))
+      (bracketInverse A w) ω ^ 2) P :=
+    Integrable.of_bound (hSMsq m |>.aestronglyMeasurable)
+      (((m + 1 : ℕ) : ℝ) ^ 2) (ae_of_all P fun ω ↦ by
+        simp only [stoppedValue, stoppedProcess]
+        rw [norm_pow]
+        exact pow_le_pow_left₀ (norm_nonneg _) (hMb m _ ω) 2)
+  have hmeas (m : ℕ) : Measurable fun ω ↦
+      ENNReal.ofReal (stoppedValue (stoppedProcess M (ρ m)) (bracketInverse A w) ω ^ 2) :=
+    ENNReal.continuous_ofReal.measurable.comp (hSMsq m).measurable
+  have hstep (m : ℕ) : ∫⁻ ω,
+      ENNReal.ofReal (stoppedValue (stoppedProcess M (ρ m)) (bracketInverse A w) ω ^ 2) ∂P
+      ≤ (w : ℝ≥0∞) := by
+    rw [← ofReal_integral_eq_lintegral_ofReal (hintM m)
+      (Eventually.of_forall fun ω ↦ sq_nonneg _)]
+    refine le_trans (ENNReal.ofReal_le_ofReal
+      (stoppedValue_sq_le_of_localization hA hM had hc h0 hρstop hpos hMρ hYρ hMb hAb hreach
+        w m)) ?_
+    simp
+  have hmain : ∫⁻ ω, ENNReal.ofReal (stoppedValue M (bracketInverse A w) ω ^ 2) ∂P
+      ≤ (w : ℝ≥0∞) :=
+    calc ∫⁻ ω, ENNReal.ofReal (stoppedValue M (bracketInverse A w) ω ^ 2) ∂P
+        = ∫⁻ ω, liminf (fun m : ℕ ↦ ENNReal.ofReal
+            (stoppedValue (stoppedProcess M (ρ m)) (bracketInverse A w) ω ^ 2)) atTop ∂P :=
+          lintegral_congr_ae hlim
+      _ ≤ liminf (fun m : ℕ ↦ ∫⁻ ω, ENNReal.ofReal
+            (stoppedValue (stoppedProcess M (ρ m)) (bracketInverse A w) ω ^ 2) ∂P) atTop :=
+          lintegral_liminf_le hmeas
+      _ ≤ (w : ℝ≥0∞) :=
+          liminf_le_of_frequently_le'
+            (Eventually.of_forall fun m ↦ hstep m).frequently
+  have hmeas0 : Measurable fun ω ↦
+      ENNReal.ofReal (stoppedValue M (bracketInverse A w) ω ^ 2) :=
+    ENNReal.continuous_ofReal.measurable.comp ((hSM0.pow 2).measurable)
+  have hintSq : Integrable (fun ω ↦ stoppedValue M (bracketInverse A w) ω ^ 2) P := by
+    refine ⟨(hSM0.pow 2).aestronglyMeasurable, ?_⟩
+    rw [hasFiniteIntegral_def, lintegral_congr_ae (Eventually.of_forall fun ω ↦ by
+      rw [Real.eNorm_eq_ofReal_abs, abs_eq_self.mpr (sq_nonneg _)])]
+    exact lt_of_le_of_lt hmain (show ((w : ℝ≥0) : ℝ≥0∞) < ∞ from ENNReal.coe_lt_top)
+  have hint0 : ENNReal.ofReal (∫ ω, stoppedValue M (bracketInverse A w) ω ^ 2 ∂P)
+      = ∫⁻ ω, ENNReal.ofReal (stoppedValue M (bracketInverse A w) ω ^ 2) ∂P :=
+    ofReal_integral_eq_lintegral_ofReal hintSq (Eventually.of_forall fun ω ↦ sq_nonneg _)
+  have hbound : ∫ ω, stoppedValue M (bracketInverse A w) ω ^ 2 ∂P ≤ (w : ℝ) := by
+    have h2 : ENNReal.ofReal (∫ ω, stoppedValue M (bracketInverse A w) ω ^ 2 ∂P)
+        ≤ ENNReal.ofReal ((w : ℝ)) := by
+      rw [hint0, ENNReal.ofReal_coe_nnreal]
+      exact hmain
+    exact (ENNReal.ofReal_le_ofReal_iff (by norm_num)).mp h2
+  refine ⟨hbound, ?_⟩
+  refine ⟨hSM0.aestronglyMeasurable, ?_⟩
+  rw [hasFiniteIntegral_def]
+  have habs : ∀ ω : Ω, |stoppedValue M (bracketInverse A w) ω|
+      ≤ stoppedValue M (bracketInverse A w) ω ^ 2 + 1 := by
+    intro ω
+    rcases le_or_gt (1 : ℝ) (abs (stoppedValue M (bracketInverse A w) ω)) with h1 | h1
+    · have h2 : |stoppedValue M (bracketInverse A w) ω|
+          ≤ |stoppedValue M (bracketInverse A w) ω| * |stoppedValue M (bracketInverse A w) ω| :=
+        le_mul_of_one_le_right (abs_nonneg _) h1
+      have h3 : abs (stoppedValue M (bracketInverse A w) ω) * abs (stoppedValue M (bracketInverse A w) ω)
+          = stoppedValue M (bracketInverse A w) ω ^ 2 := by
+        rw [← pow_two, sq_abs]
+      rw [h3] at h2
+      linarith
+    · have h4 := sq_nonneg (stoppedValue M (bracketInverse A w) ω)
+      linarith
+  have hdom : ∀ ω : Ω, ‖stoppedValue M (bracketInverse A w) ω‖ₑ
+      ≤ ENNReal.ofReal (stoppedValue M (bracketInverse A w) ω ^ 2) + 1 := by
+    intro ω
+    rw [Real.eNorm_eq_ofReal_abs]
+    calc ENNReal.ofReal |stoppedValue M (bracketInverse A w) ω|
+        ≤ ENNReal.ofReal (stoppedValue M (bracketInverse A w) ω ^ 2 + 1) :=
+          ENNReal.ofReal_le_ofReal (habs ω)
+      _ = ENNReal.ofReal (stoppedValue M (bracketInverse A w) ω ^ 2) + 1 := by
+          rw [ENNReal.ofReal_add (sq_nonneg _) (by norm_num)]
+          simp
+  have hfin : ∫⁻ ω, ‖stoppedValue M (bracketInverse A w) ω‖ₑ ∂P ≤ (w : ℝ≥0∞) + 1 := by
+    calc ∫⁻ ω, ‖stoppedValue M (bracketInverse A w) ω‖ₑ ∂P
+        ≤ ∫⁻ ω, (ENNReal.ofReal (stoppedValue M (bracketInverse A w) ω ^ 2) + 1) ∂P :=
+          lintegral_mono fun ω ↦ hdom ω
+      _ = ∫⁻ ω, ENNReal.ofReal (stoppedValue M (bracketInverse A w) ω ^ 2) ∂P
+            + ∫⁻ ω, (1 : ℝ≥0∞) ∂P := lintegral_add_left hmeas0 (fun _ ↦ (1 : ℝ≥0∞))
+      _ ≤ (w : ℝ≥0∞) + 1 := add_le_add hmain (by
+          rw [lintegral_const]
+          calc (1 : ℝ≥0∞) * P (univ : Set Ω) = P (univ : Set Ω) := by simp
+            _ ≤ 1 := prob_le_one (μ := P))
+  exact lt_of_le_of_lt hfin
+    (ENNReal.add_lt_top.mpr (⟨(show ((w : ℝ≥0) : ℝ≥0∞) < ∞ from ENNReal.coe_lt_top),
+      ENNReal.one_lt_top⟩ : ((w : ℝ≥0) : ℝ≥0∞) < ∞ ∧ (1 : ℝ≥0∞) < ∞))
+
 end MathFinLib
