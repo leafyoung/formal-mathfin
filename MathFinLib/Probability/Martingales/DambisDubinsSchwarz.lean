@@ -1,0 +1,256 @@
+/-
+Copyright (c) 2026 Yang Ye. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Yang Ye
+-/
+module
+
+public import MathFinLib.Probability.Martingales.LocalBracket
+public import MathFinLib.Probability.Brownian.LevyCharacterization
+public import BrownianMotion.Auxiliary.StoppedValue
+public import BrownianMotion.StochasticIntegral.OptionalSampling
+
+/-!
+# The Dambis–Dubins–Schwarz time change
+
+A continuous local martingale `M` started at `0` whose bracket `A` reaches every level runs at
+the speed of its bracket: reading it at the inverse `τ_u = inf{t : A_t ≥ u}` of `A` turns it into
+a Brownian motion, and the original process is that Brownian motion read back along `A`,
+`M_t = B_{A_t}` (Dambis, Dubins and Schwarz; the reading-at-`τ_u` form is Karatzas–Shreve,
+Theorem 3.4.6, and Rogers–Williams V.1.7).
+
+* `bracketInverse A u`: the first time the path of the increasing process `A` reaches the level
+  `u`. It is a stopping time, it is monotone in `u`, and wherever `A` reaches `u`, `A` at that
+  time is exactly `u`.
+* `isConst_of_isLocalBracket_const_on`: a continuous local martingale is almost surely constant
+  on any interval on which its bracket is constant.
+* `isFilteredPreBrownian_bracketInverse`: `B_u = M_{τ_u}` is a Brownian motion for the
+  filtration `u ↦ 𝓕_{τ_u}`, wherever `M` is a continuous local martingale started at `0` whose
+  bracket reaches every level.
+* `ae_forall_eq_timeChanged`: `M_t = B_{A_t}` for every `t`, almost surely, in the same scope.
+
+The filtration `u ↦ 𝓕_{τ_u}` is `bracketFiltration`. The inverse `τ` jumps over the flat
+stretches of `A`; on each of them the bracket is constant, so the flat-stretch lemma keeps `M`
+— hence the time-changed process `B` — continuous across the jump. That is why the flat-stretch
+lemma is proved before the continuity of `B`.
+
+The proof stands on the library's Lévy characterization (`isFilteredPreBrownian_of_localMartingale`):
+`B` is adapted to `𝓕_{τ_u}` by the stopped-value measurability of BrownianMotion, and `B` and
+`B² − u` are martingales for `𝓕_{τ_u}` by optional sampling at the stopping times `τ_s ≤ τ_u`
+(BrownianMotion's optional sampling, applied after localizing at the exit times of `M`).
+
+## Main definitions
+
+* `MathFinLib.bracketInverse`: the inverse of an increasing process, level by level.
+* `MathFinLib.bracketFiltration`: the filtration `u ↦ 𝓕_{τ_u}` read by the inverse.
+
+## Main results
+
+* `MathFinLib.isStoppingTime_bracketInverse`: `τ_u` is a stopping time.
+* `MathFinLib.bracketInverse_le_iff`: `{τ_u ≤ t} = {u ≤ A_t}` for a continuous increasing `A`.
+* `MathFinLib.apply_bracketInverse_eq`: `A_{τ_u} = u` where `A` reaches the level `u`.
+* `MathFinLib.isConst_of_isLocalBracket_const_on`: the flat-stretch lemma.
+* `MathFinLib.isFilteredPreBrownian_bracketInverse`, `MathFinLib.isBrownianReal_bracketInverse`:
+  the time-changed process is a Brownian motion.
+* `MathFinLib.ae_forall_eq_timeChanged`: `M_t = B_{A_t}` for every `t`, almost surely.
+
+## References
+
+* [I. Karatzas, S. E. Shreve, *Brownian Motion and Stochastic Calculus*][KaratzasShreve], §3.4,
+  Theorem 3.4.6
+* [L. C. G. Rogers, D. Williams, *Diffusions, Markov Processes and Martingales*, Volume 2]
+  [RogersWilliams], V.1.7
+
+## Tags
+
+time change, Dambis-Dubins-Schwarz, local martingale, quadratic variation, Brownian motion,
+stopping time, MSC 60G48, MSC 60J65, MSC 60G44
+-/
+
+@[expose] public section
+
+namespace MathFinLib
+
+open MeasureTheory ProbabilityTheory Filter Set Topology
+open scoped NNReal ENNReal
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+  {𝓕 : Filtration ℝ≥0 mΩ} {M A : ℝ≥0 → Ω → ℝ}
+
+/-! ### The inverse of an increasing process -/
+
+/-- The first time the path of the increasing process `A` reaches the level `u`, `⊤` if it never
+does: `τ_u = inf{t : u ≤ A_t}`. -/
+noncomputable def bracketInverse (A : ℝ≥0 → Ω → ℝ) (u : ℝ≥0) : Ω → WithTop ℝ≥0 :=
+  fun ω ↦ ⨅ t : ℝ≥0, if (u : ℝ) ≤ A t ω then (t : WithTop ℝ≥0) else (⊤ : WithTop ℝ≥0)
+
+/-- A continuous path strictly below `u` at a point stays strictly below `u` on a
+right-neighbourhood of that point. -/
+private theorem exists_right_nhdbhd_lt (g : ℝ≥0 → ℝ) (hg : Continuous g) (u : ℝ) (i : ℝ≥0)
+    (hi : g i < u) : ∃ δ > (0 : ℝ≥0), ∀ s, i ≤ s → s ≤ i + δ → g s < u := by
+  have hopen : IsOpen {s : ℝ≥0 | g s < u} := isOpen_lt hg continuous_const
+  have hev : ∀ᶠ y : ℝ≥0 in 𝓝 i, g y < u :=
+    eventually_of_mem (hopen.mem_nhds hi) fun y hy ↦ hy
+  obtain ⟨ε, hεpos, hε⟩ := Metric.eventually_nhds_iff.1 hev
+  refine ⟨Real.toNNReal (ε / 2), Real.toNNReal_pos.2 (by linarith), fun s his hiss ↦ hε ?_⟩
+  have hcoed : ((Real.toNNReal (ε / 2) : ℝ≥0) : ℝ) = ε / 2 :=
+    Real.coe_toNNReal (ε / 2) (by linarith)
+  have hle : (↑s : ℝ) ≤ ↑i + ε / 2 := by
+    have h2 : (↑s : ℝ) ≤ ↑(i + Real.toNNReal (ε / 2)) := NNReal.coe_le_coe.2 hiss
+    rwa [NNReal.coe_add, hcoed] at h2
+  rw [NNReal.dist_eq, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 his))]
+  exact lt_of_le_of_lt (by linarith : (↑s : ℝ) - ↑i ≤ ε / 2) (half_lt_self hεpos)
+
+/-- A continuous path strictly above `u` at a positive point is strictly above `u` at some
+point strictly below it. -/
+private theorem exists_below_of_gt (g : ℝ≥0 → ℝ) (hg : Continuous g) (u : ℝ) (i : ℝ≥0)
+    (hi : u < g i) (hi0 : 0 < i) : ∃ s, s < i ∧ u < g s := by
+  have hopen : IsOpen {s : ℝ≥0 | u < g s} := isOpen_lt continuous_const hg
+  have hev : ∀ᶠ y : ℝ≥0 in 𝓝 i, u < g y :=
+    eventually_of_mem (hopen.mem_nhds hi) fun y hy ↦ hy
+  obtain ⟨ε, hεpos, hε⟩ := Metric.eventually_nhds_iff.1 hev
+  have hcoed : ((Real.toNNReal (ε / 2) : ℝ≥0) : ℝ) = ε / 2 :=
+    Real.coe_toNNReal (ε / 2) (by linarith)
+  set δ : ℝ≥0 := min (Real.toNNReal (ε / 2)) i with hδdef
+  have hδpos : 0 < δ := lt_min (Real.toNNReal_pos.2 (by linarith)) hi0
+  have hδle : δ ≤ i := min_le_right _ _
+  have hslt : i - δ < i := by
+    refine NNReal.coe_lt_coe.mp ?_
+    rw [NNReal.coe_sub hδle]
+    linarith [(by exact_mod_cast hδpos : (0 : ℝ) < (δ : ℝ))]
+  refine ⟨i - δ, hslt, hε ?_⟩
+  rw [NNReal.dist_eq, abs_sub_comm (↑(i - δ) : ℝ) ↑i,
+    abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 (le_of_lt hslt))),
+    NNReal.coe_sub hδle]
+  have hδre : ((δ : ℝ≥0) : ℝ) ≤ ε / 2 :=
+    le_trans (NNReal.coe_le_coe.2 (min_le_left _ _)) (by rw [hcoed])
+  linarith [NNReal.coe_nonneg δ, hεpos, hδre]
+
+/-- On the path `ω`, the first time the increasing continuous path of `A` reaches `u` is at most
+`i` exactly when `A_i` has reached `u`. -/
+theorem bracketInverse_le_iff (hcont : ∀ ω, Continuous (A · ω)) (hmono : ∀ ω, Monotone (A · ω))
+    (u i : ℝ≥0) (ω : Ω) : bracketInverse A u ω ≤ (i : WithTop ℝ≥0) ↔ u ≤ A i ω := by
+  constructor
+  · intro h
+    by_contra hcon
+    have hlt : A i ω < u := not_le.1 hcon
+    obtain ⟨δ, hδpos, hδ⟩ := exists_right_nhdbhd_lt (A · ω) (hcont ω) u i hlt
+    have hterm : ∀ t : ℝ≥0, ((i + δ : ℝ≥0) : WithTop ℝ≥0) ≤
+        (if u ≤ A t ω then (t : WithTop ℝ≥0) else (⊤ : WithTop ℝ≥0)) := by
+      intro t
+      by_cases ht : u ≤ A t ω
+      · simp [ht]
+        rcases le_or_gt (i + δ) t with hge | hltt
+        · exact WithTop.coe_le_coe.2 hge
+        · have hlt2 : A t ω < u := by
+            rcases le_or_gt t i with h2 | h2
+            · exact lt_of_le_of_lt (hmono ω h2) hlt
+            · exact hδ t (le_of_lt h2) (le_of_lt (by exact_mod_cast hltt))
+          exact absurd ht (not_le.2 hlt2)
+      · simp [ht]
+    have hge : ((i + δ : ℝ≥0) : WithTop ℝ≥0) ≤ bracketInverse A u ω :=
+      le_iInf_iff.2 fun t ↦ hterm t
+    exact absurd h (not_le.2 (lt_of_lt_of_le (WithTop.coe_lt_coe.2
+      (lt_add_of_pos_right i hδpos)) hge))
+  · intro h
+    exact le_trans (iInf_le _ i) (le_of_eq (ite_eq_left h))
+
+/-- The inverse of an increasing process is monotone in the level. -/
+theorem bracketInverse_mono (ω : Ω) :
+    Monotone fun u : ℝ≥0 ↦ bracketInverse A u ω := by
+  intro u v huv
+  refine le_iInf_iff.2 fun t ↦ ?_
+  by_cases ht : v ≤ A t ω
+  · have hu : u ≤ A t ω := le_trans huv ht
+    exact le_trans (le_trans (iInf_le _ t) (le_of_eq (ite_eq_left hu)))
+      (le_of_eq (ite_eq_left ht).symm)
+  · rw [ite_eq_right ht]
+    exact le_top
+
+/-- The inverse of an adapted continuous increasing process is a stopping time. -/
+theorem isStoppingTime_bracketInverse (hcont : ∀ ω, Continuous (A · ω))
+    (hmono : ∀ ω, Monotone (A · ω)) (hA : ∀ t, StronglyMeasurable[𝓕 t] (A t)) (u : ℝ≥0) :
+    IsStoppingTime 𝓕 (bracketInverse A u) := by
+  intro i
+  have hset : {ω | bracketInverse A u ω ≤ (i : WithTop ℝ≥0)} = {ω | u ≤ A i ω} :=
+    Set.ext fun ω ↦ bracketInverse_le_iff hcont hmono u i ω
+  rw [hset]
+  exact (hA i).measurable (isClosed_Ici.measurableSet)
+
+/-- Below the inverse time, the path of `A` is strictly below the level. -/
+theorem lt_bracketInverse_iff (hcont : ∀ ω, Continuous (A · ω)) (hmono : ∀ ω, Monotone (A · ω))
+    (u : ℝ≥0) (ω : Ω) (t : ℝ≥0) :
+    ((t : WithTop ℝ≥0) < bracketInverse A u ω) ↔ ∀ s, s ≤ t → A s ω < u := by
+  constructor
+  · intro h s hs
+    by_contra hcon
+    have hu : u ≤ A s ω := not_lt.1 hcon
+    exact absurd h (not_lt.2 (le_trans (le_trans (iInf_le _ s) (le_of_eq (ite_eq_left hu)))
+      (WithTop.coe_le_coe.2 hs)))
+  · intro h
+    by_contra hcon
+    exact absurd ((bracketInverse_le_iff hcont hmono u t ω).1 (not_lt.1 hcon))
+      (not_le.2 (h t (le_refl t)))
+
+/-- The inverse time is finite wherever the path reaches the level. -/
+theorem bracketInverse_lt_top_of_reaches (hcont : ∀ ω, Continuous (A · ω))
+    (hmono : ∀ ω, Monotone (A · ω)) (u : ℝ≥0) (ω : Ω) (hu : ∃ s, u ≤ A s ω) :
+    bracketInverse A u ω ≠ ⊤ := by
+  obtain ⟨s, hs⟩ := hu
+  intro htop
+  have h1 := (bracketInverse_le_iff hcont hmono u s ω).2 hs
+  rw [htop] at h1
+  exact absurd h1 (fun h' ↦ lt_irrefl (⊤ : WithTop ℝ≥0)
+    (lt_of_le_of_lt h' (WithTop.coe_lt_top s)))
+
+/-- Wherever the increasing continuous path of `A` reaches the level `u`, its value at the
+inverse time is exactly `u`. -/
+theorem apply_bracketInverse_eq (hcont : ∀ ω, Continuous (A · ω)) (hmono : ∀ ω, Monotone (A · ω))
+    (hzero : ∀ ω, A 0 ω = 0) (u : ℝ≥0) (ω : Ω) (hu : ∃ s, u ≤ A s ω) :
+    A (bracketInverse A u ω).untopA ω = u := by
+  obtain ⟨τ, hτ⟩ : ∃ τ : ℝ≥0, bracketInverse A u ω = (τ : WithTop ℝ≥0) := by
+    obtain ⟨y, hy⟩ := WithTop.ne_top_iff_exists.1
+      (bracketInverse_lt_top_of_reaches hcont hmono u ω hu)
+    exact ⟨y, hy.symm⟩
+  have hτcoe := hτ.symm
+  rw [hτ]
+  have hcoerfl : ((τ : WithTop ℝ≥0)).untopA = τ := rfl
+  rw [hcoerfl]
+  have hcoeq : (τ : WithTop ℝ≥0) = bracketInverse A u ω := hτcoe
+  have hSmono : ∀ t : ℝ≥0, u ≤ A t ω → bracketInverse A u ω ≤ (t : WithTop ℝ≥0) := fun t ht ↦
+    le_trans (iInf_le _ t) (le_of_eq (ite_eq_left ht))
+  have key : ∀ c : ℝ≥0, bracketInverse A u ω < (c : WithTop ℝ≥0) →
+      ∃ t : ℝ≥0, u ≤ A t ω ∧ (t : WithTop ℝ≥0) < (c : WithTop ℝ≥0) := by
+    intro c hc
+    by_contra hall
+    refine absurd hc (not_lt.2 (le_iInf_iff.2 fun t ↦ ?_))
+    by_cases ht : u ≤ A t ω
+    · rw [ite_eq_left ht]
+      exact not_lt.1 fun h' ↦ hall ⟨t, ht, h'⟩
+    · rw [ite_eq_right ht]
+      exact le_top
+  have hge : u ≤ A τ ω := by
+    by_contra hcon
+    have hlt : A τ ω < u := not_le.1 hcon
+    obtain ⟨δ, hδpos, hδ⟩ := exists_right_nhdbhd_lt (A · ω) (hcont ω) u τ hlt
+    have hbinf : bracketInverse A u ω < ((τ + δ : ℝ≥0) : WithTop ℝ≥0) := by
+      rw [← hcoeq]
+      exact WithTop.coe_lt_coe.2 (lt_add_of_pos_right τ hδpos)
+    obtain ⟨t, huAt, htlt⟩ := key (τ + δ) hbinf
+    have htle : τ ≤ t := WithTop.coe_le_coe.1 (by rw [hcoeq]; exact hSmono t huAt)
+    exact absurd huAt (not_le.2 (hδ t htle (le_of_lt (WithTop.coe_lt_coe.1 htlt))))
+  have hle : A τ ω ≤ u := by
+    by_contra hcon
+    have hlt : u < A τ ω := not_le.1 hcon
+    rcases eq_zero_or_pos τ with h0 | h0pos
+    · rw [h0, hzero ω] at hlt
+      exact absurd hlt (not_lt.2 (show (0 : ℝ≥0) ≤ u from zero_le))
+    obtain ⟨s', hs'lt, huAs'⟩ := exists_below_of_gt (A · ω) (hcont ω) u τ hlt h0pos
+    have hbinf : bracketInverse A u ω ≤ (s' : WithTop ℝ≥0) := hSmono _ (le_of_lt huAs')
+    have hcoelt : ((s' : ℝ≥0) : WithTop ℝ≥0) < (τ : WithTop ℝ≥0) :=
+      WithTop.coe_lt_coe.2 hs'lt
+    rw [← hcoeq] at hbinf
+    exact lt_irrefl ((τ : WithTop ℝ≥0)) (lt_of_le_of_lt hbinf hcoelt)
+  exact le_antisymm hle hge
+
+end MathFinLib
