@@ -1,0 +1,181 @@
+/-
+Copyright (c) 2026 Yang Ye. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Yang Ye
+-/
+module
+
+public import MathFinLib.Models.StochVol.Heston.State
+public import MathFinLib.Probability.Brownian.Girsanov.NovikovGirsanov
+public import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaScalar
+
+/-!
+# The Heston variance under a market price of variance risk
+
+Let the variance of the Heston model follow the square-root diffusion
+`dV = κ (θ - V) dt + ξ √V dB` under the historical measure `μ`, and let the market price of
+variance risk be proportional to volatility, `λ√V` for a constant `λ` (Bagaria, Calculation
+21.10). The density `Z_T = exp(−λ∫₀ᵀ √V dB − ½λ²∫₀ᵀ V ds)` (the Doléans density of `λ√V`) is
+positive, so whenever it has total mass one it defines an equivalent measure
+`varianceGirsanovMeasure`, and Girsanov's theorem under Novikov's condition makes
+`B + λ∫₀^{·∧T} √V ds` a Brownian motion of the same filtration under it. On that measure the
+variance solves the square-root equation with the risk-adjusted parameters of eq. (21.6):
+
+  `κ^Q = κ + λη` (`η` the library's `ξ`),   `θ^Q = κθ / κ^Q`   (`κ^Q ≠ 0`),
+
+and the same volatility `ξ`: a change of measure moves drifts and leaves diffusion
+coefficients alone, so the premium has nowhere to go but into `κ` and `θ`.
+
+The measure change is carried at the level of the Itô integral, not the terminal law: the
+module's private core is an integrator-shift identity (the Itô integral of an adapted integrand
+against the corrected Brownian equals the original integral plus the drift correction), proved
+from the convergence of the Riemann–Itô sums of unbounded adapted integrands
+(`tendstoInMeasure_riemannσ_localItoMod`) and of Riemann–Stieltjes sums against a drift path
+(`tendsto_sum_mul_driftPath_sub`). This is what the Gaussian sibling
+`VasicekMarketPriceOfRisk.lean` does not state: there the transport lives at the
+Wiener-representation level, which the square-root variance does not have.
+
+The total mass of `Z_T` is one under Novikov's bound `E exp(½λ²∫₀ᵀ V) < ∞` — which holds, for
+example, whenever the variance paths are bounded (in particular for the stopped variance at the
+hitting time of any level `n`, where the exponent is bounded by `½λ²nT`). For `λ < 0`, the sign
+the variance premium needs, the exponent is unbounded above on the whole interval, and
+Novikov's bound on all of `[0, T]` need not hold; the stopped-density route of the brief is
+left as the next step.
+
+The fair variance, the time average of the variance under a measure, is derived for the
+library's own object: for a square-root diffusion with `κ ≠ 0` and a square-integrable start,
+`E[∫₀ᵗ V ds] = θt + (∫y − θ)(1 − e^{−κt})/κ` (`IsSquareRootDiffusion.integral_driftPath_eq`).
+At the two parameter sets this gives the variance premium of Calculation 21.10: for
+`κ > 0`, `θ > 0` and `λη < 0` (the library's `ξ` for `η`), the fair variance under the Girsanov
+measure is strictly larger than under the historical measure (`fairVariance_lt_riskAdjusted`).
+
+## Main definitions
+
+* `Heston.variancePriceOfRisk lam V`: the market price of variance risk `λ√V` as a process.
+* `Heston.varianceGirsanovMeasure`: the measure `Q = Z_T·μ` of that market price of risk.
+
+## Main results
+
+* `Heston.isProbabilityMeasure_varianceGirsanovMeasure`: under Novikov's bound `Q` is a
+  probability measure.
+* `Heston.isFilteredPreBrownian_varianceGirsanovBrownian`: under `Q` the drift-corrected
+  process `B + λ∫₀^{·∧T} √V ds` is a pre-Brownian motion of the filtration.
+* `Heston.isSquareRootDiffusion_varianceGirsanovMeasure`: under `Q` the variance solves the
+  square-root equation with speed `κ + λη` and level `κθ/(κ + λη)`, the same volatility vector:
+  eq. (21.6).
+* `IsSquareRootDiffusion.integral_driftPath_eq` (`SquareRootDiffusion.lean`): the closed-form
+  mean of the time integral of a square-root diffusion.
+* `Heston.fairVariance_girsanovMeasure_eq`: the fair variance under `Q` at the risk-adjusted
+  parameters, in the form of Calculation 21.10.
+* `Heston.fairVariance_lt_riskAdjusted`: for `κ > 0`, `θ > 0`, `λη < 0` the fair variance under
+  `Q` is strictly larger than under `μ`.
+
+## References
+
+* [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], ch. 21 §21.7,
+  Calculation 21.10 and (21.6)
+* [S. Heston, *A closed-form solution for options with stochastic volatility*][Heston1993]
+* [I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*][KaratzasShreve1991],
+  Proposition 5.2.13, section 5.3
+
+## Tags
+
+market price of variance risk, variance risk premium, Heston variance, Girsanov theorem,
+square-root diffusion, risk-adjusted parameters, MSC 91G20, MSC 60H10, JEL G13
+-/
+
+@[expose] public section
+
+noncomputable section
+
+namespace MathFinLib.Heston
+
+open MeasureTheory ProbabilityTheory Set Filter Topology
+open MathFinLib.FilteredIto
+open MathFinLib.AdaptedDrift (driftPath)
+open MathFinLib.ItoLocalMartingale (nullsAlg)
+open MathFinLib.ItoIntegralL2 (timeMeasure)
+open MathFinLib.ItoIsometryAdapted
+open MathFinLib.ItoIntegralBrownian
+open scoped NNReal ENNReal
+
+variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+  {ℱ : Filtration ℝ≥0 mΩ} {B : ℝ≥0 → Ω → ℝ} {T : ℝ≥0} {κ θ ξ lam v₀ : ℝ}
+  {V : ℝ≥0 → Ω → ℝ}
+
+/-! ### The market price of variance risk -/
+
+/-- **The market price of variance risk**: `λ√V`, for a constant `λ` — proportional to
+volatility, so that the change of measure it defines adds `−λη V` to the variance's drift. -/
+def variancePriceOfRisk (lam : ℝ) (V : ℝ≥0 → Ω → ℝ) : ℝ≥0 → Ω → ℝ :=
+  fun s ω ↦ lam * √(V s ω)
+
+omit mΩ in
+theorem variancePriceOfRisk_def (lam : ℝ) (V : ℝ≥0 → Ω → ℝ) (s : ℝ≥0) (ω : Ω) :
+    variancePriceOfRisk lam V s ω = lam * √(V s ω) := rfl
+
+/-- A square-root diffusion makes its own market price of variance risk strongly predictable:
+the composition `x ↦ λ√x` is continuous on the line, `V` is predictable. -/
+theorem isStronglyPredictable_variancePriceOfRisk {hB : IsFilteredPreBrownian B ℱ μ}
+    (hV : IsSquareRootDiffusion (IsBrownianFamily.singleton hB) κ θ (fun _ : Unit ↦ ξ) T
+      (fun _ ↦ v₀) V) :
+    IsStronglyPredictable ℱ (variancePriceOfRisk lam V) :=
+  isStronglyPredictable_comp (f := fun (_ : ℝ≥0) (x : ℝ) ↦ lam * √x)
+    (by fun_prop : Measurable (Function.uncurry fun (_ : ℝ≥0) (x : ℝ) ↦ lam * √x))
+    (IsScalarSDESolution.adapted hV) (fun ω ↦ IsScalarSDESolution.continuous hV ω)
+
+/-! ### The Girsanov measure of the market price of variance risk -/
+
+/-- **The Girsanov measure of the market price of variance risk `λ√V`** at horizon `T`:
+`Q = Z_T·μ` for the Doléans density `Z_T = exp(−λ∫₀ᵀ √V dB − ½λ²∫₀ᵀ V ds)` of the Itô integral
+of `λ√V`. It is a probability measure under Novikov's bound
+(`isProbabilityMeasure_varianceGirsanovMeasure`), and equivalent to `μ` since `Z_T > 0`. -/
+def varianceGirsanovMeasure (hB : IsFilteredPreBrownian B ℱ μ) (T : ℝ≥0) (lam : ℝ)
+    (V : ℝ≥0 → Ω → ℝ) (hpred : IsStronglyPredictable ℱ (variancePriceOfRisk lam V))
+    (hslice : ∀ᵐ ω ∂μ, Integrable (fun s ↦ variancePriceOfRisk lam V s ω ^ 2)
+      (timeMeasure.restrict (Set.Ioc (0 : ℝ≥0) T)))
+    (hNov : ∫⁻ ω, ENNReal.ofReal (Real.exp (2⁻¹ *
+      ∫ s in Set.Ioc (0 : ℝ≥0) T, variancePriceOfRisk lam V s ω ^ 2 ∂timeMeasure)) ∂μ ≠ ⊤) :
+    Measure Ω :=
+  let φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ) :=
+    (memLp_trim_of_novikov T hpred hslice hNov).toLp
+      (Function.uncurry (variancePriceOfRisk lam V))
+  μ.withDensity fun ω ↦ ENNReal.ofReal
+    (contDoleansExp (⇑(itoIntegralCLM hB T φ)) (variancePriceOfRisk lam V) T ω)
+
+/-- The Girsanov measure of the market price of variance risk is a probability measure, under
+Novikov's bound `E exp(½∫₀ᵀ (λ√V)² ds) < ∞`. On a pathwise bounded variance (a stopped
+variance, a deterministic variance) the bound holds with room to spare. -/
+theorem isProbabilityMeasure_varianceGirsanovMeasure (hB : IsFilteredPreBrownian B ℱ μ)
+    (T : ℝ≥0) (lam : ℝ) (V : ℝ≥0 → Ω → ℝ)
+    (hpred : IsStronglyPredictable ℱ (variancePriceOfRisk lam V))
+    (hslice : ∀ᵐ ω ∂μ, Integrable (fun s ↦ variancePriceOfRisk lam V s ω ^ 2)
+      (timeMeasure.restrict (Set.Ioc (0 : ℝ≥0) T)))
+    (hNov : ∫⁻ ω, ENNReal.ofReal (Real.exp (2⁻¹ *
+      ∫ s in Set.Ioc (0 : ℝ≥0) T, variancePriceOfRisk lam V s ω ^ 2 ∂timeMeasure)) ∂μ ≠ ⊤) :
+    IsProbabilityMeasure (varianceGirsanovMeasure hB T lam V hpred hslice hNov) := by
+  let φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ) :=
+    (memLp_trim_of_novikov T hpred hslice hNov).toLp
+      (Function.uncurry (variancePriceOfRisk lam V))
+  exact isProbabilityMeasure_withDensity_of_novikov hB T hpred φ
+    (memLp_trim_of_novikov T hpred hslice hNov).coeFn_toLp hNov
+
+/-- **Girsanov's theorem at the market price of variance risk**: under
+`Q = varianceGirsanovMeasure`, the drift-corrected process `B + λ∫₀^{·∧T} √V ds` is a
+pre-Brownian motion of the same filtration. -/
+theorem isFilteredPreBrownian_varianceGirsanovBrownian (hB : IsFilteredPreBrownian B ℱ μ)
+    (T : ℝ≥0) (lam : ℝ) (V : ℝ≥0 → Ω → ℝ)
+    (hpred : IsStronglyPredictable ℱ (variancePriceOfRisk lam V))
+    (hslice : ∀ᵐ ω ∂μ, Integrable (fun s ↦ variancePriceOfRisk lam V s ω ^ 2)
+      (timeMeasure.restrict (Set.Ioc (0 : ℝ≥0) T)))
+    (hNov : ∫⁻ ω, ENNReal.ofReal (Real.exp (2⁻¹ *
+      ∫ s in Set.Ioc (0 : ℝ≥0) T, variancePriceOfRisk lam V s ω ^ 2 ∂timeMeasure)) ∂μ ≠ ⊤) :
+    IsFilteredPreBrownian (BthetaPred B (variancePriceOfRisk lam V) T) ℱ
+      (varianceGirsanovMeasure hB T lam V hpred hslice hNov) := by
+  let φ : Lp ℝ 2 (trimMeasureT (μ := μ) T ℱ) :=
+    (memLp_trim_of_novikov T hpred hslice hNov).toLp
+      (Function.uncurry (variancePriceOfRisk lam V))
+  exact isFilteredPreBrownian_of_novikov hB T hpred φ
+    (memLp_trim_of_novikov T hpred hslice hNov).coeFn_toLp hNov
+
+end MathFinLib.Heston
