@@ -5512,6 +5512,13 @@
       "input_hash": "7220687ec57e5af88b10b4e9c4b6efe1d3e7e974aa4d01d08726208eb97fde6e",
       "verified_at_commit": "9995805"
     },
+    "mf-heston-variance-premium": {
+      "benchmark_file": "girsanov_finance.json",
+      "date": "2026-12-27",
+      "elapsed_s": 6.0,
+      "input_hash": "22b5d05671e766d15c593e9010fc8acc620368a3b259475a3f7a0c424d775166",
+      "verified_at_commit": "f99e983"
+    },
     "mf-heston-zero-maturity-pointmass-collapse": {
       "benchmark_file": "black_scholes.json",
       "date": "2026-12-26",
