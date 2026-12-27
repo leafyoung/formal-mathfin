@@ -232,4 +232,49 @@ theorem exitEvent_congr_fallEvent (hW : IsBrownianReal W μ) (hWm : ∀ t, Measu
       rw [← hs] at ht'fin
       exact absurd (lt_of_le_of_lt (le_trans h1 ht'fin) htlt) (lt_irrefl _)
 
+/-- The exit event is measurable. -/
+theorem measurableSet_exitEvent (hWm : ∀ t, Measurable (W t))
+    (hWc : ∀ ω, Continuous fun t ↦ W t ω) (q : ℝ) :
+    MeasurableSet (exitEvent W q) := by
+  have hSA : StronglyAdapted (Filtration.natural W (fun u ↦ (hWm u).stronglyMeasurable)) W :=
+    Filtration.stronglyAdapted_natural (fun u ↦ (hWm u).stronglyMeasurable)
+  have hprog : IsStronglyProgressive
+      (Filtration.natural W (fun u ↦ (hWm u).stronglyMeasurable)) W :=
+    hSA.isStronglyProgressive_of_rightContinuous fun ω ↦ (hWc ω).isCadlag.isRightContinuous
+  have hτ : IsStoppingTime (Filtration.natural W (fun u ↦ (hWm u).stronglyMeasurable))
+      (hittingAfter W (Set.Ioo (-q) 1)ᶜ 0) :=
+    isStoppingTime_hittingAfter_of_isClosed (fun u ↦ (hSA u).measurable) hWc
+      (isOpen_Ioo (a := (-q : ℝ)) (b := (1 : ℝ))).isClosed_compl
+  have hms : Measurable[hτ.measurableSpace]
+      (stoppedValue W (hittingAfter W (Set.Ioo (-q) 1)ᶜ 0)) :=
+    measurable_stoppedValue hprog hτ
+  have hamb : Measurable (stoppedValue W (hittingAfter W (Set.Ioo (-q) 1)ᶜ 0)) :=
+    hms.mono hτ.measurableSpace_le le_rfl
+  exact hamb (measurableSet_singleton (-q))
+
+/-- The drawdown is a measurable random variable. -/
+theorem measurable_drawdown (hWm : ∀ t, Measurable (W t))
+    (hWc : ∀ ω, Continuous fun t ↦ W t ω) :
+    Measurable (drawdown W) := by
+  have hterm : ∀ q : {q : ℚ // 0 < q}, Measurable
+      (fun ω ↦ Set.indicator (exitEvent W (q : ℝ)) (fun _ ↦ (q : ℝ)) ω) := by
+    intro q
+    exact (measurable_const : Measurable fun _ : Ω ↦ ((q : ℝ))).indicator
+      (measurableSet_exitEvent hWm hWc (q : ℝ))
+  exact Measurable.iSup hterm
+
+omit [IsProbabilityMeasure μ] in
+/-- The exit-event law: the chance of falling `q` below the start before the win is `1/(1+q)`.
+This is the equation (4.5) probability at `lo = -q`, `hi = 1`. -/
+theorem measureReal_exitEvent (hW : IsBrownianReal W μ) (hWm : ∀ t, Measurable (W t))
+    (hWc : ∀ ω, Continuous fun t ↦ W t ω) {q : ℝ} (hq : 0 < q) :
+    μ.real (exitEvent W q) = 1 / (1 + q) := by
+  have h := hW.measureReal_exists_le_before_hittingAfter_Ici hWm hWc
+    (show (-q) < 0 by linarith) one_pos
+  rw [show (1 : ℝ) - -q = 1 + q by ring] at h
+  rw [measureReal_congr (exitEvent_congr_fallEvent hW hWm hq)]
+  show μ.real {ω | ∃ t : ℝ≥0, (t : WithTop ℝ≥0) < hittingAfter W (Set.Ici 1) 0 ω ∧
+    W t ω ≤ -q} = 1 / (1 + q)
+  exact h
+
 end MathFinLib.DoublingStrategy
