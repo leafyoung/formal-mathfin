@@ -121,4 +121,35 @@ theorem stoppedValue_hitOne_eq_one (hW : IsBrownianReal W μ) (hWm : ∀ t, Meas
   filter_upwards [hW.eval_zero_ae_eq_zero, ae_hitOne_ne_top hW hWm] with ω h0 hfin
   exact stoppedValue_hitOne_eq_one_of_continuous (hWc ω) (by rw [h0]; norm_num) hfin
 
+/-- **The stopped process keeps the zero mean**: for every finite horizon `t`, the mean of
+`W_{t ∧ τ₁}` is the mean of `W_0`, which is `0`. -/
+theorem integral_stoppedProcess_hitOne (hW : IsBrownianReal W μ) (hWm : ∀ t, Measurable (W t))
+    (hWc : ∀ ω, Continuous fun t ↦ W t ω) (t : ℝ≥0) :
+    ∫ ω, MeasureTheory.stoppedProcess W (hitOne W) t ω ∂μ = ∫ ω, W 0 ω ∂μ := by
+  have hF : IsFilteredPreBrownian W (Filtration.natural W (fun u ↦ (hWm u).stronglyMeasurable)) μ :=
+    hW.toIsPreBrownianReal.isFilteredPreBrownian hWm
+  have hrc (ω : Ω) : IsRightContinuous (W · ω) := (hWc ω).isCadlag.isRightContinuous
+  have hτ : IsStoppingTime (Filtration.natural W (fun u ↦ (hWm u).stronglyMeasurable)) (hitOne W) :=
+    isStoppingTime_hittingAfter_of_isClosed (fun u ↦ (hF.stronglyAdapted u).measurable) hWc isClosed_Ici
+  exact (IsPreBrownianReal.isMartingale W _ μ).integral_stoppedProcess hrc hτ t
+
+/-- **No uniform integrability**: the stopped process ends at `1` almost surely, so its final
+mean is `1`, while its mean at every finite horizon is `0`; uniform integrability would let
+optional stopping force both. -/
+theorem not_uniformIntegrable_stoppedProcess_hitOne (hW : IsBrownianReal W μ)
+    (hWm : ∀ t, Measurable (W t)) (hWc : ∀ ω, Continuous fun t ↦ W t ω) :
+    ¬ UniformIntegrable (MeasureTheory.stoppedProcess W (hitOne W)) 1 μ := by
+  have hF : IsFilteredPreBrownian W (Filtration.natural W (fun u ↦ (hWm u).stronglyMeasurable)) μ :=
+    hW.toIsPreBrownianReal.isFilteredPreBrownian hWm
+  have hrc (ω : Ω) : IsRightContinuous (W · ω) := (hWc ω).isCadlag.isRightContinuous
+  have hτ : IsStoppingTime (Filtration.natural W (fun u ↦ (hWm u).stronglyMeasurable)) (hitOne W) :=
+    isStoppingTime_hittingAfter_of_isClosed (fun u ↦ (hF.stronglyAdapted u).measurable) hWc isClosed_Ici
+  intro hui
+  obtain ⟨_, hmean⟩ :=
+    (IsPreBrownianReal.isMartingale W _ μ).integral_stoppedValue_of_uniformIntegrable hrc hτ
+      (ae_hitOne_ne_top hW hWm) hui
+  rw [integral_congr_ae (stoppedValue_hitOne_eq_one hW hWm hWc), integral_const,
+    integral_congr_ae hW.eval_zero_ae_eq_zero, integral_const] at hmean
+  simp at hmean
+
 end MathFinLib.DoublingStrategy
