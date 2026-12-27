@@ -97,6 +97,7 @@ open MathFinLib.ItoLocalMartingale (nullsAlg)
 open MathFinLib.ItoIntegralL2 (timeMeasure)
 open MathFinLib.ItoIsometryAdapted
 open MathFinLib.ItoIntegralBrownian
+open MathFinLib.ItoIntegralRiemannBridge (riemannσ)
 open scoped NNReal ENNReal
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
@@ -177,5 +178,89 @@ theorem isFilteredPreBrownian_varianceGirsanovBrownian (hB : IsFilteredPreBrowni
       (Function.uncurry (variancePriceOfRisk lam V))
   exact isFilteredPreBrownian_of_novikov hB T hpred φ
     (memLp_trim_of_novikov T hpred hslice hNov).coeFn_toLp hNov
+
+/-! ### The integrator shift under the change of measure -/
+
+omit mΩ in
+/-- A process with continuous paths is bounded on each path over each compact interval. -/
+private theorem exists_pathBound {f : ℝ≥0 → Ω → ℝ} (h : ∀ ω, Continuous fun s ↦ f s ω)
+    (t : ℝ≥0) (ω : Ω) : ∃ C : ℝ, ∀ s ≤ t, |f s ω| ≤ C := by
+  have himg : IsCompact ((fun x ↦ |f x ω|) '' (Set.Icc (0 : ℝ≥0) t)) :=
+    isCompact_Icc.image (h ω).abs
+  obtain ⟨C, hC⟩ := himg.bddAbove
+  exact ⟨C, fun s hs ↦ hC ⟨s, ⟨⟨zero_le, hs⟩, by rfl⟩⟩⟩
+
+/-- A pathwise-continuous function that vanishes at every rational time of `[0, T]` vanishes at
+every time of `[0, T]`. -/
+private theorem eqOn_of_eqOn_rat {d : ℝ≥0 → ℝ} {T : ℝ≥0} (hd : ContinuousOn d (Set.Icc 0 T))
+    (hrat : ∀ (q : ℚ) (_hq0 : 0 ≤ (q : ℝ)) (_hqT : (q : ℝ) ≤ (T : ℝ)),
+      d (Real.toNNReal (q : ℝ)) = 0)
+    {t : ℝ≥0} (ht : t ≤ T) : d t = 0 := by
+  by_contra hne
+  have hpos : (0 : ℝ) < |d t| := abs_pos.2 hne
+  have hcd := hd t ⟨zero_le, ht⟩
+  rw [Metric.continuousWithinAt_iff] at hcd
+  obtain ⟨δ, hδ, hδd⟩ := hcd (|d t| / 2) (by positivity)
+  have hep : (0 : ℝ) < min δ (|d t| / 2) := lt_min hδ (by positivity)
+  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+  have hT0 : (0 : ℝ) ≤ (T : ℝ) := T.2
+  by_cases h0 : t = 0
+  · subst h0
+    have hzero := hrat 0 (by norm_num) (by simp)
+    exact hne (by simpa using hzero)
+  have htp : (0 : ℝ) < (t : ℝ) := by
+    refine lt_of_le_of_ne ht0 ?_
+    intro hc
+    exact h0 (by simpa using hc.symm)
+  obtain ⟨q : ℚ, hq1, hq2⟩ := exists_rat_btwn
+    (show max ((t : ℝ) - min δ (|d t| / 2)) 0 < min ((t : ℝ) + min δ (|d t| / 2)) ((T : ℝ)) by
+      have hlo : max ((t : ℝ) - min δ (|d t| / 2)) 0 < (t : ℝ) := by
+        rcases le_or_gt ((t : ℝ) - min δ (|d t| / 2)) 0 with h1 | h1
+        · rw [max_eq_right h1]; linarith
+        · rw [max_eq_left (le_of_lt h1)]; linarith
+      exact lt_of_lt_of_le hlo
+        (le_min (le_of_lt (show (t : ℝ) < (t : ℝ) + min δ (|d t| / 2) by linarith)) ht))
+  have hq0 : 0 ≤ (q : ℝ) := by linarith [hq1, le_max_right ((t : ℝ) - min δ (|d t| / 2)) 0]
+  have hqT : (q : ℝ) ≤ (T : ℝ) :=
+    le_of_lt (lt_of_lt_of_le hq2 (min_le_right _ _))
+  have hmem : Real.toNNReal (q : ℝ) ∈ Set.Icc ((0 : ℝ≥0)) T :=
+    ⟨by positivity, by
+      show ((Real.toNNReal (q : ℝ) : ℝ)) ≤ ((T : ℝ≥0) : ℝ)
+      rw [Real.coe_toNNReal (q : ℝ) hq0]
+      exact hqT⟩
+  have hele : min δ (|d t| / 2) ≤ δ := min_le_left δ (|d t| / 2)
+  have hqlo : (t : ℝ) - min δ (|d t| / 2) < (q : ℝ) := by
+    have h1 := le_max_left ((t : ℝ) - min δ (|d t| / 2)) 0
+    linarith
+  have hqhi : (q : ℝ) < (t : ℝ) + min δ (|d t| / 2) := by
+    have h1 := min_le_left ((t : ℝ) + min δ (|d t| / 2)) ((T : ℝ))
+    linarith
+  have hclose : |d (Real.toNNReal (q : ℝ)) - d t| < |d t| / 2 := by
+    refine hδd (x := Real.toNNReal (q : ℝ)) hmem ?_
+    rw [(NNReal.isometry_coe.dist_eq _ _).symm, Real.dist_eq,
+      Real.coe_toNNReal (q : ℝ) hq0, abs_lt]
+    constructor
+    · linarith
+    · linarith
+  rw [hrat q hq0 hqT, zero_sub, abs_neg] at hclose
+  linarith [hpos, hclose]
+
+/-- The Riemann–Itô sums of an integrand against the drift-corrected Brownian are the sums
+against the original Brownian plus the drift correction, on every path. -/
+private theorem riemannσ_bthetaPred {B Bθ θpr : ℝ≥0 → Ω → ℝ} {u : ℝ≥0} (ω : Ω) (n : ℕ)
+    (h : ∀ v ≤ u, Bθ v ω = B v ω + driftPath θpr v ω) :
+    riemannσ (B := Bθ) θpr u n ω
+      = riemannσ (B := B) θpr u n ω + ∑ k ∈ Finset.range n, θpr (unifPart u n k) ω
+          * (driftPath θpr (unifPart u n (k + 1)) ω - driftPath θpr (unifPart u n k) ω) := by
+  simp only [riemannσ, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have e1 : Bθ (unifPart u n k) ω
+      = B (unifPart u n k) ω + driftPath θpr (unifPart u n k) ω :=
+    h _ (unifPart_le_T (le_of_lt (Finset.mem_range.1 hk)))
+  have e2 : Bθ (unifPart u n (k + 1)) ω
+      = B (unifPart u n (k + 1)) ω + driftPath θpr (unifPart u n (k + 1)) ω :=
+    h _ (unifPart_le_T (by have hkn := Finset.mem_range.1 hk; omega))
+  rw [e1, e2]
+  ring
 
 end MathFinLib.Heston
