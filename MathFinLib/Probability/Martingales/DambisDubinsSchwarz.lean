@@ -393,4 +393,98 @@ theorem continuous_bracketTimeChange (ω : Ω) (hcont : ∀ ω, Continuous (M ·
   rw [h2]
   exact (hcont ω).comp h1
 
+/-! ### Optional sampling at unbounded stopping times -/
+
+section Bridge
+
+variable [Approximable 𝓕 P] {X : ℝ≥0 → Ω → ℝ}
+
+/-- **Optional sampling at unbounded stopping times.** For a continuous martingale dominated by
+an integrable bound and stopping times `σ ≤ τ` with `τ` finite almost surely, the value at `σ`
+is the conditional expectation of the value at `τ` given the stopping-time σ-algebra of `σ`.
+Mathlib's optional sampling only covers bounded times; the BrownianMotion package's
+approximable-time version still caps one of the two times. The proof caps both, transfers the
+bounded identity through dominated convergence on sets of `𝓕_σ`, and concludes by the
+characterization of the conditional expectation through set integrals. -/
+private theorem condExp_stoppedValue_of_le (hX : Martingale X 𝓕 P)
+    (hcont : ∀ ω, Continuous fun t ↦ X t ω) {Y : Ω → ℝ} (hY : Integrable Y P)
+    (hK : ∀ᵐ ω ∂P, ∀ t, |X t ω| ≤ Y ω)
+    {σ τ : Ω → WithTop ℝ≥0} (hσ : IsStoppingTime 𝓕 σ) (hτ : IsStoppingTime 𝓕 τ)
+    (hστ : ∀ ω, σ ω ≤ τ ω) (hτfin : ∀ᵐ ω ∂P, τ ω ≠ ⊤) :
+    stoppedValue X σ =ᵐ[P] P[stoppedValue X τ | hσ.measurableSpace] := by
+  have hprog : IsStronglyProgressive 𝓕 X :=
+    hX.stronglyAdapted.isStronglyProgressive_of_rightContinuous
+      (fun ω ↦ (hcont ω).isRightContinuous)
+  have hSM (ν : Ω → WithTop ℝ≥0) (hν : IsStoppingTime 𝓕 ν) :
+      StronglyMeasurable[hν.measurableSpace] (stoppedValue X ν) :=
+    stronglyMeasurable_stoppedValue hprog (fun ω ↦ (hcont ω).isRightContinuous) hν
+  have hint (ν : Ω → WithTop ℝ≥0) (hν : IsStoppingTime 𝓕 ν) :
+      Integrable (stoppedValue X ν) P := by
+    have hdom : ∀ᵐ ω ∂P, ‖stoppedValue X ν ω‖ ≤ ‖Y ω‖ := by
+      refine hK.mono fun ω hω ↦ ?_
+      exact le_trans (hω _) (le_abs_self _)
+    exact hY.mono ((hSM ν hν).mono hν.measurableSpace_le).aestronglyMeasurable hdom
+  have hev (ν : Ω → WithTop ℝ≥0) (a : Ω) (ha : ν a ≠ ⊤) : ∀ᶠ n : ℕ in atTop,
+      stoppedValue X (fun ω ↦ min (ν ω) ((n : ℝ≥0) : WithTop ℝ≥0)) a = stoppedValue X ν a := by
+    obtain ⟨t, ht⟩ : ∃ t : ℝ≥0, (t : WithTop ℝ≥0) = ν a := WithTop.ne_top_iff_exists.1 ha
+    obtain ⟨N, hN⟩ : ∃ N : ℕ, t < (N : ℝ≥0) := exists_nat_gt t
+    refine Filter.eventually_atTop.2 ⟨N, fun n hn ↦ ?_⟩
+    simp only [stoppedValue]
+    rw [← ht, min_eq_left
+      (WithTop.coe_le_coe.2 (le_of_lt (lt_of_lt_of_le hN (Nat.cast_le.mpr hn))))]
+  have hσfin : ∀ᵐ ω ∂P, σ ω ≠ ⊤ := by
+    filter_upwards [hτfin] with a ha hσtop
+    have h2 : (⊤ : WithTop ℝ≥0) ≤ τ a := by rw [← hσtop]; exact hστ a
+    exact ha (top_le_iff.mp h2)
+  have hτn (n : ℕ) : IsStoppingTime 𝓕 (fun ω ↦ min (τ ω) ((n : ℝ≥0) : WithTop ℝ≥0)) :=
+    hτ.min (isStoppingTime_const 𝓕 (n : ℝ≥0))
+  have hσn (n : ℕ) : IsStoppingTime 𝓕 (fun ω ↦ min (σ ω) ((n : ℝ≥0) : WithTop ℝ≥0)) :=
+    hσ.min (isStoppingTime_const 𝓕 (n : ℝ≥0))
+  -- the capped optional sampling identity: X at σ∧n is the conditional expectation of X at
+  -- τ∧n given 𝓕_σ (Mathlib's version conditions on 𝓕_σ already)
+  have hcap (n : ℕ) : stoppedValue X (fun ω ↦ min (σ ω) ((n : ℝ≥0) : WithTop ℝ≥0)) =ᵐ[P]
+      P[stoppedValue X (fun ω ↦ min (τ ω) ((n : ℝ≥0) : WithTop ℝ≥0)) | hσ.measurableSpace] := by
+    have hmin : ∀ ω, min (min (τ ω) ((n : ℝ≥0) : WithTop ℝ≥0)) (σ ω)
+        = min (σ ω) ((n : ℝ≥0) : WithTop ℝ≥0) := by
+      intro ω
+      rw [min_assoc, min_comm ((n : ℝ≥0) : WithTop ℝ≥0) (σ ω), ← min_assoc,
+        min_comm (τ ω) (σ ω), min_eq_left (hστ ω)]
+    have hlink : stoppedValue X (fun ω ↦ min (σ ω) ((n : ℝ≥0) : WithTop ℝ≥0)) =ᵐ[P]
+        stoppedValue X (fun ω ↦ min (min (τ ω) ((n : ℝ≥0) : WithTop ℝ≥0)) (σ ω)) :=
+      ae_of_all P fun ω ↦
+        congrArg (fun g : Ω → WithTop ℝ≥0 ↦ stoppedValue X g ω)
+          (funext fun ω' ↦ (hmin ω').symm)
+    exact hlink.trans
+      (Martingale.stoppedValue_min_ae_eq_condExp' hX (fun ω ↦ (hcont ω).isRightContinuous)
+        (hτn n) hσ (fun ω ↦ min_le_right _ _))
+  -- set integrals over 𝓕_σ sets agree, by dominated convergence through the caps
+  have hset (S : Set Ω) (hS : MeasurableSet[hσ.measurableSpace] S) :
+      ∫ ω in S, stoppedValue X σ ω ∂P = ∫ ω in S, stoppedValue X τ ω ∂P := by
+    have hSm : MeasurableSet S := hσ.measurableSpace_le _ hS
+    have hstep (n : ℕ) : ∫ ω in S,
+        stoppedValue X (fun ω ↦ min (σ ω) ((n : ℝ≥0) : WithTop ℝ≥0)) ω ∂P
+        = ∫ ω in S, stoppedValue X (fun ω ↦ min (τ ω) ((n : ℝ≥0) : WithTop ℝ≥0)) ω ∂P := by
+      rw [setIntegral_congr_ae hSm ((hcap n).mono fun ω hω _ ↦ hω), setIntegral_condExp
+        hσ.measurableSpace_le (hint _ (hτn n)) hS]
+    have hYS : Integrable Y (P.restrict S) := hY.integrableOn
+    have hDσ := tendsto_integral_of_dominated_convergence Y
+      (fun n ↦ ((hSM _ (hσn n)).mono (hσn n).measurableSpace_le).aestronglyMeasurable)
+      hYS
+      (fun n ↦ ae_restrict_of_ae (hK.mono fun ω hω ↦ hω _))
+      (ae_restrict_of_ae (hσfin.mono fun a ha ↦ tendsto_nhds_of_eventually_eq (hev σ a ha)))
+    have hDτ := tendsto_integral_of_dominated_convergence Y
+      (fun n ↦ ((hSM _ (hτn n)).mono (hτn n).measurableSpace_le).aestronglyMeasurable)
+      hYS
+      (fun n ↦ ae_restrict_of_ae (hK.mono fun ω hω ↦ hω _))
+      (ae_restrict_of_ae (hτfin.mono fun a ha ↦ tendsto_nhds_of_eventually_eq (hev τ a ha)))
+    have hτTend := hDτ.congr' (Eventually.of_forall fun n ↦ (hstep n).symm)
+    exact tendsto_nhds_unique hDσ hτTend
+  have : SigmaFinite (P.trim hσ.measurableSpace_le) :=
+    (isFiniteMeasure_trim hσ.measurableSpace_le).toSigmaFinite
+  exact ae_eq_condExp_of_forall_setIntegral_eq hσ.measurableSpace_le (hint τ hτ)
+    (fun s _ _ ↦ (hint σ hσ).integrableOn) (fun s hs _ ↦ hset s hs)
+    ((hSM σ hσ).aestronglyMeasurable)
+
+end Bridge
+
 end MathFinLib
