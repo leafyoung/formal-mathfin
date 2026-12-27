@@ -401,4 +401,116 @@ private theorem localItoMod_bthetaPred_add_driftShift (hB : IsFilteredPreBrownia
     linarith) ht
   linarith
 
+/-! ### The variance process under the measure change -/
+
+/-- The market price of variance risk has continuous paths when the variance does. -/
+theorem continuous_variancePriceOfRisk {hB : IsFilteredPreBrownian B ℱ μ}
+    (hV : IsSquareRootDiffusion (IsBrownianFamily.singleton hB) κ θ (fun _ : Unit ↦ ξ) T
+      (fun _ ↦ v₀) V) (ω : Ω) :
+    Continuous fun s ↦ variancePriceOfRisk lam V s ω := by
+  simp only [variancePriceOfRisk_def]
+  exact (continuous_const.mul Real.continuous_sqrt).comp (IsScalarSDESolution.continuous hV ω)
+
+/-- The volatility-scaled integrand `ξ√V` of a square-root diffusion is adapted. -/
+theorem stronglyAdapted_sqrtDiffusion {hB : IsFilteredPreBrownian B ℱ μ}
+    (hV : IsSquareRootDiffusion (IsBrownianFamily.singleton hB) κ θ (fun _ : Unit ↦ ξ) T
+      (fun _ ↦ v₀) V) :
+    StronglyAdapted ℱ fun s ω ↦ ξ * √(V s ω) := fun t ↦
+  (continuous_const.mul Real.continuous_sqrt).comp_stronglyMeasurable
+    (IsScalarSDESolution.adapted hV t)
+
+/-- **The variance process under the market price of variance risk** (Bagaria ch. 21
+Calc 21.10): under any measure `Q ≪ μ` for which the drift-corrected process `B + λ∫√V` is a
+Brownian motion of the same filtration — in particular under the Girsanov measure
+`varianceGirsanovMeasure` — `V` still solves the square-root diffusion driven by that
+`Q`-Brownian, with the risk-adjusted speed and level
+
+  `κ^Q = κ + λη`,   `θ^Q = κθ / κ^Q`,
+
+and the same volatility `η`. For `κη < 0` the adjusted level is higher than `θ`: the premium
+the market charges for variance risk shows up as a level shift, not a shape change. -/
+theorem isSquareRootDiffusion_varianceGirsanovMeasure {Q : Measure Ω} [IsProbabilityMeasure Q]
+    (hB : IsFilteredPreBrownian B ℱ μ) (hBc : ∀ ω, Continuous fun t ↦ B t ω)
+    {T : ℝ≥0} (hT : 0 < (T : ℝ)) (hκQ : κ + lam * ξ ≠ 0) (hκθ : 0 ≤ κ * θ)
+    (hy₀ : ∀ᵐ _ω ∂μ, 0 ≤ v₀)
+    (hV : IsSquareRootDiffusion (IsBrownianFamily.singleton hB) κ θ (fun _ : Unit ↦ ξ) T
+      (fun _ ↦ v₀) V)
+    (hBQ : IsFilteredPreBrownian (BthetaPred B (variancePriceOfRisk lam V) T) ℱ Q)
+    (hQμ : Q ≪ μ) :
+    IsSquareRootDiffusion (IsBrownianFamily.singleton hBQ) (κ + lam * ξ)
+      (κ * θ / (κ + lam * ξ)) (fun _ : Unit ↦ ξ) T (fun _ ↦ v₀) V := by
+  obtain ⟨hVad, hVc, hVdr, hVdf, hVeq⟩ := id hV
+  have hθc : ∀ ω, Continuous fun s ↦ variancePriceOfRisk lam V s ω :=
+    continuous_variancePriceOfRisk (hB := hB) hV
+  have hθint : ∀ ω, Integrable (fun s ↦ variancePriceOfRisk lam V s ω) (timeMeasureT T) :=
+    fun ω ↦ ItoIntegralL2.integrableOn_Ioc_of_continuousOn (hθc ω).continuousOn
+  have hσ : StronglyAdapted ℱ fun s ω ↦ ξ * √(V s ω) := fun t ↦
+    (continuous_const.mul Real.continuous_sqrt).comp_stronglyMeasurable
+      (IsScalarSDESolution.adapted hV t)
+  have hσc : ∀ ω, Continuous fun t ↦ ξ * √(V t ω) := fun ω ↦
+    (continuous_const.mul Real.continuous_sqrt).comp (IsScalarSDESolution.continuous hV ω)
+  have hσL : PathwiseSquareIntegrable ℱ T fun s ω ↦ ξ * √(V s ω) :=
+    hVdf () ()
+  have hshift := localItoMod_bthetaPred_add_driftShift hB hBc hT (variancePriceOfRisk lam V)
+    hθc hθint hσ hσc hσL hBQ hQμ
+  -- the physical-measure equation, with the unit-family sum collapsed
+  have heqμ : ∀ᵐ ω ∂μ, ∀ t ≤ T, V t ω = v₀
+      + ∫ s in Set.Ioc 0 t, κ * (θ - V s ω) ∂timeMeasure
+      + localItoMod hB (hVdf () ()) t ω := by
+    filter_upwards [hVeq] with ω hω t ht
+    have h := hω t ht ()
+    beta_reduce at h
+    simp only [Finset.univ_unique, Finset.sum_singleton] at h
+    exact h
+  -- the adjusted drift equals the physical drift plus the risk premium on the integrand
+  have hdrift : ∀ (_i : Unit) ω, IntegrableOn
+      (fun s ↦ (κ + lam * ξ) * (κ * θ / (κ + lam * ξ) - V s ω)) (Set.Ioc 0 T) timeMeasure := by
+    intro _i ω
+    have hEq : (fun s : ℝ≥0 ↦ (κ + lam * ξ) * (κ * θ / (κ + lam * ξ) - V s ω))
+        = fun s : ℝ≥0 ↦ κ * (θ - V s ω) - lam * ξ * V s ω := by
+      funext s
+      field_simp
+      ring
+    rw [hEq]
+    exact (hVdr () ω).sub
+      ((IsScalarSDESolution.integrableOn hV T ω).const_mul (lam * ξ))
+  refine ⟨hVad, hVc, hdrift, hVdf, ?_⟩
+  have heqQ : ∀ᵐ ω ∂Q, ∀ t ≤ T, V t ω = v₀
+      + ∫ s in Set.Ioc 0 t, κ * (θ - V s ω) ∂timeMeasure
+      + localItoMod hB (hVdf () ()) t ω :=
+    ae_iff.2 (hQμ (ae_iff.1 heqμ))
+  have hVposQ : ∀ᵐ ω ∂Q, ∀ t ≤ T, 0 ≤ V t ω :=
+    ae_iff.2 (hQμ (ae_iff.1
+      (IsSquareRootDiffusion.ae_forall_nonneg (fun (_ : Unit) ω ↦ hBc ω) hV hκθ hy₀)))
+  filter_upwards [heqQ, hshift, hVposQ] with ω heqω hshω hωpos t ht i
+  have h1 := heqω t ht
+  simp only [Finset.univ_unique, Finset.sum_singleton]
+  show V t ω = v₀ + ∫ s in Set.Ioc 0 t,
+      (κ + lam * ξ) * (κ * θ / (κ + lam * ξ) - V s ω) ∂timeMeasure
+    + localItoMod hBQ (hVdf () ()) t ω
+  have hEq : ∫ s in Set.Ioc 0 t, κ * (θ - V s ω) ∂timeMeasure
+      = ∫ s in Set.Ioc 0 t, (κ + lam * ξ) * (κ * θ / (κ + lam * ξ) - V s ω) ∂timeMeasure
+        + ∫ s in Set.Ioc 0 t, ξ * √(V s ω) * variancePriceOfRisk lam V s ω ∂timeMeasure := by
+    have hcorrC : ∫ s in Set.Ioc 0 t, ξ * √(V s ω) * variancePriceOfRisk lam V s ω ∂timeMeasure
+        = ∫ s in Set.Ioc 0 t, lam * ξ * V s ω ∂timeMeasure :=
+      setIntegral_congr_fun measurableSet_Ioc (fun s hs ↦ by
+        have hs0 : 0 ≤ V s ω := hωpos s (le_trans hs.2 ht)
+        calc ξ * √(V s ω) * variancePriceOfRisk lam V s ω
+            = lam * (ξ * (√(V s ω) * √(V s ω))) := by
+              rw [variancePriceOfRisk_def]; ring
+          _ = lam * (ξ * V s ω) := by rw [Real.mul_self_sqrt hs0]
+          _ = lam * ξ * V s ω := by ring)
+    rw [hcorrC, ← integral_add
+      ((hdrift () ω).mono_set (Set.Ioc_subset_Ioc_right ht))
+      ((IsScalarSDESolution.integrableOn hV t ω).const_mul (lam * ξ))]
+    refine setIntegral_congr_fun measurableSet_Ioc fun s _ ↦ ?_
+    have hadj : (κ + lam * ξ) * (κ * θ / (κ + lam * ξ) - V s ω)
+        = κ * (θ - V s ω) - lam * ξ * V s ω := by
+      field_simp
+      ring
+    rw [hadj]
+    ring
+  rw [hshω t ht, h1, hEq]
+  linarith
+
 end MathFinLib.Heston
