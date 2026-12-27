@@ -203,6 +203,18 @@ theorem bracketInverse_lt_top_of_reaches (hcont : ∀ ω, Continuous (A · ω))
   exact absurd h1 (fun h' ↦ lt_irrefl (⊤ : WithTop ℝ≥0)
     (lt_of_le_of_lt h' (WithTop.coe_lt_top s)))
 
+/-- The inverse time is below `c` only if some reaching time is below `c`. -/
+theorem exists_lt_of_bracketInverse_lt (u c : ℝ≥0) (ω : Ω)
+    (hc : bracketInverse A u ω < (c : WithTop ℝ≥0)) :
+    ∃ s : ℝ≥0, u ≤ A s ω ∧ (s : WithTop ℝ≥0) < (c : WithTop ℝ≥0) := by
+  by_contra hall
+  refine absurd hc (not_lt.2 (le_iInf_iff.2 fun t ↦ ?_))
+  by_cases ht : u ≤ A t ω
+  · rw [ite_eq_left ht]
+    exact not_lt.1 fun h' ↦ hall ⟨t, ht, h'⟩
+  · rw [ite_eq_right ht]
+    exact le_top
+
 /-- Wherever the increasing continuous path of `A` reaches the level `u`, its value at the
 inverse time is exactly `u`. -/
 theorem apply_bracketInverse_eq (hcont : ∀ ω, Continuous (A · ω)) (hmono : ∀ ω, Monotone (A · ω))
@@ -219,16 +231,6 @@ theorem apply_bracketInverse_eq (hcont : ∀ ω, Continuous (A · ω)) (hmono : 
   have hcoeq : (τ : WithTop ℝ≥0) = bracketInverse A u ω := hτcoe
   have hSmono : ∀ t : ℝ≥0, u ≤ A t ω → bracketInverse A u ω ≤ (t : WithTop ℝ≥0) := fun t ht ↦
     le_trans (iInf_le _ t) (le_of_eq (ite_eq_left ht))
-  have key : ∀ c : ℝ≥0, bracketInverse A u ω < (c : WithTop ℝ≥0) →
-      ∃ t : ℝ≥0, u ≤ A t ω ∧ (t : WithTop ℝ≥0) < (c : WithTop ℝ≥0) := by
-    intro c hc
-    by_contra hall
-    refine absurd hc (not_lt.2 (le_iInf_iff.2 fun t ↦ ?_))
-    by_cases ht : u ≤ A t ω
-    · rw [ite_eq_left ht]
-      exact not_lt.1 fun h' ↦ hall ⟨t, ht, h'⟩
-    · rw [ite_eq_right ht]
-      exact le_top
   have hge : u ≤ A τ ω := by
     by_contra hcon
     have hlt : A τ ω < u := not_le.1 hcon
@@ -236,7 +238,7 @@ theorem apply_bracketInverse_eq (hcont : ∀ ω, Continuous (A · ω)) (hmono : 
     have hbinf : bracketInverse A u ω < ((τ + δ : ℝ≥0) : WithTop ℝ≥0) := by
       rw [← hcoeq]
       exact WithTop.coe_lt_coe.2 (lt_add_of_pos_right τ hδpos)
-    obtain ⟨t, huAt, htlt⟩ := key (τ + δ) hbinf
+    obtain ⟨t, huAt, htlt⟩ := exists_lt_of_bracketInverse_lt u (τ + δ) ω hbinf
     have htle : τ ≤ t := WithTop.coe_le_coe.1 (by rw [hcoeq]; exact hSmono t huAt)
     exact absurd huAt (not_le.2 (hδ t htle (le_of_lt (WithTop.coe_lt_coe.1 htlt))))
   have hle : A τ ω ≤ u := by
@@ -252,5 +254,143 @@ theorem apply_bracketInverse_eq (hcont : ∀ ω, Continuous (A · ω)) (hmono : 
     rw [← hcoeq] at hbinf
     exact lt_irrefl ((τ : WithTop ℝ≥0)) (lt_of_le_of_lt hbinf hcoelt)
   exact le_antisymm hle hge
+
+/-! ### Reading the process along the inverse -/
+
+/-- The local martingale read at the inverse of its bracket: `B_u = M_{τ_u}`. -/
+noncomputable def bracketTimeChange (M A : ℝ≥0 → Ω → ℝ) (u : ℝ≥0) : Ω → ℝ :=
+  stoppedValue M (bracketInverse A u)
+
+/-- On a path where the increasing continuous `A` is strictly increasing, the inverse time of a
+level reached at `t` is `t` itself. -/
+theorem bracketInverse_apply_self (hcont : ∀ ω, Continuous (A · ω))
+    (hmono : ∀ ω, Monotone (A · ω)) (hstrict : ∀ ω, ∀ s t, s < t → A s ω < A t ω)
+    (t u : ℝ≥0) (ω : Ω) (hu : (u : ℝ) = A t ω) :
+    bracketInverse A u ω = (t : WithTop ℝ≥0) := by
+  have hle : bracketInverse A u ω ≤ (t : WithTop ℝ≥0) :=
+    (bracketInverse_le_iff hcont hmono u t ω).2 hu.le
+  refine le_antisymm hle ?_
+  by_contra hcon
+  have hlt : bracketInverse A u ω < (t : WithTop ℝ≥0) := not_le.mp hcon
+  obtain ⟨s, hs, hslt⟩ := exists_lt_of_bracketInverse_lt u t ω hlt
+  have hs' : (u : ℝ) ≤ A s ω := hs
+  rw [hu] at hs'
+  exact absurd hs' (not_le.2 (hstrict ω s t (WithTop.coe_lt_coe.1 hslt)))
+
+/-- The inverse time change, read in `ℝ≥0`, has continuous paths wherever the bracket is
+continuous, strictly increasing, and reaches every level. -/
+theorem continuous_bracketInverse_untopA (ω : Ω) (hcont : ∀ ω, Continuous (A · ω))
+    (hmono : ∀ ω, Monotone (A · ω)) (hstrict : ∀ ω, ∀ s t, s < t → A s ω < A t ω)
+    (hzero : ∀ ω, A 0 ω = 0) (hreach : ∀ u : ℝ≥0, ∃ s, u ≤ A s ω) :
+    Continuous fun u : ℝ≥0 ↦ (bracketInverse A u ω).untopA := by
+  refine Metric.continuous_iff.2 fun u ↦ ?_
+  intro ε hεpos
+  obtain ⟨ε₂, hε₂coe, hε₂pos⟩ : ∃ ε₂ : ℝ≥0, (ε₂ : ℝ) = ε / 2 ∧ 0 < ε₂ :=
+    ⟨Real.toNNReal (ε / 2), Real.coe_toNNReal (ε / 2) (by linarith),
+      Real.toNNReal_pos.2 (by linarith)⟩
+  set τ := (bracketInverse A u ω).untopA with hτdef
+  have hAτ : A τ ω = u := apply_bracketInverse_eq hcont hmono hzero u ω (hreach u)
+  have hup : u < A (τ + ε₂) ω := by
+    rw [← hAτ]
+    exact hstrict ω τ (τ + ε₂) (lt_add_of_pos_right τ hε₂pos)
+  have hle₁ : ∀ u' : ℝ≥0, (u' : ℝ) < A (τ + ε₂) ω →
+      (bracketInverse A u' ω).untopA ≤ τ + ε₂ := by
+    intro u' hu'lt
+    by_contra hcon
+    have hgt : τ + ε₂ < (bracketInverse A u' ω).untopA := lt_of_not_ge hcon
+    have hA1 : A (τ + ε₂) ω ≤ A (bracketInverse A u' ω).untopA ω :=
+      hmono ω (WithTop.coe_le_coe.1 (le_of_lt (WithTop.coe_lt_coe.2 hgt)))
+    rw [apply_bracketInverse_eq hcont hmono hzero u' ω (hreach u')] at hA1
+    exact absurd hu'lt (not_lt.2 hA1)
+  rcases eq_zero_or_pos τ with h0 | h0pos
+  · rw [h0] at hle₁ hAτ
+    simp only [zero_add] at hle₁
+    have hu0 : (u : ℝ) = 0 := by rw [← hAτ, hzero ω]
+    have hAe : A 0 ω < A ε₂ ω := hstrict ω 0 ε₂ hε₂pos
+    have hAepos : (0 : ℝ) < A ε₂ ω := by
+      rw [hzero ω] at hAe; exact hAe
+    refine ⟨Real.toNNReal ((A ε₂ ω : ℝ) / 2), Real.toNNReal_pos.2 (by linarith [hAepos]),
+      fun u' hu' ↦ ?_⟩
+    have hδcoe : (((Real.toNNReal ((A ε₂ ω : ℝ) / 2)) : ℝ≥0) : ℝ) = (A ε₂ ω : ℝ) / 2 :=
+      Real.coe_toNNReal _ (by linarith [hAepos])
+    have h2 := hu'
+    rw [NNReal.dist_eq, hu0, sub_zero, abs_of_nonneg (NNReal.coe_nonneg u'), hδcoe] at h2
+    have hdist : (u' : ℝ) < A ε₂ ω := by linarith
+    have h1 := hle₁ u' hdist
+    have hτub : ((bracketInverse A u' ω).untopA : ℝ) ≤ (ε₂ : ℝ) :=
+      NNReal.coe_le_coe.mpr h1
+    have hτlt : ((bracketInverse A u' ω).untopA : ℝ) < ε := by linarith [hε₂coe]
+    rw [h0, NNReal.dist_eq, NNReal.coe_zero, sub_zero,
+      abs_of_nonneg (NNReal.coe_nonneg _)]
+    linarith [hτlt, NNReal.coe_nonneg (bracketInverse A u' ω).untopA]
+  · have hAu : (u : ℝ) = A τ ω := by rw [hAτ]
+    set t₀ : ℝ≥0 := ⟨max ((τ : ℝ) - (ε₂ : ℝ)) 0, le_max_right _ _⟩ with ht₀def
+    have ht₀coe : ((t₀ : ℝ≥0) : ℝ) = max ((τ : ℝ) - (ε₂ : ℝ)) 0 := rfl
+    have ht₀lt : ((t₀ : ℝ≥0) : ℝ) < (τ : ℝ) := by
+      rw [ht₀coe]
+      refine max_lt (by linarith [hε₂coe, NNReal.coe_nonneg τ]) ?_
+      exact_mod_cast h0pos
+    have hA₀lt : A t₀ ω < u := by rw [← hAτ]; exact hstrict ω t₀ τ ht₀lt
+    have hle₂ : ∀ u' : ℝ≥0, (A t₀ ω : ℝ) ≤ (u' : ℝ) →
+        t₀ ≤ (bracketInverse A u' ω).untopA := by
+      intro u' hu'ge
+      by_contra hcon
+      have hlt2 : (bracketInverse A u' ω).untopA < t₀ := not_le.mp hcon
+      have hA2 : A (bracketInverse A u' ω).untopA ω < A t₀ ω :=
+        hstrict ω _ _ hlt2
+      rw [apply_bracketInverse_eq hcont hmono hzero u' ω (hreach u')] at hA2
+      exact absurd hA2 (not_lt.2 hu'ge)
+    refine ⟨Real.toNNReal (min ((A (τ + ε₂) ω : ℝ) - ↑u) (↑u - A t₀ ω) / 2),
+      Real.toNNReal_pos.2 (by
+        refine div_pos (lt_min (by linarith [hup]) (sub_pos.2 hA₀lt)) two_pos),
+      fun u' hu' ↦ ?_⟩
+    have hδpos2 : (0 : ℝ) < min ((A (τ + ε₂) ω : ℝ) - ↑u) (↑u - A t₀ ω) / 2 :=
+      div_pos (lt_min (by linarith [hup]) (sub_pos.2 hA₀lt)) two_pos
+    have hδcoe : (((Real.toNNReal (min ((A (τ + ε₂) ω : ℝ) - ↑u)
+        (↑u - A t₀ ω) / 2)) : ℝ≥0) : ℝ)
+        = min ((A (τ + ε₂) ω : ℝ) - ↑u) (↑u - A t₀ ω) / 2 :=
+      Real.coe_toNNReal _ hδpos2.le
+    have h2 := hu'
+    rw [NNReal.dist_eq, hδcoe] at h2
+    obtain ⟨h3, h4⟩ := abs_lt.mp h2
+    have hup' : (u' : ℝ) < A (τ + ε₂) ω := by
+      have h5 : (u' : ℝ) < ↑u + ((A (τ + ε₂) ω : ℝ) - ↑u) := by
+        linarith [h3, min_le_left ((A (τ + ε₂) ω : ℝ) - ↑u) (↑u - A t₀ ω)]
+      linarith
+    have hstep1 := hle₁ u' hup'
+    have hlo' : (A t₀ ω : ℝ) ≤ (u' : ℝ) := by
+      have h5 : ↑u - (↑u - A t₀ ω) ≤ (u' : ℝ) := by
+        linarith [h3, min_le_right ((A (τ + ε₂) ω : ℝ) - ↑u) (↑u - A t₀ ω), hA₀lt]
+      linarith
+    have hstep2 := hle₂ u' hlo'
+    have hb1 : ((bracketInverse A u' ω).untopA : ℝ) < (τ : ℝ) + ε := by
+      have h7 : ((bracketInverse A u' ω).untopA : ℝ) ≤ ((τ + ε₂ : ℝ≥0) : ℝ) :=
+        NNReal.coe_le_coe.mpr hstep1
+      rw [NNReal.coe_add] at h7
+      linarith [h7, hε₂coe]
+    have hb2 : (τ : ℝ) - ε < ((bracketInverse A u' ω).untopA : ℝ) := by
+      have h8 : ((t₀ : ℝ≥0) : ℝ) ≤ ((bracketInverse A u' ω).untopA : ℝ) :=
+        NNReal.coe_le_coe.mpr hstep2
+      have h9 : ((t₀ : ℝ≥0) : ℝ) ≥ (τ : ℝ) - (ε₂ : ℝ) := by
+        rw [ht₀coe]; exact le_max_left _ _
+      linarith [h8, h9, hε₂coe]
+    rw [NNReal.dist_eq]
+    refine abs_lt.mpr ⟨by linarith [hb2], by linarith [hb1]⟩
+
+/-- The time-changed process has continuous paths wherever the bracket is continuous and
+strictly increasing, and reaches every level. -/
+theorem continuous_bracketTimeChange (ω : Ω) (hcont : ∀ ω, Continuous (M · ω))
+    (hAcont : ∀ ω, Continuous (A · ω)) (hmono : ∀ ω, Monotone (A · ω))
+    (hstrict : ∀ ω, ∀ s t, s < t → A s ω < A t ω) (hzero : ∀ ω, A 0 ω = 0)
+    (hreach : ∀ u : ℝ≥0, ∃ s, u ≤ A s ω) :
+    Continuous fun u : ℝ≥0 ↦ bracketTimeChange M A u ω := by
+  have h1 : Continuous fun u : ℝ≥0 ↦ (bracketInverse A u ω).untopA :=
+    continuous_bracketInverse_untopA ω hAcont hmono hstrict hzero hreach
+  have h2 : (fun u : ℝ≥0 ↦ bracketTimeChange M A u ω)
+      = fun u : ℝ≥0 ↦ M ((bracketInverse A u ω).untopA) ω := by
+    funext u
+    rfl
+  rw [h2]
+  exact (hcont ω).comp h1
 
 end MathFinLib
