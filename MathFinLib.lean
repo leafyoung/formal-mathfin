@@ -1105,6 +1105,9 @@ public import MathFinLib.Models.LocalVol.DupireDiscounted
 -- The Heston 2D affine transform at the generator/PDE level: the rho-shifted Riccati
 -- closed forms, the pricing PDE, and the gated real-moment profile
 public import MathFinLib.Models.StochVol.Heston
+-- The Heston variance under a market price of variance risk: the Girsanov measure of lambda*sqrt(V)
+-- and the risk-adjusted square-root parameters kappa^Q = kappa + lambda*eta, theta^Q = kappa*theta/kappa^Q
+public import MathFinLib.Models.StochVol.Heston.MarketPriceOfVarianceRisk
 -- The Heston transform at vanishing vol-of-vol: the Black-Scholes moment with the integrated
 -- deterministic variance
 public import MathFinLib.Models.StochVol.HestonSmallVolOfVol

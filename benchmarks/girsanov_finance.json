@@ -900,6 +900,32 @@
           "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
         }
       }
+    },
+    {
+      "id": "mf-heston-variance-premium",
+      "name": "Heston variance under a market price of variance risk (eq. 21.6)",
+      "description": "The Heston variance premium changes speed and level, not volatility: let the variance follow the square-root diffusion dV = kappa (theta - V) dt + xi sqrt(V) dB under mu, and let the market price of variance risk be lambda sqrt(V). Under any measure Q << mu for which the drift-corrected process B + lambda integral sqrt(V) ds is a Brownian motion of the same filtration - in particular under the Dolleans-density measure of lambda sqrt(V), which is a probability measure under Novikov's bound - the variance solves the square-root equation driven by that Q-Brownian with speed kappa^Q = kappa + lambda xi, level theta^Q = kappa theta / kappa^Q, and the same volatility xi. Requires kappa^Q nonzero, kappa theta >= 0 and a nonnegative start (the pathwise nonnegativity is what makes the premium integrand lambda xi V the variance itself).",
+      "domain": "stochastic_calculus",
+      "code": {
+        "lean": "import MathFinLib.Models.StochVol.Heston.MarketPriceOfVarianceRisk\n\nopen MeasureTheory ProbabilityTheory Set Filter Topology\nopen MathFinLib.FilteredIto\nopen scoped NNReal ENNReal\nopen MathFinLib\n\n/-- The Heston variance risk premium moves speed and level, not volatility (Bagaria ch. 21\n(21.6)): under a measure `Q ≪ μ` making `B + λ∫₀^·√V ds` a Brownian motion of the same\nfiltration, the variance solves the square-root equation driven by that `Q`-Brownian with\nspeed `κ + λη` and level `κθ/(κ + λη)`, same volatility `η`. -/\ntheorem heston_variance_riskAdjusted {Ω : Type} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}\n    [IsProbabilityMeasure μ] {ℱ : Filtration ℝ≥0 mΩ} {B : ℝ≥0 → Ω → ℝ} {T : ℝ≥0}\n    {κ θ ξ λ v₀ : ℝ} {V : ℝ≥0 → Ω → ℝ} {Q : Measure Ω} [IsProbabilityMeasure Q]\n    (hB : IsFilteredPreBrownian B ℱ μ) (hBc : ∀ ω, Continuous fun t ↦ B t ω)\n    (hT : 0 < (T : ℝ)) (hκQ : κ + λ * ξ ≠ 0) (hκθ : 0 ≤ κ * θ)\n    (hy₀ : ∀ᵐ ω ∂μ, 0 ≤ v₀)\n    (hV : MathFinLib.Heston.IsSquareRootDiffusion (IsBrownianFamily.singleton hB) κ θ\n      (fun _ : Unit ↦ ξ) T (fun _ ↦ v₀) V)\n    (hBQ : IsFilteredPreBrownian (MathFinLib.Heston.BthetaPred B\n      (MathFinLib.Heston.variancePriceOfRisk λ V) T) ℱ Q) (hQμ : Q ≪ μ) :\n    MathFinLib.Heston.IsSquareRootDiffusion (IsBrownianFamily.singleton hBQ) (κ + λ * ξ)\n      (κ * θ / (κ + λ * ξ)) (fun _ : Unit ↦ ξ) T (fun _ ↦ v₀) V :=\n  MathFinLib.Heston.isSquareRootDiffusion_varianceGirsanovMeasure hB hBc hT hκQ hκθ hy₀ hV hBQ hQμ\n"
+      },
+      "metadata": {
+        "chapter": "Bagaria ch. 21, section 21.7, eq. (21.6) and Calculation 21.10",
+        "reference": "Bagaria, Notes on Fixed Income Derivative Pricing; Heston 1993",
+        "citations": [
+          {
+            "key": "BagariaFIDP",
+            "locator": "ch. 21, eq. (21.6)"
+          },
+          {
+            "key": "Heston1993",
+            "locator": "section 3"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "full for the measure change and the adjusted parameters: the Dolleans-density measure of lambda sqrt(V) is a probability measure under Novikov's bound, the drift-corrected process is Brownian under it (Girsanov), and the variance solves the square-root equation under Q with kappa^Q = kappa + lambda xi, theta^Q = kappa theta / kappa^Q, same volatility. Not proved here: the fair-variance closed form E_Q integral V and the strict-premium comparison for lambda xi < 0 (they need the mean of the integrated variance, whose localization is future work); the stopped-density route for lambda < 0 over the whole horizon."
+      }
     }
   ]
 }

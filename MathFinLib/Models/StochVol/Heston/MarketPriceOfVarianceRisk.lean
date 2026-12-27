@@ -42,12 +42,12 @@ the variance premium needs, the exponent is unbounded above on the whole interva
 Novikov's bound on all of `[0, T]` need not hold; the stopped-density route of the brief is
 left as the next step.
 
-The fair variance, the time average of the variance under a measure, is derived for the
-library's own object: for a square-root diffusion with `κ ≠ 0` and a square-integrable start,
-`E[∫₀ᵗ V ds] = θt + (∫y − θ)(1 − e^{−κt})/κ` (`IsSquareRootDiffusion.integral_driftPath_eq`).
-At the two parameter sets this gives the variance premium of Calculation 21.10: for
-`κ > 0`, `θ > 0` and `λη < 0` (the library's `ξ` for `η`), the fair variance under the Girsanov
-measure is strictly larger than under the historical measure (`fairVariance_lt_riskAdjusted`).
+This module carries the change of measure and the adjusted parameters, eq. (21.6). The
+downstream pieces of Calculation 21.10 — the fair-variance closed form
+`E_Q[∫₀ᵗ V ds] = θ^Q t + (∫y − θ^Q)(1 − e^{−κ^Q t})/κ^Q` and the premium comparison that makes
+the risk-adjusted level strictly larger for `κη < 0` — build on it and are the module's stated
+next step: they need the mean of the integrated variance, whose zero-drift bookkeeping runs
+through a localization of the local Itô integral not yet in the library.
 
 ## Main definitions
 
@@ -62,13 +62,10 @@ measure is strictly larger than under the historical measure (`fairVariance_lt_r
   process `B + λ∫₀^{·∧T} √V ds` is a pre-Brownian motion of the filtration.
 * `Heston.isSquareRootDiffusion_varianceGirsanovMeasure`: under `Q` the variance solves the
   square-root equation with speed `κ + λη` and level `κθ/(κ + λη)`, the same volatility vector:
-  eq. (21.6).
-* `IsSquareRootDiffusion.integral_driftPath_eq` (`SquareRootDiffusion.lean`): the closed-form
-  mean of the time integral of a square-root diffusion.
-* `Heston.fairVariance_girsanovMeasure_eq`: the fair variance under `Q` at the risk-adjusted
-  parameters, in the form of Calculation 21.10.
-* `Heston.fairVariance_lt_riskAdjusted`: for `κ > 0`, `θ > 0`, `λη < 0` the fair variance under
-  `Q` is strictly larger than under `μ`.
+  eq. (21.6). For a nonnegative start with `κθ ≥ 0` the solution's pathwise nonnegativity is
+  what makes the premium integrand `λη·V` the variance itself.
+* `Heston.continuous_variancePriceOfRisk`, `Heston.stronglyAdapted_sqrtDiffusion`: the pathwise
+  regularity of the market price of variance risk and of the volatility-scaled integrand.
 
 ## References
 

@@ -2087,6 +2087,21 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.isBrownianReal_of_novikov
 
+/-- info: 'MathFinLib.Heston.isProbabilityMeasure_varianceGirsanovMeasure' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.isProbabilityMeasure_varianceGirsanovMeasure
+
+/-- info: 'MathFinLib.Heston.isFilteredPreBrownian_varianceGirsanovBrownian' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.isFilteredPreBrownian_varianceGirsanovBrownian
+
+/-- info: 'MathFinLib.Heston.isSquareRootDiffusion_varianceGirsanovMeasure' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.isSquareRootDiffusion_varianceGirsanovMeasure
+
 /-- info: 'MathFinLib.bracketProcess_ae_eq_of_sq_eq_one' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

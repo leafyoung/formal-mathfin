@@ -599,6 +599,33 @@ identifies both coefficients. At zero frequency both sides equal one. The one-dr
 time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
+## Current Audit
+
+### The Heston variance under a market price of variance risk (2026-12-28)
+
+One `full` entry, `mf-heston-variance-premium`, in `benchmarks/girsanov_finance.json`.
+
+`MathFinLib/Models/StochVol/Heston/MarketPriceOfVarianceRisk.lean`: the market price of variance
+risk `λ√V` of a Heston variance (the square-root diffusion) defines, through its Doléans density
+`Z_T = exp(−λ∫₀ᵀ √V dB − ½λ²∫₀ᵀ V ds)`, a measure change carried at the level of the Itô
+integral. Proved: under Novikov's bound the density measure `Heston.varianceGirsanovMeasure` is a
+probability measure (`Heston.isProbabilityMeasure_varianceGirsanovMeasure`); under `Q` the
+drift-corrected process `B + λ∫₀^{·∧T} √V ds` is a pre-Brownian motion of the same filtration
+(`Heston.isFilteredPreBrownian_varianceGirsanovBrownian`, Girsanov);
+`Heston.isSquareRootDiffusion_varianceGirsanovMeasure`: under `Q` the variance solves the
+square-root equation with speed `κ^Q = κ + λη`, level `θ^Q = κθ/κ^Q` and the same volatility `η`
+(Bagaria ch. 21 eq. (21.6)) — hypotheses `κ^Q ≠ 0`, `κθ ≥ 0`, nonnegative start, `Q ≪ μ`. The
+private core is an integrator-shift identity: the local Itô integral of an adapted continuous
+integrand against the corrected Brownian equals the original integral plus `∫₀ᵗ σθ ds` at every
+time simultaneously outside a `Q`-null set, proved from the in-measure convergence of the
+Riemann–Itô sums and the pathwise convergence of Riemann–Stieltjes sums against the drift path.
+
+Not proved here (the module's stated next step): the fair-variance closed form
+`E_Q[∫₀ᵗ V ds] = θ^Q t + (∫v₀ − θ^Q)(1 − e^{−κ^Q t})/κ^Q` and the strict premium comparison for
+`κη < 0` — they need the mean of the integrated variance, whose zero-drift bookkeeping runs
+through a localization of the local Itô integral not yet in the library. The Novikov bound is a
+hypothesis; for `λ < 0` it need not hold on the whole horizon (the stopped-density route is open).
+
 
 ### The follow-ups of the review, and the entries without a place on the tree (2026-12-25)
 
