@@ -341,4 +341,64 @@ private theorem localItoMod_bthetaPred_add_driftShift_at (hB : IsFilteredPreBrow
   exact tendsto_nhds_unique (h1c.congr hid) (h2.add hc)
 
 
+/-- **The integrator shift, all times at once**: under `Q`, with `B + ∫θ` a Brownian motion of
+the filtration and `Q ≪ μ`, the local Itô integral of an adapted continuous integrand against
+the corrected Brownian differs from the original integral by the drift correction `∫₀ᵗ σθ ds`
+simultaneously at every time `t ≤ T`, outside a `Q`-null set. Both integrators have continuous
+paths (`localItoMod_continuousOn`), the correction is an integral with a continuous integrand
+(`continuousOn_setIntegral_Ioc`), and the fixed-time statement holds at every rational time, so
+the difference — continuous in `t`, zero on a dense set of times — vanishes identically. -/
+private theorem localItoMod_bthetaPred_add_driftShift (hB : IsFilteredPreBrownian B ℱ μ)
+    (hBc : ∀ ω, Continuous fun t ↦ B t ω) {T : ℝ≥0} (hT : 0 < (T : ℝ))
+    (θpr : ℝ≥0 → Ω → ℝ)
+    (hθc : ∀ ω, Continuous fun s ↦ θpr s ω)
+    (hθint : ∀ ω, Integrable (fun s ↦ θpr s ω) (timeMeasureT T))
+    {σ : ℝ≥0 → Ω → ℝ} (hσ : StronglyAdapted ℱ σ) (hσc : ∀ ω, Continuous fun t ↦ σ t ω)
+    (hσL : PathwiseSquareIntegrable ℱ T σ)
+    {Q : Measure Ω} [IsProbabilityMeasure Q]
+    (hBθQ : IsFilteredPreBrownian (BthetaPred B θpr T) ℱ Q) (hQμ : Q ≪ μ) :
+    ∀ᵐ ω ∂Q, ∀ t ≤ T, localItoMod (μ := Q) hBθQ hσL t ω
+      = localItoMod hB hσL t ω + ∫ s in Set.Ioc 0 t, σ s ω * θpr s ω ∂timeMeasure := by
+  have hBcθ : ∀ ω, Continuous fun u ↦ BthetaPred B θpr T u ω := fun ω ↦
+    continuous_BthetaPred (hBc ω) (hθint ω)
+  have hcQ : ∀ᵐ ω ∂Q, ContinuousOn (fun t : ℝ≥0 ↦ localItoMod (μ := Q) hBθQ hσL t ω)
+      (Set.Icc 0 T) := FilteredIto.LocalIto.localItoMod_continuousOn hBθQ hBcθ hσL
+  have hcμ : ∀ᵐ ω ∂Q, ContinuousOn (fun t : ℝ≥0 ↦ localItoMod hB hσL t ω) (Set.Icc 0 T) :=
+    ae_iff.2 (hQμ (ae_iff.1 (FilteredIto.LocalIto.localItoMod_continuousOn hB hBc hσL)))
+  have hcorrC : ∀ ω : Ω, ContinuousOn
+      (fun t : ℝ≥0 ↦ ∫ s in Set.Ioc 0 t, σ s ω * θpr s ω ∂timeMeasure) (Set.Icc 0 T) := by
+    intro ω
+    refine continuousOn_setIntegral_Ioc
+      (ItoIntegralL2.integrableOn_Ioc_of_continuousOn ?_)
+    exact ((hσc ω).mul (hθc ω)).continuousOn
+  have hrats : ∀ (q : ℚ), 0 ≤ (q : ℝ) → (q : ℝ) ≤ (T : ℝ) → ∀ᵐ ω ∂Q,
+      localItoMod (μ := Q) hBθQ hσL (Real.toNNReal (q : ℝ)) ω
+        = localItoMod hB hσL (Real.toNNReal (q : ℝ)) ω
+          + ∫ s in Set.Ioc 0 (Real.toNNReal (q : ℝ)), σ s ω * θpr s ω ∂timeMeasure :=
+    fun q hq0 hqT ↦ localItoMod_bthetaPred_add_driftShift_at hB hBc hT θpr hθc hθint hσ hσc
+      hσL hBθQ hQμ _ (NNReal.coe_le_coe.1 ((Real.coe_toNNReal (q : ℝ) hq0).trans_le hqT))
+  have hgoodRats : ∀ᵐ ω ∂Q, ∀ (q : ℚ), 0 ≤ (q : ℝ) → (q : ℝ) ≤ (T : ℝ) →
+      localItoMod (μ := Q) hBθQ hσL (Real.toNNReal (q : ℝ)) ω
+        = localItoMod hB hσL (Real.toNNReal (q : ℝ)) ω
+          + ∫ s in Set.Ioc 0 (Real.toNNReal (q : ℝ)), σ s ω * θpr s ω ∂timeMeasure := by
+    rw [ae_iff]
+    refine measure_mono_null ?_
+      (measure_iUnion_null_iff.2 fun
+        q : {q : ℚ // 0 ≤ (q : ℝ) ∧ (q : ℝ) ≤ (T : ℝ)} ↦
+          ae_iff.1 (hrats q.1 q.2.1 q.2.2))
+    intro ω hω
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
+    push Not at hω
+    obtain ⟨q, hq0, hqT, hn⟩ := hω
+    exact ⟨⟨q, ⟨hq0, hqT⟩⟩, hn⟩
+  filter_upwards [hcQ, hcμ, hgoodRats] with ω hcQω hcμω hratsω t ht
+  have hd : ContinuousOn
+      (fun u : ℝ≥0 ↦ localItoMod (μ := Q) hBθQ hσL u ω - localItoMod hB hσL u ω
+        - ∫ s in Set.Ioc 0 u, σ s ω * θpr s ω ∂timeMeasure) (Set.Icc 0 T) :=
+    (hcQω.sub hcμω).sub (hcorrC ω)
+  have hzero := eqOn_of_eqOn_rat hd (fun q hq0 hqT ↦ by
+    have hq := hratsω q hq0 hqT
+    linarith) ht
+  linarith
+
 end MathFinLib.Heston
