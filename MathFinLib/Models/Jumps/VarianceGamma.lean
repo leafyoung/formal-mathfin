@@ -120,6 +120,21 @@ volatility over the horizon is `σ√g`. -/
 noncomputable def vgCondVol (σ T g : ℝ) : ℝ :=
   σ * Real.sqrt (g / T)
 
+/-- The one-date variance-gamma market: its sample space is the line of log returns with
+the variance-gamma log-return law as reference measure, the asset is quoted at `S₀ e^{rt}`
+before `T` and is `S₀ e^y` at `T`, and the numéraire is the money market `e^{rt}`. -/
+noncomputable def VarianceGamma.market (S_0 r ω θ σ T ν : ℝ) : Market Unit ℝ :=
+  Market.oneDate (vgLogReturnLaw r ω θ σ T ν) (X := fun y ↦ S_0 * rexp y)
+    (by fun_prop : Measurable fun y : ℝ ↦ S_0 * rexp y) S_0 r T.toNNReal
+
+/-- The European call in the one-date variance-gamma market, valued under its reference
+law. The reference-law valuation is an arbitrage-free price when the law prices the
+market, which holds under the compensator condition `θν + σ²ν/2 < 1`
+(`isPricingMeasure_vgMarket`). -/
+noncomputable def vgCallPrice (S_0 K r ω θ σ T ν : ℝ) : ℝ :=
+  let M := VarianceGamma.market S_0 r ω θ σ T ν
+  M.price M.P (MathFinLib.Contracts.europeanCall K T.toNNReal)
+
 /-- The variance-gamma log return, viewed as a function of the joint sample. -/
 lemma measurable_vgLogReturn (r ω θ σ T : ℝ) :
     Measurable (fun p : ℝ × ℝ ↦ vgLogReturn r ω θ σ T p.1 p.2) :=
@@ -171,7 +186,7 @@ private theorem vgClock_singleton_zero (T ν : ℝ) :
   simp
 
 /-- The clock is almost surely strictly positive. -/
-private theorem ae_vgClock_pos (T ν : ℝ) (hν : 0 < ν) (hT : 0 < T) :
+private theorem ae_vgClock_pos (T ν : ℝ) :
     ∀ᵐ g ∂(vgClock T ν), 0 < g := by
   have hnonzero : ∀ᵐ g ∂(vgClock T ν), g ≠ 0 := by
     rw [MeasureTheory.ae_iff, show {g : ℝ | ¬g ≠ 0} = {0} from by ext g; simp,
@@ -282,5 +297,102 @@ private theorem integral_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 <
     field_simp
     ring
   rw [hval]
+
+/-- The variance-gamma log-return law is a probability measure for `0 < T`, `0 < ν`. -/
+private theorem isProbabilityMeasure_vgLogReturnLaw (r ω θ σ T ν : ℝ) (hν : 0 < ν) (hT : 0 < T) :
+    IsProbabilityMeasure (vgLogReturnLaw r ω θ σ T ν) := by
+  rw [vgLogReturnLaw]
+  have hclock : IsProbabilityMeasure (vgClock T ν) :=
+    isProbabilityMeasure_gammaMeasure (a := T / ν) (r := 1 / ν) (by positivity) (by positivity)
+  have hjoint : IsProbabilityMeasure ((vgClock T ν).prod (gaussianReal 0 1)) :=
+    inferInstanceAs (IsProbabilityMeasure ((vgClock T ν).prod (gaussianReal 0 1)))
+  exact (Measure.isProbabilityMeasure_map_iff
+    (μ := (vgClock T ν).prod (gaussianReal 0 1))
+    (f := fun p : ℝ × ℝ ↦ vgLogReturn r ω θ σ T p.1 p.2)
+    (measurable_vgLogReturn r ω θ σ T).aemeasurable).mpr hjoint
+
+/-- The compensator rate exponentiates to the reciprocal of the gamma moment-generating
+function value: `e^{ωT} = (1 − θν − σ²ν/2)^{T/ν}`. -/
+private theorem exp_vgOmega_mul_T (θ σ ν T : ℝ) (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
+    rexp (vgOmega θ σ ν * T) = (1 - θ * ν - σ ^ 2 * ν / 2) ^ (T / ν) := by
+  have hc : 0 < 1 - θ * ν - σ ^ 2 * ν / 2 := by linarith
+  rw [vgOmega, show (Real.log (1 - θ * ν - σ ^ 2 * ν / 2) / ν) * T
+      = Real.log (1 - θ * ν - σ ^ 2 * ν / 2) * (T / ν) from by ring,
+    Real.exp_mul, Real.exp_log hc]
+
+/-- **The variance-gamma compensator identity**: under the compensator condition
+`θν + σ²ν/2 < 1`, the exponential of the total log return has mean the risk-free growth,
+`E[e^{rT + ωT + X}] = e^{rT}`: the integral of `e^y` under the variance-gamma log-return
+law is `e^{rT}`. -/
+theorem integral_exp_vgLogReturnLaw (r θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 < T)
+    (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
+    ∫ y, rexp y ∂(vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) = rexp (r * T) := by
+  have hmap : ∫ y, rexp y ∂(vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν)
+      = ∫ p, rexp (vgLogReturn r (vgOmega θ σ ν) θ σ T p.1 p.2) ∂(vgJoint T ν) :=
+    MeasureTheory.integral_map
+      (measurable_vgLogReturn r (vgOmega θ σ ν) θ σ T).aemeasurable
+      ((by fun_prop : Measurable rexp).aestronglyMeasurable)
+  have hsplit : ∫ p, rexp (vgLogReturn r (vgOmega θ σ ν) θ σ T p.1 p.2) ∂(vgJoint T ν)
+      = rexp (r * T + vgOmega θ σ ν * T)
+        * ∫ p, rexp (θ * p.1 + σ * Real.sqrt p.1 * p.2) ∂(vgJoint T ν) := by
+    rw [← integral_const_mul (r := rexp (r * T + vgOmega θ σ ν * T))]
+    refine MeasureTheory.integral_congr_ae
+      (Filter.Eventually.of_forall fun p ↦ ?_)
+    have hadd : r * T + vgOmega θ σ ν * T + θ * p.1 + σ * Real.sqrt p.1 * p.2
+        = (r * T + vgOmega θ σ ν * T) + (θ * p.1 + σ * Real.sqrt p.1 * p.2) := by ring
+    show rexp (r * T + vgOmega θ σ ν * T + θ * p.1 + σ * Real.sqrt p.1 * p.2)
+        = rexp (r * T + vgOmega θ σ ν * T) * rexp (θ * p.1 + σ * Real.sqrt p.1 * p.2)
+    rw [hadd, Real.exp_add]
+  have hc : 0 < 1 - θ * ν - σ ^ 2 * ν / 2 := by linarith
+  rw [hmap, hsplit, Real.exp_add, exp_vgOmega_mul_T θ σ ν T h,
+    integral_exp_vgJoint θ σ ν T hν hT h, one_div, Real.inv_rpow hc.le (T / ν),
+    mul_assoc, mul_inv_cancel₀ (Real.rpow_pos_of_pos hc _).ne', mul_one]
+
+/-- The exponential of the identity is integrable under the variance-gamma log-return
+law. -/
+private theorem integrable_exp_vgLogReturnLaw (r θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 < T)
+    (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
+    Integrable rexp (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) := by
+  have hprob : IsProbabilityMeasure (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) :=
+    isProbabilityMeasure_vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν hν hT
+  have hne : NeZero (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) := ⟨fun hh => by
+    rw [hh] at hprob
+    exact absurd hprob.measure_univ (by simp)⟩
+  have hcongr : (fun y : ℝ ↦ rexp (1 * id y))
+      =ᵐ[vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν] (fun y : ℝ ↦ rexp y) :=
+    Filter.Eventually.of_forall fun y ↦ by simp only [one_mul, id_eq]
+  have hval : mgf id (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) 1 = rexp (r * T) := by
+    rw [show (mgf id (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) 1)
+        = ∫ y, rexp (1 * id y) ∂(vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) from rfl,
+      MeasureTheory.integral_congr_ae hcongr]
+    exact integral_exp_vgLogReturnLaw r θ σ ν T hν hT h
+  refine (mgf_pos_iff (X := id) (μ := vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) (t := 1)).mp
+    (by rw [hval]; positivity) |>.congr'
+      ((by fun_prop : Measurable rexp).aestronglyMeasurable) ?_
+  refine Filter.Eventually.of_forall fun y ↦ ?_
+  show ‖rexp (1 * y)‖ = ‖rexp y‖
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, one_mul]
+
+/-- The expected variance-gamma terminal price is the risk-free growth of the spot:
+`E[S_T] = S₀ e^{rT}`. -/
+theorem integral_vgTerminal (S_0 r θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 < T)
+    (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
+    ∫ y, S_0 * rexp y ∂(vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) = S_0 * rexp (r * T) := by
+  rw [integral_const_mul, integral_exp_vgLogReturnLaw r θ σ ν T hν hT h]
+
+/-- Under the compensator condition the reference law of the one-date variance-gamma
+market is a pricing measure: the market statement that the compensator identity buys. -/
+theorem isPricingMeasure_vgMarket (S_0 r θ σ ν T : ℝ) (hν : 0 < ν)
+    (hT : 0 < T) (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
+    (VarianceGamma.market S_0 r (vgOmega θ σ ν) θ σ T ν).IsPricingMeasure T.toNNReal
+      (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) := by
+  have hlaw : IsProbabilityMeasure (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) :=
+    isProbabilityMeasure_vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν hν hT
+  have hTnn : 0 < T.toNNReal := by simpa using hT
+  have hcoe : (T.toNNReal : ℝ) = T := Real.coe_toNNReal _ hT.le
+  simp only [VarianceGamma.market]
+  refine Market.isPricingMeasure_oneDate Measure.absolutelyContinuous_rfl Measure.absolutelyContinuous_rfl
+    ((integrable_exp_vgLogReturnLaw r θ σ ν T hν hT h).const_mul S_0) ?_
+  rw [integral_const_mul, integral_exp_vgLogReturnLaw r θ σ ν T hν hT h, hcoe]
 
 end MathFinLib
