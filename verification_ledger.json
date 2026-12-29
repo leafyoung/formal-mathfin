@@ -37285,6 +37285,62 @@
       "verified_at_commit": "0bcb2e7c20755672cac2fe1ba633a2bb3bd7f3c2",
       "verifier": "f00b4fdca73e87d59f41d2d80a847c3a2dfea3b72ba02bc34d37d368bf641c7c"
     },
+    "mf-variance-gamma-call-mixture": {
+      "audit": {
+        "anonymous": 0,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "declarations_checked": 1
+      },
+      "benchmark_file": "jumps_and_variance_swaps.json",
+      "build_hash": "f12d12a18b3a241115f57a2671f07f62270d6bea8b9ff812be383e4c5e22505b",
+      "checker_hash": "b5756fbdae2386c9f2fe7679138ca6f9b39a4b7bd7ba967aaa0998a9c99f07c7",
+      "compiled_hash": "2b2bf6046ba26d3adffca9ff2f95d555926219f6b1ad4a39ba9a1e872229b6b3",
+      "date": "2026-12-29",
+      "dependencies": "665af233b5dac45be12ae7663de120fd9b5a312f1d238ca2405b8bb1a05ae197",
+      "elapsed_s": 6.129481923000014,
+      "id": "mf-variance-gamma-call-mixture",
+      "input_hash": "35915f4f33aa22ef8b4f43d30b90acf2c7351016c68aec2f0321e9676296a32f",
+      "pins": "03ced3563cbf10448da78852411b6bd1fe4b3b14c7bfaef20db5886cbf2916c0",
+      "receipt_hash": "a8143ee3be83dec4a20103de8da20298a803f3158b6c59996eebe6d25c814564",
+      "schema": 2,
+      "snippet": "8291c17facc9f85fe58183e35f7412e0e753ad35b456aca74f7f26fc1a5733d4",
+      "status": "passed",
+      "toolchain": "4.36.0",
+      "verified_at_commit": "05b6deaf2b25fd0793c77bc0d5d167fc323b9ba0",
+      "verifier": "f00b4fdca73e87d59f41d2d80a847c3a2dfea3b72ba02bc34d37d368bf641c7c"
+    },
+    "mf-variance-gamma-compensator": {
+      "audit": {
+        "anonymous": 0,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "declarations_checked": 1
+      },
+      "benchmark_file": "jumps_and_variance_swaps.json",
+      "build_hash": "152f47f590d1604037b3c458a23319c30dc92b3fabdc4de55e0b0ee571d6266b",
+      "checker_hash": "b5756fbdae2386c9f2fe7679138ca6f9b39a4b7bd7ba967aaa0998a9c99f07c7",
+      "compiled_hash": "2b2bf6046ba26d3adffca9ff2f95d555926219f6b1ad4a39ba9a1e872229b6b3",
+      "date": "2026-12-29",
+      "dependencies": "665af233b5dac45be12ae7663de120fd9b5a312f1d238ca2405b8bb1a05ae197",
+      "elapsed_s": 3.122744840999985,
+      "id": "mf-variance-gamma-compensator",
+      "input_hash": "4fab43860486cc927aed028a60cee8766c35e53387648be34376b4893876f61a",
+      "pins": "03ced3563cbf10448da78852411b6bd1fe4b3b14c7bfaef20db5886cbf2916c0",
+      "receipt_hash": "07f6fdba3e1f800c1c60e314c3f6a54636c7aacfb3e1a96978d5142c74df78a3",
+      "schema": 2,
+      "snippet": "d4132c6522f3cdf655c301619d0119bf2c2aa296194fe5b426d78454ba11aad3",
+      "status": "passed",
+      "toolchain": "4.36.0",
+      "verified_at_commit": "05b6deaf2b25fd0793c77bc0d5d167fc323b9ba0",
+      "verifier": "f00b4fdca73e87d59f41d2d80a847c3a2dfea3b72ba02bc34d37d368bf641c7c"
+    },
     "mf-variance-optimal-hedge": {
       "audit": {
         "anonymous": 0,
