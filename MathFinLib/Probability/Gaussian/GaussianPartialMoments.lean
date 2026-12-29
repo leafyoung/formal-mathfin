@@ -348,4 +348,342 @@ theorem gaussian_put_formula {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measur
   rw [hfun]
   exact hcall
 
+/-! ### Centered partial moments of a general Gaussian law -/
+
+/-- `x^j · ϕ(0,1,x)` vanishes at `+∞` for every fixed power `j`: the Gaussian decay dominates
+any polynomial. The boundary term of every higher partial moment (the general-power sibling of
+`tendsto_id_mul_gaussianPDFReal_atTop`). -/
+private lemma tendsto_pow_mul_gaussianPDFReal_atTop (j : ℕ) :
+    Tendsto (fun x : ℝ ↦ x ^ j * gaussianPDFReal 0 1 x) atTop (𝓝 0) := by
+  have h := (rpow_mul_exp_neg_mul_sq_isLittleO_exp_neg
+    (by norm_num : (0 : ℝ) < 1 / 2) (j : ℝ)).tendsto_zero_of_tendsto
+      (Real.tendsto_exp_atBot.comp
+        (tendsto_id.const_mul_atTop_of_neg (by norm_num : -((1 : ℝ) / 2) < 0)))
+  have hc := h.const_mul (Real.sqrt (2 * Real.pi))⁻¹
+  simp only [mul_zero] at hc
+  convert hc using 1
+  funext x
+  simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero, Real.rpow_natCast]
+  rw [show -(x ^ 2) / 2 = -((1 : ℝ) / 2) * x ^ 2 by ring]
+  ring
+
+/-- `z^j · ϕ(m,1,z)` is integrable on `ℝ` for every power `j` and every mean `m`:
+the `j`-th moment of `N(m,1)` exists (`memLp_id_gaussianReal`), transferred through the
+withDensity identification of the Gaussian law (the general-power sibling of
+`integrable_id_mul_gaussianPDFReal_m_volume`). -/
+private lemma integrable_pow_mul_gaussianPDFReal_m_volume (m : ℝ) (j : ℕ) :
+    Integrable (fun z : ℝ ↦ z ^ j * gaussianPDFReal m 1 z) volume := by
+  rcases eq_or_ne j 0 with rfl | hj
+  · simpa [pow_zero] using integrable_gaussianPDFReal m 1
+  have h2 := (memLp_id_gaussianReal (μ := m) (v := 1) (j : ℝ≥0)).integrable_norm_pow
+    (p := j) (by exact_mod_cast hj)
+  simp only [id_eq, Real.norm_eq_abs] at h2
+  have hmeas : Measurable (fun x : ℝ ↦ x ^ j) := by fun_prop
+  have h3 : Integrable (fun x : ℝ ↦ x ^ j) (gaussianReal m 1) := by
+    refine h2.mono' hmeas.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x ↦ ?_)
+    simp only [Real.norm_eq_abs, abs_pow]
+    exact le_rfl
+  rw [gaussianReal_of_var_ne_zero m (one_ne_zero : (1 : ℝ≥0) ≠ 0)] at h3
+  have hpdfm : Measurable (gaussianPDF m 1) := by
+    unfold gaussianPDF; fun_prop
+  have htop : ∀ᵐ z ∂(volume : Measure ℝ), gaussianPDF m 1 z < ∞ := by
+    refine ae_of_all _ (fun z ↦ ?_)
+    unfold gaussianPDF
+    exact ENNReal.ofReal_lt_top
+  rw [integrable_withDensity_iff_integrable_smul' hpdfm htop] at h3
+  have h_eq : (fun z : ℝ ↦ (gaussianPDF m 1 z).toReal • z ^ j)
+      = fun z : ℝ ↦ z ^ j * gaussianPDFReal m 1 z := by
+    funext z
+    unfold gaussianPDF
+    rw [ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _)]
+    simp [smul_eq_mul, mul_comm]
+  rwa [h_eq] at h3
+
+/-- The derivative of the general-mean Gaussian density: `ϕ(m,1,·)' = −(z−m)·ϕ(m,1,z)`, the
+composition of `hasDerivAt_gaussianPDFReal_zero_one` with the shift (the un-negged sibling of
+`hasDerivAt_neg_gaussianPDFReal_at`). -/
+private lemma hasDerivAt_gaussianPDFReal_m (m x : ℝ) :
+    HasDerivAt (fun z' : ℝ ↦ gaussianPDFReal m 1 z')
+      (-(x - m) * gaussianPDFReal m 1 x) x := by
+  have h1 := (hasDerivAt_gaussianPDFReal_zero_one (x - m)).comp x
+    ((hasDerivAt_id x).sub_const m)
+  rw [Function.comp_def] at h1
+  simp only [id_eq, mul_one] at h1
+  rw [show ((fun z' : ℝ ↦ gaussianPDFReal 0 1 (z' - m))
+      = fun z' : ℝ ↦ gaussianPDFReal m 1 z') from by
+      funext z'
+      rw [gaussianPDFReal_sub (x := z') (y := m) (μ := 0) (v := 1), zero_add],
+    show (-((x - m) * gaussianPDFReal 0 1 (x - m))
+        = -(x - m) * gaussianPDFReal m 1 x) from by
+      rw [gaussianPDFReal_sub (x := x) (y := m) (μ := 0) (v := 1), zero_add]
+      ring] at h1
+  exact h1
+
+/-- `(z − m)^j · ϕ(m,1,z)` vanishes at `+∞`: the shift of the standard-normal boundary fact. -/
+private lemma tendsto_sub_id_pow_mul_gaussianPDFReal_m_atTop (m : ℝ) (j : ℕ) :
+    Tendsto (fun z : ℝ ↦ (z - m) ^ j * gaussianPDFReal m 1 z) atTop (𝓝 0) := by
+  have hshift : (fun z : ℝ ↦ (z - m) ^ j * gaussianPDFReal m 1 z)
+      = (fun z : ℝ ↦ (z - m) ^ j * gaussianPDFReal 0 1 (z - m)) := by
+    funext z
+    rw [gaussianPDFReal_sub (x := z) (y := m) (μ := 0) (v := 1), zero_add]
+  have hinner : Tendsto (fun z : ℝ ↦ z - m) atTop atTop := by
+    apply tendsto_atTop_atTop.2
+    intro b
+    exact ⟨b + m, fun x hx => by linarith⟩
+  rw [hshift]
+  show Tendsto ((fun u : ℝ ↦ u ^ j * gaussianPDFReal 0 1 u)
+      ∘ (fun z : ℝ ↦ z - m)) atTop (𝓝 0)
+  exact Tendsto.comp (tendsto_pow_mul_gaussianPDFReal_atTop j) hinner
+
+/-- The tail mass of `N(m,1)` over `(a, ∞)` is `Φ(m − a)` (the general-mean sibling of
+`integral_gaussianPDFReal_Ioi`). -/
+lemma integral_gaussianPDFReal_m_Ioi (m a : ℝ) :
+    ∫ z in Set.Ioi a, gaussianPDFReal m 1 z = Phi (m - a) := by
+  have htail := gaussianReal_Ioi_eq_ofReal_Phi (T := 1) one_ne_zero m a
+  simp only [NNReal.coe_one, Real.sqrt_one, div_one] at htail
+  rw [setIntegral_gaussianPDFReal_eq_toReal measurableSet_Ioi m, htail,
+    ENNReal.toReal_ofReal (Phi_nonneg _)]
+
+/-- The centered second partial moment of `N(m,1)`: `∫_(a,∞) (z−m)²·ϕ(m,1,z) dz
+= (a−m)·ϕ(m,1,a) + Φ(m−a)`, by the fundamental theorem of calculus with antiderivative
+`z ↦ −(z−m)·ϕ(m,1,z)`, whose derivative is `(z−m)²·ϕ − ϕ`. -/
+lemma integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
+    ∫ z in Set.Ioi a, (z - m) ^ 2 * gaussianPDFReal m 1 z
+      = (a - m) * gaussianPDFReal m 1 a + Phi (m - a) := by
+  have hpdfint : Integrable (gaussianPDFReal m 1) volume :=
+    integrable_gaussianPDFReal m 1
+  have hint1 : IntegrableOn (fun z : ℝ ↦ (z - m) ^ 2 * gaussianPDFReal m 1 z)
+      (Set.Ioi a) volume := by
+    have hfun : (fun z : ℝ ↦ (z - m) ^ 2 * gaussianPDFReal m 1 z)
+        = fun z : ℝ ↦ (z ^ 2 - 2 * m * z + m ^ 2) * gaussianPDFReal m 1 z := by
+      funext z; ring
+    rw [hfun]
+    exact (((integrable_pow_mul_gaussianPDFReal_m_volume m 2).sub
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 1).const_mul (2 * m))).add
+      ((integrable_gaussianPDFReal m 1).const_mul (m ^ 2))).congr
+      (Filter.Eventually.of_forall fun z ↦ by
+        simp only [Pi.sub_apply, Pi.add_apply]; ring) |>.integrableOn
+  have hint2 : IntegrableOn (gaussianPDFReal m 1) (Set.Ioi a) volume :=
+    hpdfint.integrableOn
+  have hint : IntegrableOn (fun z : ℝ ↦ (z - m) ^ 2 * gaussianPDFReal m 1 z
+      - gaussianPDFReal m 1 z) (Set.Ioi a) volume := by
+    have hfun : (fun z : ℝ ↦ (z - m) ^ 2 * gaussianPDFReal m 1 z
+        - gaussianPDFReal m 1 z)
+        = fun z : ℝ ↦ (z ^ 2 - 2 * m * z + (m ^ 2 - 1)) * gaussianPDFReal m 1 z := by
+      funext z; ring
+    rw [hfun]
+    exact (((integrable_pow_mul_gaussianPDFReal_m_volume m 2).sub
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 1).const_mul (2 * m))).add
+      ((integrable_gaussianPDFReal m 1).const_mul (m ^ 2 - 1))).congr
+      (Filter.Eventually.of_forall fun z ↦ by
+        simp only [Pi.sub_apply, Pi.add_apply]; ring) |>.integrableOn
+  have hderiv : ∀ x : ℝ,
+      HasDerivAt (fun z' : ℝ ↦ -((z' - m) * gaussianPDFReal m 1 z'))
+        ((x - m) ^ 2 * gaussianPDFReal m 1 x - gaussianPDFReal m 1 x) x := by
+    intro x
+    have h := ((hasDerivAt_id x).sub_const m).mul (hasDerivAt_gaussianPDFReal_m m x)
+    simp only [id_eq] at h
+    rw [show ((fun z' : ℝ ↦ z' - m) * (fun z' : ℝ ↦ gaussianPDFReal m 1 z')
+        = fun z' : ℝ ↦ (z' - m) * gaussianPDFReal m 1 z') from by
+        funext z'; simp only [Pi.mul_apply],
+      show (1 * gaussianPDFReal m 1 x + (x - m) * (-(x - m) * gaussianPDFReal m 1 x))
+        = (gaussianPDFReal m 1 x - (x - m) ^ 2 * gaussianPDFReal m 1 x) from by ring] at h
+    have h2 := h.neg
+    rw [show (-(gaussianPDFReal m 1 x - (x - m) ^ 2 * gaussianPDFReal m 1 x))
+        = ((x - m) ^ 2 * gaussianPDFReal m 1 x - gaussianPDFReal m 1 x) from by ring] at h2
+    exact h2
+  have hcont : ContinuousWithinAt (fun z' : ℝ ↦ -((z' - m) * gaussianPDFReal m 1 z'))
+      (Set.Ici a) a := by
+    refine Continuous.continuousWithinAt (Continuous.neg ?_)
+    exact (Continuous.mul (by fun_prop) (continuous_gaussianPDFReal m 1))
+  have hl : Tendsto (fun z : ℝ ↦ -((z - m) * gaussianPDFReal m 1 z)) atTop (𝓝 0) := by
+    simpa [pow_one] using (tendsto_sub_id_pow_mul_gaussianPDFReal_m_atTop m 1).neg
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto hcont (fun x _ ↦ hderiv x) hint hl
+  rw [integral_sub hint1 hint2, integral_gaussianPDFReal_m_Ioi] at h
+  linarith
+
+/-- The centered third partial moment of `N(m,1)`: `∫_(a,∞) (z−m)³·ϕ(m,1,z) dz
+= ((a−m)²+2)·ϕ(m,1,a)` — the third moment of the truncated shifted law, by the fundamental
+theorem of calculus with antiderivative `z ↦ −(z−m)²·ϕ(m,1,z)`. -/
+lemma integral_sub_id_cube_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
+    ∫ z in Set.Ioi a, (z - m) ^ 3 * gaussianPDFReal m 1 z
+      = ((a - m) ^ 2 + 2) * gaussianPDFReal m 1 a := by
+  have hpdfint : Integrable (gaussianPDFReal m 1) volume :=
+    integrable_gaussianPDFReal m 1
+  have hint1 : IntegrableOn (fun z : ℝ ↦ (z - m) ^ 3 * gaussianPDFReal m 1 z)
+      (Set.Ioi a) volume := by
+    have hfun : (fun z : ℝ ↦ (z - m) ^ 3 * gaussianPDFReal m 1 z)
+        = fun z : ℝ ↦ (z ^ 3 - 3 * m * z ^ 2 + 3 * m ^ 2 * z - m ^ 3)
+            * gaussianPDFReal m 1 z := by
+      funext z; ring
+    rw [hfun]
+    refine ((((integrable_pow_mul_gaussianPDFReal_m_volume m 3).sub
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 2).const_mul (3 * m))).add
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 1).const_mul (3 * m ^ 2))).sub
+      ((integrable_gaussianPDFReal m 1).const_mul (m ^ 3))).congr
+      (Filter.Eventually.of_forall fun z ↦ by
+        simp only [Pi.sub_apply, Pi.add_apply]; ring) |>.integrableOn
+  have hsubint : IntegrableOn (fun z : ℝ ↦ 2 * (z - m) * gaussianPDFReal m 1 z)
+      (Set.Ioi a) volume := by
+    have hfun : (fun z : ℝ ↦ 2 * (z - m) * gaussianPDFReal m 1 z)
+        = fun z : ℝ ↦ (2 * z - 2 * m) * gaussianPDFReal m 1 z := by
+      funext z; ring
+    rw [hfun]
+    exact (((integrable_pow_mul_gaussianPDFReal_m_volume m 1).const_mul 2).sub
+      ((integrable_gaussianPDFReal m 1).const_mul (2 * m))).congr
+      (Filter.Eventually.of_forall fun z ↦ by
+        simp only [Pi.sub_apply]; ring) |>.integrableOn
+  have hint : IntegrableOn (fun z : ℝ ↦ (z - m) ^ 3 * gaussianPDFReal m 1 z
+      - 2 * (z - m) * gaussianPDFReal m 1 z) (Set.Ioi a) volume := by
+    have hfun : (fun z : ℝ ↦ (z - m) ^ 3 * gaussianPDFReal m 1 z
+        - 2 * (z - m) * gaussianPDFReal m 1 z)
+        = fun z : ℝ ↦ (z ^ 3 - 3 * m * z ^ 2 + (3 * m ^ 2 - 2) * z - m ^ 3 + 2 * m)
+            * gaussianPDFReal m 1 z := by
+      funext z; ring
+    rw [hfun]
+    refine ((((integrable_pow_mul_gaussianPDFReal_m_volume m 3).sub
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 2).const_mul (3 * m))).add
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 1).const_mul (3 * m ^ 2 - 2))).sub
+      ((integrable_gaussianPDFReal m 1).const_mul (m ^ 3 - 2 * m))).congr
+      (Filter.Eventually.of_forall fun z ↦ by
+        simp only [Pi.sub_apply, Pi.add_apply]; ring) |>.integrableOn
+  have hderiv : ∀ x : ℝ,
+      HasDerivAt (fun z' : ℝ ↦ -((z' - m) ^ 2 * gaussianPDFReal m 1 z'))
+        ((x - m) ^ 3 * gaussianPDFReal m 1 x
+          - 2 * (x - m) * gaussianPDFReal m 1 x) x := by
+    intro x
+    have hsq : HasDerivAt (fun z' : ℝ ↦ (z' - m) ^ 2) (2 * (x - m)) x := by
+      have h := ((hasDerivAt_id x).sub_const m).mul ((hasDerivAt_id x).sub_const m)
+      simp only [id_eq] at h
+      rw [show ((fun z' : ℝ ↦ z' - m) * (fun z' : ℝ ↦ z' - m)
+          = fun z' : ℝ ↦ (z' - m) ^ 2) from by
+          funext z'; simp only [Pi.mul_apply]; ring,
+        show (1 * (x - m) + (x - m) * 1) = 2 * (x - m) from by ring] at h
+      exact h
+    have h := hsq.mul (hasDerivAt_gaussianPDFReal_m m x)
+    rw [show ((fun z' : ℝ ↦ (z' - m) ^ 2) * (fun z' : ℝ ↦ gaussianPDFReal m 1 z')
+        = fun z' : ℝ ↦ (z' - m) ^ 2 * gaussianPDFReal m 1 z') from by
+        funext z'; simp only [Pi.mul_apply],
+      show (2 * (x - m) * gaussianPDFReal m 1 x
+          + (x - m) ^ 2 * (-(x - m) * gaussianPDFReal m 1 x))
+        = (2 * (x - m) * gaussianPDFReal m 1 x
+          - (x - m) ^ 3 * gaussianPDFReal m 1 x) from by ring] at h
+    have h2 := h.neg
+    rw [show (-(2 * (x - m) * gaussianPDFReal m 1 x
+        - (x - m) ^ 3 * gaussianPDFReal m 1 x))
+        = ((x - m) ^ 3 * gaussianPDFReal m 1 x
+          - 2 * (x - m) * gaussianPDFReal m 1 x) from by ring] at h2
+    exact h2
+  have hcont : ContinuousWithinAt (fun z' : ℝ ↦ -((z' - m) ^ 2 * gaussianPDFReal m 1 z'))
+      (Set.Ici a) a := by
+    refine Continuous.continuousWithinAt (Continuous.neg ?_)
+    exact (Continuous.mul (by fun_prop) (continuous_gaussianPDFReal m 1))
+  have hl : Tendsto (fun z : ℝ ↦ -((z - m) ^ 2 * gaussianPDFReal m 1 z)) atTop (𝓝 0) := by
+    simpa using (tendsto_sub_id_pow_mul_gaussianPDFReal_m_atTop m 2).neg
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto hcont (fun x _ ↦ hderiv x) hint hl
+  rw [integral_sub hint1 hsubint] at h
+  have hsub := integral_sub_id_mul_gaussianPDFReal_Ioi m a
+  have h2sub : ∫ z in Set.Ioi a, 2 * (z - m) * gaussianPDFReal m 1 z
+      = 2 * gaussianPDFReal m 1 a := by
+    rw [show (fun z : ℝ ↦ 2 * (z - m) * gaussianPDFReal m 1 z)
+        = fun z : ℝ ↦ 2 * ((z - m) * gaussianPDFReal m 1 z) from by funext z; ring,
+      integral_const_mul, integral_sub_id_mul_gaussianPDFReal_Ioi]
+  linarith
+
+/-- The centered fourth partial moment of `N(m,1)`: `∫_(a,∞) (z−m)⁴·ϕ(m,1,z) dz
+= ((a−m)³+3(a−m))·ϕ(m,1,a) + 3·Φ(m−a)` — the fourth moment of the truncated shifted law,
+by the fundamental theorem of calculus with antiderivative `z ↦ −(z−m)³·ϕ(m,1,z)`. -/
+lemma integral_sub_id_pow_four_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
+    ∫ z in Set.Ioi a, (z - m) ^ 4 * gaussianPDFReal m 1 z
+      = ((a - m) ^ 3 + 3 * (a - m)) * gaussianPDFReal m 1 a + 3 * Phi (m - a) := by
+  have hpdfint : Integrable (gaussianPDFReal m 1) volume :=
+    integrable_gaussianPDFReal m 1
+  have hint1 : IntegrableOn (fun z : ℝ ↦ (z - m) ^ 4 * gaussianPDFReal m 1 z)
+      (Set.Ioi a) volume := by
+    have hfun : (fun z : ℝ ↦ (z - m) ^ 4 * gaussianPDFReal m 1 z)
+        = fun z : ℝ ↦ (z ^ 4 - 4 * m * z ^ 3 + 6 * m ^ 2 * z ^ 2 - 4 * m ^ 3 * z + m ^ 4)
+            * gaussianPDFReal m 1 z := by
+      funext z; ring
+    rw [hfun]
+    refine ((((integrable_pow_mul_gaussianPDFReal_m_volume m 4).sub
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 3).const_mul (4 * m))).add
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 2).const_mul (6 * m ^ 2))).sub
+      (((integrable_pow_mul_gaussianPDFReal_m_volume m 1).const_mul (4 * m ^ 3)).sub
+        ((integrable_gaussianPDFReal m 1).const_mul (m ^ 4)))).congr
+      (Filter.Eventually.of_forall fun z ↦ by
+        simp only [Pi.sub_apply, Pi.add_apply]; ring) |>.integrableOn
+  have hsubint : IntegrableOn (fun z : ℝ ↦ 3 * (z - m) ^ 2 * gaussianPDFReal m 1 z)
+      (Set.Ioi a) volume := by
+    have hfun : (fun z : ℝ ↦ 3 * (z - m) ^ 2 * gaussianPDFReal m 1 z)
+        = fun z : ℝ ↦ (3 * z ^ 2 - 6 * m * z + 3 * m ^ 2) * gaussianPDFReal m 1 z := by
+      funext z; ring
+    rw [hfun]
+    refine (((integrable_pow_mul_gaussianPDFReal_m_volume m 2).const_mul 3).sub
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 1).const_mul (6 * m))).add
+      ((integrable_gaussianPDFReal m 1).const_mul (3 * m ^ 2)) |>.congr
+      (Filter.Eventually.of_forall fun z ↦ by
+        simp only [Pi.sub_apply, Pi.add_apply]; ring) |>.integrableOn
+  have hint : IntegrableOn (fun z : ℝ ↦ (z - m) ^ 4 * gaussianPDFReal m 1 z
+      - 3 * (z - m) ^ 2 * gaussianPDFReal m 1 z) (Set.Ioi a) volume := by
+    have hfun : (fun z : ℝ ↦ (z - m) ^ 4 * gaussianPDFReal m 1 z
+        - 3 * (z - m) ^ 2 * gaussianPDFReal m 1 z)
+        = fun z : ℝ ↦ (z ^ 4 - 4 * m * z ^ 3 + (6 * m ^ 2 - 3) * z ^ 2
+            - 4 * m ^ 3 * z + 6 * m * z + m ^ 4 - 3 * m ^ 2) * gaussianPDFReal m 1 z := by
+      funext z; ring
+    rw [hfun]
+    refine (((((integrable_pow_mul_gaussianPDFReal_m_volume m 4).sub
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 3).const_mul (4 * m))).add
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 2).const_mul (6 * m ^ 2 - 3))).add
+      ((integrable_pow_mul_gaussianPDFReal_m_volume m 1).const_mul
+        (6 * m - 4 * m ^ 3))).add
+      ((integrable_gaussianPDFReal m 1).const_mul (m ^ 4 - 3 * m ^ 2))).congr
+      (Filter.Eventually.of_forall fun z ↦ by
+        simp only [Pi.sub_apply, Pi.add_apply]; ring) |>.integrableOn
+  have hderiv : ∀ x : ℝ,
+      HasDerivAt (fun z' : ℝ ↦ -((z' - m) ^ 3 * gaussianPDFReal m 1 z'))
+        ((x - m) ^ 4 * gaussianPDFReal m 1 x
+          - 3 * (x - m) ^ 2 * gaussianPDFReal m 1 x) x := by
+    intro x
+    have hcu : HasDerivAt (fun z' : ℝ ↦ (z' - m) ^ 3) (3 * (x - m) ^ 2) x := by
+      have h := ((hasDerivAt_id x).sub_const m).mul
+        (((hasDerivAt_id x).sub_const m).mul ((hasDerivAt_id x).sub_const m))
+      simp only [id_eq, Pi.mul_apply] at h
+      rw [show ((fun z' : ℝ ↦ z' - m) * ((fun z' : ℝ ↦ z' - m) * (fun z' : ℝ ↦ z' - m))
+          = fun z' : ℝ ↦ (z' - m) ^ 3) from by
+          funext z'; simp only [Pi.mul_apply]; ring,
+        show (1 * ((x - m) * (x - m)) + (x - m) * (1 * (x - m) + (x - m) * 1))
+          = 3 * (x - m) ^ 2 from by ring] at h
+      exact h
+    have h := hcu.mul (hasDerivAt_gaussianPDFReal_m m x)
+    rw [show ((fun z' : ℝ ↦ (z' - m) ^ 3) * (fun z' : ℝ ↦ gaussianPDFReal m 1 z')
+        = fun z' : ℝ ↦ (z' - m) ^ 3 * gaussianPDFReal m 1 z') from by
+        funext z'; simp only [Pi.mul_apply],
+      show (3 * (x - m) ^ 2 * gaussianPDFReal m 1 x
+          + (x - m) ^ 3 * (-(x - m) * gaussianPDFReal m 1 x))
+        = (3 * (x - m) ^ 2 * gaussianPDFReal m 1 x
+          - (x - m) ^ 4 * gaussianPDFReal m 1 x) from by ring] at h
+    have h2 := h.neg
+    rw [show (-(3 * (x - m) ^ 2 * gaussianPDFReal m 1 x
+        - (x - m) ^ 4 * gaussianPDFReal m 1 x))
+        = ((x - m) ^ 4 * gaussianPDFReal m 1 x
+          - 3 * (x - m) ^ 2 * gaussianPDFReal m 1 x) from by ring] at h2
+    exact h2
+  have hcont : ContinuousWithinAt (fun z' : ℝ ↦ -((z' - m) ^ 3 * gaussianPDFReal m 1 z'))
+      (Set.Ici a) a := by
+    refine Continuous.continuousWithinAt (Continuous.neg ?_)
+    exact (Continuous.mul (by fun_prop) (continuous_gaussianPDFReal m 1))
+  have hl : Tendsto (fun z : ℝ ↦ -((z - m) ^ 3 * gaussianPDFReal m 1 z)) atTop (𝓝 0) := by
+    simpa using (tendsto_sub_id_pow_mul_gaussianPDFReal_m_atTop m 3).neg
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto hcont (fun x _ ↦ hderiv x) hint hl
+  rw [integral_sub hint1 hsubint] at h
+  have hsq := integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi m a
+  have hmass := integral_gaussianPDFReal_m_Ioi m a
+  have h3sub : ∫ z in Set.Ioi a, 3 * (z - m) ^ 2 * gaussianPDFReal m 1 z
+      = 3 * ((a - m) * gaussianPDFReal m 1 a + Phi (m - a)) := by
+    rw [show (fun z : ℝ ↦ 3 * (z - m) ^ 2 * gaussianPDFReal m 1 z)
+        = fun z : ℝ ↦ 3 * ((z - m) ^ 2 * gaussianPDFReal m 1 z) from by funext z; ring,
+      integral_const_mul, integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi]
+  linarith
+
 end MathFinLib

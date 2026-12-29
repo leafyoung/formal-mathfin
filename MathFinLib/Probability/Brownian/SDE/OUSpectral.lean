@@ -261,6 +261,22 @@ theorem hermiteReal_two : hermiteReal 2 = X * X - 1 := by
   rw [hermiteReal, h2]
   simp
 
+/-- `He₃ = X³ - 3X` over `ℝ`, from the recursion `He₃ = X·He₂ - He₂'`. -/
+theorem hermiteReal_three : hermiteReal 3 = X * X * X - 3 * X := by
+  have h3 : hermiteReal 3 = X * hermiteReal 2 - (hermiteReal 2).derivative :=
+    hermiteReal_succ 2
+  rw [h3, hermiteReal_two]
+  simp [Polynomial.derivative_mul, Polynomial.derivative_X]
+  ring
+
+/-- `He₄ = X⁴ - 6X² + 3` over `ℝ`, from the recursion `He₄ = X·He₃ - He₃'`. -/
+theorem hermiteReal_four : hermiteReal 4 = X * X * X * X - 6 * (X * X) + 3 := by
+  have h4 : hermiteReal 4 = X * hermiteReal 3 - (hermiteReal 3).derivative :=
+    hermiteReal_succ 3
+  rw [h4, hermiteReal_three]
+  simp [Polynomial.derivative_mul]
+  ring
+
 /-- **The `n = 2` mechanism of Calc 14.14.** With `f = (x/s)² - 1` (the
 evaluated `He_2(x/s)`), the generator output evaluates to `-(2κ) · f` — the drift term
 preserves the degree (the chapter's text says it "lowers" it, a slip), the diffusion term
