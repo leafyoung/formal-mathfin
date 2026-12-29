@@ -11157,6 +11157,18 @@
   "label": "thm:dividend-boundary-waiting",
   "file":
   "/home/runner/work/mathfinlib/mathfinlib/MathFinLib/Insurance/OptimalDividends/ExponentialClaims.lean"},
+ {"uses": ["thm:key-rate-duration"],
+  "title": "Interpolation between key-rate tenors",
+  "text":
+  "On a strictly increasing tenor grid the curve interpolates consecutive key\n  rates affinely, with weight $(u-\\tau_m)/(\\tau_{m+1}-\\tau_m)$ at date $u$.",
+  "name": "MathFinLib.TenorGrid.piecewiseLinear_rate_between",
+  "module": "MathFinLib.Models.Rates.KeyRateDuration",
+  "line": 404,
+  "leanOk": true,
+  "latexEnv": "theorem",
+  "label": "thm:key-rate-grid-interpolation",
+  "file":
+  "/home/runner/work/mathfinlib/mathfinlib/MathFinLib/Models/Rates/KeyRateDuration.lean"},
  {"uses": ["def:local-martingale"],
   "title": "A continuous local martingale of finite variation vanishes",
   "text":
@@ -11170,18 +11182,6 @@
   "label": "thm:finite-variation-local-martingale",
   "file":
   "/home/runner/work/mathfinlib/mathfinlib/MathFinLib/Probability/Martingales/FiniteVariationLocalMartingale.lean"},
- {"uses": ["thm:key-rate-duration"],
-  "title": "Interpolation between key-rate tenors",
-  "text":
-  "On a strictly increasing tenor grid the curve interpolates consecutive key\n  rates affinely, with weight $(u-\\tau_m)/(\\tau_{m+1}-\\tau_m)$ at date $u$.",
-  "name": "MathFinLib.TenorGrid.piecewiseLinear_rate_between",
-  "module": "MathFinLib.Models.Rates.KeyRateDuration",
-  "line": 404,
-  "leanOk": true,
-  "latexEnv": "theorem",
-  "label": "thm:key-rate-grid-interpolation",
-  "file":
-  "/home/runner/work/mathfinlib/mathfinlib/MathFinLib/Models/Rates/KeyRateDuration.lean"},
  {"uses":
   ["def:market",
    "def:pricing-measure",
@@ -11201,6 +11201,24 @@
   "label": "thm:kelly-position-pricing-probability",
   "file":
   "/home/runner/work/mathfinlib/mathfinlib/MathFinLib/Choice/Performance/KellyNumeraire.lean"},
+ {"uses":
+  ["def:market",
+   "def:standard-normal-cdf",
+   "def:contract",
+   "def:pricing-functional",
+   "def:black-scholes-law",
+   "def:contract-value"],
+  "title": "Variance-gamma European call",
+  "text":
+  "In the variance-gamma model with interest rate $r$ the price at $T$ under\n  the pricing measure is $S_T = S_0 \\exp(rT + \\omega T + X_T)$, $S_0 > 0$, where\n  $X_t = \\theta G_t + \\sigma W_{G_t}$ is a Brownian motion with drift run on an independent\n  gamma process $G$ with $\\mathbb{E} G_t = t$ and $\\operatorname{Var} G_t = \\nu t$\n  ($\\sigma, \\nu > 0$), and $\\omega = \\log(1 - \\theta\\nu - \\sigma^2\\nu/2)/\\nu$ with\n  $\\theta\\nu + \\sigma^2\\nu/2 < 1$. Then $\\mathbb{E}[S_T] = S_0 e^{rT}$, and for $K > 0$\n  and $T > 0$ the call price $e^{-rT}\\,\\mathbb{E}[(S_T - K)^+]$ is the expectation over\n  $G_T$ of the Black--Scholes call price at rate $r$ and maturity $T$ with spot\n  $S_0 \\exp(\\omega T + \\theta G_T + \\sigma^2 G_T/2)$ and total variance $\\sigma^2 G_T$:\n  the compensator identity is `MathFinLib.integral_exp_vgLogReturnLaw`, the expected terminal\n  price is `MathFinLib.integral_vgTerminal`, the reference law prices the one-date market\n  (`MathFinLib.isPricingMeasure_vgMarket`), and the mixture is\n  `MathFinLib.vgCallPrice_eq_mixture`.",
+  "name": "MathFinLib.vgCallPrice_eq_mixture",
+  "module": "MathFinLib.Models.Jumps.VarianceGamma",
+  "line": 408,
+  "leanOk": true,
+  "latexEnv": "theorem",
+  "label": "thm:variance-gamma-call",
+  "file":
+  "/home/runner/work/mathfinlib/mathfinlib/MathFinLib/Models/Jumps/VarianceGamma.lean"},
  {"uses":
   ["def:jump-diffusion-log-return",
    "thm:compound-poisson-mgf",
@@ -11245,24 +11263,6 @@
   "label": "thm:gaussian-var-subadditive",
   "file":
   "/home/runner/work/mathfinlib/mathfinlib/MathFinLib/Risk/VaRSuperadditivity.lean"},
- {"uses":
-  ["def:market",
-   "def:standard-normal-cdf",
-   "def:contract",
-   "def:pricing-functional",
-   "def:black-scholes-law",
-   "def:contract-value"],
-  "title": "Variance-gamma European call",
-  "text":
-  "In the variance-gamma model with interest rate $r$ the price at $T$ under\n  the pricing measure is $S_T = S_0 \\exp(rT + \\omega T + X_T)$, $S_0 > 0$, where\n  $X_t = \\theta G_t + \\sigma W_{G_t}$ is a Brownian motion with drift run on an independent\n  gamma process $G$ with $\\mathbb{E} G_t = t$ and $\\operatorname{Var} G_t = \\nu t$\n  ($\\sigma, \\nu > 0$), and $\\omega = \\log(1 - \\theta\\nu - \\sigma^2\\nu/2)/\\nu$ with\n  $\\theta\\nu + \\sigma^2\\nu/2 < 1$. Then $\\mathbb{E}[S_T] = S_0 e^{rT}$, and for $K > 0$\n  and $T > 0$ the call price $e^{-rT}\\,\\mathbb{E}[(S_T - K)^+]$ is the expectation over\n  $G_T$ of the Black--Scholes call price at rate $r$ and maturity $T$ with spot\n  $S_0 \\exp(\\omega T + \\theta G_T + \\sigma^2 G_T/2)$ and total variance $\\sigma^2 G_T$:\n  the compensator identity is `MathFinLib.integral_exp_vgLogReturnLaw`, the expected terminal\n  price is `MathFinLib.integral_vgTerminal`, the reference law prices the one-date market\n  (`MathFinLib.isPricingMeasure_vgMarket`), and the mixture is\n  `MathFinLib.vgCallPrice_eq_mixture`.",
-  "name": "MathFinLib.vgCallPrice_eq_mixture",
-  "module": "MathFinLib.Models.Jumps.VarianceGamma",
-  "line": 419,
-  "leanOk": true,
-  "latexEnv": "theorem",
-  "label": "thm:variance-gamma-call",
-  "file":
-  "/home/runner/work/mathfinlib/mathfinlib/MathFinLib/Models/Jumps/VarianceGamma.lean"},
  {"uses":
   ["def:brownian-motion",
    "def:standard-normal-cdf",

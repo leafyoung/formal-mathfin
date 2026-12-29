@@ -46,7 +46,7 @@ names = [
   # jumps
   "MathFinLib.jumpDiffusionCallPrice", "MathFinLib.jumpDiffusionPutPrice",
   "MathFinLib.jumpDiffusionDigitalPrice", "MathFinLib.mertonCallPrice", "MathFinLib.mertonPutPrice",
-  "MathFinLib.mertonDigitalPrice",
+  "MathFinLib.mertonDigitalPrice", "MathFinLib.vgCallPrice",
   # lattices and early exercise
   "MathFinLib.binomialPrice", "MathFinLib.binomialOptionPriceOnePeriod", "MathFinLib.americanPrice",
   "MathFinLib.bermudanPrice", "MathFinLib.Market.americanPrice",

@@ -33,8 +33,6 @@ prices, as Merton's call is a Poisson mixture of them.
 
 ## Main results
 
-* `integral_exp_vgInner_gaussian`: conditional on the clock value `g ≥ 0`, the exponential
-  moment of the Gaussian part is the Black-Scholes forward factor `e^{(θ + σ²/2)g}`.
 * `integral_exp_vgJoint`: the exponential moment of `X = θG + σ√G·Z` over the joint law is
   `(1/(1 − θν − σ²ν/2))^{T/ν}` — the gamma moment-generating function at `θ + σ²/2`.
 * `integral_exp_vgLogReturnLaw`: the compensator identity `E[e^{rT + ωT + X}] = e^{rT}`.
@@ -58,8 +56,9 @@ function's `√g` at `g < 0` are junk values that no theorem reads.
 * [D. B. Madan, P. P. Carr, E. C. Chang, *The variance gamma process and option
   pricing*][MadanCarrChang1998], §2 for the model and the compensator; the European call as
   an integral of Black-Scholes prices over the gamma density. The printed forms of this
-  module were verified against the open survey [ShenoyKempthorne2025] (the geometric
-  process with `ω(t) = (t/ν)log(1 − νθ − νσ²/2)` and the conditional Gaussian form
+  module were verified against the open survey [Shenoy and Kempthorne
+  (2025)][ShenoyKempthorne2025] (the geometric process with
+  `ω(t) = (t/ν)log(1 − νθ − νσ²/2)` and the conditional Gaussian form
   `X(t; θ, σ | γt = g) = θg + σW_g`), since the primary is paywalled here.
 * [R. C. Merton, *Option pricing when underlying stock returns are discontinuous*][Merton1976],
   the Poisson-mixture template this module parallels.
@@ -141,29 +140,6 @@ lemma measurable_vgLogReturn (r ω θ σ T : ℝ) :
   (by unfold vgLogReturn; fun_prop :
     Continuous fun p : ℝ × ℝ ↦ vgLogReturn r ω θ σ T p.1 p.2).measurable
 
-/-- Conditional on the clock value `g ≥ 0`, the exponential moment of the Gaussian part of
-the log return is the Black-Scholes forward factor: `∫ z, e^{θg + σ√g·z} ∂N(0,1)
-= e^{(θ + σ²/2)g}` — the Gaussian moment-generating function at `σ√g` with the square
-resolved against `g ≥ 0`. -/
-private theorem integral_exp_vgInner_gaussian (θ σ g : ℝ) (hg : 0 ≤ g) :
-    ∫ z, rexp (θ * g + σ * Real.sqrt g * z) ∂(gaussianReal 0 1) = rexp ((θ + σ ^ 2 / 2) * g) := by
-  have hsq : (σ * Real.sqrt g) ^ 2 = σ ^ 2 * g := by
-    rw [mul_pow, Real.sq_sqrt hg]
-  have step1 : ∫ z, rexp (θ * g + σ * Real.sqrt g * z) ∂(gaussianReal 0 1)
-      = rexp (θ * g) * ∫ z, rexp ((σ * Real.sqrt g) * z) ∂(gaussianReal 0 1) := by
-    rw [← integral_const_mul (r := rexp (θ * g)) (f := fun z ↦ rexp ((σ * Real.sqrt g) * z))]
-    refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
-    exact Real.exp_add _ _
-  have step2 : ∫ z, rexp ((σ * Real.sqrt g) * z) ∂(gaussianReal 0 1)
-      = rexp ((σ * Real.sqrt g) ^ 2 / 2) := by
-    have h2 := congrFun (mgf_id_gaussianReal (μ := (0 : ℝ)) (v := (1 : ℝ≥0))) (σ * Real.sqrt g)
-    simp only [mgf, id_eq] at h2
-    rw [h2]
-    simp
-  rw [step1, step2, hsq, ← Real.exp_add]
-  congr 1
-  ring
-
 /-- The clock is almost surely nonnegative: the gamma density vanishes on the negative
 half-line. -/
 private theorem ae_vgClock_nonneg (T ν : ℝ) :
@@ -194,13 +170,6 @@ private theorem ae_vgClock_pos (T ν : ℝ) :
   filter_upwards [ae_vgClock_nonneg T ν, hnonzero] with g h1 h2
   exact lt_of_le_of_ne h1 (Ne.symm h2)
 
-/-- The gamma-mgf rate condition `s < 1/ν` is the model's compensator condition
-`θν + σ²ν/2 < 1` at `s = θ + σ²/2`. -/
-private theorem lt_one_div_of_compensator {θ σ ν : ℝ} (hν : 0 < ν)
-    (h : θ * ν + σ ^ 2 * ν / 2 < 1) : θ + σ ^ 2 / 2 < 1 / ν := by
-  field_simp
-  linarith
-
 /-- The exponential of the zero-rate part of the variance-gamma log return is integrable
 over the joint clock-Gaussian law. -/
 private theorem integrable_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 < T)
@@ -221,21 +190,31 @@ private theorem integrable_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0
       ((vgClock T ν).prod (gaussianReal 0 1)) :=
     (by fun_prop : Measurable fun p : ℝ × ℝ ↦ θ * p.1 + σ * Real.sqrt p.1 * p.2)
       |>.exp.aestronglyMeasurable
+  have hrate : θ + σ ^ 2 / 2 < 1 / ν := by field_simp; linarith
   have hintg : Integrable (fun g ↦ rexp ((θ + σ ^ 2 / 2) * g)) (vgClock T ν) := by
     refine (mgf_pos_iff (X := id) (μ := vgClock T ν) (t := θ + σ ^ 2 / 2)).mp ?_
     simp only [vgClock]
     rw [GammaPoissonMixturePgf.mgf_id_gammaMeasure (a := T / ν) (r := 1 / ν) (by positivity)
-      (by positivity) (lt_one_div_of_compensator hν h)]
-    exact Real.rpow_pos_of_pos
-      (div_pos (by positivity) (by linarith [lt_one_div_of_compensator hν h])) _
+      (by positivity) hrate]
+    exact Real.rpow_pos_of_pos (div_pos (by positivity) (by linarith)) _
   have hnorm : (fun g ↦ ∫ z, ‖rexp (θ * g + σ * Real.sqrt g * z)‖ ∂(gaussianReal 0 1))
       =ᵐ[vgClock T ν] (fun g ↦ rexp ((θ + σ ^ 2 / 2) * g)) := by
     filter_upwards [ae_vgClock_nonneg T ν] with g hg
     have heq : ∀ z : ℝ, ‖rexp (θ * g + σ * Real.sqrt g * z)‖
         = rexp (θ * g + σ * Real.sqrt g * z) := fun z ↦ by
       rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    rw [integral_congr_ae (Filter.Eventually.of_forall heq),
-      integral_exp_vgInner_gaussian θ σ g hg]
+    have hinner : ∫ z, rexp (θ * g + σ * Real.sqrt g * z) ∂(gaussianReal 0 1)
+        = rexp ((θ + σ ^ 2 / 2) * g) := by
+      have hsq : (σ * Real.sqrt g) ^ 2 = σ ^ 2 * g := by
+        rw [mul_pow, Real.sq_sqrt hg]
+      have hsplit : ∀ z : ℝ, rexp (θ * g + σ * Real.sqrt g * z)
+          = rexp (θ * g) * rexp ((σ * Real.sqrt g) * z) := fun z ↦ Real.exp_add _ _
+      rw [integral_congr_ae (Filter.Eventually.of_forall hsplit), integral_const_mul,
+        integral_exp_mul_gaussianReal (σ * Real.sqrt g) 0 1]
+      simp only [NNReal.coe_one, zero_mul, hsq, ← Real.exp_add]
+      congr 1
+      ring
+    rw [integral_congr_ae (Filter.Eventually.of_forall heq), hinner]
   simp only [vgJoint]
   rw [integrable_prod_iff hmeas]
   have hnorm' : ∀ᵐ g ∂(vgClock T ν), ‖rexp ((θ + σ ^ 2 / 2) * g)‖
@@ -256,7 +235,7 @@ private theorem integrable_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0
     ((by fun_prop : Measurable fun z : ℝ ↦ θ * g + σ * Real.sqrt g * z)
       |>.exp.aestronglyMeasurable) ?_
   refine Filter.Eventually.of_forall fun z ↦ ?_
-  show ‖rexp (θ * g) * rexp ((σ * Real.sqrt g) * z)‖
+  change ‖rexp (θ * g) * rexp ((σ * Real.sqrt g) * z)‖
     = ‖rexp (θ * g + σ * Real.sqrt g * z)‖
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _),
     abs_of_pos (Real.exp_pos _), abs_of_pos (Real.exp_pos _), Real.exp_add]
@@ -281,9 +260,18 @@ private theorem integral_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 <
   have hiter : (fun g : ℝ ↦ ∫ z, rexp (θ * g + σ * Real.sqrt g * z) ∂(gaussianReal 0 1))
       =ᵐ[vgClock T ν] (fun g : ℝ ↦ rexp ((θ + σ ^ 2 / 2) * g)) := by
     filter_upwards [ae_vgClock_nonneg T ν] with g hg
-    exact integral_exp_vgInner_gaussian θ σ g hg
+    have hsq : (σ * Real.sqrt g) ^ 2 = σ ^ 2 * g := by
+      rw [mul_pow, Real.sq_sqrt hg]
+    have hsplit : ∀ z : ℝ, rexp (θ * g + σ * Real.sqrt g * z)
+        = rexp (θ * g) * rexp ((σ * Real.sqrt g) * z) := fun z ↦ Real.exp_add _ _
+    rw [integral_congr_ae (Filter.Eventually.of_forall hsplit), integral_const_mul,
+      integral_exp_mul_gaussianReal (σ * Real.sqrt g) 0 1]
+    simp only [NNReal.coe_one, zero_mul, hsq, ← Real.exp_add]
+    congr 1
+    ring
   rw [MeasureTheory.integral_congr_ae hiter]
   -- the iterated integral reads e^{(θ+σ²/2)g} against the clock; the value is the mgf
+  have hrate : θ + σ ^ 2 / 2 < 1 / ν := by field_simp; linarith
   have hval : ∫ g, rexp ((θ + σ ^ 2 / 2) * g) ∂(vgClock T ν)
       = (1 / (1 - θ * ν - σ ^ 2 * ν / 2)) ^ (T / ν) := by
     rw [show (∫ g, rexp ((θ + σ ^ 2 / 2) * g) ∂(vgClock T ν))
@@ -291,7 +279,7 @@ private theorem integral_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 <
       show (mgf id (vgClock T ν) (θ + σ ^ 2 / 2))
         = mgf id (gammaMeasure (T / ν) (1 / ν)) (θ + σ ^ 2 / 2) from rfl,
       GammaPoissonMixturePgf.mgf_id_gammaMeasure (a := T / ν) (r := 1 / ν) (by positivity)
-        (by positivity) (lt_one_div_of_compensator hν h)]
+        (by positivity) hrate]
     have hνpos : (0 : ℝ) < ν := hν
     congr 1
     field_simp
@@ -340,7 +328,7 @@ theorem integral_exp_vgLogReturnLaw (r θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 
       (Filter.Eventually.of_forall fun p ↦ ?_)
     have hadd : r * T + vgOmega θ σ ν * T + θ * p.1 + σ * Real.sqrt p.1 * p.2
         = (r * T + vgOmega θ σ ν * T) + (θ * p.1 + σ * Real.sqrt p.1 * p.2) := by ring
-    show rexp (r * T + vgOmega θ σ ν * T + θ * p.1 + σ * Real.sqrt p.1 * p.2)
+    change rexp (r * T + vgOmega θ σ ν * T + θ * p.1 + σ * Real.sqrt p.1 * p.2)
         = rexp (r * T + vgOmega θ σ ν * T) * rexp (θ * p.1 + σ * Real.sqrt p.1 * p.2)
     rw [hadd, Real.exp_add]
   have hc : 0 < 1 - θ * ν - σ ^ 2 * ν / 2 := by linarith
@@ -370,7 +358,7 @@ private theorem integrable_exp_vgLogReturnLaw (r θ σ ν T : ℝ) (hν : 0 < ν
     (by rw [hval]; positivity) |>.congr'
       ((by fun_prop : Measurable rexp).aestronglyMeasurable) ?_
   refine Filter.Eventually.of_forall fun y ↦ ?_
-  show ‖rexp (1 * y)‖ = ‖rexp y‖
+  change ‖rexp (1 * y)‖ = ‖rexp y‖
   rw [Real.norm_eq_abs, Real.norm_eq_abs, one_mul]
 
 /-- The expected variance-gamma terminal price is the risk-free growth of the spot:
@@ -391,7 +379,8 @@ theorem isPricingMeasure_vgMarket (S_0 r θ σ ν T : ℝ) (hν : 0 < ν)
   have hTnn : 0 < T.toNNReal := by simpa using hT
   have hcoe : (T.toNNReal : ℝ) = T := Real.coe_toNNReal _ hT.le
   simp only [VarianceGamma.market]
-  refine Market.isPricingMeasure_oneDate Measure.absolutelyContinuous_rfl Measure.absolutelyContinuous_rfl
+  refine Market.isPricingMeasure_oneDate Measure.absolutelyContinuous_rfl
+    Measure.absolutelyContinuous_rfl
     ((integrable_exp_vgLogReturnLaw r θ σ ν T hν hT h).const_mul S_0) ?_
   rw [integral_const_mul, integral_exp_vgLogReturnLaw r θ σ ν T hν hT h, hcoe]
 

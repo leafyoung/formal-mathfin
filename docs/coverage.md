@@ -27,13 +27,15 @@ Report `reduced_core` and `placeholder` separately. **Spec-with-axiomatized-conc
 ## The variance-gamma call as a gamma mixture of Black-Scholes prices (2026-12-30)
 
 - `mf-variance-gamma-compensator` proves the compensator identity of the variance-gamma
-  model. For the gamma clock `G ~ Gamma(T/ν, 1/ν)`, an independent standard Gaussian `Z`,
-  `X = θG + σ√G·Z` and the compensator rate `ω = log(1 − θν − σ²ν/2)/ν` under the condition
-  `θν + σ²ν/2 < 1`, the total log return `rT + ωT + X` has law the pushforward of the
-  product of the clock law and the standard Gaussian law, and its exponential integrates
-  to the risk-free growth `exp(rT)` — the gamma moment-generating function at `θ + σ²/2`
-  composed with the Gaussian one. The same identity on the spot factor gives
-  `E[S_T] = S₀ exp(rT)` for the terminal price `S_T = S₀ exp(rT + ωT + X)`.
+  model and the pricing measure it buys. For the gamma clock `G ~ Gamma(T/ν, 1/ν)`, an
+  independent standard Gaussian `Z`, `X = θG + σ√G·Z` and the compensator rate
+  `ω = log(1 − θν − σ²ν/2)/ν` under the condition `θν + σ²ν/2 < 1`, the total log return
+  `rT + ωT + X` has law the pushforward of the product of the clock law and the standard
+  Gaussian law, and its exponential integrates to the risk-free growth `exp(rT)` — the
+  gamma moment-generating function at `θ + σ²/2` composed with the Gaussian one. The same
+  identity on the spot factor gives `E[S_T] = S₀ exp(rT)` for the terminal price
+  `S_T = S₀ exp(rT + ωT + X)`, and it is what makes the reference law a pricing measure of
+  the one-date variance-gamma market (`isPricingMeasure_vgMarket`).
 - `mf-variance-gamma-call-mixture` prices the European call in the one-date
   variance-gamma market. The reference law is a pricing measure under the compensator
   condition, and the call value is the expectation over the clock of the Black-Scholes
