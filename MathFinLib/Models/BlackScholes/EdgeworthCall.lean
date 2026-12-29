@@ -203,4 +203,203 @@ lemma gaussianPDFReal_shift_self (σ d : ℝ) :
   simp only [NNReal.coe_one, mul_one, sub_zero]
   rw [show (σ - d - σ) ^ 2 = d ^ 2 from by ring]
 
+/-! ### Integrability and the base integral -/
+
+/-- A quartic polynomial times a Gaussian density is integrable on `ℝ`: linearity over the
+power moments (`integrable_pow_mul_gaussianPDFReal_m_volume`). -/
+private lemma integrable_quartic_gaussianPDFReal_m (m c4 c3 c2 c1 c0 : ℝ) :
+    Integrable (fun z : ℝ ↦ (c4 * z ^ 4 + c3 * z ^ 3 + c2 * z ^ 2 + c1 * z + c0)
+        * gaussianPDFReal m 1 z) volume := by
+  have hexp : (fun z : ℝ ↦ (c4 * z ^ 4 + c3 * z ^ 3 + c2 * z ^ 2 + c1 * z + c0)
+        * gaussianPDFReal m 1 z)
+      = fun z : ℝ ↦ c4 * (z ^ 4 * gaussianPDFReal m 1 z)
+        + c3 * (z ^ 3 * gaussianPDFReal m 1 z) + c2 * (z ^ 2 * gaussianPDFReal m 1 z)
+        + c1 * (z * gaussianPDFReal m 1 z) + c0 * gaussianPDFReal m 1 z := by
+    funext z; ring
+  have h := (((((integrable_pow_mul_gaussianPDFReal_m_volume m 4).const_mul c4).add
+    ((integrable_pow_mul_gaussianPDFReal_m_volume m 3).const_mul c3)).add
+    ((integrable_pow_mul_gaussianPDFReal_m_volume m 2).const_mul c2)).add
+    ((integrable_pow_mul_gaussianPDFReal_m_volume m 1).const_mul c1)).add
+    ((integrable_gaussianPDFReal m 1).const_mul c0)
+  have hcongr : ((((((fun x : ℝ ↦ c4 * (x ^ 4 * gaussianPDFReal m 1 x))
+        + fun x : ℝ ↦ c3 * (x ^ 3 * gaussianPDFReal m 1 x))
+      + fun x : ℝ ↦ c2 * (x ^ 2 * gaussianPDFReal m 1 x))
+    + fun x : ℝ ↦ c1 * (x ^ 1 * gaussianPDFReal m 1 x))
+  + fun x : ℝ ↦ c0 * gaussianPDFReal m 1 x))
+      =ᵐ[volume] fun z : ℝ ↦ c4 * (z ^ 4 * gaussianPDFReal m 1 z)
+        + c3 * (z ^ 3 * gaussianPDFReal m 1 z) + c2 * (z ^ 2 * gaussianPDFReal m 1 z)
+        + c1 * (z * gaussianPDFReal m 1 z) + c0 * gaussianPDFReal m 1 z := by
+    filter_upwards with z
+    simp only [Pi.add_apply, pow_one]
+  rw [hexp]
+  exact h.congr hcongr
+
+/-- The strike-weight conversion `K·ϕ(d̃ − σ) = S₀·e^{μ+σ²/2}·ϕ(d̃)`: the exponential factor
+`e^{σ·d̃} = (S₀/K)·e^{μ+σ²}` from the definition of `d̃` absorbs the strike, and is what makes
+the strike piece of every correction integral collapse into the asset piece. -/
+private lemma strike_pdf_convert (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ : ℝ) :
+    K * gaussianPDFReal 0 1 (edgeworthDtilde S_0 K μ σ - σ)
+      = S_0 * Real.exp (μ + σ ^ 2 / 2) * gaussianPDFReal 0 1 (edgeworthDtilde S_0 K μ σ) := by
+  set d := edgeworthDtilde S_0 K μ σ with hd
+  have hexp : Real.exp (σ * d) = S_0 / K * Real.exp (μ + σ ^ 2) := by
+    rw [hd, edgeworthDtilde]
+    rw [show σ * ((Real.log (S_0 / K) + μ + σ ^ 2) / σ)
+        = Real.log (S_0 / K) + μ + σ ^ 2 from by
+        rw [mul_div_cancel₀ (Real.log (S_0 / K) + μ + σ ^ 2) hσ.ne']]
+    rw [Real.exp_add, Real.exp_add, Real.exp_log (div_pos hS_0 hK), Real.exp_add]
+    ring
+  have hsplit : Real.exp (-(d - σ) ^ 2 / 2)
+      = Real.exp (-(d ^ 2) / 2) * Real.exp (σ * d - σ ^ 2 / 2) := by
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  have h1 : K * Real.exp (σ * d) = S_0 * Real.exp (μ + σ ^ 2) := by
+    rw [hexp, ← mul_assoc, mul_div_cancel₀ S_0 hK.ne']
+  have hKexp : K * Real.exp (σ * d - σ ^ 2 / 2) = S_0 * Real.exp (μ + σ ^ 2 / 2) := by
+    rw [show (σ * d - σ ^ 2 / 2) = σ * d + -(σ ^ 2 / 2) from by ring, Real.exp_add,
+      ← mul_assoc, h1, mul_assoc, ← Real.exp_add]
+    congr 1
+    ring
+  unfold gaussianPDFReal
+  simp only [NNReal.coe_one, mul_one, sub_zero]
+  calc K * ((Real.sqrt (2 * π))⁻¹ * rexp (-(d - σ) ^ 2 / 2))
+      = (K * rexp (σ * d - σ ^ 2 / 2)) * ((Real.sqrt (2 * π))⁻¹ * rexp (-(d ^ 2) / 2)) := by
+        rw [hsplit]; ring
+    _ = S_0 * rexp (μ + σ ^ 2 / 2) * ((Real.sqrt (2 * π))⁻¹ * rexp (-(d ^ 2) / 2)) := by
+        rw [hKexp]
+
+/-- The base piece of the decomposition: the payoff integrated against the plain standard-normal
+density is the Black-Scholes call at rate `μ + σ²/2` and maturity one — `bs_call_formula` at the
+mapped parameters — i.e. `S₀·e^{μ+σ²/2}·Φ(d̃) − K·Φ(d̃−σ)`. -/
+private lemma baseIntegral_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ : ℝ) :
+    ∫ z : ℝ, max (S_0 * Real.exp (μ + σ * z) - K) 0 * gaussianPDFReal 0 1 z
+      = S_0 * Real.exp (μ + σ ^ 2 / 2) * Phi (edgeworthDtilde S_0 K μ σ)
+        - K * Phi (edgeworthDtilde S_0 K μ σ - σ) := by
+  have hd1 : bsd1 S_0 K (μ + σ ^ 2 / 2) σ 1 = edgeworthDtilde S_0 K μ σ := by
+    unfold bsd1 edgeworthDtilde
+    rw [Real.sqrt_one, mul_one]
+    ring
+  have hd2 : bsd2 S_0 K (μ + σ ^ 2 / 2) σ 1 = edgeworthDtilde S_0 K μ σ - σ := by
+    rw [bsd2, hd1]
+    rw [show σ * Real.sqrt (1 : ℝ) = σ from by rw [Real.sqrt_one, mul_one]]
+  have hterm : bsTerminal S_0 (μ + σ ^ 2 / 2) σ 1 = fun z : ℝ ↦ S_0 * Real.exp (μ + σ * z) := by
+    funext z
+    rw [bsTerminal, show ((μ + σ ^ 2 / 2 - σ ^ 2 / 2) * 1 + σ * Real.sqrt 1 * z)
+        = μ + σ * z from by rw [Real.sqrt_one]; ring]
+  have h := bs_call_formula (Q := gaussianReal 0 1) (S_0 := S_0) (K := K)
+    (r := μ + σ ^ 2 / 2) (σ := σ) (T := 1) (Z := fun z : ℝ ↦ z)
+    ⟨⟨hS_0, hσ, one_pos, HasLaw.id⟩, hK⟩
+  rw [hterm] at h
+  simp only [mul_one] at h
+  rw [integral_gaussianReal_eq_integral_smul (μ := 0) (v := 1) one_ne_zero] at h
+  simp only [smul_eq_mul] at h
+  rw [hd1, hd2] at h
+  have hfun : (fun z : ℝ ↦ gaussianPDFReal 0 1 z * (Real.exp (-(μ + σ ^ 2 / 2))
+        * max (S_0 * Real.exp (μ + σ * z) - K) 0))
+      = fun z : ℝ ↦ Real.exp (-(μ + σ ^ 2 / 2))
+        * (max (S_0 * Real.exp (μ + σ * z) - K) 0 * gaussianPDFReal 0 1 z) := by
+    funext z; ring
+  rw [hfun, integral_const_mul] at h
+  have hA0 : Real.exp (μ + σ ^ 2 / 2) * Real.exp (-(μ + σ ^ 2 / 2)) = 1 := by
+    have h := Real.exp_add (μ + σ ^ 2 / 2) (-(μ + σ ^ 2 / 2))
+    rw [show ((μ + σ ^ 2 / 2) + -(μ + σ ^ 2 / 2)) = 0 from by ring] at h
+    rw [← h, Real.exp_zero]
+  calc ∫ z : ℝ, max (S_0 * Real.exp (μ + σ * z) - K) 0 * gaussianPDFReal 0 1 z
+      = Real.exp (μ + σ ^ 2 / 2) * (Real.exp (-(μ + σ ^ 2 / 2))
+          * (∫ z : ℝ, max (S_0 * Real.exp (μ + σ * z) - K) 0 * gaussianPDFReal 0 1 z)) := by
+        rw [← mul_assoc, hA0, one_mul]
+    _ = Real.exp (μ + σ ^ 2 / 2) * (S_0 * Phi (edgeworthDtilde S_0 K μ σ)
+          - K * Real.exp (-(μ + σ ^ 2 / 2)) * Phi (edgeworthDtilde S_0 K μ σ - σ)) := by
+        rw [h]
+    _ = S_0 * Real.exp (μ + σ ^ 2 / 2) * Phi (edgeworthDtilde S_0 K μ σ)
+          - K * Phi (edgeworthDtilde S_0 K μ σ - σ) := by
+        rw [mul_sub]
+        simp only [mul_assoc, mul_left_comm, mul_comm, hA0, mul_one]
+
+/-! ### Standard-normal partial moments of the Hermite polynomials -/
+
+/-- `∫_(a,∞) z³·ϕ(z) dz = (a²+2)·ϕ(a)` — the centered third partial moment at mean zero. -/
+private lemma integral_cube_mul_gaussianPDFReal_Ioi (a : ℝ) :
+    ∫ z in Set.Ioi a, z ^ 3 * gaussianPDFReal 0 1 z
+      = (a ^ 2 + 2) * gaussianPDFReal 0 1 a := by
+  have heq : (fun z : ℝ ↦ (z - 0) ^ 3 * gaussianPDFReal 0 1 z)
+      = fun z : ℝ ↦ z ^ 3 * gaussianPDFReal 0 1 z := by
+    funext z; simp
+  rw [← heq, integral_sub_id_cube_mul_gaussianPDFReal_m_Ioi 0 a]
+  simp
+
+/-- `∫_(a,∞) z⁴·ϕ(z) dz = (a³+3a)·ϕ(a) + 3·Φ(−a)` — the centered fourth partial moment at
+mean zero. -/
+private lemma integral_pow_four_mul_gaussianPDFReal_Ioi (a : ℝ) :
+    ∫ z in Set.Ioi a, z ^ 4 * gaussianPDFReal 0 1 z
+      = (a ^ 3 + 3 * a) * gaussianPDFReal 0 1 a + 3 * Phi (-a) := by
+  have heq : (fun z : ℝ ↦ (z - 0) ^ 4 * gaussianPDFReal 0 1 z)
+      = fun z : ℝ ↦ z ^ 4 * gaussianPDFReal 0 1 z := by
+    funext z; simp
+  rw [← heq, integral_sub_id_pow_four_mul_gaussianPDFReal_m_Ioi 0 a]
+  simp
+
+/-- `∫_(a,∞) z²·ϕ(z) dz = a·ϕ(a) + Φ(−a)` — the centered second partial moment at mean zero,
+in the tail form. -/
+private lemma integral_sq_mul_gaussianPDFReal_Ioi_tail (a : ℝ) :
+    ∫ z in Set.Ioi a, z ^ 2 * gaussianPDFReal 0 1 z
+      = a * gaussianPDFReal 0 1 a + Phi (-a) := by
+  have heq : (fun z : ℝ ↦ (z - 0) ^ 2 * gaussianPDFReal 0 1 z)
+      = fun z : ℝ ↦ z ^ 2 * gaussianPDFReal 0 1 z := by
+    funext z; simp
+  rw [← heq, integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi 0 a]
+  simp
+
+/-- Partial moment of `He₃` against the standard normal: `∫_(a,∞) (z³−3z)·ϕ(z) dz = (a²−1)·ϕ(a)`
+(the centered third partial moment at mean zero minus three times the first). -/
+private lemma integral_he3_gaussianPDFReal_Ioi (a : ℝ) :
+    ∫ z in Set.Ioi a, (z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z
+      = (a ^ 2 - 1) * gaussianPDFReal 0 1 a := by
+  have hfun : (fun z : ℝ ↦ (z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)
+      = fun z : ℝ ↦ z ^ 3 * gaussianPDFReal 0 1 z - 3 * (z * gaussianPDFReal 0 1 z) := by
+    funext z; ring
+  have hint2 : IntegrableOn (fun z : ℝ ↦ 3 * (z * gaussianPDFReal 0 1 z)) (Set.Ioi a) volume := by
+    have h1 : (fun z : ℝ ↦ 3 * (z * gaussianPDFReal 0 1 z))
+        = fun z : ℝ ↦ 3 * (z ^ 1 * gaussianPDFReal 0 1 z) := by
+      funext z; rw [pow_one]
+    rw [h1]
+    exact ((integrable_pow_mul_gaussianPDFReal_m_volume 0 1).const_mul 3).integrableOn
+  rw [hfun, integral_sub
+    ((integrable_pow_mul_gaussianPDFReal_m_volume 0 3).integrableOn) hint2,
+    integral_cube_mul_gaussianPDFReal_Ioi, integral_const_mul,
+    integral_id_mul_gaussianPDFReal_Ioi]
+  ring
+
+/-- Partial moment of `He₄` against the standard normal: `∫_(a,∞) (z⁴−6z²+3)·ϕ(z) dz
+= (a³−3a)·ϕ(a)` — the fourth partial moment at mean zero, with the `Φ(−a)` terms cancelling. -/
+private lemma integral_he4_gaussianPDFReal_Ioi (a : ℝ) :
+    ∫ z in Set.Ioi a, (z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z
+      = (a ^ 3 - 3 * a) * gaussianPDFReal 0 1 a := by
+  have hfun : (fun z : ℝ ↦ (z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)
+      = fun z : ℝ ↦ z ^ 4 * gaussianPDFReal 0 1 z
+        - (6 * (z ^ 2 * gaussianPDFReal 0 1 z) - 3 * gaussianPDFReal 0 1 z) := by
+    funext z; ring
+  have hint1 : IntegrableOn (fun z : ℝ ↦ z ^ 4 * gaussianPDFReal 0 1 z) (Set.Ioi a) volume :=
+    (integrable_pow_mul_gaussianPDFReal_m_volume 0 4).integrableOn
+  have hintq : IntegrableOn (fun z : ℝ ↦ 6 * (z ^ 2 * gaussianPDFReal 0 1 z)
+      - 3 * gaussianPDFReal 0 1 z) (Set.Ioi a) volume := by
+    have h2 : (fun z : ℝ ↦ 6 * (z ^ 2 * gaussianPDFReal 0 1 z) - 3 * gaussianPDFReal 0 1 z)
+        = fun z : ℝ ↦ (6 * z ^ 2 - 3) * gaussianPDFReal 0 1 z := by
+      funext z; ring
+    have h3 : (fun z : ℝ ↦ (6 * z ^ 2 - 3) * gaussianPDFReal 0 1 z)
+        = fun z : ℝ ↦ (0 * z ^ 4 + 0 * z ^ 3 + 6 * z ^ 2 + 0 * z + -3)
+            * gaussianPDFReal 0 1 z := by
+      funext z; ring
+    rw [h2, h3]
+    exact (integrable_quartic_gaussianPDFReal_m 0 0 0 6 0 (-3)).integrableOn
+  have hintsq : IntegrableOn (fun z : ℝ ↦ 6 * (z ^ 2 * gaussianPDFReal 0 1 z)) (Set.Ioi a) volume :=
+    ((integrable_pow_mul_gaussianPDFReal_m_volume 0 2).const_mul 6).integrableOn
+  have hintc : IntegrableOn (fun z : ℝ ↦ 3 * gaussianPDFReal 0 1 z) (Set.Ioi a) volume :=
+    ((integrable_gaussianPDFReal 0 1).const_mul 3).integrableOn
+  rw [hfun, integral_sub hint1 hintq, integral_sub hintsq hintc,
+    integral_pow_four_mul_gaussianPDFReal_Ioi, integral_const_mul,
+    integral_sq_mul_gaussianPDFReal_Ioi_tail, integral_const_mul,
+    integral_gaussianPDFReal_m_Ioi]
+  ring
+
 end MathFinLib

@@ -371,7 +371,7 @@ private lemma tendsto_pow_mul_gaussianPDFReal_atTop (j : ℕ) :
 the `j`-th moment of `N(m,1)` exists (`memLp_id_gaussianReal`), transferred through the
 withDensity identification of the Gaussian law (the general-power sibling of
 `integrable_id_mul_gaussianPDFReal_m_volume`). -/
-private lemma integrable_pow_mul_gaussianPDFReal_m_volume (m : ℝ) (j : ℕ) :
+lemma integrable_pow_mul_gaussianPDFReal_m_volume (m : ℝ) (j : ℕ) :
     Integrable (fun z : ℝ ↦ z ^ j * gaussianPDFReal m 1 z) volume := by
   rcases eq_or_ne j 0 with rfl | hj
   · simpa [pow_zero] using integrable_gaussianPDFReal m 1
