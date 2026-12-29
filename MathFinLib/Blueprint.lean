@@ -4161,6 +4161,23 @@ attribute [blueprint "thm:merton-series"
   n\delta^2/T}$. -/)]
   MathFinLib.mertonCallFormula_eq_tsum
 
+attribute [blueprint "thm:variance-gamma-call"
+  (title := "Variance-gamma European call")
+  (statement := /-- In the variance-gamma model with interest rate $r$ the price at $T$ under
+  the pricing measure is $S_T = S_0 \exp(rT + \omega T + X_T)$, $S_0 > 0$, where
+  $X_t = \theta G_t + \sigma W_{G_t}$ is a Brownian motion with drift run on an independent
+  gamma process $G$ with $\mathbb{E} G_t = t$ and $\operatorname{Var} G_t = \nu t$
+  ($\sigma, \nu > 0$), and $\omega = \log(1 - \theta\nu - \sigma^2\nu/2)/\nu$ with
+  $\theta\nu + \sigma^2\nu/2 < 1$. Then $\mathbb{E}[S_T] = S_0 e^{rT}$, and for $K > 0$
+  and $T > 0$ the call price $e^{-rT}\,\mathbb{E}[(S_T - K)^+]$ is the expectation over
+  $G_T$ of the Black--Scholes call price at rate $r$ and maturity $T$ with spot
+  $S_0 \exp(\omega T + \theta G_T + \sigma^2 G_T/2)$ and total variance $\sigma^2 G_T$:
+  the compensator identity is `MathFinLib.integral_exp_vgLogReturnLaw`, the expected terminal
+  price is `MathFinLib.integral_vgTerminal`, the reference law prices the one-date market
+  (`MathFinLib.isPricingMeasure_vgMarket`), and the mixture is
+  `MathFinLib.vgCallPrice_eq_mixture`. -/)]
+  MathFinLib.vgCallPrice_eq_mixture
+
 -- ===== valuation/term: Term structures =====
 
 attribute [blueprint "thm:schwartz-commodity-futures"

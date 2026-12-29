@@ -893,6 +893,22 @@ namespace MathFinLib.AxiomAudit
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.merton_put_call_parity
 
+/-- info: 'MathFinLib.integral_exp_vgLogReturnLaw' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.integral_exp_vgLogReturnLaw
+
+/-- info: 'MathFinLib.integral_vgTerminal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.integral_vgTerminal
+
+/-- info: 'MathFinLib.isPricingMeasure_vgMarket' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.isPricingMeasure_vgMarket
+
+/-- info: 'MathFinLib.vgCallPrice_eq_mixture' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.vgCallPrice_eq_mixture
+
 -- Merton dominance + classic display; Markov path law (2026-06-06): jump
 -- risk is never free (spot convexity + compensation identity), the
 -- Λ′ = Λ(1+k) textbook display (rate-shift identity), and Saporito 1.1.2

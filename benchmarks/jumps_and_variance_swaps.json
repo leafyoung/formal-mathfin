@@ -2137,6 +2137,54 @@
       }
     },
     {
+      "id": "mf-variance-gamma-compensator",
+      "name": "Variance-Gamma Compensator: the Gamma-Clock Log Return Integrates to the Risk-Free Growth",
+      "description": "With the gamma clock G ~ Gamma(T/ν, 1/ν) (shape T/ν, rate 1/ν), a standard Gaussian Z independent of it, X = θG + σ√G·Z and the compensator rate ω = log(1 − θν − σ²ν/2)/ν under the condition θν + σ²ν/2 < 1: the total log return of the variance-gamma model over [0, T] is rT + ωT + X, its law is the pushforward of the product of the clock law and the standard Gaussian law, and the compensator identity E[exp(rT + ωT + X)] = exp(rT) holds — the exponential of the total log return integrates to the risk-free growth, which is what makes the reference law a pricing measure. The same identity with the spot factor gives E[S_T] = S₀exp(rT) for the terminal price S_T = S₀exp(rT + ωT + X).",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.Jumps.VarianceGamma\n\nopen MeasureTheory ProbabilityTheory Real\nopen scoped NNReal\n\n/-- **The variance-gamma compensator identity** and the expected terminal price. -/\ntheorem variance_gamma_compensator_thm (S_0 r θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 < T)\n    (h : θ * ν + σ ^ 2 * ν / 2 < 1) :\n    ∫ y, rexp y ∂(MathFinLib.vgLogReturnLaw r (MathFinLib.vgOmega θ σ ν) θ σ T ν)\n        = rexp (r * T) ∧\n      ∫ y, S_0 * rexp y ∂(MathFinLib.vgLogReturnLaw r (MathFinLib.vgOmega θ σ ν) θ σ T ν)\n        = S_0 * rexp (r * T) :=\n  ⟨MathFinLib.integral_exp_vgLogReturnLaw r θ σ ν T hν hT h,\n    MathFinLib.integral_vgTerminal S_0 r θ σ ν T hν hT h⟩\n"
+      },
+      "metadata": {
+        "reference": "D. B. Madan, P. P. Carr and E. C. Chang (1998), §2: the risk-neutral variance-gamma model and its compensator",
+        "citations": [
+          {
+            "key": "MadanCarrChang1998"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof at one date. The law of the total log return is the pushforward of the product measure vgClock T ν × N(0,1) under (g, z) ↦ rT + ωT + θg + σ√g·z, so the independence of clock and Gaussian driver is the product structure rather than a hypothesis on jointly defined random variables; the exponential moment of the zero-rate part is the gamma moment-generating function at θ + σ²/2 (mgf_id_gammaMeasure) composed with the Gaussian mgf. No gamma subordinator process over time is constructed and no intermediate-time law is claimed. The value at clock 0, a null set under the clock, carries junk conditional parameters and is read almost everywhere.",
+        "provenance": {
+          "model": "GLM-5.3",
+          "note": "Drafted by ZCode/GLM-5.3 under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-variance-gamma-call-mixture",
+      "name": "The Variance-Gamma Call as a Gamma Mixture of Black-Scholes Prices",
+      "description": "In the one-date variance-gamma market — the sample space is the line of log returns with the variance-gamma log-return law as reference measure, the asset is quoted at S₀e^{rt} before T and is S₀e^y at T, the numéraire is the money market e^{rt} — the reference law prices the market under the compensator condition θν + σ²ν/2 < 1, and for a positive strike K and maturity T > 0 the European call is worth the expectation over the gamma clock of the Black-Scholes price at rate r and maturity T, at the conditional spot S₀exp(ωT + θG + σ²G/2) and the conditional volatility σ√(G/T): the total variance over the horizon is σ²G, and the maturity stays T because the Black-Scholes formula discounts over it. The integrability of the discounted payoff comes from the spot bound E[exp(ωT + X)] = 1, which is the compensator identity.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.Jumps.VarianceGamma\n\nopen MeasureTheory ProbabilityTheory Real\nopen scoped NNReal\n\n/-- **The variance-gamma call as a gamma mixture of Black-Scholes prices**, priced by the\nreference law of the one-date market. -/\ntheorem variance_gamma_call_mixture_thm (S_0 K r θ σ ν T : ℝ) (hS_0 : 0 < S_0) (hK : 0 < K)\n    (hσ : 0 < σ) (hν : 0 < ν) (hT : 0 < T) (h : θ * ν + σ ^ 2 * ν / 2 < 1) :\n    (MathFinLib.VarianceGamma.market S_0 r (MathFinLib.vgOmega θ σ ν) θ σ T ν).IsPricingMeasure\n        T.toNNReal\n        (MathFinLib.vgLogReturnLaw r (MathFinLib.vgOmega θ σ ν) θ σ T ν) ∧\n      MathFinLib.vgCallPrice S_0 K r (MathFinLib.vgOmega θ σ ν) θ σ T ν\n        = ∫ g, MathFinLib.bsCallFormula K r (MathFinLib.vgCondVol σ T g)\n            (MathFinLib.vgSpot S_0 (MathFinLib.vgOmega θ σ ν) θ σ T g) T ∂(MathFinLib.vgClock T ν) :=\n  ⟨MathFinLib.isPricingMeasure_vgMarket S_0 r θ σ ν T hν hT h,\n    MathFinLib.vgCallPrice_eq_mixture S_0 K r (MathFinLib.vgOmega θ σ ν) θ σ ν T hS_0 hK hσ hν hT h⟩\n"
+      },
+      "metadata": {
+        "reference": "D. B. Madan, P. P. Carr and E. C. Chang (1998): the European call as an integral of Black-Scholes prices over the gamma density",
+        "citations": [
+          {
+            "key": "MadanCarrChang1998"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof at one date. The price is the reference-law valuation of the one-date market, which is an arbitrage-free price because the reference law is a pricing measure (isPricingMeasure_vgMarket, proved in the same module from the compensator identity). The mixture is the integral against the gamma clock vgClock T ν of the closed-form Black-Scholes price bsCallFormula at the conditional parameters; at the clock value g = 0, a null set under the clock, the conditional parameters are junk and the identity is read almost everywhere. Only the law of the terminal price is modelled: no variance-gamma process over time, no process-level change of measure, and no put, digital or characteristic-function pricing.",
+        "provenance": {
+          "model": "GLM-5.3",
+          "note": "Drafted by ZCode/GLM-5.3 under the contributor's direction."
+        }
+      }
+    },
+    {
       "id": "mf-jump-diffusion-price-equation",
       "name": "The Price of Merton's Jump-Diffusion Solves dS = S₋ dX",
       "description": "Let W be a Brownian motion with continuous paths, N a Poisson process of rate Λ and J₀, J₁, … log-jump sizes of law ν which drive a jump-diffusion for a filtration complete for P. Let X_t = (r − k) t + σ W_t + ∑_{i<N_t} (e^{Jᵢ} − 1) be the returns and S_t = S₀ exp((r − σ²/2) t − k t + σ W_t + ∑_{i<N_t} Jᵢ) the price. Then S_t = S₀ + ∫₀ᵗ S₋ dX for all t, almost surely, and S_t is the terminal price of the library's one-date model at the maturity t. If S₀ ≠ 0 and e^J is integrable, the discounted price e^{−rt} S_t is a martingale if and only if k = Λ(E[e^J] − 1).",

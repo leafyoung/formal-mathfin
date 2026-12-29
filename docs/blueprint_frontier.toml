@@ -69,13 +69,6 @@ family = "diffusions"
 core = ["mf-heynen-kat-independent-bs-factor"]
 
 [[node]]
-label = "thm:variance-gamma-call"
-title = "Variance-gamma European call"
-statement = "In the variance-gamma model with interest rate r, the price at T under the pricing measure is S_T = S₀ exp(rT + ωT + X_T), S₀ > 0, where X_t = θG_t + σW_{G_t} is a Brownian motion W with drift run on an independent gamma process G with E G_t = t and Var G_t = νt (σ, ν > 0), and ω = log(1 − θν − σ²ν/2)/ν with θν + σ²ν/2 < 1. Then E[S_T] = S₀e^(rT), and for K > 0 and T > 0 the call price e^(−rT) E[(S_T − K)⁺] is the expectation over G_T of the Black–Scholes call price at rate r and maturity T with spot S₀ exp(ωT + θG_T + σ²G_T/2) and total variance σ²G_T."
-uses = ["thm:bs-call"]
-area = "valuation/jumps"
-family = "jumps"
-[[node]]
 label = "thm:stefan-uniqueness"
 title = "Stefan uniqueness with accumulating jumps"
 statement = "MF-OP-002 (Blore and Hambly 2026; resolution reported, not in Lean): whether the physical solution of the supercooled Stefan problem is unique when the jumps of the loss process accumulate at time zero."

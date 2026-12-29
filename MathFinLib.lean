@@ -1028,6 +1028,9 @@ public import MathFinLib.Models.Jumps.MertonPrices
 -- and the classic Λ′ = Λ(1+k) display (rate-shift identity)
 public import MathFinLib.Models.Jumps.MertonDominance
 public import MathFinLib.Models.Jumps.MertonClassicDisplay
+-- Madan-Carr-Chang variance gamma: gamma clock, compensator identity, one-date
+-- market, and the European call as a gamma mixture of Black-Scholes prices
+public import MathFinLib.Models.Jumps.VarianceGamma
 -- Merton's model derived: the jump-diffusion terminal price (Gaussian diffusion,
 -- Poisson count, i.i.d. lognormal jumps) prices to the Poisson mixture
 -- Merton Greeks: delta, gamma, vega as Poisson mixtures of Black–Scholes Greeks

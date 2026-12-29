@@ -397,7 +397,7 @@ theorem isPricingMeasure_vgMarket (S_0 r θ σ ν T : ℝ) (hν : 0 < ν)
 
 /-- The conditional Black-Scholes terminal price at the variance-gamma conditional spot and
 volatility reproduces the variance-gamma terminal price at the clock value `g`. -/
-private theorem bsTerminal_eq_vgTerminal (S_0 r ω θ σ T g z : ℝ) (hσ : 0 < σ) (hT : 0 < T)
+private theorem bsTerminal_eq_vgTerminal (S_0 r ω θ σ T g z : ℝ) (hT : 0 < T)
     (hg : 0 < g) :
     bsTerminal (vgSpot S_0 ω θ σ T g) r (vgCondVol σ T g) T z
       = S_0 * rexp (r * T + ω * T + θ * g + σ * Real.sqrt g * z) := by
@@ -470,7 +470,7 @@ theorem vgCallPrice_eq_mixture (S_0 K r ω θ σ ν T : ℝ) (hS_0 : 0 < S_0) (h
             (bsTerminal (vgSpot S_0 ω θ σ T g) r (vgCondVol σ T g) T (id z) - K) 0 := by
       intro z
       simp only [vgLogReturn, id_eq]
-      rw [bsTerminal_eq_vgTerminal S_0 r ω θ σ T g z hσ hT hg]
+      rw [bsTerminal_eq_vgTerminal S_0 r ω θ σ T g z hT hg]
     rw [MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall hpt),
       show (-(r * T)) = -r * T from by ring]
     exact integral_bsCall_payoff_eq_bsCallFormula
