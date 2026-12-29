@@ -3,6 +3,71 @@
   "alignment_source": "Several works: each entry's `reference` names its source (textbooks, papers and regulatory texts in mathematical finance)",
   "theorems": [
     {
+      "id": "mf-market-hansen-jagannathan-frontier",
+      "name": "Market-wide Hansen–Jagannathan frontier on a finite space",
+      "description": "At a positive riskless return, suppose the finite market admits a signed kernel satisfying the cash and excess-return pricing equations and some asset has a nonzero risk premium. A minimum-variance signed kernel exists, and a tangent portfolio with positive variance attains a maximum Sharpe ratio equal to the kernel volatility divided by its mean.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Choice.Portfolio.MarketSharpeFrontier\n\nopen MeasureTheory ProbabilityTheory MathFinLib\nopen scoped NNReal\n\ntheorem market_hansen_jagannathan_frontier_export {ι Ω : Type*} [Fintype ι] [Finite Ω]\n    [MeasurableSpace Ω] [MeasurableSingletonClass Ω] {M : Market ι Ω}\n    [IsProbabilityMeasure M.P] {T : ℝ≥0} {rf : ℝ} {m₀ : Ω → ℝ}\n    (h₀ : M.IsSignedSDF T rf m₀) (hrf : 0 < rf)\n    (hμ : ∃ i, (∫ ω, (M.grossReturn i T ω - rf) ∂M.P) ≠ 0) :\n    ∃ m : Ω → ℝ, ∃ w : ι → ℝ,\n      let R (i : ι) (ω : Ω) := M.grossReturn i T ω - rf\n      let X := M.portfolioExcessReturn T rf w\n      M.IsSignedSDF T rf m ∧\n      (∀ k, M.IsSignedSDF T rf k → Var[m; M.P] ≤ Var[k; M.P]) ∧\n      IsTangentPortfolioN (fun i ↦ ∫ ω, R i ω ∂M.P)\n        (Matrix.of (fun i j ↦ cov[R i, R j; M.P])) w ∧\n      0 < Var[X; M.P] ∧\n      sharpeRatio (∫ ω, X ω ∂M.P) 0 √(Var[X; M.P]) = √(Var[m; M.P]) / (1 / rf) ∧\n      ∀ v, 0 < Var[M.portfolioExcessReturn T rf v; M.P] →\n        sharpeRatio (∫ ω, M.portfolioExcessReturn T rf v ω ∂M.P) 0\n          √(Var[M.portfolioExcessReturn T rf v; M.P]) ≤\n        sharpeRatio (∫ ω, X ω ∂M.P) 0 √(Var[X; M.P]) := by\n  obtain ⟨m, w, hm, hmin, -, htan, hpos, heq, hbest⟩ :=\n    Market.exists_hansenJagannathanFrontier h₀ hrf hμ\n  exact ⟨m, w, hm, hmin, htan, hpos, heq, hbest⟩\n"
+      },
+      "metadata": {
+        "reference": "Section II",
+        "citations": [
+          {
+            "key": "HansenJagannathan1991",
+            "locator": "Section II"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Finite states, finite traded assets and unrestricted portfolio weights. The variance minimum uses all signed kernels with the fixed cash normalization."
+      }
+    },
+    {
+      "id": "mf-finite-consumption-duality",
+      "name": "Finite-date consumption utility duality and attainment",
+      "description": "In an arbitrage-free market with finitely many states and assets, full support and asset prices discounted at positive deterministic gross returns, take positive initial capital, a common Inada utility and positive date weights summing to one. The normalized consumption utility value equals the infimum of the dual value plus normalized capital times the dual scale. An adapted consumption stream funded through the horizon attains the primal value.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Choice.Utility.FiniteConsumptionDuality\n\nopen MeasureTheory Filter Set MathFinLib MathFinLib.FiniteConsumption\n\ntheorem finite_consumption_duality_export {Ω F : Type*} [Finite Ω]\n    {mΩ : MeasurableSpace Ω} [MeasurableSingletonClass Ω]\n    {𝓕 : Filtration ℕ mΩ} {P : Measure Ω} [IsProbabilityMeasure P]\n    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]\n    [MeasurableSpace F] [BorelSpace F] {S : ℕ → Ω → F} {T : ℕ}\n    {r : ℕ → ℝ} {w : Fin (T + 1) → ℝ} {U : ℝ → ℝ} {x : ℝ}\n    (hP : ∀ ω, 0 < P {ω}) (hS : ∀ i ≤ T, StronglyMeasurable[𝓕 i] (S i))\n    (hNA : NoArbitrage 𝓕 P S T) (hr : ∀ j < T, 0 < 1 + r j)\n    (hw : ∀ i, 0 < w i) (hws : ∑ i, w i = 1) (hU : IsInadaUtility U) (hx : 0 < x) :\n    let μ := stateLaw 𝓕 w P\n    let A := polarL0 μ (lawDensities μ (pricingLaws 𝓕 P S T r))\n    let z := x / discountMass r T\n    (primalUtilityValue μ U A z =\n      ⨅ y ∈ Ioi (0 : ℝ), (dualUtilityValue μ U (polarL0 μ A) y + ((z * y : ℝ) : EReal))) ∧\n    ∃ C : ℕ → Ω → ℝ, (∀ i ≤ T, Measurable[𝓕 i] (C i)) ∧ IsFunded 𝓕 P S T r x C ∧\n      erealIntegral μ (fun a ↦ extendedUtility U (allocation C a)) =\n        primalUtilityValue μ U A z := by\n  obtain ⟨hdual, _, _, _, _, _, _, _, C, hC, _, hfund, _, _, hval, _⟩ :=\n    exists_optimal hP hS hNA hr hw hws hU hx\n  exact ⟨hdual, C, hC, hfund, hval⟩\n"
+      },
+      "metadata": {
+        "chapter": 14,
+        "reference": "O. Mostovyi, Necessary and sufficient conditions in the problem of optimal investment with intermediate consumption, Theorems 2.3 and 3.2 (finite-date setting).",
+        "citations": [
+          {
+            "key": "Mostovyi2015IntermediateConsumption",
+            "locator": "Theorems 2.3 and 3.2"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Finite dates and finitely many full-support states with a common Inada utility. Pricing on dated information atoms uses deterministic discount factors and equivalent martingale measures. Capital is divided by the sum of the discount factors. This is the deterministic finite-date case of consumption duality."
+      }
+    },
+    {
+      "id": "mf-dynamic-consumption-budget",
+      "name": "A robust budget for a solvent consumption stream and bequest",
+      "description": "A finite-horizon arbitrage-free market with finitely many assets and positive deterministic gross risk-free returns finances an adapted nonnegative consumption stream and a nonnegative discounted terminal bequest from constant capital with nonnegative wealth after each withdrawal exactly when every equivalent martingale measure integrating the total discounted liability values it at most at that capital.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Choice.Utility.ConsumptionBudget\n\nopen MeasureTheory Filter MathFinLib MathFinLib.DCF\n\ntheorem dynamic_consumption_budget {Ω F : Type*} {mΩ : MeasurableSpace Ω}\n    {𝓕 : Filtration ℕ mΩ} {P : Measure Ω} [IsProbabilityMeasure P]\n    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]\n    [MeasurableSpace F] [BorelSpace F] {S : ℕ → Ω → F} {T : ℕ}\n    {r : ℕ → ℝ} {C : ℕ → Ω → ℝ} {B : Ω → ℝ} {x : ℝ}\n    (hS : ∀ t ≤ T, StronglyMeasurable[𝓕 t] (S t)) (hNA : NoArbitrage 𝓕 P S T)\n    (hr : ∀ i < T, 0 < 1 + r i) (hC : ∀ i ≤ T, Measurable[𝓕 i] (C i))\n    (hC₀ : ∀ᵐ ω ∂P, ∀ i ≤ T, 0 ≤ C i ω)\n    (hB : Measurable[𝓕 T] B) (hB₀ : 0 ≤ᵐ[P] B) :\n    (∃ φ : ℕ → Ω → F, (∀ t < T, StronglyMeasurable[𝓕 t] (φ (t + 1))) ∧\n      (∀ n ≤ T, 0 ≤ᵐ[P] fun ω ↦ x + martingaleTransform φ S n ω -\n        discountedPayments r C n ω) ∧\n      B ≤ᵐ[P] fun ω ↦ x + martingaleTransform φ S T ω - discountedPayments r C T ω) ↔\n    ∀ Q, IsEMM 𝓕 P S T Q → Integrable (discountedPayments r C T + B) Q →\n      ∫ ω, (discountedPayments r C T + B) ω ∂Q ≤ x :=\n  exists_solvent_consumption_iff_forall_integral_le hS hNA hr hC hC₀ hB hB₀\n"
+      },
+      "metadata": {
+        "chapter": 14,
+        "reference": "H. Föllmer and A. Schied, Stochastic Finance, Chapter 5.",
+        "citations": [
+          {
+            "key": "FollmerSchied",
+            "locator": "Chapter 5"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Feasibility for a prescribed nonnegative stream and bequest on the given filtration. Date-zero payments are included. Positions are predictable and may be unbounded, and the probability space and market completeness are unrestricted. Consumption preferences and their optimisation are separate questions."
+      }
+    },
+    {
       "id": "mf-markowitz-variance-factored",
       "name": "Two-Asset Markowitz Variance Factorization",
       "description": "Completing the square: when D = σ₁² − 2ρσ₁σ₂ + σ₂² is nonzero, Var(w) = D·(w − w*)² + V_min for every weight w, where w* = (σ₂² − ρσ₁σ₂)/D is the minimum-variance weight and V_min = σ₁²σ₂²(1 − ρ²)/D.",
@@ -2643,6 +2708,112 @@
         "difficulty": "advanced",
         "formalization_status": "full",
         "formalization_scope": "Full formal proof of the statement as written. The budget is an inequality, both for the market with costs and for the market without spread. The price X need not be adapted or a semimartingale: the two budgets are pathwise integrals. Lives in MathFinLib/Pricing/ProportionalCosts.lean. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-prospect-value-parameter-boundary",
+      "name": "On the Boundary of the Parameter Range a Behavioural Investor Has an Infinite Value",
+      "domain": "mathematical_finance",
+      "description": "An investor of cumulative prospect theory has the utilities x^(1/4) of gains and x^(1/2) of losses and distorts probabilities by p^(1/2) and p, so that α < β and α/γ = β/δ for the four powers. There is a market with two dates, bounded price increments and uniform no-arbitrage in which some holding in the second period has finite distorted losses and infinite distorted gains, and bounded holdings have values above every bound. So the conditions α < β and α/γ ≤ β/δ, known to be necessary, are not sufficient. The market is the one with which Carassus and Rásonyi show that the second condition is necessary. Whether α < β and α/γ < β/δ suffice is not treated.",
+      "code": {
+        "lean": "import MathFinLib.Choice.Portfolio.BehaviouralWellPosedness\n\nopen MeasureTheory ProbabilityTheory MathFinLib\nopen scoped ENNReal\n\n/-- The powers `α = 1/4`, `β = 1/2` of the utilities and `γ = 1/2`, `δ = 1` of the distortions satisfy\n`α < β` and `α / γ = β / δ`. In some market with two dates, bounded increments and uniform\nno-arbitrage, a holding `θ` in the second period has finite distorted losses and infinite distorted\ngains, and bounded holdings have values above every natural number. -/\ntheorem prospect_value_infinite_at_parameter_boundary :\n    ∃ (P : Measure (ℝ × ℝ)) (_ : IsProbabilityMeasure P)\n      (𝓕 : Filtration ℕ (inferInstance : MeasurableSpace (ℝ × ℝ))) (ΔS : ℕ → ℝ × ℝ → ℝ),\n      let uGain : ℝ → ℝ := fun x ↦ x ^ (1 / 4 : ℝ)\n      let uLoss : ℝ → ℝ := fun x ↦ x ^ (1 / 2 : ℝ)\n      let wGain : ℝ → ℝ := fun p ↦ p ^ (1 / 2 : ℝ)\n      let wLoss : ℝ → ℝ := fun p ↦ p ^ (1 : ℝ)\n      (∀ t, Measurable[𝓕 t] (ΔS t)) ∧ (∀ t, ∀ᵐ ω ∂P, |ΔS t ω| ≤ 1) ∧\n      HasUniformNoArbitrageStep P 𝓕 ΔS 0 (1 / 2) (1 / 4) ∧\n      HasUniformNoArbitrageStep P 𝓕 ΔS 1 1 (1 / 2) ∧\n      IsPowerBoundedPreference (1 / 4) (1 / 2) (1 / 2) 1 uGain uLoss wGain wLoss ∧\n      (∃ θ : ℝ × ℝ → ℝ, Measurable[𝓕 1] θ ∧\n        prospectPart P wLoss uLoss (fun ω ↦ max (-(θ ω * ΔS 2 ω)) 0) < ∞ ∧\n        prospectPart P wGain uGain (fun ω ↦ max (θ ω * ΔS 2 ω) 0) = ∞) ∧\n      ∀ M : ℕ, ∃ θ : ℝ × ℝ → ℝ, Measurable[𝓕 1] θ ∧ (∃ C, ∀ ω, |θ ω| ≤ C) ∧\n        prospectPart P wLoss uLoss (fun ω ↦ max (-(θ ω * ΔS 2 ω)) 0) < ∞ ∧\n        prospectPart P wGain uGain (fun ω ↦ max (θ ω * ΔS 2 ω) 0) < ∞ ∧\n        prospectPart P wLoss uLoss (fun ω ↦ max (-(θ ω * ΔS 2 ω)) 0) + M <\n          prospectPart P wGain uGain (fun ω ↦ max (θ ω * ΔS 2 ω) 0) :=\n  exists_prospectPart_gain_eq_top_at_parameter_boundary"
+      },
+      "metadata": {
+        "reference": "M. Rásonyi and J. G. Rodríguez-Villarreal, Optimal investment under behavioural criteria: a dual approach, Banach Center Publications 104 (2015); arXiv:1405.3812v2, p. 4, before Theorem 3.2",
+        "citations": [
+          {
+            "key": "RasonyiRodriguezVillarreal2015",
+            "locator": "p. 4 of arXiv v2, before Theorem 3.2: whether the two conditions are sufficient"
+          },
+          {
+            "key": "CarassusRasonyi2015",
+            "locator": "Section 3 (arXiv:1107.1617v3): the market of the example, used there for α/γ > β/δ"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written. It answers MF-OP-051 on the boundary α/γ = β/δ only; the record stays open for α/γ < β/δ. Lives in MathFinLib/Choice/Portfolio/BehaviouralWellPosedness.lean. The first price increment is uniform on [−1, 1] and the second is ±1 with a fair independent sign, zero capital and zero benchmark, as in Carassus and Rásonyi. The investor holds 16^m shares in the second period with probability of order 4^(−m) m^(−3/2), read off the first increment. prospectPart is one side of the value, the distorted tail integral with values in [0, ∞]; without distortion it is an expected utility (prospectPart_id_eq_expectedUtility). Uniform no-arbitrage in each period gives no arbitrage in the sense of the fundamental theorem (noArbitrage_of_hasUniformNoArbitrageStep). LIMITS: one choice of the four powers, one asset and two dates. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-thin-market-equilibrium-unique",
+      "name": "The Thin Risk-Sharing Market Has Exactly One Nash Equilibrium",
+      "domain": "mathematical_finance",
+      "description": "Finitely many traders, at least two, have risk tolerances δ_i > 0 and pre-transaction betas β_i that sum to one, and each reports a tolerance in [0, ∞]. There is exactly one profile of reports with a positive total in which every report is the best response to the total of the others, for all betas. Anthropelos, Kardaras and Vichos proved it when at most one beta exceeds one and conjectured the general case. The best response is given by their formula. The equilibrium prices and allocations, and the case of no aggregate exposure, are not treated.",
+      "code": {
+        "lean": "import MathFinLib.Risk.ThinRiskSharing\n\nopen Finset MathFinLib\nopen scoped ENNReal\n\n/-- For risk tolerances `δ i > 0` and betas `β i` that sum to `1` there is exactly one profile `θ` of\nreports with a positive total in which every report is the best response `best (δ i) (β i)` to the\ntotal of the others. -/\ntheorem thin_market_equilibrium_unique {ι : Type*} [Fintype ι]\n    [DecidableEq ι] (hcard : 2 ≤ Fintype.card ι) (δ β : ι → ℝ) (hδ : ∀ i, 0 < δ i)\n    (hβ : ∑ i, β i = 1) :\n    let best (δ β : ℝ) (T : ℝ≥0∞) : ℝ≥0∞ :=\n      if T = ∞ then ENNReal.ofReal (δ * (1 + β))\n      else if T = 0 then ∞\n      else if β ≤ -1 then 0\n      else if β < 1 + T.toReal / δ then\n        ENNReal.ofReal (δ * T.toReal * (1 + β) / (T.toReal + δ * (1 - β)))\n      else ∞\n    ∃! θ : ι → ℝ≥0∞, 0 < ∑ i, θ i ∧ ∀ i, θ i = best (δ i) (β i) (∑ j ∈ univ.erase i, θ j) := by\n  obtain ⟨θ, h, hu⟩ := ThinMarket.existsUnique_isEquilibrium hcard hδ hβ\n  exact ⟨θ, ⟨h.total_pos, h.eq_bestResponse⟩, fun θ' h' ↦ hu θ' ⟨h'.1, h'.2⟩⟩"
+      },
+      "metadata": {
+        "reference": "M. Anthropelos, C. Kardaras and G. Vichos, Effective risk aversion in thin risk-sharing markets, Mathematical Finance 30(4) (2020), Theorem 3.4 and the footnote to it; arXiv:1707.05096v2",
+        "citations": [
+          {
+            "key": "AnthropelosKardarasVichos2020",
+            "locator": "Definition 3.1 and Theorem 3.4; the general case is the conjecture in the footnote (footnote 3 of arXiv v2). The proof here is not from the paper"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written; it solves MF-OP-087, whose pinned statement is Catedra/MF_OP_087/Challenge.lean. Lives in MathFinLib/Risk/ThinRiskSharing.lean. The best response is the source's (2.3) for a finite positive total of the others and (2.6) for an infinite one; at the total 0 it is ∞ for every beta, which the source sets for β > 1, and in an equilibrium only such a trader faces the total 0 (IsEquilibrium.one_lt_of_others_eq_zero). With one normal security and exponential utilities the best response is proved to be the unique maximiser of the trader's certainty equivalent (forall_neg_entropicRisk_postTradePosition_le_iff). So in an equilibrium no trader gains by another report when the others report a finite positive total (IsEquilibrium.neg_entropicRisk_postTradePosition_le). LIMITS: the derivation from the market is for one security; prices, allocations and the comparison with the competitive equilibrium are not treated. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-additive-portfolio-generation",
+      "name": "Additive master equation with self-financing holdings",
+      "domain": "mathematical_finance",
+      "description": "Continuous semimartingale market weights and a twice differentiable generator admit predictable self-financing holdings. Their wealth equals the generator at the current weights plus its integrated Hessian correction.",
+      "code": {
+        "lean": "import MathFinLib.Choice.Portfolio.FunctionalGeneration\n\nopen scoped NNReal ENNReal\nopen MathFinLib\nopen MeasureTheory ProbabilityTheory Set\nopen MathFinLib.FilteredIto MathFinLib.ItoIntegralL2\nvariable {ι Ω : Type*} [Fintype ι] [DecidableEq ι] {m : MeasurableSpace Ω}\n  {P : Measure Ω} {𝓕 : Filtration ℝ≥0 m} {μ : ι → ℝ≥0 → Ω → ℝ}\n\ntheorem additive_master_equation_benchmark [IsFiniteMeasure P] [𝓕.IsComplete P]\n    (hμ : ∀ i, IsSemimartingale 𝓕 P (μ i)) (hc : ∀ i ω, Continuous (μ i · ω))\n    (hs : ∀ᵐ ω ∂P, ∀ t, ∑ i, μ i t ω = 1) {D : Set (ι → ℝ)} (hD : IsOpen D)\n    (hd : ∀ᵐ ω ∂P, ∀ t, (μ · t ω) ∈ D) {G : (ι → ℝ) → ℝ} (hG : ContDiffOn ℝ 2 G D)\n    {v : ℝ} (h0 : ∀ᵐ ω ∂P, G (μ · 0 ω) = v) :\n    (\n      let H := fun i (z : ℝ≥0 × Ω) ↦ pd G i (μ · z.1 z.2)\n      let Y := sumInt 𝓕 P μ H\n      ∃ φ, IsVectorIntegral 𝓕 P μ φ Y ∧ ∀ᵐ ω ∂P, ∀ t,\n        ∑ i, μ i t ω * φ i (t, ω) = v + Y t ω ∧\n        v + Y t ω = G (μ · t ω) + generatedDrift 𝓕 P μ G t ω ∧\n        ∀ i, φ i (t, ω) = H i (t, ω) + (v + Y t ω - ∑ j, μ j t ω * H j (t, ω))) :=\n  MathFinLib.additive_master_equation hμ hc hs hD hd hG h0\n"
+      },
+      "metadata": {
+        "reference": "KaratzasRuf2017",
+        "citations": [
+          {
+            "key": "KaratzasRuf2017"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Additive smooth generation on an open domain, with deterministic initial generator value. The formula includes the actual holdings, marked wealth and vector trading integral."
+      }
+    },
+    {
+      "id": "mf-entropy-generated-outperformance",
+      "name": "Unit-capital entropy portfolio and its realized variation threshold",
+      "domain": "mathematical_finance",
+      "description": "For pointwise positive continuous semimartingale weights with positive deterministic initial entropy, self-financing wealth starts at one, stays nonnegative, and exceeds one whenever the entropy variation exceeds the initial entropy.",
+      "code": {
+        "lean": "import MathFinLib.Choice.Portfolio.EntropyGeneration\n\nopen scoped NNReal ENNReal\nopen MathFinLib\nopen MeasureTheory Set\nvariable {ι : Type*} [Fintype ι]\n\ntheorem entropy_relative_wealth_benchmark {Ω : Type*} {m : MeasurableSpace Ω}\n    {P : Measure Ω} {𝓕 : Filtration ℝ≥0 m} [IsFiniteMeasure P] [𝓕.IsComplete P]\n    {μ : ι → ℝ≥0 → Ω → ℝ} (hμ : ∀ i, IsSemimartingale 𝓕 P (μ i))\n    (hc : ∀ i ω, Continuous (μ i · ω)) (hs : ∀ᵐ ω ∂P, ∀ t, ∑ i, μ i t ω = 1)\n    (hp : ∀ t ω i, 0 < μ i t ω) {v : ℝ} (hv : 0 < v)\n    (h0 : ∀ᵐ ω ∂P, weightEntropy (μ · 0 ω) = v) :\n    ∃ φ Y, IsVectorIntegral 𝓕 P μ φ Y ∧ ∀ᵐ ω ∂P, ∀ t,\n      ∑ i, μ i t ω * φ i (t, ω) = 1 + Y t ω ∧\n      1 + Y t ω = (weightEntropy (μ · t ω) + entropyVariation 𝓕 P μ t ω) / v ∧\n      0 ≤ 1 + Y t ω ∧ (v < entropyVariation 𝓕 P μ t ω → 1 < 1 + Y t ω) :=\n  MathFinLib.entropy_relative_wealth hμ hc hs hp hv h0\n"
+      },
+      "metadata": {
+        "reference": "KaratzasRuf2017",
+        "citations": [
+          {
+            "key": "KaratzasRuf2017"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Additive generation in market units. Wealth is current entropy plus half the sum of reciprocal-weighted quadratic variations, divided by initial entropy."
+      }
+    },
+    {
+      "id": "mf-multiplicative-portfolio-master-equation",
+      "name": "Multiplicative Functional Portfolio Master Equation",
+      "domain": "mathematical_finance",
+      "description": "A positive smooth generator of continuous semimartingale market weights yields predictable self-financing holdings and positive relative wealth. Its log equals log generator value plus the integral of the reciprocal generator against the additive correction.",
+      "code": {
+        "lean": "import MathFinLib.Choice.Portfolio.MultiplicativeGeneration\n\nopen scoped NNReal ENNReal\nopen MathFinLib\nopen MeasureTheory ProbabilityTheory Set MathFinLib.FilteredIto\nvariable {ι Ω : Type*} [Fintype ι] [DecidableEq ι] {m : MeasurableSpace Ω} {P : Measure Ω}\n  [IsFiniteMeasure P] {𝓕 : Filtration ℝ≥0 m} [𝓕.IsComplete P] {μ : ι → ℝ≥0 → Ω → ℝ}\n\ntheorem multiplicative_master_equation_benchmark\n    (hμ : ∀ i, IsSemimartingale 𝓕 P (μ i)) (hc : ∀ i ω, Continuous (μ i · ω))\n    (hs : ∀ᵐ ω ∂P, ∀ t, ∑ i, μ i t ω = 1) {D : Set (ι → ℝ)} (hD : IsOpen D)\n    (hd : ∀ t ω, (μ · t ω) ∈ D) {G : (ι → ℝ) → ℝ} (hG : ContDiffOn ℝ 2 G D)\n    (hpos : ∀ x ∈ D, 0 < G x) {v : ℝ} (h0 : ∀ᵐ ω ∂P, G (μ · 0 ω) = v) :\n    ∃ (Γ A V : ℝ≥0 → Ω → ℝ) (φ : ι → ℝ≥0 × Ω → ℝ),\n      IsFiniteVariationProcess 𝓕 Γ ∧ IsFiniteVariationProcess 𝓕 A ∧\n      IsVectorIntegral 𝓕 P μ φ (fun t ω ↦ V t ω - v) ∧\n      ∀ᵐ ω ∂P, ∀ t,\n        Γ t ω = generatedDrift 𝓕 P μ G t ω ∧\n        A t ω = stochInt 𝓕 P Γ (fun z ↦ (G (μ · z.1 z.2))⁻¹) t ω ∧\n        0 < V t ω ∧ V t ω = G (μ · t ω) * Real.exp (A t ω) ∧\n        Real.log (V t ω) = Real.log (G (μ · t ω)) + A t ω ∧\n        (∑ i, μ i t ω * φ i (t, ω)) = V t ω ∧\n        ∀ i, φ i (t, ω) = Real.exp (A t ω) *\n          (pd G i (μ · t ω) + G (μ · t ω) - ∑ j, μ j t ω * pd G j (μ · t ω)) :=\n  MathFinLib.multiplicative_master_equation hμ hc hs hD hd hG hpos h0\n"
+      },
+      "metadata": {
+        "reference": "KaratzasRuf2017",
+        "citations": [
+          {
+            "key": "KaratzasRuf2017"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "The paths stay in the open domain and the generator is positive there. Initial generator value is constant almost surely. Both corrections have continuous locally finite-variation versions."
       }
     }
   ]

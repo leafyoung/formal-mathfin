@@ -45,6 +45,12 @@ variable {T : Measure ℝ} [IsProbabilityMeasure T]
 
 /-! ### The rotation of the circle -/
 
+/-- A set squeezed between `Y` and `Y` with one extra point has the Lebesgue measure of `Y`. -/
+lemma volume_eq_of_subset_insert {X Y : Set ℝ} {a : ℝ} (h : X ⊆ insert a Y) (h' : Y ⊆ X) :
+    volume X = volume Y :=
+  le_antisymm ((measure_mono h).trans
+    (by rw [insert_eq]; exact (measure_union_le _ _).trans (by simp))) (measure_mono h')
+
 /-- For `x ∈ (0, 1)` and `c ∈ [0, 1)`, off `x + c = 1`, the fractional part `Int.fract (x + c)`
 is the representative in `(0, 1]` of the point the rotation `x ↦ x + c` sends `x` to on the
 circle. -/

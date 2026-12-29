@@ -13,9 +13,17 @@ def test_the_atlas_holds_against_the_library():
     assert not problems, "\n".join(problems)
 
 
-def test_the_atlas_has_a_hundred_rows_in_its_classes():
+def test_atlas_classes_and_extension_of_original_hundred():
     atlas = ca.load()
-    assert len(atlas["contracts"]) == 100
+    rows = atlas["contracts"]
+    assert len(rows) == 112
+    assert rows[99]["id"] == "event-contract"
+    assert [r["id"] for r in rows[100:]] == [
+        "lp-divergence-insurance", "vault-principal-and-yield", "pool-reserve-income",
+        "utilization-rate-collar", "fixed-funding-swap", "swap-token-delivery",
+        "routed-fill-rebate", "liquidator-position", "treasury-lp-fee-claim", "participation-note",
+        "reverse-convertible", "buffered-participation-note",
+    ]
     keys = [c["key"] for c in atlas["classes"]]
     assert [r["class"] for r in atlas["contracts"]] == sorted(
         (r["class"] for r in atlas["contracts"]), key=keys.index), "rows run class by class"

@@ -38,6 +38,7 @@ the daemon down:
   `lake exe mathfinlib_index decl-index.json`
   `lake exe mathfinlib_index frontier-index.json 1 MathFinLibFrontier`
   `lake exe mathfinlib_index examples-index.json 1 MathFinLibExamples`
+  `lake exe mathfinlib_index --public-api api-index.json`
 
 The optional third argument selects the root. The examples index also reports the constants in
 declaration values, excluding type expressions, and the axioms Lean collects for each declaration.
@@ -45,6 +46,9 @@ The gate follows value dependencies through local helpers to check the worked pr
 connector library `MathFinLibFrontier` (stated, unproved bridges; never imported by `MathFinLib`) is
 indexed on its own, so its statements can be placed against the library's without entering the
 library's own index.
+
+The public API inventory uses Lean's exported environment, so it records the names available
+through ordinary imports. Its structural fingerprints retain implicitness and universe positions.
 -/
 
 public meta section
@@ -223,13 +227,111 @@ def records (names : Array Name) (isIndexed : Name → Bool) (upstream : NameHas
     let some ci := env.find? n | return none
     return some (← record env simps isIndexed upstream client n ci)
 
+/-! ## Public signatures -/
+
+/-- Hash universe occurrences by parameter position, so alpha-renaming is harmless. -/
+private def universeFingerprint (params : List Name) : Level → UInt64
+  | .zero => 0
+  | .succ l => mixHash 1 (universeFingerprint params l)
+  | .max a b => mixHash 2 (mixHash (universeFingerprint params a) (universeFingerprint params b))
+  | .imax a b => mixHash 3 (mixHash (universeFingerprint params a) (universeFingerprint params b))
+  | .param n => mixHash 4 (hash (params.idxOf n))
+  | .mvar id => mixHash 5 (hash id)
+
+/-- A tagged kernel-type fingerprint. `Expr.hash` ignores binder mode and merges the lambda
+and forall tags. Keep those distinctions, de Bruijn indices and universe positions. Ignore
+binder names and elaborator metadata. -/
+private def typeFingerprint (params : List Name) : Expr → UInt64
+  | .bvar i => mixHash 0 (hash i)
+  | .fvar id => mixHash 1 (hash id)
+  | .mvar id => mixHash 2 (hash id)
+  | .sort l => mixHash 3 (universeFingerprint params l)
+  | .const n levels =>
+    mixHash 4 (levels.foldl (fun h l ↦ mixHash h (universeFingerprint params l)) (hash n))
+  | .app f a => mixHash 5 (mixHash (typeFingerprint params f) (typeFingerprint params a))
+  | .lam _ d b info =>
+    mixHash 6 (mixHash info.hash (mixHash (typeFingerprint params d) (typeFingerprint params b)))
+  | .forallE _ d b info =>
+    mixHash 7 (mixHash info.hash (mixHash (typeFingerprint params d) (typeFingerprint params b)))
+  | .letE _ t v b nondep =>
+    mixHash 8 (mixHash (hash nondep) (mixHash (typeFingerprint params t)
+      (mixHash (typeFingerprint params v) (typeFingerprint params b))))
+  | .lit l => mixHash 9 (hash l)
+  | .mdata _ e => typeFingerprint params e
+  | .proj n i e => mixHash 10 (mixHash (hash n) (mixHash (hash i) (typeFingerprint params e)))
+
+/-- The exported kernel kind deliberately uses no environment extensions. -/
+private def exportedKind : ConstantInfo → String
+  | .axiomInfo _ => "axiom"
+  | .defnInfo _ => "def"
+  | .thmInfo _ => "theorem"
+  | .opaqueInfo _ => "opaque"
+  | .quotInfo _ => "quot"
+  | .inductInfo _ => "inductive"
+  | .ctorInfo _ => "constructor"
+  | .recInfo _ => "recursor"
+
+/-- Every content module can be imported directly, even if the umbrella does not re-export it.
+The three aggregator modules are verification or documentation tooling. -/
+private def apiModules (root : Name) : IO (Array Name) := do
+  let rootSource := modToFilePath "." root "lean"
+  unless ← rootSource.pathExists do
+    throw <| IO.userError s!"Public API root source not found: {rootSource}"
+  let dir := rootSource.withExtension ""
+  let files ← if ← dir.pathExists then dir.walkDir else pure #[]
+  let modules ← (files.filter (fun file ↦ file.extension == some "lean")).mapM fun file ↦
+    moduleNameOfFileName file (some ".")
+  return (#[root] ++ (modules.filter fun m ↦ !aggregators.contains m)).qsort Name.lt
+
+/-- Import the root publicly and each content module ordinarily. In the exported view of this
+environment only the umbrella's public import closure is visible. In its ordinary view the
+direct imports contribute their public declarations too, with private contents still unloaded. -/
+def writePublicAPI (outPath : System.FilePath) (root : Name) : IO UInt32 := do
+  let modules ← apiModules root
+  let scope := modules.foldl (fun (s : NameSet) m ↦ s.insert m) {}
+  let imports : Array Import := modules.filterMap fun m ↦
+    if m == root then none else some { module := m, isExported := false }
+  initSearchPath (← findSysroot)
+  let env ← importModules (#[{ module := root }] ++ imports) {} (level := .exported)
+  let reexports ← modules.mapM fun m => do
+    let some i := env.getModuleIdx? m | throw <| IO.userError s!"Public API module not loaded: {m}"
+    let some data := env.header.moduleData[i]? |
+      throw <| IO.userError s!"Public API module data not loaded: {m}"
+    let dependencies := data.imports.filterMap fun imp ↦
+      if imp.isExported && scope.contains imp.module then some imp.module else none
+    return (m.toString, toJson (dependencies.qsort Name.lt))
+  let umbrella := env.setExporting true
+  let declarations := env.constants.map₁.fold (init := []) fun out n ci => Id.run do
+    let some mod := moduleOf env n | return out
+    -- Keep generated constructors, projections and recursors. Drop numbered implementation
+    -- artifacts (matchers, equation lemmas, proof auxiliaries) and names with macro scopes.
+    if !scope.contains mod || n.isInternalDetail || n.hasMacroScopes then return out
+    let fp := mixHash (hash ci.levelParams.length) (typeFingerprint ci.levelParams ci.type)
+    return (n.toString, Json.mkObj [
+      ("module", toJson mod),
+      ("kind", toJson (exportedKind ci)),
+      ("fingerprint", toJson (toString fp)),
+      ("legacy_type_hash", toJson (toString ci.type.hash)),
+      ("umbrella", toJson (umbrella.contains n))]) :: out
+  let revision ← IO.getEnv "MATHFINLIB_INDEX_REVISION"
+  let provenance := revision.toList.map fun rev => ("revision", toJson rev)
+  let json := Json.mkObj ([
+    ("schema", toJson "mathfinlib-public-api-v1"),
+    ("root", toJson root),
+    ("toolchain", toJson Lean.versionString),
+    ("modules", toJson modules),
+    ("reexports", Json.mkObj reexports.toList),
+    ("declarations", Json.mkObj declarations)] ++ provenance)
+  IO.FS.writeFile outPath (json.compress ++ "\n")
+  return 0
+
 end MathFinLibTools.Index
 
 open MathFinLibTools.Index in
 /-- `lake exe mathfinlib_index OUT.json [JOBS] [ROOT]`: pretty-printing the statements is the cost,
 so the declarations are split into `JOBS` slices (default 4) elaborated on separate threads over
 the same, immutable environment. `ROOT` (default `MathFinLib`) is the module loaded and indexed. -/
-unsafe def main (args : List String) : IO UInt32 := do
+private unsafe def writeDeclarationIndex (args : List String) : IO UInt32 := do
   let some outPath := args.head?
     | IO.eprintln "usage: lake exe mathfinlib_index OUT.json [JOBS] [ROOT]"; return 2
   let jobs := max 1 ((args[1]?.bind String.toNat?).getD 4)
@@ -262,3 +364,12 @@ unsafe def main (args : List String) : IO UInt32 := do
   let json := Json.mkObj ([("toolchain", toJson Lean.versionString), ("decls", Json.arr out)] ++ provenance)
   IO.FS.writeFile outPath (json.compress ++ "\n")
   return 0
+
+unsafe def main (args : List String) : IO UInt32 :=
+  match args with
+  | ["--public-api", path] => MathFinLibTools.Index.writePublicAPI path `MathFinLib
+  | ["--public-api", path, root] => MathFinLibTools.Index.writePublicAPI path root.toName
+  | "--public-api" :: _ => do
+    IO.eprintln "usage: lake exe mathfinlib_index --public-api OUT.json [ROOT]"
+    return 2
+  | _ => writeDeclarationIndex args

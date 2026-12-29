@@ -3,6 +3,48 @@
   "alignment_source": "Several works: each entry's `reference` names its source (textbooks, papers and regulatory texts in mathematical finance)",
   "theorems": [
     {
+      "id": "mf-finite-follmer-schweizer",
+      "name": "Finite-state Föllmer–Schweizer decomposition with drift",
+      "description": "A finite-state discounted scalar asset with positive conditional innovation variance admits a backward quadratic hedge of each terminal claim. Its predictable trading gains and orthogonal martingale cost decompose the payoff. At each date the cost increment minimizes the conditional square error for the next recursively determined value.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Pricing.FTAP.FiniteFollmerSchweizer\n\nopen MeasureTheory ProbabilityTheory Filter MathFinLib\nopen MathFinLib.FiniteFollmerSchweizer\n\ntheorem finite_follmer_schweizer_export {Ω : Type*} {m : MeasurableSpace Ω} [Finite Ω]\n    [MeasurableSingletonClass Ω] {P : Measure Ω} [IsFiniteMeasure P]\n    {𝓕 : Filtration ℕ m} {S : ℕ → Ω → ℝ} {T : ℕ} {X : Ω → ℝ}\n    (hS : StronglyAdapted 𝓕 S) (hX : StronglyMeasurable[𝓕 T] X)\n    (hvar : ∀ n < T, ∀ᵐ ω ∂P, 0 < P[(innovation 𝓕 P S n) ^ 2 | 𝓕 n] ω) :\n    ∃ φ L : ℕ → Ω → ℝ, StronglyAdapted 𝓕 (fun n ↦ φ (n + 1)) ∧ L 0 = 0 ∧\n      Martingale (fun n ↦ L (min n T)) 𝓕 P ∧\n      X = value 𝓕 P S T X 0 + martingaleTransform φ S T + L T ∧\n      (∀ n < T, P[(L (n + 1) - L n) * innovation 𝓕 P S n | 𝓕 n] =ᵐ[P] (0 : Ω → ℝ)) ∧\n      ∀ n < T, ∀ v k : Ω → ℝ, StronglyMeasurable[𝓕 n] v → StronglyMeasurable[𝓕 n] k →\n        P[(L (n + 1) - L n) ^ 2 | 𝓕 n] ≤ᵐ[P]\n          P[(value 𝓕 P S T X (n + 1) - v - k * (S (n + 1) - S n)) ^ 2 | 𝓕 n] := by\n  obtain ⟨φ, L, hφ, hzero, hL, -, hrep, horth, hopt⟩ := exists_decomposition hS hX hvar\n  exact ⟨φ, L, hφ, hzero, hL, by simpa only [value_at_maturity] using hrep T le_rfl, horth, hopt⟩\n"
+      },
+      "metadata": {
+        "reference": "Local risk minimization",
+        "citations": [
+          {
+            "key": "FollmerSchweizer1991",
+            "locator": "Local risk minimization"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Finite states and trading dates, one risky asset, and strictly positive conditional innovation variance. The asset may have predictable drift."
+      }
+    },
+    {
+      "id": "mf-finite-efficient-shortfall-hedge",
+      "name": "Efficient convex-shortfall hedge in a finite complete market",
+      "description": "In a finite complete market with a full-support physical law, suppose the capital is positive and below the price of a nonnegative claim. For a convex shortfall loss whose marginal loss is an order isomorphism of the nonnegative reals, the payoff obtained by subtracting the inverse marginal loss at a positively scaled pricing density and flooring at zero attains the risk minimum. A predictable strategy funds it and keeps wealth nonnegative through the horizon.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Choice.Utility.EfficientHedging\n\nopen MeasureTheory ProbabilityTheory MathFinLib Filter Set\nopen scoped NNReal ENNReal\n\ntheorem finite_efficient_shortfall_export {Ω F : Type*} [Finite Ω] {m : MeasurableSpace Ω}\n    [MeasurableSingletonClass Ω] [NormedAddCommGroup F] [InnerProductSpace ℝ F]\n    [CompleteSpace F] {P Q : Measure Ω} [IsProbabilityMeasure P]\n    {𝓕 : Filtration ℕ m} {S : ℕ → Ω → F} {T : ℕ} {H : Ω → ℝ}\n    {L : ℝ → ℝ} {d : ℝ≥0 ≃o ℝ≥0} {x : ℝ}\n    (hC : IsCompleteMarket 𝓕 P S T) (hQ : IsEMM 𝓕 P S T Q) (hT : 𝓕 T = m)\n    (hP : ∀ ω, 0 < P {ω}) (hH : ∀ ω, 0 ≤ H ω) (hL : ConvexOn ℝ (Ici 0) L)\n    (hd : ∀ a : ℝ≥0, HasDerivAt L (d a : ℝ) a)\n    (hx : 0 < x) (hunder : x < ∫ ω, H ω ∂Q) :\n    ∃ (Z : Ω → ℝ) (y : ℝ≥0), (∀ ω, 0 < Z ω) ∧ 0 < y ∧\n      P.withDensity (fun ω ↦ ENNReal.ofReal (Z ω)) = Q ∧\n      let V := efficientShortfallPayoff d H Z y\n      (∫ ω, V ω ∂Q) = x ∧\n      (∃ φ : ℕ → Ω → F, (∀ i < T, StronglyMeasurable[𝓕 i] (φ (i + 1))) ∧\n        (∀ n ≤ T, 0 ≤ᵐ[P] fun ω ↦ x + martingaleTransform φ S n ω) ∧\n        V =ᵐ[P] fun ω ↦ x + martingaleTransform φ S T ω) ∧\n      ∀ W : Ω → ℝ, (∀ ω, 0 ≤ W ω) → (∫ ω, W ω ∂Q) ≤ x →\n        (∫ ω, L (max (H ω - V ω) 0) ∂P) ≤ ∫ ω, L (max (H ω - W ω) 0) ∂P := by\n  obtain ⟨Z, y, hZ, hy, hQZ, hcost, ⟨φ, hφ, -, hwealth, hrep⟩, hopt⟩ :=\n    hC.exists_efficientShortfallHedge hQ hT hP hH hL hd hx hunder\n  exact ⟨Z, y, hZ, hy, hQZ, hcost, ⟨φ, hφ, hwealth, hrep⟩, hopt⟩\n"
+      },
+      "metadata": {
+        "reference": "Section 3",
+        "citations": [
+          {
+            "key": "FollmerLeukert2000",
+            "locator": "Section 3"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Finite states and dates, full terminal information, a complete discounted market, and a convex differentiable loss with an invertible nonnegative marginal loss."
+      }
+    },
+    {
       "id": "mf-triangle-arbitrage-unique",
       "name": "Triangle No-Arbitrage Determines the Third Rate",
       "domain": "mathematical_finance",
@@ -1090,6 +1132,50 @@
         "difficulty": "research",
         "formalization_status": "full",
         "formalization_scope": "Full finite-horizon result for finite-dimensional adapted prices and bounded predictable strategies. No integrability under the reference probability or full terminal information is assumed. The unique law is a restriction to the terminal sigma-algebra."
+      }
+    },
+    {
+      "id": "mf-finite-node-completeness",
+      "name": "Completeness from affine independence at each node",
+      "description": "A finite market with positive terminal node masses, trivial initial information and an equivalent martingale measure is complete exactly when the discounted price vectors of the children of each pre-maturity node are affinely independent.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Pricing.FTAP.FiniteNodeCompleteness\n\nopen MeasureTheory MathFinLib\n\ntheorem finite_node_completeness {Ω F : Type*} {m : MeasurableSpace Ω}\n    [Finite Ω] [MeasurableSingletonClass Ω] [NormedAddCommGroup F]\n    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {𝓕 : Filtration ℕ m}\n    {P Q : Measure Ω} {S : ℕ → Ω → F} {T : ℕ}\n    (hQ : IsEMM 𝓕 P S T Q) (hP : ∀ a : FiltrationAtom 𝓕 T, 0 < P a.1)\n    (h0 : 𝓕 0 = ⊥) :\n    IsCompleteMarket 𝓕 P S T ↔ HasAffinelyIndependentSuccessors 𝓕 S T :=\n  hQ.isCompleteMarket_iff_affineIndependent_successors hP h0\n"
+      },
+      "metadata": {
+        "chapter": 14,
+        "reference": "H. Föllmer and A. Schied, Stochastic Finance, §§ 1.3 and 5.4.",
+        "citations": [
+          {
+            "key": "FollmerSchied",
+            "locator": "§§ 1.3, 5.4"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "The nodes are atoms of the given finite filtration. Completeness is replication of bounded terminal claims by bounded predictable holdings from deterministic cash. Every terminal node has positive reference mass. An individual state inside a positive terminal node may have zero mass."
+      }
+    },
+    {
+      "id": "mf-martingale-transform-node-spanning",
+      "name": "Local spanning gives a predictable martingale representation",
+      "description": "Under an equivalent martingale measure on a finite space, affinely independent successor prices give one predictable strategy whose discounted gains represent a scalar martingale minus its initial value at every date through maturity.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Pricing.FTAP.FiniteNodeCompleteness\n\nopen Filter MeasureTheory MathFinLib\n\ntheorem finite_node_martingale_representation {Ω F : Type*} {m : MeasurableSpace Ω}\n    [Finite Ω] [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]\n    {𝓕 : Filtration ℕ m} {P Q : Measure Ω} {S : ℕ → Ω → F} {T : ℕ}\n    {V : ℕ → Ω → ℝ} (hQ : IsEMM 𝓕 P S T Q) (hV : Martingale V 𝓕 Q)\n    (hspan : HasAffinelyIndependentSuccessors 𝓕 S T) :\n    ∃ φ : ℕ → Ω → F, (∀ t < T, StronglyMeasurable[𝓕 t] (φ (t + 1))) ∧\n      ∀ n ≤ T, V n =ᵐ[Q] fun ω ↦ V 0 ω + martingaleTransform φ S n ω :=\n  hQ.exists_martingaleTransform_of_affineIndependent_successors hV hspan\n"
+      },
+      "metadata": {
+        "chapter": 14,
+        "reference": "H. Föllmer and A. Schied, Stochastic Finance, §§ 5.1 and 5.4.",
+        "citations": [
+          {
+            "key": "FollmerSchied",
+            "locator": "§§ 5.1, 5.4"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "The equality is almost sure under the given equivalent martingale measure at each date through T. Initial information may be nontrivial and the initial value may depend on it. The result uses the existing martingaleTransform and the given filtration."
       }
     },
     {
@@ -2956,6 +3042,201 @@
         "difficulty": "advanced",
         "formalization_status": "full",
         "formalization_scope": "Full formal proof of the statement as written. The first source treats one asset; the second proves a duality for transport under general linear constraints, martingales included, and was read in its abstract only. Here the price is a vector and the static claims are all continuous functions of linear growth of the price vector at one date. The Lean theorem allows any class of claims that satisfies IsHedgingClass: it contains cash, dominates 1 + ‖x‖, bounds the tails by claims whose prices tend to zero, and determines the marginals. The upper bound is MartingaleTransport.isGreatest_erealIntegral_martingaleLaws. Lives in MathFinLib/Probability/Martingales/MartingaleTransport.lean. Axioms-clean.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-integrable-trade-decomposition-fails",
+      "name": "Integrable Claims Under Transaction Costs Need Not Split Into Integrable Trades",
+      "domain": "mathematical_finance",
+      "description": "There is a bid-ask market with two assets and two dates on a countable probability space, in which the cone A of claims attainable from zero is closed in probability and arbitrage-free, and a claim X in A with |X| ≤ 1, such that every decomposition X = ξ₀ + ξ₁ into trades known at the two dates has a trade that is not integrable. This refutes, for the weight φ = 1, the equality of A ∩ L¹_φ and the sum of the C_t ∩ L¹_φ that Jacka, Berkaoui and Warren conjecture in Problem 4.17. Their weaker question, whether A ∩ L¹_φ is the closure of that sum, is not treated, and neither are weights chosen to fit the market. The prices of the example are unbounded, with infinite mean.",
+      "code": {
+        "lean": "import MathFinLib.Pricing.BidAskDecomposition\n\nopen MeasureTheory Filter MathFinLib\n\n/-- There are a bid-ask process `π` with two assets and two dates, whose cone `A` of claims attainable\nfrom zero is closed in probability and arbitrage-free, and a bounded claim in `A` that is not a sum of\nintegrable trades known at the two dates. -/\ntheorem integrable_trade_decomposition_fails :\n    ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (_ : IsProbabilityMeasure P)\n      (𝓕 : Filtration (Fin 2) (inferInstance : MeasurableSpace Ω))\n      (π : Fin 2 → Ω → Fin 2 → Fin 2 → ℝ),\n      let K (t : Fin 2) (ω : Ω) : PointedCone ℝ (Fin 2 → ℝ) :=\n        PointedCone.hull ℝ (Set.range (fun i ↦ Pi.single i 1) ∪\n          Set.range fun p : Fin 2 × Fin 2 ↦ π t ω p.1 p.2 • Pi.single p.1 1 - Pi.single p.2 1)\n      let A : Set (Ω → Fin 2 → ℝ) :=\n        {X | ∃ ξ : Fin 2 → Ω → Fin 2 → ℝ,\n          (∀ t, Measurable[𝓕 t] (ξ t) ∧ ∀ᵐ ω ∂P, -ξ t ω ∈ K t ω) ∧ X =ᵐ[P] ∑ t, ξ t}\n      let C (t : Fin 2) : Set (Ω → Fin 2 → ℝ) :=\n        {X | Measurable[𝓕 t] X ∧ ∀ c : Ω → ℝ, Measurable[𝓕 t] c → (∀ ω, 0 ≤ c ω) →\n          (∃ B, ∀ ω, c ω ≤ B) → (fun ω ↦ c ω • X ω) ∈ A}\n      -- a bid-ask process\n      (∀ t ω, (∀ i j, 0 < π t ω i j) ∧ (∀ i, π t ω i i = 1) ∧\n        ∀ i j k, π t ω i k ≤ π t ω i j * π t ω j k) ∧\n      (∀ t i j, Measurable[𝓕 t] fun ω ↦ π t ω i j) ∧\n      -- `A` is closed in probability and arbitrage-free\n      (∀ (Xs : ℕ → Ω → Fin 2 → ℝ) X, (∀ k, Xs k ∈ A) → TendstoInMeasure P Xs atTop X → X ∈ A) ∧\n      (∀ X ∈ A, (∀ᵐ ω ∂P, 0 ≤ X ω) → X =ᵐ[P] 0) ∧\n      -- a bounded claim that has no integrable decomposition\n      ∃ X ∈ A, (∀ ω, ‖X ω‖ ≤ 1) ∧\n        ∀ ξ : Fin 2 → Ω → Fin 2 → ℝ, (∀ t, ξ t ∈ C t) → X =ᵐ[P] ∑ t, ξ t →\n          ¬ ∀ t, Integrable (ξ t) P := by\n  obtain ⟨P, hP, 𝓕, π, hπ, hm, hcl, hna, X, hX, hb, h⟩ :=\n    exists_bounded_claim_no_integrable_decomposition\n  exact ⟨ℕ × Bool, inferInstance, P, hP, 𝓕, π,\n    fun t ω ↦ ⟨IsBidAskMatrix.pos (hπ t ω), IsBidAskMatrix.diag (hπ t ω),\n      IsBidAskMatrix.le_mul (hπ t ω)⟩, hm, hcl, hna, X, hX, hb,\n    fun ξ hξ hs hi ↦ h ξ hξ hs (hi 0)⟩"
+      },
+      "metadata": {
+        "reference": "S. Jacka, A. Berkaoui and J. Warren, No arbitrage and closure results for trading cones with transaction costs, Finance and Stochastics 12(4) (2008); arXiv:math/0602178v3, Problem 4.17",
+        "citations": [
+          {
+            "key": "JackaBerkaouiWarren2008",
+            "locator": "Problem 4.17 (arXiv v3), the conjecture; the example is not in the paper"
+          },
+          {
+            "key": "Schachermayer2004",
+            "locator": "the model: bid-ask matrices, solvency cones and the cone of claims"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written. It answers the first half of MF-OP-075, which stays open for the closure. Lives in MathFinLib/Pricing/BidAskDecomposition.lean. The second asset costs S₀ = 2^(N+1) at the first date, with P(N = n) = 2^(−n−1), and S₀ ± 1 at the second with a fair sign; there is no spread. The claim pays the sign in cash. A trade known at date t is an F_t-measurable portfolio of which every bounded nonnegative F_t-measurable multiple is attainable. The first trade of any decomposition holds −S₀ in cash. LIMITS: one market and the weight 1; the field at the first date is not trivial, which the source does not ask for. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-finite-calibration-positive-shadow",
+      "name": "Single-maturity calibration by exercise-cell moments",
+      "domain": "mathematical_finance",
+      "description": "A one-date finite joint reference and strictly positive shadow model fits the stock and call spreads exactly when its finite system of exercise-cell moment constraints is feasible.",
+      "code": {
+        "lean": "import MathFinLib.Models.ModelFree.SingleMaturityCalibration\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.BidAskCalls\nvariable {ι : Type} [Fintype ι] [DecidableEq ι]\n  {K bid ask : ι → ℝ} {ε sb sa : ℝ}\n\ntheorem finite_calibration_iff_benchmark :\n    (∃ (α : Type) (_ : Fintype α) (w x y : α → ℝ), FitsSheet K bid ask ε sb sa w x y) ↔\n      ∃ p u v, CellCertificate K bid ask ε sb sa p u v :=\n  MathFinLib.BidAskCalls.finite_calibration_iff\n"
+      },
+      "metadata": {
+        "reference": "GerholdGulum2020",
+        "citations": [
+          {
+            "key": "GerholdGulum2020"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Finite model, unit discount factor, real quotes and a bounded absolute spread. A positive shadow first moment is required in every occupied cell. The cell formulation is an alternative characterization."
+      }
+    },
+    {
+      "id": "mf-one-date-strict-shadow-counterexample",
+      "name": "Single-date call sheet incompatible with a positive stock shadow",
+      "domain": "mathematical_finance",
+      "description": "A stock ask of three, a strike-two call bid of five halves, and a strike-three call ask of two exclude a strictly positive shadow lying at most one below settlement.",
+      "code": {
+        "lean": "import MathFinLib.Models.ModelFree.BidAskCallQuotes\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.BidAskCalls\nopen MeasureTheory MathFinLib.Contracts\n\ntheorem singleDate_no_positive_model_benchmark {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}\n    [IsProbabilityMeasure P] {X Y : Ω → ℝ} (hX : Integrable X P) (hY : Integrable Y P)\n    (hpos : ∀ᵐ ω ∂P, 0 < Y ω ∧ X ω - 1 ≤ Y ω) (hstock : (∫ ω, Y ω ∂P) ≤ 3)\n    (hcall₂ : 5 / 2 ≤ ∫ ω, (europeanCall 2 1).pathPV (fun _ ↦ 1) (fun _ _ ↦ X ω) ∂P)\n    (hcall₃ : (∫ ω, (europeanCall 3 1).pathPV (fun _ ↦ 1) (fun _ _ ↦ X ω) ∂P) ≤ 2) :\n    False :=\n  MathFinLib.BidAskCalls.singleDate_no_positive_model hX hY hpos hstock hcall₂ hcall₃\n"
+      },
+      "metadata": {
+        "reference": "GerholdGulum2020",
+        "citations": [
+          {
+            "key": "GerholdGulum2020"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "The explicit quote inequalities and the contradiction use the selected normalization. The theorem quantifies over all probability spaces and integrable fixings satisfying the stated bounds."
+      }
+    },
+    {
+      "id": "mf-finite-two-maturity-calibration",
+      "name": "Exact Finite Two-Maturity Quote Calibration",
+      "domain": "mathematical_finance",
+      "description": "A finite two-date shadow-stock tree fits the call sheets and the initial stock quote exactly when a pair-of-exercise-patterns certificate exists with the prescribed first and second moments and row-wise conservation of the shadow moment.",
+      "code": {
+        "lean": "import MathFinLib.Models.ModelFree.TwoMaturityCalibration\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.BidAskCalls\nvariable {ι₁ ι₂ : Type} [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]\n  {K₁ bid₁ ask₁ : ι₁ → ℝ} {K₂ bid₂ ask₂ : ι₂ → ℝ} {ε sb sa : ℝ}\n\ntheorem finite_two_maturity_calibration_iff_benchmark :\n    (∃ (α β : Type) (_ : Fintype α) (_ : Fintype β) (_ : DecidableEq β)\n      (parent : α → β) (p x₂ y₂ : α → ℝ) (x₁ y₁ : β → ℝ),\n      FitsTwoDates K₁ bid₁ ask₁ K₂ bid₂ ask₂ ε sb sa parent p x₂ y₂ x₁ y₁) ↔\n      ∃ p u₂ v₂ u₁ v₁, TwoDateCertificate K₁ bid₁ ask₁ K₂ bid₂ ask₂ ε sb sa p u₂ v₂ u₁ v₁ :=\n  MathFinLib.BidAskCalls.finite_two_maturity_calibration_iff\n"
+      },
+      "metadata": {
+        "reference": "GerholdGulum2020",
+        "citations": [
+          {
+            "key": "GerholdGulum2020"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Unit numéraire with finite dates, finitely many strikes at each date, a common spread bound and strictly positive shadows at positive-mass states."
+      }
+    },
+    {
+      "id": "mf-lee-no-two-date-certificate",
+      "name": "Lee's Joint Quote Sheet Has No Two-Date Certificate",
+      "domain": "mathematical_finance",
+      "description": "For positive spread width, Lee's two-date sheet has no exercise-history certificate. The conditional stock sale preserves expected value and gives the contradiction with the quoted call and stock intervals.",
+      "code": {
+        "lean": "import MathFinLib.Models.ModelFree.TwoMaturityCalibration\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.BidAskCalls\nvariable {ι₁ ι₂ : Type} [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]\n  {K₁ bid₁ ask₁ : ι₁ → ℝ} {K₂ bid₂ ask₂ : ι₂ → ℝ} {ε sb sa : ℝ}\n\ntheorem lee_no_two_date_certificate_benchmark (hε : 0 < ε) :\n    ¬ ∃ p u₂ v₂ u₁ v₁, TwoDateCertificate\n      (fun _ : Unit ↦ 3*ε) (fun _ ↦ 499*ε/100) (fun _ ↦ 501*ε/100)\n      (fun _ : Unit ↦ 5*ε) (fun _ ↦ 199*ε/100) (fun _ ↦ 201*ε/100)\n      ε (599*ε/100) (601*ε/100) p u₂ v₂ u₁ v₁ :=\n  MathFinLib.BidAskCalls.lee_no_two_date_certificate hε\n"
+      },
+      "metadata": {
+        "reference": "LeeBidAsk2026",
+        "citations": [
+          {
+            "key": "LeeBidAsk2026"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "The quotes are the executable intervals in the statement. The result excludes a positive finite two-date model with a unit numéraire."
+      }
+    },
+    {
+      "id": "mf-martingale-transport-stability",
+      "name": "Martingale Optimal Transport on the Line Is Stable in the Marginal Laws",
+      "description": "Let mu_k <= nu_k in convex order be laws on the line with first moments that converge weakly, together with their first absolute moments, to laws mu and nu with first moments. Let c be continuous with |c(x, y)| <= K (1 + |x| + |y|). Then the least expectation of c over the martingale couplings of mu_k and nu_k converges to the least expectation of c over the martingale couplings of mu and nu. If pi_k is an optimal martingale coupling of mu_k and nu_k and a subsequence of (pi_k) converges weakly to pi, then pi is an optimal martingale coupling of mu and nu.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Probability.Martingales.MartingaleTransportStability\n\nopen MeasureTheory Filter\nopen MathFinLib\nopen scoped Topology\n\ntheorem martingale_transport_stability {μs νs : ℕ → ProbabilityMeasure ℝ}\n    {μ ν : ProbabilityMeasure ℝ}\n    (hμs : ∀ k, Integrable id (μs k : Measure ℝ)) (hνs : ∀ k, Integrable id (νs k : Measure ℝ))\n    (hμ : Integrable id (μ : Measure ℝ)) (hν : Integrable id (ν : Measure ℝ))\n    (hμt : Tendsto μs atTop (𝓝 μ)) (hνt : Tendsto νs atTop (𝓝 ν))\n    (hμa : Tendsto (fun k ↦ ∫ x, |x| ∂(μs k : Measure ℝ)) atTop (𝓝 (∫ x, |x| ∂(μ : Measure ℝ))))\n    (hνa : Tendsto (fun k ↦ ∫ x, |x| ∂(νs k : Measure ℝ)) atTop (𝓝 (∫ x, |x| ∂(ν : Measure ℝ))))\n    (hcx : ∀ k, ConvexOrder (μs k : Measure ℝ) (νs k))\n    {c : ℝ × ℝ → ℝ} (hc : Continuous c) {K : ℝ} (hK : ∀ z, |c z| ≤ K * (1 + |z.1| + |z.2|)) :\n    Tendsto (fun k ↦ martingaleTransportCost c (μs k) (νs k)) atTop\n      (𝓝 (martingaleTransportCost c μ ν)) ∧\n    ∀ πs : ℕ → ProbabilityMeasure (ℝ × ℝ),\n      (∀ k, IsMartingaleCoupling (μs k : Measure ℝ) (νs k) (πs k)) →\n      (∀ k, ∫ z, c z ∂(πs k : Measure (ℝ × ℝ)) = martingaleTransportCost c (μs k) (νs k)) →\n      ∀ φ : ℕ → ℕ, Tendsto φ atTop atTop → ∀ π : ProbabilityMeasure (ℝ × ℝ),\n        Tendsto (fun k ↦ πs (φ k)) atTop (𝓝 π) →\n        IsMartingaleCoupling (μ : Measure ℝ) ν π ∧\n          ∫ z, c z ∂(π : Measure (ℝ × ℝ)) = martingaleTransportCost c μ ν :=\n  ⟨tendsto_martingaleTransportCost hμs hνs hμ hν hμt hνt hμa hνa hcx hc hK,\n    fun _ h hopt _ hφ _ hπ ↦ integral_eq_martingaleTransportCost_of_tendsto\n      hμs hνs hμ hν hμt hνt hμa hνa hc hK\n      h hopt hφ hπ⟩\n"
+      },
+      "metadata": {
+        "reference": "M. Beiglböck, B. Jourdain, W. Margheriti and G. Pammer, Stability of the weak martingale optimal transport problem, Annals of Applied Probability 33 (2023), 5382-5412; J. Backhoff-Veraguas and G. Pammer, Stability of martingale optimal transport and weak optimal transport, Annals of Applied Probability 32 (2022), 721-752",
+        "citations": [
+          {
+            "key": "BeiglbockJourdainMargheritiPammer2023",
+            "locator": "Theorem 1.1, for a cost that is linear in the conditional law"
+          },
+          {
+            "key": "BackhoffPammer2022",
+            "locator": "Theorem 1.1 and Corollary 1.2, for first moments"
+          },
+          {
+            "key": "BeiglbockJourdainMargheritiPammer2022",
+            "locator": "Theorem 2.6"
+          },
+          {
+            "key": "Wiesel2023"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written, on the line and for two dates. A minimiser exists for every pair in convex order (isLeast_martingaleTransportCost), so the least expectation is attained. The library also has the version for costs that converge uniformly (tendsto_martingaleTransportCost_of_tendstoUniformly). The growth bound is two-sided and the cost may be negative; the second source has nonnegative costs and also higher moments. The first source also treats costs that depend on the conditional law of the second price; these are not included. Lives in MathFinLib/Probability/Martingales/MartingaleTransportStability.lean. Axioms-clean.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-adapted-hedging-stability",
+      "name": "Hedging Errors Are Stable in the Adapted Wasserstein Distance",
+      "description": "Let P and Q be laws with first moments of price paths (x_0, ..., x_n) in a finite-dimensional real normed space E. Let the claim C satisfy |C(x) - C(y)| <= L Σ ‖x_i - y_i‖, and let m be real and k >= 0. The hedging error e(P) is the infimum of E_P (C - m - Σ H_j(x_0, ..., x_j)(x_{j+1} - x_j))^+ over Borel holdings H_j with values in the dual space and norm at most k. Then |e(P) - e(Q)| <= (L + 2k) AW(P, Q), where AW is the adapted Wasserstein distance with the cost Σ ‖x_i - y_i‖.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.ModelFree.AdaptedHedging\n\nopen MeasureTheory ProbabilityTheory\nopen MathFinLib\nopen scoped NNReal\n\ntheorem adapted_hedging_stability {n : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]\n    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]\n    {P Q : ProbabilityMeasure (Fin (n + 1) → E)}\n    (hP : Integrable id (P : Measure (Fin (n + 1) → E)))\n    (hQ : Integrable id (Q : Measure (Fin (n + 1) → E))) {C : (Fin (n + 1) → E) → ℝ} {L : ℝ≥0}\n    (hC : ∀ x y, |C x - C y| ≤ L * ∑ i, ‖x i - y i‖) (m : ℝ) (k : ℝ≥0) :\n    |hedgingError P C m k - hedgingError Q C m k| ≤ (L + 2 * k) * (adaptedDist P Q).toReal :=\n  abs_hedgingError_sub_le hP hQ hC m k\n"
+      },
+      "metadata": {
+        "reference": "J. Backhoff-Veraguas, D. Bartl, M. Beiglböck and M. Eder, Adapted Wasserstein distances and stability in mathematical finance, Finance and Stochastics 24 (2020), 601-632, Theorem 1.5",
+        "citations": [
+          {
+            "key": "BackhoffBartlBeiglbockEder2020",
+            "locator": "Theorem 1.5, for another adapted distance"
+          },
+          {
+            "key": "PflugPichler2012",
+            "locator": "the distance used here"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written. The statement is not Theorem 1.5 of the first source: that theorem uses an adapted distance that compares the martingale parts by their quadratic variation and the other parts by their total variation, holds in continuous time too, and has the constant b(L + k) with the Burkholder-Davis-Gundy constant b, whatever the number of dates. Here the cost adds up the differences of the prices, and the proof needs no martingale inequality. The idea is the one of the source: a bicausal coupling turns a strategy for one model into one for the other, the conditional mean of the holding given the own past. Lives in MathFinLib/Models/ModelFree/AdaptedHedging.lean. Axioms-clean.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-semimartingale-hedging-stability",
+      "name": "Hedging Errors of Continuous Semimartingale Models Are Stable in the Adapted Wasserstein Distance",
+      "description": "Let P and Q be laws on C([0, T]) of continuous semimartingales x_0 + M + A with E(|x_0| + [M]_T^(1/2) + Var_T A) finite. Let the claim C satisfy |C(x) - C(y)| <= L max|x - y|, and let m be real and k >= 0. The hedging error e(P) is the infimum of E_P (C - m - ∫_0^T H dx)^+ over the predictable H with |H| <= k. Then |e(P) - e(Q)| <= 16 (L + k) AW(P, Q), where AW is the adapted Wasserstein distance, the least mean of |x_0 - y_0| + [M^x - M^y]_T^(1/2) + Var_T(A^x - A^y) over the couplings that are causal in both directions for the right-continuous filtrations of the paths. The number 16 is the library's constant bdgConst 1 in the Burkholder-Davis-Gundy inequality for the first moment.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.ModelFree.SemimartingaleHedgingStability\n\nopen MeasureTheory ProbabilityTheory\nopen MathFinLib\nopen scoped NNReal\n\ntheorem semimartingale_hedging_stability {T L : ℝ≥0} {P Q : ProbabilityMeasure (HorizonPath T)}\n    (hP : IsSemimartingaleLaw P) (hQ : IsSemimartingaleLaw Q) {C : HorizonPath T → ℝ}\n    (hC : LipschitzWith L C) (m : ℝ) (k : ℝ≥0) :\n    |(pathHedgingError P C m k).toReal - (pathHedgingError Q C m k).toReal| ≤\n      bdgConst 1 * (L + k) * (semimartingaleDist P Q).toReal :=\n  abs_pathHedgingError_sub_le hP hQ hC m k\n"
+      },
+      "metadata": {
+        "reference": "J. Backhoff-Veraguas, D. Bartl, M. Beiglböck and M. Eder, Adapted Wasserstein distances and stability in mathematical finance, Finance and Stochastics 24 (2020), 601-632, Theorem 1.5",
+        "citations": [
+          {
+            "key": "BackhoffBartlBeiglbockEder2020",
+            "locator": "Theorem 1.5, inequality (WHI), in continuous time"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written. It is the weak hedging inequality of the source in continuous time, for the two infima: the source finds for each strategy in one model one in the other, here this holds up to any positive error. The constant is bdgConst 1 = 16; the source has at most 6. The source has no term for the initial prices, and its proofs take the martingale parts from a common start; here the mean of |x_0 - y_0| is added and E|x_0| is required to be finite. Both hedging errors are finite (pathHedgingError_ne_top). The proof is different: simple strategies give the same error, and a simple strategy is transferred by conditional means at its trading dates. The strong inequality for a fixed Lipschitz strategy and discrete time are not included. Lives in MathFinLib/Models/ModelFree/SemimartingaleHedgingStability.lean. Axioms-clean.",
         "provenance": {
           "model": "claude-opus-5-6",
           "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."

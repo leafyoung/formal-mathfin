@@ -139,6 +139,242 @@ area. An unrelated call, a copied statement or an API test does not demonstrate 
 
 ## Review log
 
+## 2026-12-28 — corpus 1647, modules 1958 — traded positions connect valuation, choice and risk
+
+Three independent readers reviewed work outside their own developments. The review traced
+the main statements to their dependencies and checked the worked applications in those scopes.
+
+The compiled changed-module index over main at `a60becc83` brings 16 existing portfolio
+theorems within three statement hops of pricing. The count beyond three goes from 104 of
+184 to 88 of 191, and the direct choice–risk links go from 14 to 16.
+
+- **Mathematical quality and first principles.** The market Hansen–Jagannathan theorem projects
+  onto the span of cash and traded excess returns. The same covariance identity gives the
+  library's tangent portfolio condition and the attained Sharpe bound. A capped normalized
+  kernel carries a valuation of any loss through the infimum defining hedged expected shortfall.
+  Actual opening prices turn fixed shares into the invested amounts used by risk parity.
+- **Coherence and architecture.** The conditional quadratic payment result uses the established
+  Galtchouk–Kunita–Watanabe decomposition and the market's discounted ex-dividend value. The
+  finite drift result uses the martingale transform and backward conditional regression.
+  The finite-risk recursion uses the shared disjointness theorem for filtration atoms.
+  The basket calculation instantiates the existing CDS contract and survival law. Two product
+  laws with the same individual default distributions give different grid spreads.
+- **Idiom and elegance.** One conditional Pythagorean identity yields both risk minimization and
+  uniqueness at each date for the payment hedge. The continuous Snell construction takes right
+  limits of conditional exercise values and proves the values are preserved by delaying stopping
+  times. BrownianMotion's class DL Doob–Meyer theorem then produces an attaining martingale.
+- **Concept clarity and scope.** The payment result compares predictable strategies trading the
+  same assets through the horizon. The early exercise result gives domination on one common
+  full-measure set and the price is the least initial capital of a predictable hedge.
+  The finiteness and invertible marginal loss in efficient hedging are explicit. The risk parity
+  allocation uses VaR above the expected loss. For the nested expected shortfall example, the
+  capital from reapplying the conditional rule is one and the terminal expected shortfall is
+  one half. The separate hedged capital calculation uses a singleton pricing-law family.
+
+### Ranked backlog
+
+1. Preserve the continuous exercise envelope at stopping times for integrable unbounded rewards
+   under the corresponding uniform integrability conditions. Extend the martingale dual on that
+   foundation. [#1128]
+2. Construct the traded and orthogonal residual gains for a continuous price with a predictable
+   drift. A scalar Brownian equation with bounded trade drift can use the existing backward
+   stochastic equation before passing to a general clock. [#1167]
+3. Derive càdlàg regularity for paid present value from the finite cash-flow list. Then permit
+   separately observed insurance factors in the market payment theorem and run the unit-linked
+   benefit through that interface. [#1112]
+4. Verify time-consistent traded capital with different continuation laws on each information
+   atom. Express the paste using the available conditional law kernel and use that description
+   to study larger coherent scenario sets. [#1134, #1214]
+
+## 2026-12-28 — corpus 1637, modules 1949 — utility of dated withdrawals
+
+Three independent reviewers read the statement, its upstream dependencies, and the worked
+client. The corpus and blueprint state that the asset prices already use the same deterministic
+discount schedule as the payments. Both initial capital and the utility date weights are positive.
+
+- **Mathematical quality and first principles.** The dated pricing law gives the present value
+  divided by the sum of the discount factors. Applying the same normalization to capital turns
+  the polar constraint into the existing funded-withdrawal budget. The proof recovers one
+  predictable strategy from the optimum and verifies its wealth after each payment.
+- **Coherence and architecture.** The construction uses the existing filtration atoms and their
+  inherited Mathlib measurable space. The proof uses the terminal-liability argument in
+  `ConsumptionBudget` and the optimizers of `IsUtilityDualPair`. Both dated laws charge every
+  atom, so the existing full-support lemma gives equality of their almost-everywhere filters.
+  Finite support supplies the finiteness of the dual value at each positive scalar.
+- **Idiom and elegance.** The worked proof bounds the sum of the log utilities at the two dates
+  using the tangent bound at one unit of discounted outlay. Its strict form identifies equality
+  separately in each state. Date-by-date integration uses the public dated law and `FairCoin`.
+- **Concept clarity and public use.** The example keeps the savings account in the discounting
+  and separates the dummy trading coordinate from it. The optimizer theorem gives an adapted
+  funded stream and the comparison against every admissible competitor. The example identifies
+  the cash withdrawals as one unit today and two tomorrow, with value `log 2 / 2`, in a market
+  where the coin claim cannot be replicated.
+
+### Next work in order
+
+1. Carry uniqueness from the abstract utility optimizer to every funded date and information atom.
+   Compute the paired dual density in a finite complete market before extending the dated law to
+   a stochastic clock. [#1166]
+
+## 2026-12-28 — corpus 1630, modules 1943 — the transport contributions
+
+Three reviewers read the five stacked contributions and their worked applications.
+
+- **Mathematical quality and first principles.** The weak transport optimizer is characterized
+  by its conditional barycenter and the quadratic projection. The Bass construction uses
+  that optimizer, and the two-date stability proof uses the Strassen coupling and the
+  approximation of one-dimensional martingale couplings.
+- **Coherence and architecture.** The adapted distance proofs reuse path-law gains, conditional
+  kernels, immersion, simple integrals, and the existing Burkholder–Davis–Gundy inequality.
+  A shared pathwise holdings sum serves the bounded strategies. The public transport gain
+  retains its bounded-continuous strategy type.
+- **Idiom and elegance.** The finite stability example uses a Lipschitz price claim and an
+  information-sensitive bounded holding to bound the distance from below. The semimartingale
+  theorem compares the infima over bounded holdings by taking conditional means of simple
+  holdings on a bicausal coupling.
+- **Concept clarity and proof use.** The examples establish a convex-order obstruction for
+  inconsistent quotes, an expected call payoff under the given model law with zero trading,
+  least mean shortfalls computed separately under two volatility models, and a two-date
+  straddle bound from call prices and the later forward. Their prose states these scopes
+  and the straddle stability text includes the convex-order assumption.
+
+## 2026-12-28 — corpus 1625, modules 1920 — funding, reinsurance, and execution
+
+Three reviewers read one another's statements, proof dependencies and applications.
+
+- **Mathematical quality and first principles.** The consumption budget proof puts every
+  withdrawal and the bequest into one terminal liability. At an intermediate date the payments
+  already made are known and bounded by that liability's conditional value. The resulting
+  lower bound keeps the same strategy solvent through every withdrawal.
+- **Coherence and idiom.** The budget uses discounted DCF schedules and the existing
+  predictable superhedging theorem. The finite reinsurance proof uses the Choquet greedy sums
+  and the existing distortion risk measures. Monotonicity of both cession and retention is
+  exactly what lets the proof choose the ceded width of each layer independently. At a common
+  expected-shortfall level, the retained and ceded values add to the value of the gross loss.
+- **Architecture and elegance.** The execution proof uses the existing propagator cost.
+  The total-volume constraint cancels the linear term in the cost difference, leaving a
+  quadratic form. Positive definiteness then gives uniqueness. The signed schedule in the
+  proof comes from the same inverse matrix applied to the unaffected prices and to the
+  vector of ones. The dated order payments use the library's discounted cash flows. Zero rates
+  recover the original objective.
+- **Concept clarity and public use.** The review made the consumption discounting convention,
+  finite outcome space for reinsurance, and nonempty execution grid explicit. The applications
+  show a budget attained even though no equivalent martingale law attains its price, a
+  priced deductible minimizing reinsurance cost, and a strict gain from moving some of a
+  fixed order to the cheaper date.
+
+### Next work in order
+
+1. Solve weighted log utility for dated consumption and bequest on a finite complete event
+   tree. Price consumption at each node under the unique martingale law and use the budget
+   theorem to finance the optimizer in a three-date example. [#1166]
+2. Characterize all optimal finite cessions by the layers where the two prices are unequal.
+   Apply the characterization to uniqueness of the priced deductible. [#1010]
+3. Expose the signed execution schedule and its cost from the propagator inverse. Specialize
+   to exponential resilience to connect the matrix argument to the explicit finite-grid
+   schedule. [#1000]
+
+## 2026-12-27 — corpus 1621, modules 1917 — completeness from successor prices
+
+Three independent reviewers checked the mathematics, upstream reuse and worked proofs.
+
+- **Mathematical quality and first principles.** The converse extends a payoff on one node's
+  children to a claim already known at the next date. Conditioning its replicating wealth back
+  to that date gives the cash and holding that interpolate the child prices. Positive terminal
+  node masses suffice because the equality is between observable functions on the same atom.
+  The first proof required every singleton to have positive mass. The stronger result permits
+  zero-mass states inside a positive terminal node.
+- **Coherence and idiom.** Mathlib supplies the basis of the span, extension of the linear
+  functional and the inner-product identification. BrownianMotion does not supply a discrete
+  market completeness result. The construction uses the library's existing filtration atoms,
+  conditional gain formula and martingale transform. Injectivity of the chosen atom
+  representatives is shared by both applications.
+- **Architecture and elegance.** The price fit makes the next martingale value an affine
+  function of the next stock prices on each node. Its conditional expectation fixes the cost
+  of the fit. Summing those predictable gains gives one strategy across all dates. The
+  representation itself permits a random initial mark.
+- **Concept clarity and public use.** The stock and cash fail the three-state test. Adding the
+  straddle completes the market. The dividend example uses the representation to fund the
+  cumulative payments and remaining value through date 2. Its terminal continuation is a
+  date-2 payment. The completeness theorem concerns deterministic cash and assumes trivial
+  initial information.
+
+### Next work in order
+
+1. Use the same filtration atoms for finite-depth shadow-stock calibration. Connect conservation
+   on each node to a martingale law and to a finite dual infeasibility certificate. [#1424]
+
+## 2026-12-27 — corpus 1619, modules 1916 — admissible trading, two-date quotes, routing and growth
+
+Three independent reviewers traced the finance statements, their upstream dependencies and
+the worked application proofs.
+
+- **First principles and scope.** The put lower bound stops an arbitrary admissible gain at
+  exercise. The attaining gain comes from the existing Brownian hedge and divides by the
+  nonvanishing discounted stock volatility. The robust theorem takes the laws and the raw
+  filtration as inputs to aggregation, then transports stopping times, values and
+  supermartingales to the family completion for optional decomposition.
+- **Architecture and clarity.** An exercise-history row preserves its shadow-stock moment.
+  The same affine-cell inequalities serve at each date and the original one-date constructors
+  remain available. Lee's adaptive sale has zero mean conditional on the first-date information.
+- **Coherence and economy.** The certificate uses Mathlib's fiberwise sum identity.
+  The portfolio correction uses the finite-variation part of the existing Itô formula.
+  The continuous exponential and product rule convert the additive gain to the multiplicative gain.
+- **Register and mathematical elegance.** The tangent gap is a positive multiple of the
+  squared difference in pool input. Summing this inequality proves uniqueness and handles idle
+  pools through the bound on their marginal output. The small and large orders deliver 15 and
+  100 tokens in the contract marking API.
+- **Mathematical substance and public use.** The geometric-mean client proves each stock
+  position is half the wealth from the actual predictable holdings. The quote client
+  uses the joint calibration equivalence and prices two calls inside their quoted intervals.
+
+### Next work in order
+
+1. Apply the completed-market hedge to a continuous model with multiple equivalent local pricing
+   laws and quantify the resulting no-arbitrage interval for a concrete exercise claim. [#1128]
+2. Extend the two-date constraints to prefix trees of arbitrary finite depth and derive a
+   dual infeasibility certificate that accounts for strictly positive shadow stock. [#1424]
+3. Express the two-asset geometric-mean correction in quadratic variation and give a concrete
+   outperformance threshold. [#1144]
+4. The full admissible put minimum is established in the null-augmented Brownian filtration with
+   zero dividends. [done: `americanPut_isLeast_admissible_stock_hedge`]
+
+## 2026-12-27 — corpus 1612, modules 1911 — trading through exercise, market weights and DeFi settlement
+
+Three reviewers traced the stopping, quote and portfolio proofs and the public contract clients.
+The review led to the following changes.
+
+- **First principles and architecture.** Stopping an admissible integral on exercise gives the
+  American lower bound. The put hedge holds the traded stock through a bracket-square-integrable
+  integrand. The put theorem names this class explicitly.
+- **Inspired mathematics and coherence.** Summing weights to one gives a common holding with
+  zero trading gain. Adding it to the gradient portfolio produces self-financing holdings.
+  The scalar Itô formula identifies their entropy correction with weighted quadratic variation.
+- **Economy of proof and idiom.** Each occupied exercise cell carries its probability and two
+  first moments. Dividing by the probability constructs one state per cell. Empty cells have
+  zero moments. The finite certificate uses the same call payoffs as the client.
+- **Concept clarity.** A fixed oracle valuation determines liquidation eligibility. The close
+  factor, available collateral and offer cap the executed repayment. A worked example improves
+  the health factor from 23/25 to 24/25 and a second order restores it. The lending examples
+  distinguish the borrow rate from the interest credited to depositors.
+- **Mathematical elegance.** The treasury mint solves an ownership equation after dilution.
+  Two derivative claims on a rounded vault redemption recombine to the actual proceeds. The LP
+  insurance parity also holds under the library's price functional.
+- **Dependency review before merge.** Bounded exercise sampling uses BrownianMotion's conditional
+  expectation of the terminal martingale. The equal-weight entropy value uses Mathlib's binary
+  entropy theorem. The secured-claim parity uses Mathlib's ordered-group identities, and Merton
+  debt now instantiates that claim and parity. The fixed funding leg uses the existing fixed
+  payment schedule.
+
+### Next work in order
+
+1. Use the existing continuous Snell envelope and BrownianMotion's class-D decomposition to
+   produce a one-law martingale dual. For families of pricing laws, connect the market envelope
+   to admissible trading on the same filtration and identify the resulting least capital. [#1128]
+2. Extend one-date exercise-cell feasibility to a joint criterion across maturities. [#1424]
+3. Derive the multiplicative master equation for a positive generator. [#1144]
+4. Extend the put minimum from square-integrable stock gains to the full admissible class. [#486]
+
 ## 2026-12-25 — corpus 1586, modules 1886 — the entries without a place on the tree, and the follow-ups of the review
 
 The branch carries out the follow-ups of the last two reviews (#1102) and gives a place on the tree to

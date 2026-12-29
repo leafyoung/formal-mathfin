@@ -11,15 +11,15 @@ from pathlib import Path
 
 from .. import taxonomy
 from ..decl_index import DeclIndex, IndexedDecl
-from ..downstream import applications as compiled_uses
+from ..downstream import applications as compiled_uses, is_application
 from .model import LAYER_NAMES, LAYER_OF_KIND, Site, decl_url, section_info, section_url
-from .shell import REPO_URL, page
+from .shell import REPO_URL, page, topic
 from .statements import Linker
 from .text import breakable, esc, markdown, plain
 
 APPLICATIONS = Path("MathFinLibExamples/Applications")
 ROOT_MODULE = Path("MathFinLibExamples.lean")
-_DECL = re.compile(r"(?m)^(?:@\[[^\]]*\]\s*)?(?:(?:noncomputable|protected)\s+)*theorem\s+([\w'.]+)")
+_DECL = re.compile(r"(?m)^(?:@\[[^\]]*\]\s*)?(?:(?:noncomputable|protected)\s+)*(?:theorem|lemma)\s+([\w'.]+)")
 _DOC = re.compile(r"/--((?:(?!-/).)*)-/\s*(?:@\[[^\]]*\]\s*)?(?:(?:noncomputable|protected)\s+)*$", re.S)
 
 
@@ -50,6 +50,16 @@ class Application:
     @property
     def url(self) -> str:
         return f"applications/{self.slug}.html"
+
+    @property
+    def worked(self) -> bool:
+        """Shared inputs have pages but never count as clients in downstream coverage."""
+        return is_application(self.module)
+
+    def statement_url(self, name: str) -> str:
+        """Link only when the compiled name identifies one displayed source declaration."""
+        targets = [t.name for t in self.theorems if name == t.name or name.endswith("." + t.name)]
+        return self.url + ("#" + targets[0] if len(targets) == 1 else "")
 
 
 def _signature(code: str, start: int) -> str:
@@ -155,25 +165,34 @@ def build(site: Site, out: Path, link: Linker, examples: DeclIndex | None) -> No
     (out / "applications").mkdir(exist_ok=True)
     groups: dict[str, list[Application]] = defaultdict(list)
     for app in site.applications:
-        groups[_part(app)].append(app)
+        if app.worked:
+            groups[_part(app)].append(app)
+    count = sum(map(len, groups.values()))
     order = sorted(groups, key=lambda g: (g == "Other", -len(groups[g]), g))
+    shared = [app for app in site.applications if not app.worked]
+    if shared:
+        groups["Shared inputs"] = shared
+        order.append("Shared inputs")
     blocks = []
     for i, name in enumerate(order):
         cards = "".join(
-            f'<li data-text="{esc((a.title + " " + a.summary).lower())}">'
+            f'<li data-text="{esc(" ".join([a.title, a.slug, a.summary, name, *sorted(a.uses)]))}">'
             f'<a class="m-title" href="{a.url}">{esc(plain(a.title))}</a>'
             + (f'<span class="m-name">{esc(section_info(a.cell)[0])}</span>' if a.cell else "")
-            + f'<div class="m-lede">{markdown(a.summary, "")}</div></li>'
+            + f'<div class="m-lede">{markdown(a.summary, "")}</div>'
+            + (f'<div class="m-meta">{len(a.uses)} library theorem{"s" if len(a.uses) != 1 else ""} used in proofs</div>' if a.compiled else "")
+            + '</li>'
             for a in sorted(groups[name], key=lambda a: a.title))
-        blocks.append(f'<section><h2 id="g{i}">{esc(name)}</h2><ul class="modlist">{cards}</ul></section>')
-    toc = "".join(f'<a class="chip" href="#g{i}">{esc(n)} · {len(groups[n])}</a>'
-                  for i, n in enumerate(order))
+        blocks.append(topic(name, len(groups[name]), f'<ul class="modlist">{cards}</ul>', f"g{i}"))
+    paths = "".join(f'<a href="{a.url}">{esc(plain(a.title))}</a>' for a in site.applications
+                    if a.slug in ("CappedCall", "BinomialTree", "ChainLadderReserve"))
     body = f"""<h1>Worked applications</h1>
-<p class="lede ink2">{len(site.applications)} concrete questions, each answered and proved in Lean,
-many with numbers. Every file imports only the public library, as your own project would. Start here
-to see what the theorems are for.</p>
-<div class="chips">{toc}</div>
-<input class="filter js" type="search" placeholder="Filter applications" aria-label="Filter applications" data-filter="#apps">
+<p class="lede ink2">{count} financial questions worked through in Lean.
+Trace a conclusion back to its inputs, assumptions and the library theorems used in the proof.</p>
+<div class="routes">{paths}</div>
+<div class="actions"><a href="contracts.html">Browse contracts</a><a href="build.html">Build a payoff</a></div>
+<div class="filter-row js"><input class="filter" type="search" placeholder="Question, example or theorem name"
+ aria-label="Filter applications" data-filter="#apps"></div>
 <div id="apps">{"".join(blocks)}</div>"""
     (out / "applications.html").write_text(
         page("Worked applications — MathFinLib", body, "", "applications.html",
@@ -205,9 +224,8 @@ def _build_one(site: Site, out: Path, app: Application, link: Linker,
     others = [t for t in app.theorems if t not in head]
     rest = ""
     if others:
-        items = "".join(f'<li><a href="{source}#L{t.line}">{breakable(t.name)}</a></li>' for t in others)
-        rest = (f"<details><summary>More theorems in the file: {len(others)}</summary>"
-                f'<ul class="toc lean">{items}</ul></details>')
+        rest = (f"<details><summary>More statements in the file ({len(others)})</summary>"
+                f'{"".join(map(theorem, others))}</details>')
     uses = ""
     if app.uses:
         decls = sorted((site.idx.decls[n] for n in app.uses), key=lambda d: (d.module, d.line))
@@ -215,17 +233,25 @@ def _build_one(site: Site, out: Path, app: Application, link: Linker,
                         f'{breakable(d.name.removeprefix("MathFinLib."))}</a></li>' for d in decls)
         label = ("Library theorems its proofs use" if app.compiled
                  else "Library declarations its description names")
-        uses = f'<h2>{label}</h2><ul class="uses">{items}</ul>'
+        uses = f'<h2 id="uses">{label}</h2><ul class="uses">{items}</ul>'
     area = (f'<a class="chip" href="../{section_url(app.cell)}">{esc(section_info(app.cell)[0])}</a>'
             if app.cell else "")
     doc = markdown(app.doc, "../")
     math = " data-math" if "$" in doc else ""
+    if not app.worked:
+        note = '<span class="badge">Shared input for worked applications</span>'
+    elif app.compiled:
+        noun = "theorem" if len(app.uses) == 1 else "theorems"
+        note = f'<a class="chip" href="#uses">{len(app.uses)} library {noun} used in proofs</a>'
+    else:
+        note = '<span class="muted">Source view · compiled proof links unavailable</span>'
     body = f"""<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a> /
 <a href="../applications.html">Applications</a></nav>
 <h1>{esc(plain(app.title))}</h1>
-<div class="chips">{area}<a class="chip" href="{source}">source file</a></div>
+<div class="chips">{area}{note}<a class="chip" href="#claims">Theorems</a>
+<a class="chip" href="{source}">Source file</a></div>
 <div class="doc narrow"{math}>{doc}</div>
-<h2>Theorems</h2>{"".join(map(theorem, head))}{rest}{uses}"""
+<h2 id="claims">Theorems</h2>{"".join(map(theorem, head))}{rest}{uses}"""
     (out / app.url).write_text(
         page(f"{app.title} — MathFinLib", body, "../", "applications.html", app.summary,
              path=app.url), encoding="utf-8")

@@ -5,6 +5,7 @@ Authors: Raphael Coelho
 -/
 module
 
+public import MathFinLib.Contracts.Instruments.StructuredNotes
 public import MathFinLib.Models.BlackScholes.Market
 public import MathFinLib.Models.BlackScholes.PricingFromBrownian
 public import MathFinLib.Models.Credit.KMVMertonStructural
@@ -70,7 +71,7 @@ namespace MathFinLib.Contracts
 underlying: it pays `min (V_T, F)`, the face value if the assets cover it and the assets
 otherwise. -/
 noncomputable def defaultableZCB (F : ℝ) (T : ℝ≥0) : Contract Unit :=
-  .pay T (.min (.obs () T) (.const F))
+  securedRedemption (.obs () T) F T
 
 namespace Merton
 
@@ -101,17 +102,16 @@ theorem price_defaultableZCB_add_price_europeanCall {Ω : Type*} [mΩ : Measurab
   have h2 : Integrable (fun ω ↦ M.deflator T ω * max (M.asset () T ω - F) 0) Q :=
     hint (fun x ↦ max (x - F) 0) ((measurable_id.sub_const F).max measurable_const)
       (fun x _ ↦ le_max_right _ _) fun x hx ↦ max_le (sub_le_self _ hF) hx
-  simp only [Market.price_contract, defaultableZCB, europeanCall, europeanCallPayoff,
-    Contract.value_pay, Payoff.eval, scenarioAt]
-  rw [← integral_add h1 h2]
-  refine integral_congr_ae (.of_forall fun ω ↦ ?_)
-  beta_reduce
-  rw [← mul_add]
-  congr 1
-  rcases le_total (M.asset () T ω) F with h | h
-  · rw [min_eq_left h, max_eq_right (sub_nonpos.2 h), add_zero]
-  · rw [min_eq_right h, max_eq_left (sub_nonneg.2 h)]
-    ring
+  simp only [Market.price_contract]
+  have hparity := Contract.value_eq_of_equiv
+    (securedRedemption_add_residual (.obs () T) F T) Q M.deflator M.asset
+  change ((defaultableZCB F T).both (europeanCall F T)).value Q M.deflator M.asset = _ at hparity
+  rw [Contract.value_both Q M.deflator M.asset (defaultableZCB F T) (europeanCall F T)
+    (by simpa only [defaultableZCB, securedRedemption, Contract.pathPV_pay, Payoff.eval,
+      scenarioAt] using h1)
+    (by simpa only [europeanCall, europeanCallPayoff, Contract.pathPV_pay, Payoff.eval,
+      scenarioAt] using h2)] at hparity
+  exact hparity
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ} {μ : Measure Ω}
   [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))

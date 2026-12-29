@@ -12,6 +12,11 @@ import MathFinLib
 open MeasureTheory MathFinLib
 open scoped NNReal
 
+-- The public martingale-transport gain accepts bounded continuous strategies.
+noncomputable example {n : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
+    MartingaleTransport.Strategy n E → (Fin (n + 1) → E) → ℝ :=
+  @MartingaleTransport.gain n E _ _
+
 -- Each asset alone has a strictly positive fair probability in the two-state example.
 example : ∃ p q : ℝ, p ∈ Set.Ioo 0 1 ∧ q ∈ Set.Ioo 0 1 ∧
     4 * p + (1 - p) = 3 ∧ q + 4 * (1 - q) = 3 :=

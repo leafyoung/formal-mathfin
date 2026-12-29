@@ -117,8 +117,8 @@ updated together.
 Last literature review: 2026-12-25 (round 7, [audit](audit-2026-12-25.md)), which added MF-OP-020 to
 MF-OP-119 from the questions that papers call open. MF-OP-001 to MF-OP-018 were reviewed on
 2026-11-19 ([audit](audit-2026-11-19.md)), and MF-OP-002, MF-OP-004, MF-OP-010 and MF-OP-012 again in
-December 2026. Of the 119 records 77 are open questions, 28 have a reported resolution that is not
-checked here, and fourteen have a proof in this library. Of MF-OP-010 the aggregation half is proved here.
+December 2026. Of the 119 records 75 are open questions, 28 have a reported resolution that is not
+checked here, and sixteen have a proof in this library. Of MF-OP-010 the aggregation half is proved here.
 One is stated in Lean, closed by `sorry`, in `MathFinLibFrontier/OpenProblems/`: MF-OP-016. An `open`
 status records a sourced assessment as of its review date. The [first audit](audit-2026-10-21.md)
 explains the first batch.
@@ -166,7 +166,7 @@ calibrated equivalent martingale measure has infinite entropy.
 | MF-OP-037 | Martingale property of the four-factor path-dependent volatility price | open | blocked | `def:four-factor-pdv` | [#1379](https://github.com/formal-applied-math/mathfinlib/issues/1379) |
 | MF-OP-038 | Negative moments of the integrated conditional variance in the Jacobi model | open | blocked | `def:jacobi-volatility` | [#1380](https://github.com/formal-applied-math/mathfinlib/issues/1380) |
 | MF-OP-039 | Densities of Feller random measures and square-integrable kernels | open | blocked | `def:feller-random-measure` | [#1381](https://github.com/formal-applied-math/mathfinlib/issues/1381) |
-| MF-OP-040 | Convex order of realized variance for Lévy processes with asymmetric jumps | open | statable | — | [#1382](https://github.com/formal-applied-math/mathfinlib/issues/1382) |
+| MF-OP-040 | Convex order of realized variance for Lévy processes with asymmetric jumps | solved | proved | — | [#1382](https://github.com/formal-applied-math/mathfinlib/issues/1382) |
 | MF-OP-041 | The Fukasawa threshold of raw SVI lies strictly above the positivity boundary | resolution reported | statable | — | [#1383](https://github.com/formal-applied-math/mathfinlib/issues/1383) |
 | MF-OP-042 | Does a ceiling on the eigenvalues change the horizon for relative arbitrage on the simplex? | open | statable | — | [#1384](https://github.com/formal-applied-math/mathfinlib/issues/1384) |
 | MF-OP-043 | What is the critical horizon for relative arbitrage in entropy-volatile markets? | resolution reported | statable | — | [#1386](https://github.com/formal-applied-math/mathfinlib/issues/1386) |
@@ -177,7 +177,7 @@ calibrated equivalent martingale measure has infinite entropy.
 | MF-OP-048 | Is the law of the rank volatility stabilized market model unique? | open | blocked | `def:rank-based-diffusion` | [#1391](https://github.com/formal-applied-math/mathfinlib/issues/1391) |
 | MF-OP-049 | Can a rank-based diffusion have a strong solution after three particles collide? | open | blocked | `def:rank-based-diffusion` | [#1392](https://github.com/formal-applied-math/mathfinlib/issues/1392) |
 | MF-OP-050 | Is the capital distribution curve of the pure hybrid market always convex? | open | blocked | `def:rank-based-diffusion` | [#1393](https://github.com/formal-applied-math/mathfinlib/issues/1393) |
-| MF-OP-051 | Are the necessary conditions on the behavioural parameters also sufficient in discrete time? | open | blocked | `def:prospect-theory-value` | [#1395](https://github.com/formal-applied-math/mathfinlib/issues/1395) |
+| MF-OP-051 | Are the strict parameter conditions of behavioural portfolio choice sufficient in discrete time? | open | statable | — | [#1395](https://github.com/formal-applied-math/mathfinlib/issues/1395) |
 | MF-OP-052 | Does delayed linear-feedback trading stay solvent up to the necessary gain threshold? | resolution reported | statable | — | [#1397](https://github.com/formal-applied-math/mathfinlib/issues/1397) |
 | MF-OP-053 | Exponential convergence of the Bass gradient flow in dimension two and higher | resolution reported | blocked | `def:bass-functional` | [#1396](https://github.com/formal-applied-math/mathfinlib/issues/1396) |
 | MF-OP-054 | Do projections decide convex order between a Gaussian and a mixture of three or more Gaussians? | resolution reported | statable | — | [#1398](https://github.com/formal-applied-math/mathfinlib/issues/1398) |
@@ -201,9 +201,9 @@ calibrated equivalent martingale measure has infinite entropy.
 | MF-OP-072 | Are the American put on the maximum and call on the minimum monotone in correlation? | open | blocked | `def:two-asset-american-value` | [#1417](https://github.com/formal-applied-math/mathfinlib/issues/1417) |
 | MF-OP-073 | Does Picard iteration converge to the American put exercise boundary? | open | statable | — | [#1418](https://github.com/formal-applied-math/mathfinlib/issues/1418) |
 | MF-OP-074 | Is the exercise boundary of a swing put with refraction monotone between deadlines? | open | blocked | `def:refracted-swing-value` | [#1420](https://github.com/formal-applied-math/mathfinlib/issues/1420) |
-| MF-OP-075 | Integrable decomposition of the claim cone under transaction costs | open | blocked | `def:bid-ask-market` | [#1419](https://github.com/formal-applied-math/mathfinlib/issues/1419) |
+| MF-OP-075 | Integrable decomposition of the claim cone under transaction costs, up to closure | open | statable | — | [#1419](https://github.com/formal-applied-math/mathfinlib/issues/1419) |
 | MF-OP-076 | Arbitrage of the first kind for fractional Brownian motion with superlinear frictions | open | blocked | `def:fractional-brownian-motion`, `def:superlinear-friction-market` | [#1421](https://github.com/formal-applied-math/mathfinlib/issues/1421) |
-| MF-OP-077 | Closedness of liquidation values in the bid-ask model without condition (E) | open | blocked | `def:bid-ask-market` | [#1422](https://github.com/formal-applied-math/mathfinlib/issues/1422) |
+| MF-OP-077 | Closedness of liquidation values in the bid-ask model without condition (E) | open | statable | — | [#1422](https://github.com/formal-applied-math/mathfinlib/issues/1422) |
 | MF-OP-078 | Which price processes exclude arbitrage without borrowing or short selling? | open | not one proposition | — | [#1423](https://github.com/formal-applied-math/mathfinlib/issues/1423) |
 | MF-OP-079 | Consistency of multi-maturity call quotes under a bounded bid-ask spread | open | not one proposition | `def:consistent-quotes-with-spread` | [#1424](https://github.com/formal-applied-math/mathfinlib/issues/1424) |
 | MF-OP-080 | Completeness from a unique local martingale measure for a non-tradable numéraire | open | statable | — | [#1426](https://github.com/formal-applied-math/mathfinlib/issues/1426) |
@@ -213,7 +213,7 @@ calibrated equivalent martingale measure has infinite entropy.
 | MF-OP-084 | Uniqueness of the exponential-utility Nash equilibrium in the liquidation game | open | blocked | `def:liquidation-game` | [#1429](https://github.com/formal-applied-math/mathfinlib/issues/1429) |
 | MF-OP-085 | Critical transaction cost in the two-trader impact game for positive definite kernels | resolution reported | blocked | `def:transient-impact-game` | [#1430](https://github.com/formal-applied-math/mathfinlib/issues/1430) |
 | MF-OP-086 | Infinite-horizon market impact equilibria away from the critical transaction cost | open | blocked | `def:transient-impact-game` | [#1431](https://github.com/formal-applied-math/mathfinlib/issues/1431) |
-| MF-OP-087 | Is the equilibrium of the thin risk-sharing market unique when several betas exceed one? | open | statable | — | [#1432](https://github.com/formal-applied-math/mathfinlib/issues/1432) |
+| MF-OP-087 | Is the equilibrium of the thin risk-sharing market unique when several betas exceed one? | solved | proved | — | [#1432](https://github.com/formal-applied-math/mathfinlib/issues/1432) |
 | MF-OP-088 | Is the Nash equilibrium of the risk-sharing game unique with three or more participants? | open | blocked | `def:risk-sharing-game` | [#1433](https://github.com/formal-applied-math/mathfinlib/issues/1433) |
 | MF-OP-089 | Does more volatility lower the value of optimal selling when the drift is unknown? | open | statable | — | [#1434](https://github.com/formal-applied-math/mathfinlib/issues/1434) |
 | MF-OP-090 | Does a positive drift keep the optimal number of contest prizes at least the target rank? | open | blocked | `def:risk-taking-contest` | [#1435](https://github.com/formal-applied-math/mathfinlib/issues/1435) |
@@ -259,6 +259,8 @@ calibrated equivalent martingale measure has infinite entropy.
 - MF-OP-015: first public written account by [Zhouding Liu](https://github.com/ffxrqyzby954-create/Absorbed-SABR-Right-Tail/blob/ad7f69ca31f19b5b78493f81362445575390a37e/SABR.pdf); Lean proof by [axknxla](https://github.com/formal-applied-math/mathfinlib/pull/910).
 - MF-OP-017: first public written account by [Shmalo](https://zenodo.org/records/24070253); Lean proof by [Raphael Coelho](https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Risk/CompleteMixability/LargeN.lean).
 - MF-OP-019: Lean proof by [axknxla](https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Probability/Brownian/SDE/UnitBallUniqueness.lean).
+- MF-OP-040: Lean proof by [Raphael Coelho](https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Models/Jumps/RealizedVarianceOrder.lean). The answer is no: the order fails for a Poisson model with small jumps of one sign, for every number of periods. The jump size depends on that number.
+- MF-OP-087: Lean proof by [Raphael Coelho](https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Risk/ThinRiskSharing.lean). The answer is yes: the conjecture of Anthropelos, Kardaras and Vichos holds.
 - MF-OP-101: Lean proof by [Raphael Coelho](https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Risk/LambdaValueAtRisk.lean). The answer is no, when the agents hold different beliefs.
 - MF-OP-105: Lean proof by [Raphael Coelho](https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Risk/SystemicRiskSets.lean). The answer is yes: the conjecture holds, with an aggregation that counts failures.
 - MF-OP-117: Lean proof by [Raphael Coelho](https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Insurance/SplitCredibility.lean). The counterexample uses three claim sizes and two risk classes. It settles monotonicity for distinct claims in this model. The density case, the sign and Hong’s separate conjecture on aggregate losses remain outside the proof.
@@ -266,7 +268,12 @@ calibrated equivalent martingale measure has infinite entropy.
 
 The searches of MF-OP-006, 007, 008 and 017 were extended to GitHub on 23 December 2026, after they
 were marked solved. That is how Ali Shehral's proof was found. For MF-OP-014, MF-OP-019,
-MF-OP-101, MF-OP-105, MF-OP-117 and MF-OP-119 the searches found no earlier proof.
+MF-OP-040, MF-OP-087, MF-OP-101, MF-OP-105, MF-OP-117 and MF-OP-119 the searches found no earlier proof.
+
+Two open records were narrowed on 26 December 2026 by a proof of part of the question. For MF-OP-051
+the boundary case is answered ([module](../../MathFinLib/Choice/Portfolio/BehaviouralWellPosedness.lean)),
+and for MF-OP-075 the equality without the closure
+([module](../../MathFinLib/Pricing/BidAskDecomposition.lean)). Both answers are negative.
 
 ## Record conventions
 

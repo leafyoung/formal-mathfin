@@ -159,6 +159,12 @@ quarantine list (2026-10-21).
 (`build.yml`) runs pytest + `ledger status` BEFORE the Lean build — pushes
 with failing gates or stale ledger claims go red.
 
+**Proof integrity and public API:** `build.yml` audits compiled declarations with Lean's axiom
+collector, including private proofs, and re-elaborates anonymous examples. It also compares the
+exported declaration types and import paths with the exact base revision. Run the local checks
+and record any intentional compatibility changes as described in
+[`CONTRIBUTING.md`](CONTRIBUTING.md#7-gates).
+
 **The final verification — values review** (`docs/values-review.md`): the
 eight judgment lenses (inspired math, Mathlib/Degenne coherence, zero slop,
 architectural ingenuity, first principles, idiomatic register, concept

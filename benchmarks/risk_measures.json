@@ -3,6 +3,72 @@
   "alignment_source": "Several works: each entry's `reference` names its source (textbooks, papers and regulatory texts in mathematical finance)",
   "theorems": [
     {
+      "id": "mf-market-risk-parity-centered-var",
+      "name": "Risk parity allocates actual market portfolio VaR above expected loss",
+      "domain": "mathematical_finance",
+      "description": "In a market with deterministic nonzero opening prices and jointly Gaussian asset loss returns, suppose a fixed-share portfolio has positive variance. At a confidence above one half, variance risk parity of the invested amounts is equivalent to each asset's centered component VaR equaling the actual portfolio VaR minus its expected loss, divided by the number of securities.",
+      "code": {
+        "lean": "import MathFinLib.Risk.MarketComponentVaR\n\nopen MathFinLib MeasureTheory ProbabilityTheory Set\nopen scoped NNReal\n\ntheorem market_risk_parity_centered_var_export {ι Ω : Type*} [Fintype ι] [Nonempty ι]\n    [MeasurableSpace Ω] (M : Market ι Ω) (T : ℝ≥0) {c : ι → ℝ} {α : ℝ}\n    (hprice : ∀ i ω, M.asset i 0 ω = c i) (hc : ∀ i, c i ≠ 0)\n    (hX : HasGaussianLaw (fun ω i ↦ M.lossReturn T i ω) M.P) (hα : α ∈ Ioo (1 / 2) 1)\n    (shares : ι → ℝ) (hvar : 0 < Var[M.buyAndHoldLoss T shares; M.P]) :\n    IsRiskParity (M.lossReturnCovariance T) (shares * c) ↔\n      ∀ i, componentVaR (shares * c) (M.lossReturnCovariance T) (PhiInv α) i =\n        (valueAtRisk (M.buyAndHoldLoss T shares) M.P α - M.P[M.buyAndHoldLoss T shares]) /\n          Fintype.card ι := by\n  exact MathFinLib.Market.isRiskParity_iff_equal_buyAndHold_componentVaR M T hprice hc hX hα shares hvar\n"
+      },
+      "metadata": {
+        "reference": "Section 2",
+        "citations": [
+          {
+            "key": "MaillardRoncalliTeiletche2010",
+            "locator": "Section 2"
+          },
+          {
+            "key": "Tasche2008"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Buy-and-hold shares, jointly Gaussian loss returns, nonzero initial quotes, and the allocation of VaR in excess of the portfolio's expected loss."
+      }
+    },
+    {
+      "id": "mf-market-kernel-hedged-expected-shortfall",
+      "name": "Capped market pricing kernel bounds hedged expected shortfall",
+      "domain": "mathematical_finance",
+      "description": "When the nonnegative normalized pricing kernel of a finite market is bounded by the expected shortfall density cap, its expected loss is a lower bound on the expected shortfall capital after trading any of the market's excess-return portfolios.",
+      "code": {
+        "lean": "import MathFinLib.Risk.HedgedExpectedShortfall\n\nopen MathFinLib MeasureTheory Set\nopen scoped NNReal\n\ntheorem market_kernel_hedged_expected_shortfall_export {ι Ω : Type*} [Fintype ι] [Finite Ω]\n    [MeasurableSpace Ω] [MeasurableSingletonClass Ω] {M : Market ι Ω} [IsProbabilityMeasure M.P]\n    {T : ℝ≥0} {rf α : ℝ} {m : Ω → ℝ} (hm : M.IsSignedSDF T rf m)\n    (hrf : 0 < rf) (hα : α ∈ Ioo 0 1)\n    (h0 : ∀ᵐ ω ∂M.P, 0 ≤ m ω) (hcap : ∀ᵐ ω ∂M.P, rf * m ω ≤ (1 - α)⁻¹)\n    (H : Ω → ℝ) :\n    (∫ ω, (rf * m ω) * H ω ∂M.P) ≤\n      hedgedRisk (fun L ↦ expectedShortfall L M.P α)\n        (M.portfolioExcessReturnLinear T rf).range H := by\n  exact MathFinLib.Market.IsSignedSDF.integral_mul_le_hedgedExpectedShortfall hm hrf hα h0 hcap H\n"
+      },
+      "metadata": {
+        "reference": "Sections 4.4 and 4.8",
+        "citations": [
+          {
+            "key": "FollmerSchied",
+            "locator": "Sections 4.4 and 4.8"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "A one-period finite market, an interior expected shortfall level and a kernel that prices the same traded excess returns and satisfies the expected shortfall density cap."
+      }
+    },
+    {
+      "id": "mf-finite-hedged-risk-capital-recursion",
+      "name": "Time-consistent capital after predictable trading on a finite tree",
+      "description": "For a nonempty atom-pasting-stable family of full-support martingale pricing laws, conditional upper capital for a terminal loss net of a predictable hedge can be computed at a later date and reevaluated at the earlier date. At the later date the realized gain is deducted from the capital for the original loss.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Risk.FiniteDynamicRisk\n\nopen MeasureTheory ProbabilityTheory Filter MathFinLib MathFinLib.FiniteDynamicRisk\n\ntheorem finite_hedged_risk_capital_export {Ω F : Type*} {m : MeasurableSpace Ω} [Finite Ω]\n    [MeasurableSingletonClass Ω] [NormedAddCommGroup F] [InnerProductSpace ℝ F]\n    [CompleteSpace F] {𝓕 : Filtration ℕ m} {𝒬 : Set (Measure Ω)} {P : Measure Ω}\n    {S φ : ℕ → Ω → F} {s t T : ℕ} (hne : 𝒬.Nonempty)\n    (h𝒬 : ∀ Q ∈ 𝒬, IsProbabilityMeasure Q ∧ ∀ ω, 0 < Q {ω})\n    (hEMM : ∀ Q ∈ 𝒬, IsEMM 𝓕 P S T Q) (hstable : StableUnderPasting 𝓕 𝒬)\n    (hst : s ≤ t) (ht : t ≤ T) (hpred : ∀ u < T, StronglyMeasurable[𝓕 u] (φ (u + 1)))\n    (hbdd : ∃ K : ℝ, ∀ n ≤ T, ∀ ω, ‖φ n ω‖ ≤ K) (L : Ω → ℝ) :\n    conditionalUpperRisk 𝓕 𝒬 s (L - martingaleTransform φ S T) =\n      conditionalUpperRisk 𝓕 𝒬 s\n        (conditionalUpperRisk 𝓕 𝒬 t L - martingaleTransform φ S t) := by\n  exact conditionalUpperRisk_netGain_tower hne h𝒬 hEMM hstable hst ht hpred hbdd L\n"
+      },
+      "metadata": {
+        "reference": "Chapter 11",
+        "citations": [
+          {
+            "key": "FollmerSchied",
+            "locator": "Chapter 11"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Finite states and dates, full-support probability laws, stable atomwise pasting, and a bounded predictable strategy in a shared discounted market."
+      }
+    },
+    {
       "id": "mf-gaussian-var-affine",
       "name": "Gaussian VaR Affine Invariance",
       "description": "For a Gaussian loss X, a level α ∈ (0, 1), a ≥ 0 and a constant b: VaR_α(aX + b) = a(E X + sd(X)·Φ⁻¹(α)) + b, that is a·VaR_α(X) + b in closed form. VaR is the α-quantile of the loss.",

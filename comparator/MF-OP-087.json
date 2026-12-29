@@ -1,0 +1,13 @@
+{
+  "challenge_module": "Catedra.MF_OP_087.Challenge",
+  "solution_module": "Catedra.MF_OP_087.Solution",
+  "theorem_names": [
+    "MathFinLibFrontier.existsUnique_thin_market_equilibrium"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

@@ -1,4 +1,4 @@
-"""The contract atlas: a hundred contracts of the field, and what the library writes and prices.
+"""The contract atlas and the contracts the library writes and prices.
 
 ``docs/contracts.toml`` lists the contracts the library's formalization is organized around
 (``docs/specs/2026-12-04-contract-atlas-design.md``), in eleven classes by the structure of what

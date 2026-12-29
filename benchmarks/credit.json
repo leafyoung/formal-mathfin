@@ -3,6 +3,27 @@
   "alignment_source": "Several works: each entry's `reference` names its source (textbooks, papers and regulatory texts in mathematical finance)",
   "theorems": [
     {
+      "id": "mf-marshall-olkin-basket-cds",
+      "name": "Grid par spread of a first-to-default swap under a common shock",
+      "description": "Under independent idiosyncratic exponential clocks and one shared exponential clock, a two-name first-to-default CDS has a unique par spread on a nonempty strictly increasing grid with positive discount factors. Its protection and premium legs use the exponential survival law with rate equal to the sum of the three rates.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Models.Credit.FirstToDefaultCDS\n\nopen MeasureTheory ProbabilityTheory MathFinLib MathFinLib.Contracts\nopen scoped NNReal\n\ntheorem marshall_olkin_basket_cds_export {Ω : Type*} [MeasurableSpace Ω]\n    {Q : Measure Ω} [IsProbabilityMeasure Q]\n    {clock : Fin 3 → Ω → ℝ} {rate : Fin 3 → ℝ}\n    (hmeas : ∀ i, Measurable (clock i)) (hrate : ∀ i, 0 < rate i)\n    (hclock : ∀ i, HasLaw (clock i) (expMeasure (rate i)) Q)\n    (hind : iIndepFun clock Q) (D : ℝ≥0 → ℝ) (t : ℕ → ℝ≥0) (s R : ℝ) (n : ℕ)\n    (hn : 0 < n) (hD : ∀ i < n, 0 < D (t (i + 1))) (ht : ∀ i < n, t i < t (i + 1)) :\n    (cdsBuyer t s R n).value Q (fun u _ ↦ D u)\n        (defaultIndicator (fun ω ↦ min (min (clock 0 ω) (clock 2 ω))\n          (min (clock 1 ω) (clock 2 ω)))) = 0 ↔\n      s = cdsParSpreadGrid D (survivalFromIntensity (fun _ ↦ rate 0 + rate 1 + rate 2)) t R n := by\n  exact value_cdsBuyer_marshallOlkin_eq_zero_iff hmeas hrate hclock hind D t s R n hn hD ht\n"
+      },
+      "metadata": {
+        "reference": "Chapter 5",
+        "citations": [
+          {
+            "key": "Lando2004",
+            "locator": "Chapter 5"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Two names and one common shock under the valuation law. Protection is paid on the next grid date and premium is paid on survival to the grid date."
+      }
+    },
+    {
       "id": "mf-credit-spread-eq-hazard",
       "name": "Credit Spread Equals Hazard Under Constant Hazard",
       "description": "Under constant hazard rate h and for t < T, the credit spread -log(S)/(T-t) of the survival probability S = exp(-h(T-t)) equals h. Structurally identical to ZCB yield equality under a flat rate.",

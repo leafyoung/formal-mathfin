@@ -23,6 +23,8 @@ Blueprint: thm:<node-label>
 - [ ] **`lake build && lake lint`** both exit cleanly. CI runs the linter and `lake build` does
       not — a green build alone will still go red on a missing `def` docstring or an unused
       argument. Every `def`, `structure` and `inductive` needs a doc comment.
+- [ ] If the public API changes incompatibly, `docs/api-changes.toml` records the exact transition
+      and the summary explains how callers migrate.
 - [ ] `./scripts/lean-check.sh MathFinLib/<Layer>/…/<Module>.lean` returns `"success": true`.
 - [ ] For each new foundational result, link a named proof in `MathFinLibExamples/Applications/`
       that uses the public API to solve a further problem. State the inputs and limits.

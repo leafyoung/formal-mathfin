@@ -2759,6 +2759,26 @@
         "formalization_status": "full",
         "formalization_scope": "One stock with constant drift, rate and volatility, driven by a Brownian motion with continuous paths, without dividends or costs. The identities are almost sure at each fixed date."
       }
+    },
+    {
+      "id": "mf-funded-note-static-parity",
+      "name": "Participation note and reverse convertible static parity",
+      "domain": "mathematical_finance",
+      "description": "Combining a participation note and a reverse convertible at matching strikes and notionals leaves fixed cash and a forward, for every scenario and discount curve.",
+      "code": {
+        "lean": "import MathFinLib.Contracts.Instruments.StructuredNotes\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.Contracts\n\ntheorem participation_reverse_equiv_benchmark (P coupon q K : ℝ) (T : ℝ≥0) :\n    (participationNote P q K T).both (reverseConvertible P coupon q K T) ≈\n      (.pay T (.const (2 * P + coupon)) : Contract Unit).both ((forward K T).scale q) :=\n  MathFinLib.Contracts.participation_reverse_equiv P coupon q K T\n"
+      },
+      "metadata": {
+        "reference": "Hull",
+        "citations": [
+          {
+            "key": "Hull"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Single-currency fixed-date cash flows. Structural pathwise identity, valid for signed notionals."
+      }
     }
   ]
 }

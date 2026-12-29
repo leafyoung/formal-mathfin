@@ -31,11 +31,14 @@ const tex = m => { try { return window.katex.renderToString(m, {throwOnError:fal
 const prose = t => String(t ?? "").split(/(\$[^$]*\$)/).map((seg, i) => i % 2 ? tex(seg.slice(1, -1))
   : esc(seg).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*([^*\s][^*]*)\*/g, "<em>$1</em>")).join("");
 
+// Reported resolutions have their own category on the Problems layer.
+const openProblems = new Set(D.problems.filter(p => p.mathematical_status === "open").map(p => p.blueprint));
 for (const n of D.nodes){
+  n.op = n.op && openProblems.has(n.l);
   n.users = [];
   n.open = n.i.filter(x => x[1] === "o");
-  const sts = n.open.map(x => x[4][0] || "ready");
-  n.ist = STATUS_RANK.find(s => sts.includes(s)) || (n.open.length ? "ready" : null);   // its open issues
+  const sts = n.open.filter(x => !x[2]).map(x => x[4][0]);
+  n.ist = STATUS_RANK.find(s => sts.includes(s)) || null;   // its open issues
   n.st = n.s === "frontier" ? n.ist : null;
 }
 for (const n of D.nodes) for (const u of n.u) N.get(u)?.users.push(n.l);
@@ -613,16 +616,17 @@ for (const el of document.querySelectorAll("#tree .root-lbl, #tree .root-sub, #t
 const selRing = view.append("circle").attr("class", "sel-ring").attr("r", 12).attr("visibility", "hidden");
 
 // ---------- zoom ----------
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const zoom = d3.zoom().scaleExtent([1, 9]).translateExtent([[0, 0], [W, H]])
   .on("zoom", e => { view.attr("transform", e.transform); })
   .on("end", e => placeLabels(e.transform.k));
 new ResizeObserver(() => placeLabels()).observe(document.getElementById("tree"));
 svg.call(zoom).on("dblclick.zoom", null);
-document.getElementById("t-reset").onclick = () => svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity);
-document.getElementById("t-zin").onclick = () => svg.transition().duration(350).call(zoom.scaleBy, 1.6);
-document.getElementById("t-zout").onclick = () => svg.transition().duration(350).call(zoom.scaleBy, 1 / 1.6);
+document.getElementById("t-reset").onclick = () => svg.transition().duration(reduce ? 0 : 600).call(zoom.transform, d3.zoomIdentity);
+document.getElementById("t-zin").onclick = () => svg.transition().duration(reduce ? 0 : 350).call(zoom.scaleBy, 1.6);
+document.getElementById("t-zout").onclick = () => svg.transition().duration(reduce ? 0 : 350).call(zoom.scaleBy, 1 / 1.6);
 function focusOn(d, k = 2.6){
-  svg.transition().duration(650).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * d.px, H * .45 - k * d.py).scale(k));
+  svg.transition().duration(reduce ? 0 : 650).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * d.px, H * .45 - k * d.py).scale(k));
 }
 
 // ---------- lineage highlight ----------
@@ -687,6 +691,7 @@ function nodePanel(n){
     <button class="backbtn" type="button" data-back>← Back</button>
     <div style="display:flex; gap:6px; flex-wrap:wrap">${kind}${st}<span class="pill">${esc(cellName(cellKey(n)))}</span>${n.f && FAM.get(n.f) ? `<span class="pill">${esc(FAM.get(n.f).title)}</span>` : ""}${isJoint(n) ? `<span class="pill">joins ${esc(n.j.map(partTitle).join(" and "))}</span>` : ""}</div>
     <h2>${esc(n.t)}</h2>
+    <a href="tree.html?node=${encodeURIComponent(n.l)}">Trace dependencies</a>
     ${n.x ? `<p class="stmt">${prose(n.x)}</p>` : ""}
     ${n.ph ? `<div><h3>Stated, not proved</h3><p>A theorem stated in MathFinLibFrontier and closed by <code>sorry</code>. Proved, it would bring <b>${n.ph.gain}</b> more finance ${n.ph.gain === 1 ? "theorem" : "theorems"} close to the market objects.${n.open.length ? " Issue " + n.open.map(x => `<a href="${GH}${x[0]}" target="_blank" rel="noopener">#${x[0]}</a>`).join(", ") + "." : ""}</p></div>` : ""}
     ${!n.ph && n.hp != null && kindOf(n) === "limb" ? `<div><h3>Distance from the market objects</h3><p>${n.hp === 1 ? "Its statement mentions a market object." : `Its statement mentions an object ${n.hp - 1} ${n.hp === 2 ? "statement" : "statements"} away from the market objects.`}</p></div>` : ""}
@@ -751,6 +756,7 @@ function select(l){
   const d = byId.get(l); if (!d) return;
   light(lineage(l)); selRing.attr("cx", d.px).attr("cy", d.py).attr("visibility", "visible");
   folio.innerHTML = nodePanel(N.get(l)); folio.scrollTop = 0;
+  folio.focus({preventScroll:true});
 }
 folio.addEventListener("click", e => {
   const b = e.target.closest("[data-l]"); if (b){ const d = byId.get(b.dataset.l); select(b.dataset.l); if (d) focusOn(d); return; }
@@ -774,7 +780,7 @@ for (const b of document.querySelectorAll("#tree-box [data-layer]")){
 }
 
 // ---------- growth ----------
-const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 const growBtn = document.getElementById("t-grow");
 if (reduce) growBtn.hidden = true;
 function lvl(d){ return d ? (d.depth ?? 0) : 0; }

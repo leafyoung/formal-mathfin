@@ -6,6 +6,16 @@ Authors: Raphael Coelho, Yang Ye
 module
 
 import MathFinLib.Models.Credit.ConvertibleBond
+import MathFinLib.Choice.Portfolio.MarketSharpeFrontier
+import MathFinLib.Choice.Utility.EfficientHedging
+import MathFinLib.Models.Credit.FirstToDefaultCDS
+import MathFinLib.Pricing.ContinuousExerciseHedge
+import MathFinLib.Insurance.Deductible
+import MathFinLib.Probability.Martingales.ContinuousSnell
+import MathFinLib.Pricing.FTAP.Continuous.PaymentRisk
+import MathFinLib.Pricing.FTAP.FiniteFollmerSchweizer
+import MathFinLib.Risk.FiniteDynamicRisk
+import MathFinLib.Risk.MarketComponentVaR
 import MathFinLib.Probability.Brownian.SDE.HJBViscosity
 import MathFinLib.Probability.Discrete.DynkinGame
 import MathFinLib.Probability.Discrete.LongstaffSchwartz
@@ -118,6 +128,7 @@ import MathFinLib.Insurance.AggregateClaims
 import MathFinLib.Probability.Discrete.MartingaleTransform
 import MathFinLib.Probability.Discrete.ScheduledSnellContact
 import MathFinLib.Probability.Dependence.GaussianCopula
+import MathFinLib.Probability.Martingales.MartingaleTransportStability
 import MathFinLib.Risk.ValueAtRisk
 import MathFinLib.Risk.Coherent
 import MathFinLib.Risk.ConvexRepresentation
@@ -141,6 +152,8 @@ import MathFinLib.Choice.Portfolio.MarkowitzLagrangian
 import MathFinLib.Choice.Portfolio.RiskParity
 import MathFinLib.Choice.Portfolio.RiskParityFOC
 import MathFinLib.Choice.Portfolio.Markowitz
+import MathFinLib.Choice.Portfolio.BehaviouralWellPosedness
+import MathFinLib.Risk.ThinRiskSharing
 import MathFinLib.Choice.Portfolio.CAPM
 import MathFinLib.Insurance.BuhlmannCredibility
 import MathFinLib.Insurance.SplitCredibility
@@ -396,6 +409,7 @@ import MathFinLib.Risk.CompleteMixability.LargeN
 import MathFinLib.Risk.CompleteMixability.WorstValueAtRisk
 import MathFinLib.Risk.ConvexOrderSums
 import MathFinLib.Probability.Laws.Strassen
+import MathFinLib.Probability.Laws.WeakTransport.BrenierStrassen
 import MathFinLib.Probability.Martingales.MarkovMartingale
 import MathFinLib.Probability.Martingales.Kellerer.RawFiltration
 import MathFinLib.Risk.CounterpartyRisk
@@ -478,11 +492,13 @@ import MathFinLib.Pricing.RobustAmericanPrice
 import MathFinLib.Probability.Martingales.RobustSnell.MartingaleLaws
 import MathFinLib.Probability.Filtering.ZakaiUniqueness
 import MathFinLib.Probability.Analysis.SeparatedLimits
+import MathFinLib.Models.ModelFree.AdaptedHedging
 import MathFinLib.Models.ModelFree.SemistaticDuality
 import MathFinLib.Models.ModelFree.SpxVix.Counterexamples
 import MathFinLib.Models.Credit.CIRIntensity
 import MathFinLib.Pricing.CovarianceMarket
 import MathFinLib.Pricing.ProportionalCosts
+import MathFinLib.Pricing.BidAskDecomposition
 import MathFinLib.Probability.Brownian.LevyFamily
 import MathFinLib.Pricing.FTAP.FTAPOnePeriodVector
 import MathFinLib.Probability.Martingales.Semimartingale.EmeryTopology
@@ -521,6 +537,7 @@ import MathFinLib.Pricing.FTAP.SuperhedgingPolar
 import MathFinLib.Choice.Utility.InadaUtility
 import MathFinLib.Choice.Utility.UtilityDualityOptimisers
 import MathFinLib.Choice.Utility.MarketUtilityDuality
+import MathFinLib.Choice.Utility.FiniteConsumptionDuality
 import MathFinLib.Choice.Utility.RobustMarketUtility
 import MathFinLib.Probability.Martingales.Semimartingale.MartingaleGains
 import MathFinLib.Pricing.FTAP.Continuous.MinimalEntropyMeasure
@@ -534,6 +551,7 @@ import MathFinLib.Models.Binomial.PathReflection
 import MathFinLib.Models.BlackScholes.Dividends
 import MathFinLib.Models.BlackScholes.QuantoOption
 import MathFinLib.Models.Jumps.MertonJumpDiffusion
+import MathFinLib.Models.Jumps.RealizedVarianceOrder
 import MathFinLib.Models.ModelFree.Knots
 import MathFinLib.Models.ModelFree.SABRChainRuleGreeks
 import MathFinLib.Models.Rates.ConvexityImmunization
@@ -564,6 +582,8 @@ import MathFinLib.Risk.SignedNetworkBalance
 import MathFinLib.Risk.StudentTValueAtRisk
 import MathFinLib.Risk.SystemicRiskSets
 import MathFinLib.Risk.LambdaValueAtRisk
+import MathFinLib.Probability.Brownian.BassMartingale
+import MathFinLib.Models.ModelFree.SemimartingaleHedgingStability
 
 /-!
 # The blueprint: a map of the field's landmarks
@@ -1485,6 +1505,48 @@ attribute [blueprint "thm:strassen-martingale-kernel"
   M. Riesz's theorem and represents it by a measure. -/)]
   MathFinLib.convexOrder_iff_exists_martingaleKernel
 
+attribute [blueprint "thm:weak-transport-duality"
+  (title := "Existence and duality for weak optimal transport")
+  (uses := ["thm:robust-dynamic-programming-step"])
+  (statement := /-- Let $X$ be a measurable space, $Y$ a Polish space, $w \ge 1$ a continuous
+  weight on $Y$ and $\mathcal P_w(Y)$ the laws with finite mean of $w$, with weak convergence and
+  convergence of this mean; $w = 1 + d(y_0, \cdot)^t$ gives the laws with a finite $t$-th moment.
+  Let $C : X \times \mathcal P_w(Y) \to (-\infty, \infty]$ be measurable, bounded below, and lower
+  semicontinuous and convex in the law. For $\mu$ on $X$ and $\nu \in \mathcal P_w(Y)$ a coupling
+  $\pi(dx, dy) = \mu(dx)\,\pi_x(dy)$ attains the least value of $\int C(x, \pi_x)\,\mu(dx)$. This
+  value is the supremum of $\int R_\psi\,d\mu - \int \psi\,d\nu$ over the continuous $\psi$ that are
+  bounded below and at most $a\,w$ for some $a$, where $R_\psi(x)$ is the infimum of
+  $\int \psi\,dp + C(x, p)$ over $p \in \mathcal P_w(Y)$. If $X$ is Polish and $C \ge 0$ is lower
+  semicontinuous in both variables, the least value is lower semicontinuous in $(\mu, \nu)$
+  (`lowerSemicontinuous_uncurry_weakTransportCost`). For a cost $c(x, y)$ this is Kantorovich's
+  duality (`isLeast_lintegral_coupling`). -/)]
+  MathFinLib.isLeast_erealIntegral_isTransportPlan
+
+attribute [blueprint "thm:weak-transport-monotonicity"
+  (title := "Optimal plans of weak transport are monotone, and the converse")
+  (uses := ["thm:weak-transport-duality"])
+  (statement := /-- In the setting of the duality for weak optimal transport with $C \ge 0$, call a
+  plan $x \mapsto \pi_x$ monotone if there is a measurable set $\Gamma$ with $\mu(\Gamma) = 1$ such
+  that $\sum_i C(x_i, \pi_{x_i}) \le \sum_i C(x_i, m_i)$ for all finitely many
+  $x_1, \dots, x_N \in \Gamma$ and laws $m_i$ with $\sum_i m_i = \sum_i \pi_{x_i}$. An optimal plan
+  of finite cost is monotone. Conversely, let $w = 1 + d(y_0, \cdot)$ and let $C$ be measurable with
+  $C(x, p) \le C(x, q) + L\,W_1(p, q)$. Then a monotone plan is optimal
+  (`lintegral_eq_of_isCostMonotone`); if $C$ is also convex in the law and the least cost is finite,
+  the two are equivalent (`isCostMonotone_iff_lintegral_eq`). -/)]
+  MathFinLib.isCostMonotone_of_lintegral_eq
+
+attribute [blueprint "thm:brenier-strassen"
+  (title := "The Brenier–Strassen theorem")
+  (uses := ["thm:weak-transport-monotonicity", "thm:strassen-martingale-kernel"])
+  (statement := /-- Let $\mu$ have a second moment and $\nu$ a first moment on a finite-dimensional
+  inner product space. Among the laws with a first moment below $\nu$ in convex order exactly one is
+  closest to $\mu$ in the Wasserstein distance $W_2$. It is the image of $\mu$ under a map $\nabla\varphi$ with
+  $\varphi$ convex and $\nabla\varphi$ nonexpansive. The squared distance is the least value of
+  $\int |x - \int y\,\pi_x(dy)|^2\,\mu(dx)$ over the couplings $\pi$ of $\mu$ and $\nu$, and a
+  coupling attains it if and only if $\int y\,\pi_x(dy) = \nabla\varphi(x)$ for $\mu$-almost every
+  $x$. -/)]
+  MathFinLib.exists_gradient_map_convexOrder
+
 attribute [blueprint "def:call-transform"
   (title := "Call prices of a law")
   (statement := /-- The function $K \mapsto \int (x-K)^+\,d\rho(x)$ of a law $\rho$ on the reals:
@@ -1509,6 +1571,70 @@ attribute [blueprint "thm:martingale-transport-duality"
   finite-dimensional space with continuous $u_i$ of linear growth
   (`MartingaleTransport.isLeast_erealIntegral_martingaleLaws`). -/)]
   MathFinLib.MartingaleTransport.isLeast_erealIntegral_callPortfolios
+
+attribute [blueprint "thm:adapted-wasserstein-hedging"
+  (title := "The adapted Wasserstein distance and the stability of hedging")
+  (uses := ["thm:weak-transport-duality"])
+  (statement := /-- Let $P$, $Q$ be laws of paths $(x_1, \dots, x_N)$ in a Polish metric space. A
+  coupling of $x \sim P$ and $y \sim Q$ is bicausal if for every $i$ the path $(y_1, \dots, y_i)$ is
+  independent of $x$ given $(x_1, \dots, x_i)$, and the same with $x$ and $y$ exchanged. Let
+  $AW(P, Q)$ be the infimum of $E \sum_i d(x_i, y_i)$ over the bicausal couplings. It is a metric on
+  the laws with first moments (`adaptedMetricSpace`) and at least the Wasserstein distance for the
+  same cost (`transportCost_le_adaptedDist`), and convergence in it implies weak convergence with
+  convergence of the first moments (`tendsto_of_tendsto_adaptedDist`,
+  `tendsto_lintegral_edist_of_tendsto_adaptedDist`). For prices in a finite-dimensional space let
+  $|C(x) - C(y)| \le L \sum_i \|x_i - y_i\|$, let $m$ be real, and let $e(P)$ be the infimum of
+  $E_P (C - m - \sum_{i<N} H_i(x_1, \dots, x_i)(x_{i+1} - x_i))^+$ over Borel holdings with
+  $\|H_i\| \le k$. If $P$ and $Q$ have first moments, then $|e(P) - e(Q)| \le (L + 2k)\,AW(P, Q)$. -/)]
+  MathFinLib.abs_hedgingError_sub_le
+
+attribute [blueprint "thm:bass-martingale"
+  (title := "The Bass martingale: the greatest mean exposure between two given marginals")
+  (uses := ["def:filtered-brownian-motion", "thm:ito-integral-martingale",
+    "thm:weak-transport-duality", "def:convex-order"])
+  (statement := /-- Let $\mu$, $\nu$ be laws on $\mathbb{R}$ with second moments, $\mu$ below $\nu$ in
+  convex order, and $I$ an interval with $\mu(I) = 1$ and
+  $\int |x - z|\,\mu(dx) < \int |x - z|\,\nu(dx)$ for all $z \in I$. There are a nondecreasing $f$ and a
+  Borel function $a$ with the following properties. On every filtered space with a Brownian motion
+  $W$ and an initial value $M_0 \sim \mu$ known at time $0$, let $B_t = a(M_0) + W_t$. Then
+  $M_t = E[f(B_1) \mid \mathcal{F}_t]$, $t \in [0, 1]$, is a martingale from $M_0$ to $\nu$, it is
+  $M_0 + \int_0^t \sigma\,dW$ for a predictable square-integrable $\sigma$, and
+  $M_t = \int f(B_t + \sqrt{1 - t}\,z)\,\gamma(dz)$ with the standard normal law $\gamma$. No martingale
+  $M_0' + \int_0^t \sigma'\,dW'$ from $\mu$ to $\nu$, on any filtered space with a Brownian motion, has
+  a greater $E \int_0^1 \sigma'_t\,dt$. The value is the same exactly when
+  $M_1' = f(a(M_0') + W_1')$, and then $M'$ has the finite-dimensional laws of $M$. -/)]
+  MathFinLib.bass_martingale
+
+attribute [blueprint "thm:adapted-wasserstein-semimartingale"
+  (title := "The adapted Wasserstein distance between continuous semimartingales")
+  (uses := ["thm:adapted-wasserstein-hedging", "thm:burkholder-davis-gundy",
+    "thm:semimartingale-integral"])
+  (statement := /-- A law $P$ on $C([0, T])$ is a semimartingale law if, for its usual filtration, the
+  coordinate process is $x_0 + M + A$ with $M$ a continuous local martingale and $A$ continuous of
+  finite variation, both null at $0$, and $E(|x_0| + [M]_T^{1/2} + \mathrm{Var}_T A) < \infty$. Let
+  $\mathcal{F}_{t+}$ be the right-continuous filtration of the path. A coupling of $x \sim P$ and
+  $y \sim Q$ is bicausal if for every $t$ the events of $\mathcal{F}_{t+}$ for $y$ are independent of
+  $x$ given $\mathcal{F}_{t+}$ for $x$, and the same with $x$ and $y$ exchanged. Let
+  $AW(P, Q)$ be the infimum over the bicausal couplings of
+  $E(|x_0 - y_0| + [M^x - M^y]_T^{1/2} + \mathrm{Var}_T(A^x - A^y))$. It is a metric on the
+  semimartingale laws (`semimartingaleMetricSpace`). Let $C$ be $L$-Lipschitz for the maximum norm,
+  $m$ real, and $e(P)$ the infimum of $E_P (C - m - \int_0^T H\,dx)^+$ over the predictable $H$ with
+  $|H| \le k$. Then $|e(P) - e(Q)| \le 16\,(L + k)\,AW(P, Q)$ for semimartingale laws $P$, $Q$.
+  Here $16$ is the library's constant $c$ in $E \sup |N| \le c\,E [N]_T^{1/2}$ for continuous local
+  martingales $N$ from $0$ (`bdgConst 1`). -/)]
+  MathFinLib.abs_pathHedgingError_sub_le
+
+attribute [blueprint "thm:martingale-transport-stability"
+  (title := "Stability of martingale optimal transport on the line")
+  (uses := ["thm:martingale-transport-duality", "def:convex-order"])
+  (statement := /-- Let $\mu_k$, $\nu_k$ be laws on $\mathbb{R}$ with first moments, $\mu_k$ below
+  $\nu_k$ in convex order, that converge weakly to laws $\mu$, $\nu$ with first moments, and let
+  their first absolute moments converge too. Let $c$ be continuous with
+  $|c(x, y)| \le K(1 + |x| + |y|)$. Then the least expectation of $c$ over the martingale couplings
+  of $\mu_k$ and $\nu_k$ converges to the least expectation over those of $\mu$ and $\nu$. Every
+  limit of a subsequence of optimal couplings of $\mu_k$ and $\nu_k$ is an optimal coupling of
+  $\mu$ and $\nu$ (`integral_eq_martingaleTransportCost_of_tendsto`). -/)]
+  MathFinLib.tendsto_martingaleTransportCost
 
 attribute [blueprint "def:random-sign"
   (title := "The law of a fair sign")
@@ -5978,6 +6104,13 @@ attribute [blueprint "thm:log-utility-acceptance"
   iff its Kelly growth is nonnegative (`acceptableUnderUtility_log_iff_kellyGrowth`). -/)]
   MathFinLib.not_exists_isCoherentRiskMeasure_log_acceptance
 
+attribute [blueprint "def:entropic-risk"
+  (title := "Entropic risk")
+  (statement := /-- The entropic risk $\gamma^{-1}\log E[e^{\gamma X}]$ of a loss $X$ at the risk
+  aversion $\gamma$. For a position $Y$, minus the entropic risk of the loss $-Y$ is the certainty
+  equivalent of $Y$ under exponential utility. -/)]
+  MathFinLib.entropicRisk
+
 attribute [blueprint "thm:entropic-risk-certainty-equivalent"
   (title := "Entropic risk is the certainty equivalent of exponential utility")
   (statement := /-- On a finite probability space with the weights $p_i = P\{i\}$, the position
@@ -7305,8 +7438,17 @@ attribute [blueprint "thm:almgren-chriss-continuous"
   shortfall. Adapted schedules are not compared. -/)]
   MathFinLib.mean_add_mul_variance_shortfall_executionPath_le
 
+attribute [blueprint "def:propagator-impact-cost"
+  (title := "Transient price impact of a finite order schedule")
+  (statement := /-- Given signed trades $x_i$ at dates $t_i$ and a decay kernel $G$, the
+  impact cost sums the cost of the earlier trades' residual price impact on each trade
+  and half that trade's own instantaneous impact:
+  $\sum_i x_i\big(\sum_{t_j<t_i} G(t_i-t_j)x_j + G(0)x_i/2\big)$. -/)]
+  MathFinLib.Propagator.impactCost
+
 attribute [blueprint "thm:propagator-no-arbitrage"
   (title := "Transient-impact propagator: no price manipulation iff positive semidefinite")
+  (uses := ["def:propagator-impact-cost"])
   (statement := /-- With linear transient price impact of decay kernel $G$, a schedule $x$ at distinct
   times $t_1, \dots, t_n$ costs, above the unaffected price, $\tfrac12 \sum_{i,j} x_i x_j\,
   G(|t_i - t_j|)$, each trade executing at the impact of the earlier trades plus half of its own
@@ -8744,6 +8886,22 @@ attribute [blueprint "thm:abstract-utility-duality"
   optimiser. -/)]
   MathFinLib.IsUtilityDualPair.exists_optimisers_of_asymptoticElasticity_lt_one
 
+attribute [blueprint "thm:finite-dated-consumption-duality"
+  (title := "Optimal consumption across finitely many dates")
+  (uses := ["thm:discrete-superhedging-duality", "thm:bipolar-l0", "def:utility-conjugate"])
+  (statement := /-- Consider an arbitrage-free finite-state market with full support, asset prices
+  discounted at positive deterministic gross returns, and positive date weights summing to one.
+  On the dated information atoms let $\mu$ use the physical law and the date weights. The
+  pricing laws use equivalent
+  martingale measures and date weights proportional to discount factors. Let $A$ be the polar
+  of their densities under $\mu$, and $D$ the polar of $A$. For initial capital $x>0$ put
+  $z=x/\sum_i d_i$, where $d_i$ are the discount factors. For a common Inada utility $U$ and
+  its conjugate $V$, the primal value at $z$ is $\inf_{y>0}(\inf_{Z\in D}E_\mu V(yZ)+zy)$.
+  A positive $y$ and a positive dual density $Z$ attain this value. A predictable strategy funds
+  the adapted withdrawals $c=I(yZ)$, where $I$ is inverse marginal utility. They attain the primal
+  value and satisfy $E_\mu[c yZ]=zy$. -/)]
+  MathFinLib.FiniteConsumption.exists_optimal
+
 attribute [blueprint "thm:kramkov-schachermayer"
   (title := "Kramkov–Schachermayer: utility maximisation in an incomplete market")
   (uses := ["thm:abstract-utility-duality", "thm:superhedging-polar", "thm:integrable-superhedging",
@@ -8955,3 +9113,227 @@ attribute [blueprint "thm:standard-deviation-gaussian-shortfall"
   $\alpha$. -/)]
   MathFinLib.stdDevPrinciple_eq_expectedShortfall_of_hasLaw_gaussianReal
 
+attribute [blueprint "thm:realized-variance-order-asymmetric"
+  (title := "With asymmetric jumps a call on realized variance can be the cheaper one")
+  (statement := /-- For every number $n\ge1$ of periods there are a Poisson process $N$ and a jump
+  size $a>0$ such that the log price $X_t=aN_t-ct$ is square-integrable, $e^X$ is a martingale, and
+  the call with some strike on the realized variance $\sum_{k<n}(X_{k+1}-X_k)^2$ is worth strictly
+  less than on the quadratic variation $a^2N_n$, the limit in probability of the realized variances
+  along equal partitions of $[0,n]$. For symmetric jumps Keller-Ressel and Griessler prove the
+  opposite order; that it extends to asymmetric jumps is refuted (MF-OP-040). The jump size depends
+  on $n$. -/)]
+  MathFinLib.exists_call_realizedVariance_lt_call_quadraticVariation
+
+attribute [blueprint "def:solvency-cone"
+  (title := "The solvency cone of a bid-ask matrix")
+  (statement := /-- For a matrix $\pi$ of prices, $\pi^{ij}$ units of asset $i$ for one unit of
+  asset $j$, the cone spanned by the unit vectors $e_i$ and the vectors $\pi^{ij}e_i-e_j$: the
+  positions that can be traded into a nonnegative one. -/)]
+  MathFinLib.solvencyCone
+
+attribute [blueprint "thm:solvency-cone-liquidation"
+  (title := "With proportional costs a position is solvent when its liquidation value is nonnegative")
+  (statement := /-- In a market with one asset and proportional costs, the holdings
+  $(\varphi^0_t,\varphi^1_t)$ in cash and shares lie in the solvency cone of the bid and ask prices
+  at $t$ if and only if their liquidation value at $t$ is nonnegative, which is the condition on an
+  admissible strategy. -/)]
+  MathFinLib.ProportionalCostMarket.mem_solvencyCone_iff
+
+attribute [blueprint "def:bid-ask-market"
+  (title := "Claims attainable from zero in a bid-ask market")
+  (statement := /-- Finitely many dates on a filtered probability space and an adapted process $\pi$
+  of bid-ask matrices ($\pi^{ij}>0$, $\pi^{ii}=1$, $\pi^{ij}\pi^{jk}\ge\pi^{ik}$,
+  `IsBidAskMatrix`). With $K_t$ the solvency cone of $\pi_t$, the claims attainable from zero are
+  $A=\sum_tL^0(-K_t;\mathcal F_t)$. The trades known at the date $t$ are the
+  $\mathcal F_t$-measurable $X$ of which every bounded nonnegative $\mathcal F_t$-measurable
+  multiple is in $A$ (`bidAskKnownTrades`). -/)]
+  MathFinLib.bidAskClaims
+
+attribute [blueprint "thm:integrable-trade-decomposition-fails"
+  (title := "Integrable claims under transaction costs need not split into integrable trades")
+  (statement := /-- There is a bid-ask market with two assets and two dates whose cone $A$ of
+  attainable claims is closed in probability and arbitrage-free, and a bounded claim in $A$ such that
+  in every decomposition of it into trades known at the two dates the first one is not integrable.
+  So $A\cap L^1$ is larger than $\sum_t(C_t\cap L^1)$: the equality that Jacka, Berkaoui and Warren
+  conjecture for every weight fails for the weight $1$ (MF-OP-075). Whether the closures agree is
+  not treated. -/)]
+  MathFinLib.exists_bounded_claim_no_integrable_decomposition
+
+attribute [blueprint "def:prospect-theory-value"
+  (title := "The gains and the losses of an investor of cumulative prospect theory")
+  (statement := /-- For a utility $u$, a probability distortion $w$ and the gains or the losses
+  $Y\ge0$ of an investor, $\int_0^\infty w(P(u(Y)>y))\,dy$ with values in $[0,\infty]$. The value of
+  a payoff $X$ is the difference of this number for $X^+$ with $(u_+,w_+)$ and for $X^-$ with
+  $(u_-,w_-)$, when not both are infinite. -/)]
+  MathFinLib.prospectPart
+
+attribute [blueprint "thm:prospect-value-expected-utility"
+  (title := "Without distortion each side of the prospect value is an expected utility")
+  (statement := /-- On a finite probability space and with the distortion $w(p)=p$,
+  $\int_0^\infty P(u(Y)>y)\,dy$ is the expected utility $\sum_\omega P\{\omega\}\,u(Y(\omega))$, for
+  $u(Y)\ge0$. -/)]
+  MathFinLib.prospectPart_id_eq_expectedUtility
+
+attribute [blueprint "thm:prospect-theory-boundary-ill-posed"
+  (title := "On the boundary of the parameter range a behavioural investor has an infinite value")
+  (statement := /-- With the utilities $x^\alpha$ of gains and $x^\beta$ of losses and the
+  distortions $p^\gamma$ and $p^\delta$, for $\alpha=1/4$, $\beta=\gamma=1/2$ and $\delta=1$, one has
+  $\alpha<\beta$ and $\alpha/\gamma=\beta/\delta$. In a market of two dates with bounded price
+  increments and uniform no-arbitrage there is a strategy whose distorted losses are finite and whose
+  distorted gains are infinite, and bounded strategies have values above every bound. So the
+  conditions $\alpha<\beta$ and $\alpha/\gamma\le\beta/\delta$, which Carassus and Rásonyi show to be
+  necessary with the same market, are not sufficient. The range $\alpha/\gamma<\beta/\delta$ is not
+  treated (MF-OP-051). -/)]
+  MathFinLib.exists_prospectPart_gain_eq_top_at_parameter_boundary
+
+attribute [blueprint "def:thin-market-best-response"
+  (title := "The best response in a thin risk-sharing market")
+  (statement := /-- A trader with the risk tolerance $\delta>0$ and the beta $\beta$ reports a
+  tolerance $\theta\in[0,\infty]$. When the others report the total $T\in(0,\infty)$, the best response
+  is $0$ for $\beta\le-1$, it is $\delta T(1+\beta)/(T+\delta(1-\beta))$ for $-1<\beta<1+T/\delta$,
+  and $\infty$ otherwise. It is $\delta(1+\beta)^+$ at $T=\infty$ and $\infty$ at $T=0$. -/)]
+  MathFinLib.ThinMarket.bestResponse
+
+attribute [blueprint "thm:thin-market-best-response"
+  (title := "The best response maximises the trader's certainty equivalent")
+  (statement := /-- In a market with one normal security, exponential utilities and a nonzero
+  aggregate exposure, a trader's report moves the price and the traded quantity. For a finite
+  positive total report of the others, the best response is the only report that maximises the
+  certainty equivalent of the trader's position after the trade. -/)]
+  MathFinLib.ThinMarket.forall_neg_entropicRisk_postTradePosition_le_iff
+
+attribute [blueprint "thm:thin-market-nash-unique"
+  (title := "The thin risk-sharing market has exactly one Nash equilibrium")
+  (statement := /-- For at least two traders with the risk tolerances $\delta_i>0$ and betas
+  $\beta_i$ with $\sum_i\beta_i=1$, there is exactly one profile of reports with a positive total in
+  which every report is the best response to the total of the others. Anthropelos, Kardaras and Vichos
+  prove it when at most one beta exceeds $1$ and conjecture it in general (MF-OP-087). -/)]
+  MathFinLib.ThinMarket.existsUnique_isEquilibrium
+
+attribute [blueprint "thm:market-hansen-jagannathan-frontier"
+  (title := "The signed pricing frontier attains the maximum market Sharpe ratio")
+  (uses := ["thm:market-hansen-jagannathan", "thm:variance-optimal-hedging",
+    "thm:tangent-portfolio-efficient"])
+  (statement := /-- In a finite-state market, fix a positive riskless return and a signed kernel
+  satisfying the cash and excess-return pricing equations. If some asset has a nonzero risk
+  premium, there is a least-variance signed kernel and a portfolio of positive variance
+  attaining maximum Sharpe. The Sharpe ratio equals the kernel volatility divided by its mean.
+  The tangency portfolio's centered excess return equals the negative centered kernel. -/)]
+  MathFinLib.Market.exists_hansenJagannathanFrontier
+
+attribute [blueprint "thm:market-hedged-expected-shortfall"
+  (title := "A capped market pricing kernel bounds hedged expected shortfall")
+  (uses := ["thm:market-hansen-jagannathan-frontier", "thm:hedged-expected-shortfall"])
+  (statement := /-- In a finite market with a positive riskless return, suppose a signed kernel
+  prices the traded excess returns and becomes a nonnegative density under cash normalization.
+  If its density is at most $(1-\alpha)^{-1}$ for $0<\alpha<1$, its expected loss is a lower
+  bound for the least expected shortfall after trading the market's excess-return portfolios. -/)]
+  MathFinLib.Market.IsSignedSDF.integral_mul_le_hedgedExpectedShortfall
+
+attribute [blueprint "thm:finite-efficient-shortfall-hedging"
+  (title := "Efficient shortfall hedging below the replication budget")
+  (uses := ["def:emm", "thm:martingale-transform", "def:attainable-wealth"])
+  (statement := /-- In a finite complete market, initial capital strictly between zero and the
+  price of a nonnegative claim funds an efficient hedge. For a convex shortfall loss with
+  marginal loss an order isomorphism of the nonnegative reals, a positive multiplier prices the
+  terminal payoff at the budget. The payoff is the claim less the inverse marginal loss of the
+  scaled pricing density, floored at zero. It minimizes expected shortfall loss within the
+  budget and its predictable strategy is solvent through the horizon. -/)]
+  MathFinLib.IsCompleteMarket.exists_efficientShortfallHedge
+
+attribute [blueprint "thm:market-risk-parity-centered-var"
+  (title := "Risk parity equally allocates the centered VaR of a traded portfolio")
+  (uses := ["thm:variance-var-risk-parity", "thm:risk-parity-n-asset"])
+  (statement := /-- For a buy-and-hold portfolio with known nonzero opening prices, jointly
+  Gaussian per-unit loss returns and positive portfolio variance, variance risk parity of the
+  invested amounts is equivalent to equal centered component VaRs at confidence above one half.
+  Each contribution is the actual portfolio VaR above its expected loss, divided by the
+  number of securities. -/)]
+  MathFinLib.Market.isRiskParity_iff_equal_buyAndHold_componentVaR
+
+attribute [blueprint "thm:market-payment-risk-minimisation"
+  (title := "The ex-dividend value is the value of a quadratic payment hedge")
+  (uses := ["thm:kunita-watanabe-decomposition", "def:ex-dividend-price"])
+  (statement := /-- Under a pricing measure and the usual conditions, take a dated contract with
+  payments by the horizon, a normalized initial numéraire, and square-integrable càdlàg
+  cumulative discounted payments and stopped price gains.
+  The Galtchouk–Kunita–Watanabe decomposition gives an after-payment value equal to the
+  discounted ex-dividend price. The conditional squared hedge cost is the conditional variance
+  of the future orthogonal residual. Through the horizon it is minimal among square-integrable
+  competitors that trade predictably in the same assets and have zero terminal after-payment
+  value. -/)]
+  MathFinLib.Market.IsPricingMeasure.exists_riskMinimizingPaymentHedge
+
+attribute [blueprint "thm:finite-follmer-schweizer"
+  (title := "Backward quadratic hedging with drift on a finite tree")
+  (uses := ["thm:martingale-transform", "thm:variance-optimal-hedging"])
+  (statement := /-- In a finite-state one-asset market, suppose the conditional variance of each
+  price innovation is positive through the horizon. Backward conditional regression decomposes
+  the terminal claim into initial value, predictable trading gains, and a martingale cost.
+  At every step the cost increment is orthogonal to the price innovation and minimizes the
+  conditional squared error for the next value. The discounted price can have predictable
+  drift. -/)]
+  MathFinLib.FiniteFollmerSchweizer.exists_decomposition
+
+attribute [blueprint "thm:finite-conditional-risk-tower"
+  (title := "Atomwise pasting makes finite conditional capital time consistent")
+  (uses := ["def:coherent-risk-measure"])
+  (statement := /-- For a nonempty set of full-support probability laws on a finite space,
+  conditional upper risk is the supremum of the conditional losses on each information atom.
+  If the set is closed under atomwise pasting of its continuation laws, evaluating the risk of
+  a later capital requirement at an earlier date gives the earlier capital of the original
+  loss. -/)]
+  MathFinLib.FiniteDynamicRisk.conditionalUpperRisk_tower
+
+attribute [blueprint "thm:bounded-continuous-snell-envelope"
+  (title := "Bounded continuous-time exercise has a common Snell envelope")
+  (uses := ["def:robust-snell-envelope", "thm:robust-snell-aggregation", "thm:compensator"])
+  (statement := /-- For a bounded nonnegative strongly adapted right-continuous reward under
+  equivalent laws satisfying the stated continuation-pasting and directedness conditions, the
+  conditional exercise values at deterministic times have a càdlàg common supermartingale
+  envelope. It dominates the reward through the horizon on one full-measure set. -/)]
+  MathFinLib.exists_bounded_exercise_majorant
+
+attribute [blueprint "thm:bounded-continuous-exercise-dual"
+  (title := "The bounded continuous-time martingale exercise dual is attained")
+  (uses := ["thm:bounded-continuous-snell-envelope", "thm:compensator"])
+  (statement := /-- Under the usual conditions, for a bounded nonnegative strongly adapted
+  right-continuous reward, the stopping value is the least expected integrable pathwise upper
+  bound on the reward minus a right-continuous zero-initial martingale. Doob–Meyer decomposition
+  of the bounded Snell envelope gives an attaining pair. -/)]
+  MathFinLib.stoppingValue_isLeast_martingale_bound_of_bounded
+
+attribute [blueprint "thm:bounded-american-superhedging"
+  (title := "Least-capital hedges exist for bounded American rewards in continuous time")
+  (uses := ["def:american-price", "thm:optional-decomposition-continuous",
+    "thm:bounded-continuous-snell-envelope"])
+  (statement := /-- In a continuous-price market with the usual conditions, effectively trivial
+  initial information and an equivalent local pricing law, take a bounded nonnegative
+  strongly adapted right-continuous deflated exercise reward. The supremum of the exercise
+  values over local pricing laws is the least capital of an admissible predictable integral
+  covering the reward at every exercise time on a common full-measure set. -/)]
+  MathFinLib.Market.americanPrice_isLeast_admissible_hedge
+
+attribute [blueprint "thm:common-shock-basket-cds"
+  (title := "The first-to-default swap uses one copy of the shared hazard")
+  (uses := ["thm:marshall-olkin", "thm:cds-par-spread"])
+  (statement := /-- Two names default at their idiosyncratic exponential shocks or their
+  common exponential shock, whichever comes first. The grid protection and premium values
+  use survival at the sum of the three clock rates. With increasing dates, positive discounts
+  and a nonempty grid, the unique par spread is the CDS grid spread at that survival law. -/)]
+  MathFinLib.Contracts.value_cdsBuyer_marshallOlkin_eq_zero_iff
+
+attribute [blueprint "thm:deductible-optimal"
+  (title := "Arrow's theorem: a deductible is the best contract for its price")
+  (uses := ["def:convex-order", "thm:es-convex-order", "def:expected-utility"])
+  (statement := /-- Let $X$ be a measurable loss and $R$ what a contract leaves of it, with
+  $0 \le R \le X$ pointwise and $R$ integrable. If $d \ge 0$ gives $\min(X, d)$ the same
+  mean as $R$, then $\min(X, d)$ is below $R$ in convex order (`deductible_convexOrder`):
+  every convex view of what is kept, integrable under both contracts, prefers the deductible.
+  So, among contracts whose price depends only on the expected payment and cost the same, the
+  deductible keeps the least expected shortfall at every level
+  (`deductible_expectedShortfall_le`), the least second moment and variance
+  (`deductible_sqIntegral_le`, `deductible_variance_le`), and gives the greatest expected
+  utility of terminal wealth under a concave $u$ at every wealth level
+  (`deductible_expectedUtility_ge`). -/)]
+  MathFinLib.deductible_convexOrder

@@ -400,6 +400,186 @@
           "note": "Drafted by ZCode (GLM-5.3, high reasoning) under the contributor's direction."
         }
       }
+    },
+    {
+      "id": "mf-routed-swap-exact-input",
+      "name": "Input threshold for a two-pool swap",
+      "domain": "mathematical_finance",
+      "description": "A rebate triggered by the backwards input quote pays the agreed discounted cash exactly when a two-pool route actually reaches its output target.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ExecutionContracts\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\n\nopen MathFinLib.Contracts\nvariable {ι : Type*}\ntheorem routeFillRebate_settlement_benchmark (offer : Payoff ι) (T : ℝ≥0) (s : Scenario ι) (D : ℝ≥0 → ℝ)\n    (cash : ℝ) {x y u v target γ η : ℝ} (hx : 0 < x) (hy : 0 ≤ y) (hu : 0 < u)\n    (ha : 0 ≤ offer.eval s) (ht : target < v) (hγ : 0 < γ) (hη : 0 < η)\n    (hm : swapInputForOutput u v target η < y) :\n    (routeFillRebate offer T cash x y u v target γ η).pathPV D s =\n      if target ≤ swapOutputWithFee u v (swapOutputWithFee x y (offer.eval s) γ) η\n      then D T * cash else 0 :=\n  MathFinLib.DeFi.routeFillRebate_settlement offer T s D cash hx hy hu ha ht hγ hη hm\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Real reserve and fee arithmetic with separate pools and an intermediate inventory constraint. Token rounding and reserve changes between executions are outside the model."
+      }
+    },
+    {
+      "id": "mf-partial-liquidation-health",
+      "name": "When a partial liquidation improves health",
+      "domain": "mathematical_finance",
+      "description": "The liquidator pays the accepted repayment and receives the closing value of seized collateral. With a positive partial fill, the borrower’s health improves precisely when initial collateral value exceeds the seizure multiple times debt.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ExecutionContracts\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\n\nopen MathFinLib.Contracts\nvariable {ι : Type*}\ntheorem liquidator_settlement_health_benchmark (i : ι) (t T : ℝ≥0) (df : ℝ≥0 → ℝ) (s : Scenario ι)\n    {offered C D f g oracle θ : ℝ} (hθ : 0 < θ) (hg : 0 < g)\n    (hr : 0 < Aave.liquidationRepayment offered C D f g) (hD : 0 < D) (hf : f < 1)\n    (ho : 0 < oracle) :\n    (\n      let r := Aave.liquidationRepayment offered C D f g\n      (liquidatorPosition i t T offered C D f g oracle).pathPV df s =\n        r * (g * (s i T / oracle) * df T - df t) ∧\n        (Aave.healthFactorV1 C θ D 0 < Aave.healthFactorV1 (C-g*r) θ (D-r) 0 ↔ g*D < C)) :=\n  MathFinLib.DeFi.liquidator_settlement_health i t T df s hθ hg hr hD hf ho\n"
+      },
+      "metadata": {
+        "reference": "Aave2020",
+        "citations": [
+          {
+            "key": "Aave2020"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "A single fixed oracle valuation and a partial repayment, conditional on liquidation eligibility."
+      }
+    },
+    {
+      "id": "mf-pool-protocol-share-mint",
+      "name": "Treasury dilution for constant-product fee growth",
+      "domain": "mathematical_finance",
+      "description": "Treasury shares minted from square-root invariant growth receive exactly the agreed fraction of the terminal pool value, after dilution.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ExecutionContracts\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\n\nopen MathFinLib.Contracts\nvariable {ι : Type*}\ntheorem treasuryLPClaim_settlement_benchmark (poolNAV : Payoff ι) (T : ℝ≥0) (D : ℝ≥0 → ℝ)\n    (s : Scenario ι) {supply k₀ k₁ φ : ℝ} (hs : 0 < supply) (h0 : 0 < k₀)\n    (hk : k₀ ≤ k₁) (hφ : φ ∈ Set.Icc 0 1) :\n    (treasuryLPClaim poolNAV T supply k₀ k₁ φ).pathPV D s =\n      (φ * lpFeeShare k₀ k₁) * (D T * poolNAV.eval s) :=\n  MathFinLib.DeFi.treasuryLPClaim_settlement poolNAV T D s hs h0 hk hφ\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Real pro-rata pool shares, positive products and a specified fraction of growth between collections."
+      }
+    },
+    {
+      "id": "mf-vault-roundtrip",
+      "name": "No gain from a rounded vault deposit followed by redemption",
+      "domain": "mathematical_finance",
+      "description": "The principal and yield claims on newly minted shares in a proportional integer vault together return at most the amount deposited on immediate redemption at the updated backing and supply.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ProtocolCashflows\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\nopen MathFinLib.Contracts MeasureTheory\n\nvariable {ι : Type*}\ntheorem roundedVaultStrips_le_deposit_benchmark {assets supply amount : ℕ} (ha : 0 < assets) (hs : 0 < supply)\n    (T : ℝ≥0) (face : ℝ) (s : Scenario ι) :\n    (\n      let m := VaultShares.deposit assets supply amount\n      let u : Payoff ι := .const (VaultShares.redeem (assets+amount) (supply+m) m)\n      ((securedRedemption u face T).both (vaultYieldStrip u face T)).pathPV\n        (fun _ ↦ 1) s ≤ amount) :=\n  MathFinLib.DeFi.roundedVaultStrips_le_deposit ha hs T face s\n"
+      },
+      "metadata": {
+        "reference": "ERC4626",
+        "citations": [
+          {
+            "key": "ERC4626"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "A fee-free proportional vault using whole token units, with positive initial assets and supply and no intervening transactions."
+      }
+    },
+    {
+      "id": "mf-insured-lp-hold",
+      "name": "Divergence insurance restores the value of holding the tokens",
+      "domain": "mathematical_finance",
+      "description": "The fee-free constant-product LP and its divergence cover together have the same price functional as holding the original reserves on positive terminal spot paths.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ProtocolCashflows\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\nopen MathFinLib.Contracts MeasureTheory\n\ntheorem insuredLP_price_benchmark {Ω : Type*} [MeasurableSpace Ω] (M : Market Unit Ω) (Q : Measure Ω)\n    (T : ℝ≥0) (hs : ∀ ω, 0 < M.asset () T ω) {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :\n    M.price Q ((.pay T (constantProductPayoff (x*y) T) : Contract Unit).both\n      (lpDivergenceCover x y T)) = M.price Q (.pay T (hodlPayoff x y T)) :=\n  MathFinLib.DeFi.insuredLP_price M Q T hs hx hy\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "One-currency terminal settlement. The price-functional identity is pathwise and applies under any measure. An economic price additionally uses an appropriate pricing measure and integrability."
+      }
+    },
+    {
+      "id": "mf-parallel-pool-allocation",
+      "name": "Optimal order split between equal-price pools",
+      "domain": "mathematical_finance",
+      "description": "At equal spot ratios and fees, parallel pool deliveries attain the pooled marked-value bound exactly when input sizes are proportional to the two input reserves.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ExecutionContracts\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\n\nopen MathFinLib.Contracts\nvariable {ι : Type*}\ntheorem parallel_delivery_optimal_benchmark (i : ι) (T : ℝ≥0) (D : ℝ≥0 → ℝ) (s : Scenario ι)\n    {x u q γ a b : ℝ} (hx : 0 < x) (hu : 0 < u) (hq : 0 < q) (hγ : 0 < γ)\n    (ha : 0 ≤ a) (hb : 0 ≤ b) (hD : 0 < D T) (hS : 0 < s i T) :\n    (\n      let split := ((swapDelivery i T x (q*x) a γ).both (swapDelivery i T u (q*u) b γ)).pathPV D s\n      let pooled := (swapDelivery i T (x+u) (q*(x+u)) (a+b) γ).pathPV D s\n      split ≤ pooled ∧ (split = pooled ↔ u*a = x*b)) :=\n  MathFinLib.DeFi.parallel_delivery_optimal i T D s hx hu hq hγ ha hb hD hS\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Positive reserves and common fee retention, nonnegative real order sizes, fixed inventories in distinct parallel pools."
+      }
+    },
+    {
+      "id": "mf-fixed-perpetual-funding",
+      "name": "Offsetting floating funding on a perpetual position",
+      "domain": "mathematical_finance",
+      "description": "A funded position combined with an offsetting funding swap settles to the close-date mark gain less the discounted fixed cash schedule for every scenario and discount curve.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ProtocolCashflows\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\nopen MathFinLib.Contracts MeasureTheory\n\nvariable {ι : Type*}\ntheorem hedgedPerp_pathPV_benchmark (D : ℝ≥0 → ℝ) (s : Scenario ι) (mark rate : ι)\n    (fixing payment : ℕ → ℝ≥0) (entry size : ℝ) (fixed : ℕ → ℝ) (T : ℝ≥0) (n : ℕ) :\n    ((fundedPerpPosition mark rate fixing payment entry size T n).both\n      (fixedFundingSwap mark rate fixing payment size fixed n)).pathPV D s =\n      D T * (size * (s mark T - entry)) - ∑ j ∈ Finset.range n, D (payment j) * fixed j :=\n  MathFinLib.DeFi.hedgedPerp_pathPV D s mark rate fixing payment entry size fixed T n\n"
+      },
+      "metadata": {
+        "reference": "Hull",
+        "citations": [
+          {
+            "key": "Hull"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Discrete mark-based funding over a specified holding period. Both legs use matching fixing and payment dates."
+      }
+    },
+    {
+      "id": "mf-optimal-parallel-pool-route",
+      "name": "Unique Optimal Routing for Marked Constant-Product Delivery",
+      "domain": "mathematical_finance",
+      "description": "An order of any nonnegative size has a unique optimal split across a nonempty finite collection of positive-reserve constant-product pools with positive fee multipliers. The objective is the sum of marked present values of delivery.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ParallelRouting\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\nopen Finset MathFinLib.Contracts\nvariable {κ : Type*} [Fintype κ] {x y γ a b : κ → ℝ}\n\ntheorem existsUnique_optimal_parallelDelivery_benchmark [Nonempty κ] {ι : Type*}\n    (i : ι) (T : ℝ≥0) (D : ℝ≥0 → ℝ) (s : Scenario ι) (hD : 0 < D T) (hS : 0 < s i T)\n    (hx : ∀ j, 0 < x j) (hy : ∀ j, 0 < y j) (hγ : ∀ j, 0 < γ j)\n    {total : ℝ} (ht : 0 ≤ total) :\n    (\n      let pv := fun c : κ → ℝ ↦ ∑ j,\n        (swapDelivery i T (x j) (y j) (c j) (γ j)).pathPV D s\n      ∃! a : κ → ℝ, (∀ j, 0 ≤ a j) ∧ (∑ j, a j) = total ∧\n        ∀ b : κ → ℝ, (∀ j, 0 ≤ b j) → (∑ j, b j) = total → pv b ≤ pv a) :=\n  MathFinLib.DeFi.existsUnique_optimal_parallelDelivery i T D s hD hS hx hy hγ ht\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "The pools trade the same pair in parallel with a common positive token mark and discount. A zero-sized order has the all-zero split."
+      }
+    },
+    {
+      "id": "mf-parallel-pool-marked-routing",
+      "name": "Marginal-Rate Certificate for Marked Parallel Pool Delivery",
+      "domain": "mathematical_finance",
+      "description": "The common marginal rate on used pools and its upper bound on unused pools certify the unique optimum for the discounted present value of their swap deliveries.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ParallelRouting\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\nopen Finset MathFinLib.Contracts\nvariable {κ : Type*} [Fintype κ] {x y γ a b : κ → ℝ}\n\ntheorem parallel_delivery_optimal_of_marginal_benchmark {ι : Type*} (i : ι) (T : ℝ≥0) (D : ℝ≥0 → ℝ)\n    (s : Scenario ι) (hD : 0 < D T) (hS : 0 < s i T)\n    (hx : ∀ j, 0 < x j) (hy : ∀ j, 0 < y j) (hγ : ∀ j, 0 < γ j)\n    (ha : ∀ j, 0 ≤ a j) (hb : ∀ j, 0 ≤ b j) (hbudget : ∑ j, b j = ∑ j, a j)\n    {rate : ℝ} (hrate : ∀ j, swapMarginal (x j) (y j) (a j) (γ j) ≤ rate ∧\n      (0 < a j → swapMarginal (x j) (y j) (a j) (γ j) = rate)) :\n    (\n      let pv := fun c : κ → ℝ ↦ ∑ j,\n        (swapDelivery i T (x j) (y j) (c j) (γ j)).pathPV D s\n      pv b ≤ pv a ∧ (pv b = pv a ↔ b = a)) :=\n  MathFinLib.DeFi.parallel_delivery_optimal_of_marginal i T D s hD hS hx hy hγ ha hb hbudget hrate\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "One output token and delivery date, a common positive discount and mark, and nonnegative allocations with equal total input."
+      }
     }
   ]
 }

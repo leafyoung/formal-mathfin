@@ -3,6 +3,47 @@
   "alignment_source": "Several works: each entry's `reference` names its source (textbooks, papers and regulatory texts in mathematical finance)",
   "theorems": [
     {
+      "id": "mf-bounded-continuous-exercise-martingale-dual",
+      "name": "Attained martingale dual for a bounded continuous-time exercise reward",
+      "domain": "mathematical_finance",
+      "description": "Under the usual conditions, for a bounded nonnegative strongly adapted right-continuous reward the stopping value is the least expected integrable pathwise upper bound on the reward net of a right-continuous martingale starting at zero almost surely. The least bound is attained.",
+      "code": {
+        "lean": "import MathFinLib.Pricing.ContinuousExerciseHedge\n\nopen MathFinLib MeasureTheory ProbabilityTheory\nopen scoped NNReal\n\ntheorem bounded_exercise_martingale_dual_export {Ω : Type*} {m : MeasurableSpace Ω}\n    {P : Measure Ω} [IsProbabilityMeasure P] {𝓕 : Filtration ℝ≥0 m}\n    [𝓕.IsComplete P] [𝓕.IsRightContinuous] {T : ℝ≥0} {Z : ℝ≥0 → Ω → ℝ}\n    (ha : StronglyAdapted 𝓕 Z) (hr : ∀ ω, IsRightContinuous (Z · ω)) {C : ℝ}\n    (hb : ∀ t ≤ T, ∀ ω, 0 ≤ Z t ω ∧ Z t ω ≤ C) :\n    IsLeast {v : ℝ | ∃ (N : ℝ≥0 → Ω → ℝ) (U : Ω → ℝ), Martingale N 𝓕 P ∧\n      (∀ ω, IsRightContinuous (N · ω)) ∧ N 0 =ᵐ[P] 0 ∧ Integrable U P ∧\n      (∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω - N t ω ≤ U ω) ∧ (∫ ω, U ω ∂P) = v}\n      (stoppingValue P 𝓕 Z T) := by\n  exact stoppingValue_isLeast_martingale_bound_of_bounded ha hr hb\n"
+      },
+      "metadata": {
+        "reference": "Rogers2002",
+        "citations": [
+          {
+            "key": "Rogers2002"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "One law on a deterministic finite horizon, a bounded nonnegative reward, and integrable bounds uniform over all times on a common full-measure set. Existence follows from the constructed envelope and its Doob–Meyer decomposition in class DL."
+      }
+    },
+    {
+      "id": "mf-bounded-american-least-capital",
+      "name": "Least capital of a continuous American exercise hedge with bounded reward",
+      "description": "In a continuous-price market with the usual conditions, effectively trivial initial information and an equivalent local pricing law, the upper exercise value of a bounded nonnegative right-continuous reward is the least capital of an admissible hedge covering exercise at every date.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Pricing.ContinuousExerciseHedge\n\nopen MeasureTheory ProbabilityTheory Filter Set MathFinLib MathFinLib.Contracts\nopen scoped NNReal MeasureTheory.Filtration\n\ntheorem bounded_american_least_capital_export {ι Ω : Type*} [Fintype ι]\n    [MeasurableSpace Ω] {M : Market ι Ω} [IsProbabilityMeasure M.P]\n    [M.𝓕.IsComplete M.P] [M.𝓕.IsRightContinuous] {T : ℝ≥0}\n    {g : ℝ≥0 → Payoff ι} {C : ℝ}\n    (hc : ∀ i ω, ContinuousOn (fun t ↦ M.deflated i t ω) (Icc 0 T))\n    (hne : (M.localPricingLaws T).Nonempty)\n    (hinit : ∀ f : Ω → ℝ, StronglyMeasurable[M.𝓕 0] f → ∃ x, f =ᵐ[M.P] fun _ ↦ x)\n    (ha : StronglyAdapted M.𝓕 (M.exerciseValue g))\n    (hr : ∀ ω, IsRightContinuous (fun t ↦ M.exerciseValue g t ω))\n    (hb : ∀ t ≤ T, ∀ ω, 0 ≤ M.exerciseValue g t ω ∧ M.exerciseValue g t ω ≤ C) :\n    IsLeast {x : ℝ | ∃ a Y, IsAdmissibleIntegral M.𝓕 M.P (M.priceGain T) T a Y ∧\n      ∀ᵐ ω ∂M.P, ∀ t ≤ T, M.exerciseValue g t ω ≤ x + Y t ω}\n      (sSup ((fun Q ↦ M.americanPrice Q g T) '' M.localPricingLaws T)) := by\n  exact M.americanPrice_isLeast_admissible_hedge hc hne hinit ha hr hb\n"
+      },
+      "metadata": {
+        "reference": "Theorem 3.3",
+        "citations": [
+          {
+            "key": "Kramkov1996",
+            "locator": "Theorem 3.3"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Finite trading horizon, continuous deflated prices and a bounded strongly adapted right-continuous deflated exercise reward."
+      }
+    },
+    {
       "id": "mf-american-put-log-boundary-convex",
       "name": "American Put Option Logarithmic Exercise Boundary Convexity",
       "description": "For positive strike K, risk-free interest rate r and volatility sigma, and constant dividend yield 0 <= q <= r, the logarithm log(B(tau)/K) of the continuous-time American put option exercise boundary is convex in positive time-to-expiry tau. B is defined from the optimal-stopping value on the completed usual filtration of the constructed Brownian motion. The conclusion is geometric convexity, not strict logarithmic curvature or existence of classical second derivatives. The literature recorded convexity as open for 0 < q < r (proved at q = 0, disproved for q > r); this entry covers that whole region, resolving the open problem.",
@@ -1087,6 +1128,106 @@
           "model": "ZCode/GLM-5.3-flash, Claude Sonnet 5.6",
           "note": "The formalization was substantially AI-assisted."
         }
+      }
+    },
+    {
+      "id": "mf-continuous-american-hedge-bound",
+      "name": "An admissible trading hedge bounds the American stopping price",
+      "domain": "mathematical_finance",
+      "description": "Stopping the trading strategy on exercise shows that the initial capital of every admissible hedge of the deflated reward bounds its American price under each separating law.",
+      "code": {
+        "lean": "import MathFinLib.Pricing.AmericanSuperhedge\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.Market\nopen MeasureTheory ProbabilityTheory Set MathFinLib.Contracts\nvariable {Ω ι : Type*} [Fintype ι] {m : MeasurableSpace Ω} {T : ℝ≥0}\n  {M : Market ι Ω} [IsProbabilityMeasure M.P] [M.𝓕.IsComplete M.P]\n  {g : ℝ≥0 → MathFinLib.Contracts.Payoff ι} {x a : ℝ}\n\ntheorem americanPrice_le_hedge_benchmark {Q : Measure Ω}\n    (hQ : Q ∈ Payoff.separatingLaws M.P (M.admissibleGains T))\n    {Y : ℝ≥0 → Ω → ℝ} (hY : IsAdmissibleIntegral M.𝓕 M.P (M.priceGain T) T a Y)\n    (hi : ∀ θ : StoppingRule M.𝓕 T, Integrable (fun ω ↦ M.exerciseValue g (θ.time ω) ω) Q)\n    (hh : ∀ᵐ ω ∂M.P, ∀ t ≤ T, M.exerciseValue g t ω ≤ x + Y t ω) :\n    M.americanPrice Q g T ≤ x :=\n  MathFinLib.Market.americanPrice_le_hedge hQ hY hi hh\n"
+      },
+      "metadata": {
+        "reference": "Kramkov1996",
+        "citations": [
+          {
+            "key": "Kramkov1996"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Continuous time, complete filtration and integrable exercise rewards. Capital and gain use the same units as the discounted exercise payoff."
+      }
+    },
+    {
+      "id": "mf-american-put-stock-hedge",
+      "name": "Least square-integrable stock hedge for the Black–Scholes American put",
+      "domain": "mathematical_finance",
+      "description": "The American put stopping value is the least initial capital in the class of bracket-square-integrable stock holdings whose continuous martingale gains cover exercise at every date through maturity.",
+      "code": {
+        "lean": "import MathFinLib.Models.BlackScholes.American.StockSuperhedge\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.BlackScholes.AmericanPut.Stopping\nopen MeasureTheory ProbabilityTheory Set MathFinLib.Contracts.BlackScholes\nopen MathFinLib.ItoIntegralL2 MathFinLib.FilteredIto MathFinLib.ItoIntegralAgainstMartingale\nopen MathFinLib.LpMulIsometry MathFinLib.ItoLocalMartingale\nvariable {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]\n  {B : ℝ≥0 → Ω → ℝ} {K r σ S : ℝ}\n\ntheorem americanPut_isLeast_stock_hedge_benchmark (hB : IsPreBrownianReal B P) (hm : ∀ t, Measurable (B t))\n    (hc : ∀ ω, Continuous (B · ω)) (hK : 0 < K) (hr : 0 ≤ r) (hσ : 0 < σ) (hS : 0 < S)\n    (T : ℝ≥0) : IsLeast (stockHedgeCapitals hB hm hc K r σ S T)\n      (americanPutValue P (natFiltration hm) B K r 0 σ S T) :=\n  MathFinLib.BlackScholes.AmericanPut.Stopping.americanPut_isLeast_stock_hedge hB hm hc hK hr hσ hS T\n"
+      },
+      "metadata": {
+        "reference": "KaratzasShreve1998",
+        "citations": [
+          {
+            "key": "KaratzasShreve1998"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Positive spot, strike and volatility, nonnegative interest, zero dividends and a continuous Brownian motion with its natural filtration. The admissible set here is the square-integrable stock-hedge class."
+      }
+    },
+    {
+      "id": "mf-continuous-martingale-exercise-dual",
+      "name": "Martingale dual from a decomposed exercise envelope",
+      "domain": "mathematical_finance",
+      "description": "For an envelope whose initial value equals the stopping value, a right-continuous martingale gain and nonnegative consumption realize the least expected integrable pathwise upper bound over martingale gains.",
+      "code": {
+        "lean": "import MathFinLib.Pricing.AmericanSuperhedge\n\nopen scoped NNReal ENNReal\nopen MathFinLib\nopen MeasureTheory ProbabilityTheory Set MathFinLib.Contracts\nvariable {Ω ι : Type*} [Fintype ι] {m : MeasurableSpace Ω} {T : ℝ≥0}\n  {M : Market ι Ω} [IsProbabilityMeasure M.P] [M.𝓕.IsComplete M.P]\n  {g : ℝ≥0 → MathFinLib.Contracts.Payoff ι} {x a : ℝ}\n\nvariable {P : Measure Ω} {𝓕 : Filtration ℝ≥0 m} {Z N : ℝ≥0 → Ω → ℝ}\ntheorem stoppingValue_isLeast_dual_of_decomposition_benchmark [IsProbabilityMeasure P]\n    (hi : ∀ θ : StoppingRule 𝓕 T, Integrable (fun ω ↦ Z (θ.time ω) ω) P)\n    {V A : ℝ≥0 → Ω → ℝ} {v : ℝ} (hv : stoppingValue P 𝓕 Z T = v)\n    (hN : Martingale N 𝓕 P) (hr : ∀ ω, IsRightContinuous (N · ω)) (h0 : N 0 =ᵐ[P] 0)\n    (hd : ∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω ≤ V t ω)\n    (hdec : ∀ᵐ ω ∂P, ∀ t ≤ T, V t ω = v + N t ω - A t ω ∧ 0 ≤ A t ω) :\n    IsLeast {v' : ℝ | ∃ (L : ℝ≥0 → Ω → ℝ) (U : Ω → ℝ), Martingale L 𝓕 P ∧\n      (∀ ω, IsRightContinuous (L · ω)) ∧ L 0 =ᵐ[P] 0 ∧ Integrable U P ∧\n      (∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω - L t ω ≤ U ω) ∧ (∫ ω, U ω ∂P) = v'}\n      (stoppingValue P 𝓕 Z T) :=\n  MathFinLib.stoppingValue_isLeast_dual_of_decomposition hi hv hN hr h0 hd hdec\n"
+      },
+      "metadata": {
+        "reference": "Rogers2002",
+        "citations": [
+          {
+            "key": "Rogers2002"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "The supplied dominating envelope has a martingale decomposition. The optimization uses integrable pathwise bounds and allows exercise optima that are not attained."
+      }
+    },
+    {
+      "id": "mf-american-put-admissible-stock-hedge",
+      "name": "American Put Minimum over Admissible Stock Gains",
+      "domain": "mathematical_finance",
+      "description": "Under the continuous Brownian Black–Scholes model with zero dividends, the put's stopping value is attained as the least initial capital of all admissible predictable stock gains covering every exercise date.",
+      "code": {
+        "lean": "import MathFinLib.Models.BlackScholes.American.AdmissibleStockSuperhedge\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.BlackScholes.AmericanPut.Stopping\nopen MeasureTheory ProbabilityTheory Set MathFinLib.ItoLocalMartingale\nopen MathFinLib.ItoIntegralL2\nvariable {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}\n  {B : ℝ≥0 → Ω → ℝ} {K r σ S : ℝ}\n\ntheorem americanPut_isLeast_admissible_stock_hedge_benchmark [IsProbabilityMeasure P] [P.IsComplete]\n    (hB : IsPreBrownianReal B P) (hm : ∀ t, Measurable (B t))\n    (hc : ∀ ω, Continuous (B · ω)) (hK : 0 < K) (hr : 0 ≤ r) (hσ : 0 < σ) (hS : 0 < S)\n    (T : ℝ≥0) : IsLeast (admissibleStockHedgeCapitals P hm K r σ S T)\n      (americanPutValue P (natFiltration hm) B K r 0 σ S T) :=\n  MathFinLib.BlackScholes.AmericanPut.Stopping.americanPut_isLeast_admissible_stock_hedge hB hm hc hK hr hσ hS T\n"
+      },
+      "metadata": {
+        "reference": "KaratzasShreve1998",
+        "citations": [
+          {
+            "key": "KaratzasShreve1998"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Positive spot, strike and volatility and a nonnegative rate. The stock is in discounted units and trading uses the null-augmented natural Brownian filtration under a complete model law."
+      }
+    },
+    {
+      "id": "mf-robust-american-admissible-hedge",
+      "name": "Admissible American Hedge from the Robust Snell Envelope",
+      "domain": "mathematical_finance",
+      "description": "With the specified continuous prices and matching local pricing laws, optional decomposition of the robust Snell envelope gives an admissible trading hedge at the least superhedging capital, equal to the robust stopping value.",
+      "code": {
+        "lean": "import MathFinLib.Pricing.RobustAmericanSuperhedge\n\nopen scoped NNReal ENNReal\nopen MathFinLib\nopen MeasureTheory ProbabilityTheory Set MathFinLib.Contracts\nopen scoped MeasureTheory.Filtration\nvariable {ι Ω : Type*} [Fintype ι] [mΩ : MeasurableSpace Ω] [StandardBorelSpace Ω]\n  {𝓕 : Filtration ℝ≥0 mΩ} {T : ℝ≥0}\n\ntheorem Market.robustAmericanPrice_isLeast_admissible_hedge_benchmark (M : ConditionalLaws 𝓕)\n    (hne : M.laws.Nonempty) (h𝓕 : ∀ t, @MeasurableSpace.CountablyGenerated Ω (𝓕 t)) :\n    (\n      let laws := M.laws\n      let F := M.completedFiltration₊\n      let pricingLaws := completedFamily laws\n      let reward := M.IsReward T\n      let value := M.value T\n      letI : MeasurableSpace Ω := familyCompletion laws\n      ∀ (A : Market ι Ω) [IsProbabilityMeasure A.P] [A.𝓕.IsComplete A.P]\n        (_ : A.𝓕 = F) (_ : A.localPricingLaws T = pricingLaws)\n        (_ : ∀ i ω, ContinuousOn (fun t ↦ A.deflated i t ω) (Icc 0 T))\n        (_ : ∀ f : Ω → ℝ, StronglyMeasurable[A.𝓕 0] f → ∃ x, f =ᵐ[A.P] fun _ ↦ x)\n        {g : ℝ≥0 → Payoff ι} (_ : reward (A.exerciseValue g))\n        (_ : ∀ Q ∈ laws, ∀ᵐ ω ∂Q, ∀ t < T,\n          ContinuousWithinAt (fun u ↦ A.exerciseValue g u ω) (Ioi t) t)\n        {b : ℝ} (_ : ∀ᵐ ω ∂A.P, ∀ t ≤ T, b ≤ A.exerciseValue g t ω),\n        IsLeast {x : ℝ | ∃ a Y, IsAdmissibleIntegral A.𝓕 A.P (A.priceGain T) T a Y ∧\n          ∀ᵐ ω ∂A.P, ∀ t ≤ T, A.exerciseValue g t ω ≤ x + Y t ω} (value (A.exerciseValue g))) :=\n  MathFinLib.Market.robustAmericanPrice_isLeast_admissible_hedge M hne h𝓕\n"
+      },
+      "metadata": {
+        "reference": "Kramkov1996",
+        "citations": [
+          {
+            "key": "Kramkov1996"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "The raw filtration is countably generated at each time on a standard Borel space. Trading uses the right-continuous family completion, with local pricing laws exactly the completed family and almost surely constant initial measurable values. The payoff has a deterministic floor and is right-continuous before the horizon almost surely under each law."
       }
     }
   ]

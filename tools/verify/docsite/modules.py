@@ -79,26 +79,33 @@ def build_section(site: Site, out: Path, sec: str, mods: list[str]) -> None:
             toc.append(f'<a class="chip" href="#g{i}">{esc(title)} · {len(groups[gname])}</a>')
             head = f'<h3 id="g{i}">{esc(title)}</h3>'
         blocks.append(f'<section>{head}<ul class="modlist">{"".join(map(row, groups[gname]))}</ul></section>')
-    st = status_counts([e for m in mods for e in site.entries.get(m, ())])
+    entries = {e["id"]: (f, e) for m in mods for f, e in site.entries.get(m, ())}
+    st = status_counts(list(entries.values()))
+    examples = sorted((a for a in site.applications if a.worked and a.cell == sec), key=lambda a: a.title)
+    apps = ""
+    if examples:
+        items = "".join(f'<li><a href="../{a.url}">{esc(plain(a.title))}</a></li>' for a in examples)
+        apps = f'<details><summary>Worked applications in this area ({len(examples)})</summary><ul class="toc">{items}</ul></details>'
     body = f"""<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a> /
 <a href="../index.html#areas">Areas</a> / {esc(name)}</nav>
 <h1>{esc(name)}</h1><p class="lede ink2">{esc(blurb[:1].upper() + blurb[1:])}.</p>
 <p class="muted">{len(mods)} modules · {sum(len(site.decls.get(m, ())) for m in mods):,} declarations ·
 {sum(st.values())} corpus entries, {st["full"]} of them full statements</p>
-{area_links(site, sec, mods)}
+{apps}
+<details><summary>Related areas</summary>{area_links(site, sec, mods)}</details>
 <h2>Modules</h2>
 <div class="chips">{"".join(toc)}</div>
 <input class="filter js" type="search" placeholder="Filter these modules" aria-label="Filter these modules" data-filter="#mods">
 <div id="mods">{"".join(blocks)}</div>"""
     (out / section_url(sec)).write_text(
-        page(f"{name} — MathFinLib", body, "../", "", f"{name}: {blurb}.", path=section_url(sec)),
+        page(f"{name} — MathFinLib", body, "../", "modules.html", f"{name}: {blurb}.", path=section_url(sec)),
         encoding="utf-8")
 
 
 def worked_examples(site: Site, name: str, base: str = "../") -> str:
     """The applications that use a result: their pages, and the proof that does."""
     proofs = site.examples.get(name, [])
-    listed = [a for a in site.applications if name in a.uses]
+    listed = [a for a in site.applications if a.worked and name in a.uses]
     if not proofs and not listed:
         return ""
     pages = {a.module: a for a in site.applications}
@@ -107,18 +114,19 @@ def worked_examples(site: Site, name: str, base: str = "../") -> str:
         short = d.module.split(".")[-1]
         app = pages.get(d.module)
         source = f'{REPO_URL}/blob/{esc(site.idx.revision or "main")}/{esc(d.path)}#L{d.line}'
-        links.append(f'<a href="{base}{app.url}">{esc(plain(app.title))}</a> (<a href="{source}">proof</a>)'
+        links.append(f'<a href="{base}{app.statement_url(d.name)}">{esc(plain(app.title))}</a> (<a href="{source}">proof</a>)'
                      if app else f'<a href="{source}">{esc(short)}</a>')
     covered = {d.module for d in proofs}
     links += [f'<a href="{base}{a.url}">{esc(plain(a.title))}</a>' for a in listed
               if a.module not in covered]
-    return f'<div class="meta"><strong>Worked applications</strong> {", ".join(links)}</div>'
+    label = "Worked applications" if proofs else "Mentioned in application text"
+    return f'<div class="meta use"><strong>{label}</strong> {", ".join(links)}</div>'
 
 
 def decl_html(site: Site, d: IndexedDecl, link: Linker) -> str:
-    src = f"{REPO_URL}/blob/main/{library.module_path(d.module)}#L{d.line}"
+    src = f'{REPO_URL}/blob/{esc(site.idx.revision or "main")}/{library.module_path(d.module)}#L{d.line}'
     users = sorted(u for u in site.idx.used_by.get(d.name, ())
-                   if u in site.idx.decls and not site.idx.decls[u].private)
+                   if u in link.public)
     used = ""
     if users:
         links = ", ".join(f'<a href="../{decl_url(site.idx.decls[u])}">{esc(link.short(u))}</a>'
@@ -126,16 +134,17 @@ def decl_html(site: Site, d: IndexedDecl, link: Linker) -> str:
         more = f" and {len(users) - 16} more" if len(users) > 16 else ""
         used = f'<div class="meta">used by {len(users)}: {links}{more}</div>'
     ns, _, last = d.name.rpartition(".")
+    prefix = f'<span class="ns">{breakable(ns)}.</span>' if ns else ""
     attrs = "".join(f' <span class="badge">@[{esc(a)}]</span>' for a in d.attrs)
     doc = ""
     if d.doc:
         math = " data-math" if "$" in d.doc else ""
         doc = f'<div class="doc"{math}>{markdown(d.doc, "../")}</div>'
-    return (f'<article class="decl" id="{esc(d.name)}"><div class="decl-h">'
+    return (f'<article class="decl" id="{esc(d.name)}" data-lean="{esc(d.name)}"><div class="decl-h">'
             f'<span class="kind k-{d.kind}">{d.kind}</span>'
-            f'<h3 class="dname"><span class="ns">{breakable(ns)}.</span>{breakable(last)}</h3>{attrs}'
+            f'<h3 class="dname"><a href="#{esc(d.name)}">{prefix}{breakable(last)}</a></h3>{attrs}'
             f'<a class="src" href="{src}">source</a></div>'
-            f'{link.block(d.type)}{doc}{used}{worked_examples(site, d.name)}</article>')
+            f'{link.block(d.type)}{doc}{worked_examples(site, d.name)}{used}</article>')
 
 
 def build_module(site: Site, out: Path, m: str, link: Linker) -> None:
@@ -162,29 +171,34 @@ def build_module(site: Site, out: Path, m: str, link: Linker) -> None:
             + neighbours("Imported by", site.importers.get(m, [])))
     names = {d.name for d in decls}
     applist = "".join(f'<li><a href="../{a.url}">{esc(plain(a.title))}</a></li>'
-                      for a in site.applications if a.uses & names)
+                      for a in site.applications if a.worked and a.uses & names)
     ents = site.entries.get(m, [])
     elist = "".join(
-        f'<div class="entry"><div class="eid">{esc(e["id"])} · '
+        f'<div class="entry"><div class="eid"><a href="../corpus/{Path(f).stem}.html#{esc(e["id"])}">{esc(e["id"])}</a> · '
         f'{STATUS.get(e.get("metadata", {}).get("formalization_status", "full"), "")}</div>'
         f'<div class="ename">{esc(e["name"])}</div><p>{esc(e.get("description", ""))}</p></div>'
-        for _, e in ents)
-    toc = "".join(f'<li><a href="#{esc(d.name)}">{breakable(d.name.rpartition(".")[2])}</a></li>'
+        for f, e in ents)
+    toc = "".join(f'<li data-text="{esc(d.name + " " + d.kind)}"><a href="#{esc(d.name)}">{breakable(d.name.rpartition(".")[2])}</a></li>'
                   for d in decls)
     path = library.module_path(m)
     math = " data-math" if "$" in body_doc else ""
     side = ((f"<h2>Worked applications</h2><ul>{applist}</ul>" if applist else "")
             + (f'<h2>Related modules</h2><div class="near">{near}</div>' if near else "")
-            + (f"<h2>Corpus entries</h2>{elist}" if elist else ""))
+            + (f"<details><summary>Corpus entries ({len(ents)})</summary>{elist}</details>" if elist else ""))
+    jump = (f'<a class="chip" href="#declarations">{len(decls)} declarations</a>'
+            f'<button class="chip js" data-copy="import {esc(m)}">Copy import</button>' if decls else "")
+    contents = (f'<input class="filter js" type="search" aria-label="Find a declaration in this module" '
+                f'placeholder="Find a declaration in this module" data-filter="#local-toc">'
+                f'<ul class="toc lean" id="local-toc">{toc}</ul>' if decls else "")
     body = f"""<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a> / {crumb}
 <span class="mono">{breakable(m.removeprefix("MathFinLib."))}</span></nav>
 <h1>{esc(plain(title))}</h1>
-<div class="chips"><span class="chip mono">{breakable(m)}</span>{chips}
-<a class="chip" href="{REPO_URL}/blob/main/{path}">source</a></div>
+<div class="chips"><span class="chip mono">{breakable(m)}</span>{jump}{chips}
+<a class="chip" href="{REPO_URL}/blob/{esc(site.idx.revision or "main")}/{path}">Source file</a></div>
 <div class="modhead"><div class="doc"{math}>{body_doc}</div><aside>{side}</aside></div>
-<h2>Declarations <span class="muted" style="font-size:1rem">{len(decls)}</span></h2>
-<ul class="toc lean">{toc}</ul>
+<h2 id="declarations">Declarations <span class="muted" style="font-size:1rem">{len(decls)}</span></h2>
+{contents}
 {"".join(decl_html(site, d, link) for d in decls)}"""
     (out / module_url(m)).write_text(
-        page(f"{title} — MathFinLib", body, "../", "", site.lede(m), path=module_url(m)),
+        page(f"{title} — MathFinLib", body, "../", "modules.html", site.lede(m), path=module_url(m)),
         encoding="utf-8")

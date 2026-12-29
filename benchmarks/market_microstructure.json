@@ -3,6 +3,58 @@
   "alignment_source": "Several works: each entry's `reference` names its source (textbooks, papers and regulatory texts in mathematical finance)",
   "theorems": [
     {
+      "id": "mf-propagator-stationary-cost-gap",
+      "name": "Exact execution-cost gap for stationary fixed-volume orders",
+      "description": "On distinct trading dates, if the marginal cost vector of a signed schedule is constant across dates, the cost of any other schedule of the same volume minus its cost is half the transient-impact quadratic form of the difference.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Markets.Execution.PropagatorOptimalExecution\n\nopen Matrix Finset MathFinLib.Propagator\n\ntheorem propagator_stationary_cost_gap {n : ℕ} {t : Fin n → ℝ} {G : ℝ → ℝ}\n    (ht : Function.Injective t) {c x y : Fin n → ℝ} {ν : ℝ}\n    (hstat : c + propagatorMatrix G t *ᵥ x = ν • (1 : Fin n → ℝ))\n    (hvolume : (∑ i, y i) = ∑ i, x i) :\n    (c ⬝ᵥ y + impactCost G t y) - (c ⬝ᵥ x + impactCost G t x) =\n      (1 / 2) * ((y - x) ⬝ᵥ (propagatorMatrix G t *ᵥ (y - x))) :=\n  MathFinLib.Propagator.add_impactCost_sub_eq_quadratic_of_stationary ht hstat hvolume\n"
+      },
+      "metadata": {
+        "chapter": 16,
+        "reference": "J. Gatheral, No-dynamic-arbitrage and market impact (2010), §2. S. Boyd and L. Vandenberghe, Convex Optimization (2004), §10.1.1.",
+        "citations": [
+          {
+            "key": "Gatheral2010",
+            "locator": "§2"
+          },
+          {
+            "key": "BoydVandenberghe2004",
+            "locator": "§10.1.1"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "An exact identity for deterministic signed schedules with the same net order volume and a constant marginal cost at the reference schedule. The matrix need not be positive for the identity."
+      }
+    },
+    {
+      "id": "mf-propagator-fixed-volume-optimum",
+      "name": "Unique optimal signed order schedule under transient impact",
+      "description": "On a nonempty grid of distinct dates with a positive definite propagator matrix, any deterministic unaffected-price vector and signed total volume give a unique signed order schedule minimizing unaffected execution costs plus transient impact.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Markets.Execution.PropagatorOptimalExecution\n\nopen Matrix Finset MathFinLib.Propagator\n\ntheorem propagator_fixed_volume_optimum {n : ℕ} {t : Fin n → ℝ} {G : ℝ → ℝ}\n    (hn : 0 < n) (ht : Function.Injective t) (hΓ : (propagatorMatrix G t).PosDef)\n    (c : Fin n → ℝ) (volume : ℝ) :\n    ∃! x : Fin n → ℝ, (∑ i, x i) = volume ∧\n      IsMinOn (fun y ↦ c ⬝ᵥ y + impactCost G t y) {y | (∑ i, y i) = volume} x :=\n  MathFinLib.Propagator.existsUnique_isMinOn_add_impactCost hn ht hΓ c volume\n"
+      },
+      "metadata": {
+        "chapter": 16,
+        "reference": "J. Gatheral, No-dynamic-arbitrage and market impact (2010), §2. S. Boyd and L. Vandenberghe, Convex Optimization (2004), §10.1.1.",
+        "citations": [
+          {
+            "key": "Gatheral2010",
+            "locator": "§2"
+          },
+          {
+            "key": "BoydVandenberghe2004",
+            "locator": "§10.1.1"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Finitely many fixed dates with an assumed positive definite transient-impact matrix. The unaffected prices may vary deterministically across dates. Trade sizes are signed and subject to one total-volume constraint. The result concerns this deterministic feasible set."
+      }
+    },
+    {
       "id": "mf-almgren-chriss-EL",
       "name": "The Almgren-Chriss Schedule Is Optimal",
       "description": "The closed-form Almgren-Chriss trajectory X(t) = X_0 · sinh(κ(T-t))/sinh(κT) satisfies the Euler-Lagrange equation X'' = κ² X for every κ and T. For impact η > 0, risk weight c ≥ 0, T > 0 and κ = √(c/η), take this trajectory, or the straight line X_0 (T-t)/T when c = 0. It is admissible (absolutely continuous on [0, T] with square-integrable velocity, from X_0 to 0), it minimizes ∫(η y'² + c y²) dt over the admissible trajectories, and every admissible trajectory that costs no more agrees with it on [0, T]. For a deterministic schedule y against a price σB with B a Brownian motion, the implementation shortfall η∫y'² dt − σ∫y dB has mean plus λ times variance equal to ∫(η y'² + λσ² y²) dt. So for λ ≥ 0 the trajectory with c = λσ² has the smallest mean plus λ times variance of the shortfall among the deterministic admissible schedules, and a schedule that does as well agrees with it on [0, T]. Adapted schedules are not compared.",

@@ -1,0 +1,6 @@
+# Intentional public API transitions. Copy the exact before and after values from the
+# compatibility check and give callers a reason and a migration path in `reason`.
+# Use an empty `after` for a removed declaration. A removed import path has its own
+# `[[module]]` record with `name`, `base` and `reason`. A lost public re-export uses
+# `[[reexport]]` with `module`, `dependency`, `base` and `reason`.
+# See CONTRIBUTING.md for the verification commands.

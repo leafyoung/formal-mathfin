@@ -5,6 +5,7 @@ Authors: Raphael Coelho
 -/
 module
 
+public import MathFinLib.Choice.Portfolio.MarketSharpeFrontier
 public import MathFinLib.Risk.ExpectedShortfall
 public import MathFinLib.Risk.HedgedRisk
 
@@ -26,6 +27,8 @@ When no pricing vector satisfies the cap, the capital is not bounded below
   gains are the pricing vectors with density at most `(1 - α)⁻¹`.
 * `MathFinLib.isGreatest_hedgedRisk_expectedShortfall`: the hedged expected shortfall is the
   largest expected loss over them.
+* `Market.IsSignedSDF.integral_mul_le_hedgedExpectedShortfall` uses a capped market pricing
+  density to bound the capital remaining after trading in its actual excess returns.
 
 ## References
 
@@ -71,3 +74,43 @@ theorem isGreatest_hedgedRisk_expectedShortfall (hα : α ∈ Ioo 0 1) {G : Subm
   exact hN
 
 end MathFinLib
+
+namespace MathFinLib.Market
+
+open MeasureTheory Set
+open scoped NNReal
+
+variable {ι Ω : Type*} [Fintype ι] [Finite Ω] [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
+  {M : Market ι Ω} [IsProbabilityMeasure M.P] {T : ℝ≥0} {rf α : ℝ} {m : Ω → ℝ}
+
+/-- If the normalized market pricing kernel is nonnegative and lies below the expected
+shortfall density cap, the expectation of the loss under that kernel is a lower bound for
+the least expected shortfall after trading any portfolio of market excess returns. -/
+theorem IsSignedSDF.integral_mul_le_hedgedExpectedShortfall (hm : M.IsSignedSDF T rf m)
+    (hrf : 0 < rf) (hα : α ∈ Ioo 0 1)
+    (h0 : ∀ᵐ ω ∂M.P, 0 ≤ m ω) (hcap : ∀ᵐ ω ∂M.P, rf * m ω ≤ (1 - α)⁻¹)
+    (H : Ω → ℝ) :
+    (∫ ω, (rf * m ω) * H ω ∂M.P) ≤
+      hedgedRisk (fun L ↦ expectedShortfall L M.P α)
+        (M.portfolioExcessReturnLinear T rf).range H := by
+  apply le_hedgedRisk
+  rintro _ ⟨w, rfl⟩
+  let D (ω : Ω) := rf * m ω
+  let G := M.portfolioExcessReturn T rf w
+  have hD : (∫ ω, D ω ∂M.P) = 1 := by
+    change (∫ ω, rf * m ω ∂M.P) = 1
+    rw [integral_const_mul, hm.mean, mul_comm, div_mul_cancel₀ _ hrf.ne']
+  have hG : (∫ ω, D ω * G ω ∂M.P) = 0 := by
+    change (∫ ω, (rf * m ω) * G ω ∂M.P) = 0
+    simp_rw [mul_assoc]
+    rw [integral_const_mul, hm.pricePortfolio w, mul_zero]
+  have h := integral_mul_le_expectedShortfall (X := H - G) Integrable.of_finite hα
+    (measurable_of_finite D).aestronglyMeasurable (h0.mono fun _ h ↦ mul_nonneg hrf.le h) hcap hD
+  have hmul : (fun ω ↦ D ω * (H - G) ω) =
+      (fun ω ↦ D ω * H ω - D ω * G ω) := by
+    funext ω
+    exact mul_sub (D ω) (H ω) (G ω)
+  rw [hmul, integral_sub Integrable.of_finite Integrable.of_finite, hG, sub_zero] at h
+  exact h
+
+end MathFinLib.Market

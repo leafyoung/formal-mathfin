@@ -19,7 +19,7 @@ a 404 page and a ranked client-side search. The pages live in ``tools/verify/doc
 
     python3 -m tools.verify.docs_site decl-index.json --out site
 
-Pure stdlib; the pages load KaTeX (mathematics) and d3 (the tree) from cdnjs, only where used.
+Pure stdlib; the pages load local KaTeX (mathematics) and d3 (the tree), only where used.
 CI (`docs-site.yml`) builds it from main's `decl-index` artifact and publishes it to GitHub Pages.
 """
 
@@ -38,6 +38,8 @@ from .docsite import applications, builder
 from .docsite.blueprint import build_blueprint
 from .docsite.browse import (AREA_NAMES, build_contracts, build_corpus, build_llms,
                              build_references, build_subjects)
+from .docsite.discovery import build_directory
+from .docsite.guides import build_contribute, build_frontier, build_start
 from .docsite.home import build_home
 from .docsite.landmarks import (PROBLEMS, TALKS, build_landmarks, build_talks, landmark_card,
                                 landmark_path, load_talks)
@@ -94,8 +96,7 @@ def build(index_path: str | Path, out: str | Path, issues_path: str | Path | Non
         shutil.rmtree(out)
     for sub in ("m", "s", "assets"):
         (out / sub).mkdir(parents=True, exist_ok=True)
-    for a in ASSETS.iterdir():
-        shutil.copy(a, out / "assets" / a.name)
+    shutil.copytree(ASSETS, out / "assets", dirs_exist_ok=True)
     nodes_json = json.loads(BLUEPRINT_NODES.read_text(encoding="utf-8")) \
         if BLUEPRINT_NODES.exists() else []
     frontier = tomllib.loads(FRONTIER.read_text(encoding="utf-8")).get("node", []) \
@@ -120,6 +121,7 @@ def build(index_path: str | Path, out: str | Path, issues_path: str | Path | Non
     for sec, ms in by_sec.items():
         build_section(site, out, sec, ms)
     build_home(site, out, blueprint, landmarks)
+    build_directory(site, out, landmarks, frontier)
     applications.build(site, out, Linker(site.idx, "", public), examples)
     builder.build_builder(out, page, {n: decl_url(d) for n, d in public.items()})
     build_blueprint(site, out, nodes_json, frontier)
@@ -127,6 +129,9 @@ def build(index_path: str | Path, out: str | Path, issues_path: str | Path | Non
                if line.strip()] if issues_path else None)
     connectors = (chain_reach.load(frontier_index)
                   if frontier_index and Path(frontier_index).exists() else [])
+    build_start(site, out)
+    build_contribute(out, issues, blueprint)
+    build_frontier(out, frontier, nodes_json)
     build_tree(site, out, nodes_json, frontier, issues, connectors)
     build_joints(site, out, nodes_json, frontier)
     build_landmarks(site, out, landmarks, nodes_json, Linker(site.idx, "", public))

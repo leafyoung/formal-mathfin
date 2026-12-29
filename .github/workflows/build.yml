@@ -16,12 +16,14 @@ concurrency:
 # modules compiled on main; `lake build` rebuilds those whose inputs changed. `downstream.yml`
 # builds the library from nothing every week.
 #
-# A green build is *also* the axiom-cleanliness proof: MathFinLib/AxiomAudit.lean
+# `lake build` checks the pinned corpus axioms: MathFinLib/AxiomAudit.lean
 # #guard_msgs-pins every headline theorem to [propext, Classical.choice,
 # Quot.sound] — and the GENERATED MathFinLib/AxiomAuditGen.lean extends the pin
 # to every constant declared in MathFinLib/ that a benchmark proof cites
 # (resolved by declaration: tools/verify/mathfinlib_index.py) — so `lake build`
-# fails if any of them drifts.
+# fails if any of them drifts. The compiled proof integrity check also reads
+# the types and values of declarations outside the corpus, including private
+# proofs in the library and in the worked examples and tests.
 #
 # PR builds also replay the compiled proofs in changed modules. kernel-replay.yml
 # checks the entire library monthly and on dependency or toolchain updates.
@@ -98,14 +100,15 @@ jobs:
         run: echo "key=$(python3 -m tools.verify.ci_inputs tree)" >> "$GITHUB_OUTPUT"
 
       # Only a pull request's own runs are found here: GitHub keeps each one's cache apart, and
-      # `build` records no acceptance on main, which always builds.
+      # `build` records no acceptance on main, which always builds. A verified tree can be reused
+      # only with the same base, since the public API comparison depends on the base's signatures.
       - name: Has this pull request already built this tree?
         id: accepted
         if: github.event_name == 'pull_request' && steps.ledger.outputs.stale == '0'
         uses: actions/cache/restore@v4
         with:
           path: .accepted
-          key: build-${{ steps.tree.outputs.key }}
+          key: build-${{ steps.tree.outputs.key }}-${{ github.event.pull_request.base.sha }}
           lookup-only: true
 
   build:
@@ -174,6 +177,26 @@ jobs:
           git diff --no-renames --name-only -z --diff-filter=ACMT "$BASE_SHA" HEAD -- 'MathFinLib/*.lean' |
             lake env bash scripts/kernel-replay.sh
 
+      - name: Check compiled proof integrity and anonymous examples
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          base=()
+          if [ -n "$BASE_SHA" ]; then
+            base=(--base "$BASE_SHA")
+          fi
+          python3 -m tools.verify.proof_integrity --report proof-integrity.json \
+            --revision "$GITHUB_SHA" "${base[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload proof integrity evidence
+        if: ${{ always() && hashFiles('proof-integrity.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: proof-integrity
+          path: proof-integrity.json
+          retention-days: 90
+
       # The declaration index (MathFinLibTools/Index.lean): the environment's own account of
       # every MathFinLib declaration — statement, docstring, uses, attributes. It is built here
       # because the environment is already built; its gates (the ratchet's index metrics)
@@ -185,6 +208,7 @@ jobs:
           MATHFINLIB_INDEX_REVISION: ${{ github.sha }}
         run: |
           lake exe mathfinlib_index decl-index.json 4
+          lake exe mathfinlib_index --public-api api-index.json
           lake exe mathfinlib_index frontier-index.json 1 MathFinLibFrontier
           lake exe mathfinlib_index examples-index.json 1 MathFinLibExamples
           python3 -m tools.verify.decl_index report decl-index.json >> "$GITHUB_STEP_SUMMARY"
@@ -197,6 +221,7 @@ jobs:
           name: decl-index
           path: |
             decl-index.json
+            api-index.json
             frontier-index.json
             examples-index.json
           retention-days: 90
@@ -212,7 +237,9 @@ jobs:
         run: |
           pip install --quiet pytest
           export MATHFINLIB_TEST_INDEX_COMMAND="$PWD/.lake/build/bin/mathfinlib_index"
-          lake env python3 -m pytest tests/test_downstream_compiled.py -q
+          export MATHFINLIB_TEST_PROOF_INTEGRITY_COMMAND="$PWD/.lake/build/bin/mathfinlib_proof_integrity"
+          lake env python3 -m pytest tests/test_downstream_compiled.py tests/test_proof_integrity.py \
+            tests/test_public_api.py -q
 
       - name: Ratchet and index checks
         run: |
@@ -220,35 +247,46 @@ jobs:
           python3 -m tools.verify.decl_index check decl-index.json
           python3 -m tools.verify.decl_index check-frontier frontier-index.json
 
-      # Physlib's check_golf + pr_summary as one diff: added / removed / renamed
-      # declarations and changed statements, against the index of the PR's base commit
-      # (else main's latest green build, which may include commits the PR lacks).
-      - name: Declaration changes against the base
-        if: github.event_name == 'pull_request'
+      # Compare against the exact base. An index from another main revision can
+      # hide a removal or report one that did not happen.
+      - name: Check public API against the exact base
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || github.ref_name }}
           PACKAGE_MIGRATION: ${{ steps.migration.outputs.renamed }}
         run: |
-          run_id=$(gh run list --workflow build.yml --commit "$BASE_SHA" --status success \
+          set -euo pipefail
+          run_id=$(gh run list --workflow build.yml --branch "$BASE_REF" \
+            --commit "$BASE_SHA" --status success \
             --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          mode=--names-on-toolchain-change
-          if [ "$PACKAGE_MIGRATION" = true ]; then
-            mode=--mathfinlib-migration
-          fi
-          if [ -z "$run_id" ] && [ "$mode" != --mathfinlib-migration ]; then
-            run_id=$(gh run list --workflow build.yml --branch main --status success \
-              --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-            note="(base: main's latest green build, not the PR's base commit)"
-          fi
-          if [ -n "$run_id" ] && gh run download "$run_id" --name decl-index --dir base-index; then
-            { python3 -m tools.verify.decl_diff base-index/decl-index.json decl-index.json "$mode"
-              echo "${note:-}"; } >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$mode" = --mathfinlib-migration ]; then
-            echo "::error::The MathFinLib migration requires the declaration index of $BASE_SHA."
+          if [ -z "$run_id" ] || ! gh run download "$run_id" --name decl-index --dir base-index; then
+            echo "::error::No successful build index for exact base $BASE_SHA. Build that revision before checking compatibility."
             exit 1
-          else
-            echo "No declaration index from the base yet; skipping the diff." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$PACKAGE_MIGRATION" = true ]; then
+            python3 -m tools.verify.decl_diff base-index/decl-index.json decl-index.json \
+              --mathfinlib-migration | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          api_base=base-index/api-index.json
+          changes=(--changes docs/api-changes.toml)
+          if [ ! -f "$api_base" ]; then
+            if git cat-file -e "$BASE_SHA:tools/verify/public_api.py" 2>/dev/null; then
+              echo "::error::The build for $BASE_SHA has no exact public API inventory."
+              exit 1
+            fi
+            api_base=base-index/decl-index.json
+            changes=(--legacy-base)
+          fi
+          python3 -m tools.verify.public_api "$api_base" api-index.json \
+            --base-revision "$BASE_SHA" --head-revision "$GITHUB_SHA" \
+            "${changes[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            python3 -m tools.verify.decl_diff base-index/decl-index.json decl-index.json \
+              --names-on-toolchain-change >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Record the accepted tree
@@ -258,7 +296,7 @@ jobs:
         if: github.event_name == 'pull_request'
         with:
           path: .accepted
-          key: build-${{ needs.gates.outputs.tree }}
+          key: build-${{ needs.gates.outputs.tree }}-${{ github.event.pull_request.base.sha }}
 
   # The rows go to the pull request's branch only when it lives in this repository. A fork's token
   # cannot write, and its rows come from code nobody here has read yet: a maintainer lands them.

@@ -12,6 +12,7 @@ when trading is allowed and the restrictions on losses.
 | One period, arbitrary probability space, an investor with a utility on the real line | [OnePeriodUtility](../MathFinLib/Pricing/FTAP/OnePeriodUtility.lean) shows that for a utility bounded above an optimal portfolio exists exactly when there is no arbitrage. It also gives a condition under which marginal utility at the optimal wealth is a pricing density. |
 | Finitely many assets and dates, arbitrary probability space, superhedging | Without arbitrage, [GeneralSuperhedging](../MathFinLib/Pricing/FTAP/GeneralSuperhedging.lean) shows that the infimum of the constant capitals that superhedge a nonnegative claim is the supremum of its prices under the equivalent martingale measures, attained when that is finite. [OptionalDecomposition](../MathFinLib/Risk/OptionalDecomposition.lean) writes every process that is a supermartingale under all of them as its initial value plus trading gains less an adapted increasing process. |
 | A finite-state market on a trading grid | [SuperhedgingOnGrid](../MathFinLib/Risk/SuperhedgingOnGrid.lean) relates those bounds to pricing measures on the grid. |
+| A finite-state market with a pricing law, positive terminal node masses and trivial initial information | [FiniteNodeCompleteness](../MathFinLib/Pricing/FTAP/FiniteNodeCompleteness.lean) tests completeness from the successor prices at each node and constructs predictable holdings for a terminal claim. |
 | Finitely many dates, arbitrary probability space | [MartingaleRepresentation](../MathFinLib/Pricing/FTAP/MartingaleRepresentation.lean) gives the second theorem for bounded predictable positions. |
 | A Brownian driver, square-integrable claims and Itô hedges | [MarketCompleteness](../MathFinLib/Pricing/MarketCompleteness.lean) gives replication, superreplication and uniqueness under `PricesGainsAtZero`. |
 | As many driftless assets as Brownian drivers, claims that are only integrable | [IntegrableClaimCompleteness](../MathFinLib/Pricing/IntegrableClaimCompleteness.lean) gives a self-financing hedge whose value is a martingale. It is unique among such hedges. |
@@ -43,7 +44,16 @@ Counting the resulting spanning family gives the support bound. Truncating a mea
 payoff outside its finite support then gives a bounded predictable hedge for that payoff,
 even when no bound was assumed.
 
-[GridCompleteness](../MathFinLib/Pricing/FTAP/GridCompleteness.lean) applies this to the
+For a finite state space with positive terminal node masses and trivial initial information,
+a local linear algebra test is available once a pricing law is given. On each filtration atom,
+take one discounted price vector for every child. Completeness holds exactly when
+these vectors are affinely independent at every pre-maturity node. To hedge a claim,
+fit its next conditional value using cash and the risky positions on each node.
+Conditional expectation identifies the cost of each fit with the current mark. The
+[stock and straddle example](../MathFinLibExamples/Applications/Attainability.lean)
+uses the test to distinguish the two trading menus on the same three states.
+
+[GridCompleteness](../MathFinLib/Pricing/FTAP/GridCompleteness.lean) applies the general second theorem to the
 deflated asset vector and the sampled filtration of a `Market` with finitely many
 assets and a finite reference measure. Suppose the grid is complete and the original
 market has a pricing measure through the last date. For every measurable payoff of the

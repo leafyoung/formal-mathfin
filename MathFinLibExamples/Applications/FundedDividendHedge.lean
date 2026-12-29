@@ -15,10 +15,11 @@ A stock is quoted at 5 and reveals its value, 8 or 2 with equal probability, on 
 interest rate is zero. A claim pays the stock value on dates 1 and 2 and a terminal value of 2
 on date 2, so it pays 18 in the high state and 6 in the low state, and is issued at 12.
 
-The market is complete on the dates 0, 1, 2. Capital of 12 and predictable holdings, whose
-gain on date 1 is that of two shares, reproduce the payments already made plus the value of the
-payments still due. The same numbers are a discounted cash flow valuation with ex-payment
-values 12, then the stock value plus 2, then 2.
+The market is complete on the dates 0, 1, 2. The first split has two distinct stock prices,
+and each date-1 node has one successor. The martingale representation gives one predictable
+strategy that covers the cumulative payments plus their remaining value at every date.
+Its date-1 gain is that of two shares. Before date 2, the ex-payment values are 12 and the
+stock value plus 2. The terminal continuation of 2 is settled on date 2.
 
 With the stock as numéraire the high state has probability 4/5, and the ex-dividend values are
 unchanged. Stopping on date 1 in the high state and on date 2 in the low state gives payments
@@ -37,7 +38,7 @@ The prices, the two states and the liability are illustrative.
 @[expose] public section
 
 open MathFinLib MathFinLib.Contracts MeasureTheory ProbabilityTheory Set
-open scoped NNReal ENNReal
+open scoped NNReal ENNReal InnerProductSpace
 
 namespace MathFinLib.Examples.FundedDividendHedge
 
@@ -134,25 +135,82 @@ theorem dynamicValue :
 
 /-! ### The hedge -/
 
+private theorem sampled_stock_emm :
+    IsEMM dates FairCoin.market.P (fun n ↦ FairCoin.market.deflatedVector n) 2 FairCoin.law := by
+  have h : IsEMM FairCoin.market.𝓕 FairCoin.market.P FairCoin.market.deflatedVector
+      (2 : ℝ≥0) FairCoin.law := by
+    refine ⟨⟨inferInstance, Measure.AbsolutelyContinuous.rfl, Measure.AbsolutelyContinuous.rfl⟩,
+      martingale_euclidean_iff.2 FairCoin.isPricingMeasure_law.martingale⟩
+  exact h.sampled (Nat.mono_cast (α := ℝ≥0)) 2 le_rfl
+
+private theorem independent_successors :
+    HasAffinelyIndependentSuccessors dates (fun n ↦ FairCoin.market.deflatedVector n) 2 := by
+  intro t ht a
+  obtain rfl | rfl : t = 0 ∨ t = 1 := by omega
+  · let prices := FairCoin.market.deflatedVector (1 : ℝ≥0)
+    have hfit (y : Bool → ℝ) :
+        ∃ (c : ℝ) (φ : EuclideanSpace ℝ Unit), ∀ b, y b = c + ⟪φ, prices b⟫_ℝ := by
+      let θ : EuclideanSpace ℝ Unit := WithLp.toLp 2 fun _ ↦ (y true - y false) / 6
+      refine ⟨y false - 2 * θ (), θ, fun b ↦ ?_⟩
+      simp only [prices, PiLp.inner_apply, Fintype.sum_unique, Market.deflatedVector,
+        Market.deflated, FairCoin.numeraire_eq, div_one, RCLike.inner_apply, conj_trivial]
+      rw [FairCoin.asset_of_one_le le_rfl]
+      cases b <;> simp [θ, FairCoin.stockValue]
+      ring
+    have hind := (affineIndependent_iff_exists_cash_holdings prices).2 hfit
+    let e : a.Child ↪ Bool :=
+      ⟨fun b ↦ b.1.rep, fun _ _ h ↦ Subtype.ext (FiltrationAtom.rep_injective h)⟩
+    have he : (fun b : a.Child ↦ FairCoin.market.deflatedVector ((0 + 1 : ℕ) : ℝ≥0) b.1.rep) =
+        prices ∘ e := by
+      funext b
+      change FairCoin.market.deflatedVector ((0 + 1 : ℕ) : ℝ≥0) b.1.rep = prices b.1.rep
+      simp [prices]
+    exact he.symm ▸ AffineIndependent.comp_embedding e hind
+  · have hinfo : dates 1 = dates 2 := by
+      change FairCoin.market.𝓕 ((1 : ℕ) : ℝ≥0) = FairCoin.market.𝓕 ((2 : ℕ) : ℝ≥0)
+      rw [Nat.cast_one, Nat.cast_ofNat]
+      change Market.dateFiltration Bool 1 1 = Market.dateFiltration Bool 1 2
+      rw [Market.dateFiltration_of_not_lt (lt_irrefl (1 : ℝ≥0)),
+        Market.dateFiltration_of_not_lt (by norm_num : ¬ (2 : ℝ≥0) < 1)]
+    have hset (b : a.Child) : b.1.1 = a.1 := calc
+      b.1.1 = @measurableAtom Bool (dates 2) b.1.rep :=
+        (congrArg Subtype.val (atomOf_rep b.1)).symm
+      _ = @measurableAtom Bool (dates 1) b.1.rep :=
+        congrArg (fun m ↦ @measurableAtom Bool m b.1.rep) hinfo.symm
+      _ = a.1 := congrArg Subtype.val b.2
+    let _ : Subsingleton a.Child := ⟨fun b d ↦ Subtype.ext (Subtype.ext ((hset b).trans (hset d).symm))⟩
+    exact affineIndependent_of_subsingleton ℝ _
+
 /-- The stock market is complete on the dates 0, 1, 2. -/
 theorem complete : IsCompleteMarket dates FairCoin.market.P (fun n ↦
     FairCoin.market.deflatedVector n) 2 := by
-  intro H _ _
-  let h : EuclideanSpace ℝ Unit := WithLp.toLp 2 fun _ ↦ (H true - H false) / 6
-  refine ⟨(H true + H false) / 2, fun _ _ ↦ h, fun _ _ ↦ stronglyMeasurable_const,
-    ⟨‖h‖, fun _ _ _ ↦ le_rfl⟩, .of_forall fun b ↦ ?_⟩
-  have h1 : FairCoin.market.asset () ((1 : ℕ) : ℝ≥0) b = FairCoin.stockValue b :=
-    FairCoin.asset_of_one_le (by norm_num) b
-  have h2 : FairCoin.market.asset () ((2 : ℕ) : ℝ≥0) b = FairCoin.stockValue b :=
-    FairCoin.asset_of_one_le (by norm_num) b
-  simp only [martingaleTransform, Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
-    PiLp.inner_apply, Fintype.sum_unique, PiLp.sub_apply, Market.deflatedVector,
-    Market.deflated, FairCoin.numeraire_eq, div_one, h, RCLike.inner_apply, conj_trivial]
-  change H b = _ + ((FairCoin.market.asset () ((1 : ℕ) : ℝ≥0) b - FairCoin.market.asset () ((0 :
-    ℕ) : ℝ≥0) b) * _
-    + (FairCoin.market.asset () ((2 : ℕ) : ℝ≥0) b - FairCoin.market.asset () ((1 : ℕ) : ℝ≥0) b) * _)
-  rw [h1, h2, Nat.cast_zero, FairCoin.asset_zero]
-  cases b <;> simp [FairCoin.stockValue] <;> ring
+  have hp (b : Bool) : 0 < FairCoin.market.P {b} := by
+    apply pos_iff_ne_zero.2
+    intro he
+    have h := FairCoin.real_singleton b
+    change FairCoin.law {b} = 0 at he
+    norm_num [measureReal_def, he] at h
+  have h0 : dates 0 = ⊥ := by
+    change FairCoin.market.𝓕 ((0 : ℕ) : ℝ≥0) = ⊥
+    rw [Nat.cast_zero]
+    exact Market.dateFiltration_of_lt (by norm_num : (0 : ℝ≥0) < 1)
+  exact (sampled_stock_emm.isCompleteMarket_iff_affineIndependent_successors
+    (fun a ↦ a.measure_pos_of_pos_singletons hp) h0).2 independent_successors
+
+/-- Twelve units finance one strategy whose value covers paid dividends plus the remaining value
+on each of dates 0, 1 and 2. The market reveals the state at date 1. -/
+theorem gains_replicated_through_maturity :
+    ∃ φ : ℕ → Bool → EuclideanSpace ℝ Unit,
+      (∀ t < 2, StronglyMeasurable[dates t] (φ (t + 1))) ∧
+        ∀ n ≤ 2, ∀ b, DCF.discountedGains (fun _ ↦ 0) cashflow value n b =
+          12 + martingaleTransform φ (fun i ↦ FairCoin.market.deflatedVector i) n b := by
+  obtain ⟨φ, hφ, h⟩ := sampled_stock_emm.exists_martingaleTransform_of_affineIndependent_successors
+    gains_martingale independent_successors
+  refine ⟨φ, hφ, fun n hn b ↦ ?_⟩
+  have he := congrFun (FairCoin.eq_of_ae (h n hn)) b
+  simpa only [min_eq_left hn, min_eq_left (by norm_num : (0 : ℕ) ≤ 2),
+    gains_eq 0 (by norm_num), Nat.cast_zero, FairCoin.asset_zero, show 2 * (5 : ℝ) + 2 = 12 by norm_num]
+    using he
 
 /-- The claim is issued at 12. -/
 theorem price_claim : FairCoin.market.price FairCoin.law claim = 12 := by

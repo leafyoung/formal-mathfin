@@ -10,7 +10,7 @@ from .. import contract_atlas, doc_standard, library
 from .model import STATUS, STATUS_VAR, Site, decl_url, module_url, status_counts
 from .shell import DATASET_URL, REPO_URL, SITE_URL, legend, page
 from .statements import Linker
-from .text import _inline, breakable, esc, plain
+from .text import _inline, breakable, esc, math_text, plain
 
 # What a reader calls each benchmark file (tests/test_docs_site.py: every file has a name).
 AREA_NAMES = {
@@ -61,70 +61,71 @@ def build_contracts(site: Site, out: Path, nodes_json: list[dict], link: Linker)
     mat = contract_atlas.matrix(site.idx, atlas)
     cols = contract_atlas.columns()
     used = [(k, t) for k, t in cols if any(k in mat[r["n"]] for r in atlas["contracts"])]
-    decl_of = {n["label"]: n.get("name") for n in nodes_json if n.get("label")}
     summ = contract_atlas.summary(atlas, mat)
 
-    def cell(names: list[str]) -> str:
-        if not names:
-            return '<td class="n muted">·</td>'
-        d = link.public.get(names[0])
-        tip = esc("\n".join(link.short(n) for n in names))
-        inner = (f'<a href="{decl_url(d)}" title="{tip}">{len(names)}</a>' if d
-                 else f'<span title="{tip}">{len(names)}</span>')
-        return f'<td class="n">{inner}</td>'
+    def names(items: list[str]) -> str:
+        return ", ".join(
+            f'<a class="mono" href="{decl_url(link.public[n])}">{esc(link.short(n))}</a>'
+            if n in link.public else f"<code>{esc(link.short(n))}</code>" for n in items)
 
     def node(label: str) -> str:
         kind, bare = (label.split(":", 1) if label.startswith(("new:", "frontier:"))
                       else ("", label))
-        d = link.public.get(decl_of.get(bare) or "")
-        tag = f'<a href="{decl_url(d)}">{esc(bare)}</a>' if d else esc(bare)
-        return f'<code>{tag}</code>' + (f' <span class="muted">({kind})</span>' if kind else "")
+        if kind == "new":
+            return f'<code>{esc(bare)}</code> (proposed)'
+        status = " (unproved)" if kind == "frontier" else ""
+        return f'<a href="blueprint.html#bp-{esc(bare)}">{esc(bare)}</a>{status}'
 
-    def chip(s: str) -> str:
-        return f'<span class="chip" title="{esc(contract_atlas.STATUSES[s])}">{s}</span>'
+    def row(r: dict) -> str:
+        cells = mat[r["n"]]
+        statements = [name for values in cells.values() for name in values]
+        language = ", ".join(esc(contract_atlas.STATUSES[s]) for s in r["status"])
+        pricing = "".join(f'<dt>{esc(t)}</dt><dd>{names(cells[k])}</dd>' for k, t in used if k in cells)
+        apps = "".join(f'<a href="{a.url}">{esc(plain(a.title))}</a>' for a in site.applications
+                       if a.compiled and a.uses.intersection(statements + r.get("library", [])))
+        targets = " · ".join(node(n) for n in r.get("nodes", []))
+        text = esc(" ".join([r["name"], r["pays"], r["id"], *r.get("lean", []), *statements]))
+        tags = " ".join(r["status"] + (["priced"] if cells else []) + [k for k in cells if k != contract_atlas.GENERAL])
+        number = len(statements)
+        label = f'{number} pricing statement{"s" if number != 1 else ""}' if number else "No pricing match"
+        return (f'<details class="bp contract" id="c{r["n"]}" data-text="{text}" data-tags="{esc(tags)}">'
+                f'<summary><span>{esc(r["name"])}<small>{math_text(r["pays"])}</small></span>'
+                f'<span class="badge{" ok" if number else ""}">{label}</span></summary>'
+                f'<p><strong>Language</strong> · {language}</p>{names(r.get("lean", []))}'
+                + (f'<dl>{pricing}</dl>' if pricing else "")
+                + (f'<h3>Worked applications</h3><div class="actions">{apps}</div>' if apps else "")
+                + f'<p><strong>Targets</strong> · {_inline(r["targets"])}</p><p>{targets}</p>'
+                f'<a href="#c{r["n"]}">Contract {r["n"]} permalink</a></details>')
 
     sections = []
     for c in atlas["classes"]:
-        rows = []
-        for r in (r for r in atlas["contracts"] if r["class"] == c["key"]):
-            lean = ", ".join(
-                f'<a href="{decl_url(link.public[n])}"><code>{esc(link.short(n))}</code></a>'
-                if n in link.public else f"<code>{esc(link.short(n))}</code>"
-                for n in r.get("lean", []))
-            rows.append(
-                f'<tr id="c{r["n"]}" data-text="{esc((r["name"] + " " + r["pays"]).lower())}">'
-                f'<td class="n">{r["n"]}</td><td><b>{esc(r["name"])}</b>'
-                f'<div class="muted">{esc(r["pays"])}</div></td>'
-                f'<td>{"".join(chip(s) for s in r["status"])}'
-                f'{"<div>" + lean + "</div>" if lean else ""}</td>'
-                + "".join(cell(mat[r["n"]].get(k, [])) for k, _ in used)
-                + f'<td class="small">{_inline(esc(r["targets"]))}'
-                f'<div>{" ".join(node(n) for n in r.get("nodes", []))}</div></td></tr>')
+        rows = [row(r) for r in atlas["contracts"] if r["class"] == c["key"]]
         sections.append(
-            f'<section id="{esc(c["key"])}"><h2>{esc(c["letter"])}. {esc(c["title"])}</h2>'
-            f'<p class="ink2">{esc(c["blurb"])}</p><div class="scroll-x"><table class="data">'
-            f'<thead><tr><th>#</th><th>Contract</th><th>Language</th>'
-            + "".join(f"<th>{esc(t)}</th>" for _, t in used)
-            + f'<th>Targets and results</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
-            f'</section>')
-    legend_html = "".join(f"<li>{chip(k)} {esc(v)}</li>"
-                          for k, v in contract_atlas.STATUSES.items())
-    body = f"""<h1>Contracts</h1>
-<p class="lede ink2">The hundred contracts the formalization is organized around, in eleven classes by
-the structure of what they pay (<code>docs/contracts.toml</code>). A number in a family's column counts
-the theorems that state the contract's price — <code>Market.price</code>, <code>Contract.value</code>,
-<code>priceAt</code> or <code>americanPrice</code> — in a module of that family; <i>every market</i>
-counts the model-free ones. Hover a number for the theorems, click it for the first.</p>
-<div class="tiles"><div class="tile"><div class="v">{summ["W"]}</div><div class="k">written as a contract</div></div>
-<div class="tile"><div class="v">{summ["priced"]}</div><div class="k">priced in some family</div></div>
-<div class="tile"><div class="v">{summ["cells"]}</div><div class="k">cells filled</div></div></div>
-<details><summary>What the language column says</summary><ul class="toc">{legend_html}</ul></details>
-<input class="filter js" type="search" placeholder="Filter contracts" aria-label="Filter contracts" data-filter="#atlas">
+            f'<section id="{esc(c["key"])}"><h2>{esc(c["title"])}</h2>'
+            f'<p class="ink2">{esc(c["blurb"])}</p>{"".join(rows)}</section>')
+    options = "".join(f'<option value="{esc(k)}">{esc(t)}</option>'
+                      for k, t in used if k != contract_atlas.GENERAL)
+    body = f"""<h1>Contract atlas</h1>
+<p class="lede ink2">Compare {summ["rows"]} payoffs across {len(sections)} classes.
+{summ["W"]} have a contract or payoff definition and {summ["priced"]} have a matching pricing statement.
+Open a payoff to see the actual theorems and remaining targets.</p>
+<div class="actions"><a href="build.html">Open the contract builder</a>
+<a href="applications.html">Worked applications</a></div>
+<details><summary>How to read the counts</summary>
+<p>A match names a contract definition and a pricing functional
+(<code>Market.price</code>, <code>Contract.value</code>, <code>priceAt</code> or <code>americanPrice</code>).
+Statements are grouped by the model family of their module. “Every market” groups modules
+outside a specific family. Read the theorem’s hypotheses to see where it applies.
+An empty match can also mean the theorem uses another representation.</p></details>
+<div class="filter-row js"><select id="atlas-mode" aria-label="Contract coverage">
+<option value="">All contracts</option><option value="W">Written definitions</option>
+<option value="priced">With pricing statements</option>{options}</select>
+<input class="filter" type="search" placeholder="Contract, payoff or Lean name" aria-label="Filter contracts"
+ data-filter="#atlas" data-select="atlas-mode"></div>
 <div id="atlas">{"".join(sections)}</div>"""
     (out / "contracts.html").write_text(
-        page("Contracts — MathFinLib", body, "", "contracts.html",
-             "The contract atlas: a hundred contracts, what the language writes and where the "
-             "library prices each."),
+        page("Contract atlas — MathFinLib", body, "", "contracts.html",
+             "Contract language support, pricing statements by family and worked applications."),
         encoding="utf-8")
 
 
@@ -133,11 +134,18 @@ def _entry(site: Site, f: Path, e: dict, base: str) -> str:
     where = " · ".join(f'<a href="{base}{module_url(m)}">{esc(m.rsplit(".", 1)[-1])}</a>'
                        for m in mods[:3])
     s = e.get("metadata", {}).get("formalization_status", "full")
+    meta = e.get("metadata", {})
+    scope = esc(meta.get("formalization_scope") or "")
+    source = esc(meta.get("reference") or "")
     return (f'<div class="entry" id="{esc(e["id"])}" style="border-left-color:var({STATUS_VAR[s]})" '
             f'data-text="{esc((e["id"] + " " + e["name"] + " " + e.get("description", "")).lower())}">'
             f'<div class="eid">{breakable(e["id"])} · {STATUS[s]}{" · " + where if where else ""}</div>'
             f'<div class="ename">{esc(e["name"])}</div>'
-            f'<p>{esc(e.get("description", ""))}</p></div>')
+            f'<p>{esc(e.get("description", ""))}</p>'
+            f'<details><summary>Scope and Lean proof</summary>'
+            + (f'<p>{scope}</p>' if scope else "")
+            + (f'<p>Reference · {source}</p>' if source else "")
+            + f'<pre><code>{esc(e["code"]["lean"])}</code></pre></details></div>')
 
 
 def build_corpus(site: Site, out: Path) -> None:
@@ -183,7 +191,8 @@ def build_corpus(site: Site, out: Path) -> None:
 <p class="lede ink2">{len(site.all_entries):,} theorem statements, each a Lean snippet that restates a
 result and checks it against the library. The status says how faithful the statement is to its
 source: a <b>full statement</b> is the theorem itself, a <b>library wrapper</b> restates a Mathlib
-result, a <b>reduced core</b> proves less than the source and its description says what.</p>
+or BrownianMotion result, a <b>reduced core</b> proves less than the source.
+<a href="start.html#cite">Only full statements and wrappers may be cited as the named theorem.</a></p>
 <form class="filters js" id="corpus-filter" role="search">
 <label>Area <select name="a"><option value="">All areas</option>{areas}</select></label>
 <label>Status <select name="s"><option value="">Any status</option>{statuses}</select></label>
@@ -194,7 +203,7 @@ result, a <b>reduced core</b> proves less than the source and its description sa
 <h2>By area</h2>
 <noscript><p class="muted">Open an area to read its entries.</p></noscript>
 {legend([(STATUS_VAR[s], STATUS[s], "sq") for s in STATUS if st[s]])}
-<div class="scroll-x"><table class="data"><thead><tr><th>Area</th><th class="n">Entries</th>
+<div class="scroll-x" tabindex="0"><table class="data"><thead><tr><th>Area</th><th class="n">Entries</th>
 {"".join(f'<th class="n">{STATUS[s]}</th>' for s in used)}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>
 </div>"""
     (out / "corpus.html").write_text(
@@ -263,11 +272,13 @@ def build_references(site: Site, out: Path) -> None:
         users = (" · cited in " + ", ".join(f'<a href="{module_url(m)}">{esc(site.title(m))}</a>'
                                             for m in by[:8])
                  + (f" and {len(by) - 8} more" if len(by) > 8 else "")) if by else ""
-        items.append(f'<div class="entry" id="{esc(key)}"><div class="eid">{esc(key)}</div>'
+        items.append(f'<div class="entry" id="{esc(key)}" data-text="{esc(key + " " + " ".join(bits))}"><div class="eid">{esc(key)}</div>'
                      f'<p>{", ".join(b for b in bits if b and b != "<em></em>")}'
                      f'<span class="muted" style="font-size:.84rem">{users}</span></p></div>')
     body = (f'<h1>References</h1><p class="lede ink2">One bibliography for the library and the '
-            f'corpus, with the modules that cite each work.</p>{"".join(items)}')
+            f'corpus, with the modules that cite each work.</p>'
+            f'<input class="filter js" type="search" placeholder="Author, title, key or year" '
+            f'aria-label="Filter references" data-filter="#works"><div id="works">{"".join(items)}</div>')
     (out / "references.html").write_text(page("References — MathFinLib", body, "",
                                               "references.html",
                                               "The bibliography of MathFinLib, with the modules that cite each work."), encoding="utf-8")
@@ -279,7 +290,8 @@ def build_llms(site: Site, out: Path, blueprint: list[dict], n_search: int) -> N
     mods = site.modules()
     n_thm = sum(1 for m in mods for d in site.decls.get(m, ()) if d.kind in ("theorem", "lemma"))
     st = status_counts(site.all_entries)
-    proved = sum(1 for n in blueprint if n.get("leanOk"))
+    checked = [n for n in blueprint if n.get("leanOk")]
+    proved = sum(n.get("module", "").startswith("MathFinLib.") for n in checked)
     gh = f"{REPO_URL}/blob/main"
     text = f"""# MathFinLib
 
@@ -297,7 +309,7 @@ choice. This site is generated from the Lean environment's declaration index.
 
 - [lean-toolchain]({gh}/lean-toolchain): the Lean version.
 - [lake-manifest.json]({gh}/lake-manifest.json): the Mathlib and BrownianMotion revisions.
-- [README, Using the library in a project]({REPO_URL}#using-the-library-in-a-project): add a
+- [README, Building and using]({REPO_URL}#building-and-using): add a
   `[[require]]` entry named `MathFinLib` with `git = "{REPO_URL}"` and `rev` set to a release tag,
   then `lake update`, `lake exe cache get`, `lake build`, and `import MathFinLib`.
 
@@ -318,6 +330,10 @@ and `metadata.formalization_scope` for what it proves and what it leaves out. Th
 - [search.json]({SITE_URL}search.json): {n_search:,} public declarations as `n` (name), `u` (page
   URL, relative to the site root), `k` (kind), `m` (module), `d` (first sentence of the docstring) and
   `h` (lowercased docstring and statement text, cut short).
+- [directory.json]({SITE_URL}directory.json) lists modules, headline theorems, applications,
+  contracts and unproved frontier targets. Rows contain `n`, `u`, `k` and a short description `d`.
+- [corpus.json]({SITE_URL}corpus.json) lists entry IDs, names, areas, scope categories,
+  descriptions and modules in fields `i`, `n`, `a`, `s`, `d` and `m`.
 - [Hugging Face dataset]({DATASET_URL}): the corpus, one row per entry with `lean_code`, status,
   description, `formalization_scope`, `cell`, `family` and `subjects`.
 - Declaration index: `decl-index.json`, produced by `lake exe mathfinlib_index`; query it with
@@ -328,8 +344,11 @@ and `metadata.formalization_scope` for what it proves and what it leaves out. Th
 
 - [Worked applications]({SITE_URL}applications.html): concrete questions answered in Lean with the public library.
 - [Headline theorems]({SITE_URL}landmarks.html): their exact Lean statements and what they leave out.
-- [Blueprint]({SITE_URL}blueprint.html): {proved} results proved in Lean and the stated results not yet
-  proved, with dependencies read from proof terms.
+- [Blueprint]({SITE_URL}blueprint.html) covers {proved} checked library nodes including definitions,
+  {len(checked) - proved} upstream nodes and {len(blueprint) - len(checked)} unproved targets.
+  Dependencies for unproved targets describe planned work.
+- [Research frontier]({SITE_URL}frontier.html) separates mathematical status from Lean status.
+- [Get started]({SITE_URL}start.html) shows the dependency pin and how to check a statement.
 - [Program tree]({SITE_URL}tree.html): the library as roots, trunk and limbs.
 - [Markets and bridges]({SITE_URL}joints.html): which model families are priced in a market.
 - [Corpus]({SITE_URL}corpus.html): the theorem statements by status and area.

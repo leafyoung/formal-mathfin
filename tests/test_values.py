@@ -576,6 +576,8 @@ UNRESOLVED_ALLOWLIST: dict[tuple[str, str], str] = {
     ("dist-exp-memoryless", "congr"): "the `congr 1` tactic, not `IsFilteredPreBrownian.congr`",
     ("mf-bs-funded-call-strip", "Finset.range"): "Mathlib's `Finset.range`, in a `let` of the statement",
     ("mf-systemic-var-es-level-sets", "Measure.map"): "Mathlib's `Measure.map`, in a `let` of the statement",
+    ("mf-integrable-trade-decomposition-fails", "Set.range"): "Mathlib's `Set.range`, in a `let` of the statement",
+    ("mf-realized-variance-order-fails", ".tendsto_nhdsLT"): "Mathlib's `IsCadlag.tendsto_nhdsLT`, by dot notation on a term",
     ("mf-heston-characteristic-function", "μ.map"):
         "Mathlib's `Measure.map` on the law of the log-spot, not `IsPurelyAtomic.map`",
     ("sc-feynman-kac-variable-coefficient", ".measurable"): "Mathlib's `Continuous.measurable`, by dot notation on a term",

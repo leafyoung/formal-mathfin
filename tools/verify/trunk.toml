@@ -87,6 +87,7 @@ candidate_processes = [
 # Spot and log-price processes supplied to valuation.
 asset_dynamics = [
   "MathFinLib.bsLogPrice",
+  "MathFinLib.poissonLogPrice",
   "MathFinLib.gbmValue",
   "MathFinLib.jumpDiffusionPrice",
   "MathFinLib.storageSpotPrice",
@@ -168,9 +169,10 @@ control_values = [
   "MathFinLib.primalUtilityValue", "MathFinLib.dualUtilityValue", "MathFinLib.gainUtilityValue",
   "MathFinLib.robustUtilityValue", "MathFinLib.robustDualValue", "MathFinLib.robustGainUtilityValue",
 ]
-# The value of any process at a random time.
+# Values read from a process and values formed by local quadratic hedge regression.
 process_values = [
   "MathFinLib.valueAt",
+  "MathFinLib.FiniteFollmerSchweizer.previousValue", "MathFinLib.FiniteFollmerSchweizer.value",
 ]
 # A discounted mean under the transition law of a diffusion, without a claim that it is a price.
 transition_means = [

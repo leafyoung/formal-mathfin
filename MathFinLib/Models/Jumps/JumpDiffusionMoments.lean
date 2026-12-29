@@ -193,18 +193,6 @@ theorem iteratedDeriv_jumpDiffusionExponent_zero (b σ : ℝ) (Λ : ℝ≥0) {ν
       HasDerivAt (fun θ ↦ σ ^ 2 + Λ * iteratedDeriv 2 (mgf id ν) θ)
         (Λ * iteratedDeriv 3 (mgf id ν) θ) θ := fun θ hθ ↦
     ((hM 2 hθ).const_mul (Λ : ℝ)).const_add (σ ^ 2)
-  have step : ∀ m k : ℕ, iteratedDeriv m (fun θ ↦ Λ * iteratedDeriv k (mgf id ν) θ) 0
-      = Λ * iteratedDeriv (m + k) (mgf id ν) 0 := by
-    intro m
-    induction m with
-    | zero => intro k; simp [iteratedDeriv_zero]
-    | succ m ih =>
-      intro k
-      have hd : deriv (fun θ ↦ Λ * iteratedDeriv k (mgf id ν) θ)
-          =ᶠ[𝓝 0] fun θ ↦ Λ * iteratedDeriv (k + 1) (mgf id ν) θ :=
-        eventuallyEq_of_mem hU fun θ hθ ↦ ((hM k hθ).const_mul (Λ : ℝ)).deriv
-      rw [iteratedDeriv_succ', hd.iteratedDeriv_eq, ih (k + 1),
-        show m + 1 + k = m + (k + 1) from by omega]
   have e1 : (n - 1 : ℕ) + 1 = n := by omega
   have e2 : (n - 2 : ℕ) + 1 = n - 1 := by omega
   have e3 : (n - 3 : ℕ) + 1 = n - 2 := by omega
@@ -220,7 +208,9 @@ theorem iteratedDeriv_jumpDiffusionExponent_zero (b σ : ℝ) (Λ : ℝ≥0) {ν
         rw [e3]
     _ = iteratedDeriv (n - 3) (fun θ ↦ Λ * iteratedDeriv 3 (mgf id ν) θ) 0 :=
         iteratedDeriv_succ_of_hasDerivAt hU h3 (n - 3)
-    _ = Λ * iteratedDeriv (n - 3 + 3) (mgf id ν) 0 := step (n - 3) 3
+    _ = Λ * iteratedDeriv (n - 3 + 3) (mgf id ν) 0 := by
+        rw [iteratedDeriv_const_mul_field]
+        simp only [iteratedDeriv_eq_iterate, Function.iterate_add_apply]
     _ = Λ * ∫ x, x ^ n ∂ν := by
         rw [show n - 3 + 3 = n from by omega]
         simp [iteratedDeriv_mgf_zero hν]

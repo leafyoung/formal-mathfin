@@ -1,4 +1,4 @@
-# The contract atlas: the hundred contracts the formalization is organized around.
+# The contract atlas. Row numbers are stable across additions.
 # Design: docs/specs/2026-12-04-contract-atlas-design.md. Held to the sources by
 # `python3 -m tools.verify.contract_atlas check` (tests/test_contract_atlas.py): every
 # Contract- or Payoff-valued definition in MathFinLib/ sits in one row's `lean` or in
@@ -77,6 +77,12 @@ key = "mechanisms"
 letter = "K"
 title = "Market mechanisms"
 blurb = "Positions in pools, perpetuals, lending markets and event markets."
+
+[[class]]
+key = "structured"
+letter = "L"
+title = "Funded structured notes"
+blurb = "Principal, coupons and option positions settled together at maturity."
 
 [[contract]]
 n = 1
@@ -924,8 +930,11 @@ n = 71
 id = "corridor-variance-swap-and-range-accrual"
 name = "Corridor variance swap and range accrual"
 class = "volatility"
-pays = "∫1{L < S < U}d⟨log S⟩; Σ 1{L ≤ S_{t_k} ≤ U}"
-status = ["P", "E"]
+pays = "Continuous corridor variance or dated coupons for fixings in (L,U]"
+status = ["P", "W"]
+lean = ["MathFinLib.Contracts.rangeCoupon", "MathFinLib.Contracts.rangeAccrual"]
+library = ["MathFinLib.Contracts.pathPV_rangeAccrual"]
+have = "Discrete range coupons, including the treatment of both endpoints and delayed payments"
 targets = "Carr–Lewis replication"
 nodes = ["thm:carr-madan"]
 
@@ -1225,8 +1234,11 @@ n = 97
 id = "perpetual-future"
 name = "Perpetual future"
 class = "mechanisms"
-pays = "funding flows (F_t − S_t)δ, no maturity"
-status = ["U"]
+pays = "Signed mark-to-market change less funding on fixing dates through a chosen close"
+status = ["W", "U"]
+lean = ["MathFinLib.DeFi.fundingLeg", "MathFinLib.DeFi.fundedPerpPosition"]
+library = ["MathFinLib.DeFi.pathPV_fundedPerpPosition"]
+have = "Finite holding-period settlement with observed signed funding rates"
 targets = "the no-arbitrage perpetual price under a funding rule (He–Manela–Ross–von Wachter)"
 nodes = ["thm:futures-basis-convergence"]
 
@@ -1236,8 +1248,10 @@ id = "lending-deposit"
 name = "Lending deposit (cToken, aToken)"
 class = "mechanisms"
 pays = "the growth of the exchange-rate index"
-status = ["U"]
-have = "the Compound and Aave modules (formulas)"
+status = ["W", "U"]
+lean = ["MathFinLib.DeFi.utilizationCoupon", "MathFinLib.DeFi.utilizationLoanLeg", "MathFinLib.DeFi.supplierCoupon"]
+library = ["MathFinLib.DeFi.pathPV_utilizationLoanLeg", "MathFinLib.DeFi.eval_supplierCoupon"]
+have = "Gross borrower interest and the deposit coupon after utilization and a reserve cut"
 targets = "the exchange rate is a money-market account"
 nodes = ["new:thm:compound-exchange-rate-bridge"]
 
@@ -1248,7 +1262,7 @@ name = "Over-collateralized loan with liquidation"
 class = "mechanisms"
 pays = "repayment, or liquidation at the first passage of the health factor"
 status = ["H"]
-library = ["MathFinLib.prob_isLiquidatable_eq_kmvPD", "MathFinLib.prob_exists_healthFactorV1_lt_one_eq_blackCoxPD"]
+library = ["MathFinLib.prob_isLiquidatable_eq_kmvPD", "MathFinLib.prob_exists_healthFactorV1_lt_one_eq_blackCoxPD", "MathFinLib.DeFi.Aave.restores_health_iff"]
 have = "`prob_isLiquidatable_eq_kmvPD`, `prob_exists_healthFactorV1_lt_one_eq_blackCoxPD`"
 targets = "a defaultable bond with first-passage default"
 nodes = ["thm:aave-liquidation-kmv", "thm:liquidation-first-passage"]
@@ -1262,3 +1276,159 @@ pays = "1{A} at T"
 status = ["E"]
 targets = "price = Q(A); the bound on how far a price can sit from the mean belief (Manski), a choice joint"
 nodes = ["def:pricing-measure"]
+
+[[contract]]
+n = 101
+id = "lp-divergence-insurance"
+name = "Liquidity-provider divergence insurance"
+class = "mechanisms"
+pays = "The positive shortfall of the fee-free constant-product position against holding the initial reserves"
+status = ["W"]
+lean = ["MathFinLib.DeFi.lpDivergenceCover"]
+library = ["MathFinLib.DeFi.insuredLP_price"]
+have = "An insured LP has the price functional of the hold portfolio on positive spot paths"
+targets = "—"
+nodes = ["thm:lp-position-price", "thm:impermanent-loss"]
+
+[[contract]]
+n = 102
+id = "vault-principal-and-yield"
+name = "Vault principal and residual yield strips"
+class = "mechanisms"
+pays = "The smaller of face and redemption proceeds to principal, the excess to yield"
+status = ["W"]
+lean = ["MathFinLib.Contracts.securedRedemption", "MathFinLib.DeFi.vaultYieldStrip"]
+library = ["MathFinLib.Contracts.securedRedemption_add_residual", "MathFinLib.DeFi.roundedVaultStrips_le_deposit"]
+have = "Terminal split and bound on combined proceeds after immediate rounded mint and redemption"
+targets = "—"
+nodes = ["thm:static-parity"]
+
+[[contract]]
+n = 103
+id = "pool-reserve-income"
+name = "Lending pool reserve income"
+class = "mechanisms"
+pays = "The reserve fraction of interest earned on utilized deposits"
+status = ["W"]
+lean = ["MathFinLib.DeFi.poolReserveCoupon"]
+library = ["MathFinLib.DeFi.supplier_add_reserve"]
+have = "Treasury and supplier coupons sum to the entire interest collected"
+targets = "—"
+nodes = ["new:thm:compound-exchange-rate-bridge"]
+
+[[contract]]
+n = 104
+id = "utilization-rate-collar"
+name = "Utilization-indexed borrowing collar"
+class = "mechanisms"
+pays = "Borrower receives above the cap and pays below the floor"
+status = ["W"]
+lean = ["MathFinLib.DeFi.borrowRateCollar"]
+library = ["MathFinLib.DeFi.rate_net_collar"]
+have = "Net borrowing rate stays inside the agreed floor and cap"
+targets = "—"
+nodes = ["thm:static-parity"]
+
+[[contract]]
+n = 105
+id = "fixed-funding-swap"
+name = "Fixed-for-floating perpetual funding swap"
+class = "mechanisms"
+pays = "Receive mark times signed funding and pay predetermined cash at each date"
+status = ["W"]
+lean = ["MathFinLib.DeFi.fixedFundingSwap"]
+library = ["MathFinLib.DeFi.hedgedPerp_pathPV"]
+have = "The combined perpetual and swap eliminate every floating funding fixing"
+targets = "—"
+nodes = ["thm:futures-basis-convergence"]
+
+[[contract]]
+n = 106
+id = "swap-token-delivery"
+name = "Delivery of a pool order's output tokens"
+class = "mechanisms"
+pays = "The terminal mark of the tokens bought with a fixed gross input"
+status = ["W"]
+lean = ["MathFinLib.DeFi.swapDelivery"]
+library = ["MathFinLib.DeFi.parallel_delivery_optimal"]
+have = "Proportional splitting attains the best marked proceeds in parallel equal-price pools"
+targets = "—"
+nodes = ["thm:lp-position-price"]
+
+[[contract]]
+n = 107
+id = "routed-fill-rebate"
+name = "Two-pool target rebate"
+class = "mechanisms"
+pays = "Cash if an offered input can purchase a specified output"
+status = ["W"]
+lean = ["MathFinLib.DeFi.routeFillRebate"]
+library = ["MathFinLib.DeFi.routeFillRebate_settlement"]
+have = "Backward exact-output quotes characterize the executable rebate trigger"
+targets = "—"
+nodes = ["thm:static-parity"]
+
+[[contract]]
+n = 108
+id = "liquidator-position"
+name = "Liquidator collateral position"
+class = "mechanisms"
+pays = "Repayment at execution and the sale of seized collateral at close"
+status = ["W"]
+lean = ["MathFinLib.DeFi.liquidatorPosition"]
+library = ["MathFinLib.DeFi.liquidator_settlement_health"]
+have = "Dated net proceeds and the criterion for the borrower’s health to improve"
+targets = "—"
+nodes = ["thm:aave-liquidation-kmv"]
+
+[[contract]]
+n = 109
+id = "treasury-lp-fee-claim"
+name = "Treasury claim on LP fee growth"
+class = "mechanisms"
+pays = "Terminal value attributable to the newly minted treasury shares"
+status = ["W"]
+lean = ["MathFinLib.DeFi.treasuryLPClaim"]
+library = ["MathFinLib.DeFi.treasuryLPClaim_settlement"]
+have = "Post-dilution treasury share of the pool's terminal NAV"
+targets = "—"
+nodes = ["thm:lp-position-price"]
+
+[[contract]]
+n = 110
+id = "participation-note"
+name = "Principal-protected participation note"
+class = "structured"
+pays = "Face plus participation in the upside beyond strike"
+status = ["W"]
+lean = ["MathFinLib.Contracts.participationNote"]
+library = ["MathFinLib.Contracts.participation_reverse_equiv"]
+have = "Static parity with a matching reverse convertible"
+targets = "—"
+nodes = ["thm:put-call-parity"]
+
+[[contract]]
+n = 111
+id = "reverse-convertible"
+name = "Reverse convertible"
+class = "structured"
+pays = "Face plus coupon less the payoff on the written puts"
+status = ["W"]
+lean = ["MathFinLib.Contracts.reverseConvertible"]
+library = ["MathFinLib.Contracts.participation_reverse_equiv"]
+have = "Fixed-date settlement and static replication"
+targets = "—"
+nodes = ["thm:put-call-parity"]
+
+[[contract]]
+n = 112
+id = "buffered-participation-note"
+name = "Buffered participation note"
+class = "structured"
+pays = "Face plus upside above the upper strike less losses below the buffer strike"
+status = ["W"]
+lean = ["MathFinLib.Contracts.bufferedNote"]
+library = ["MathFinLib.Contracts.pathPV_bufferedNote"]
+have = "Settlement inside and outside the buffer"
+targets = "—"
+nodes = ["thm:static-parity"]

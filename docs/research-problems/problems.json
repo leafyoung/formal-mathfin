@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-25",
+  "updated_at": "2026-12-26",
   "scope": "Research problems in mathematical finance, independent of immediate Lean implementation readiness.",
   "organization_reference": {
     "title": "Ulam AI / UnsolvedMath",
@@ -3774,15 +3774,18 @@
       "tags": [
         "variance-swaps",
         "convex-order",
-        "levy-processes"
+        "levy-processes",
+        "solved",
+        "lean"
       ],
       "statement": "Let $X$ be a square-integrable Lévy process with $e^X$ a martingale, $0=t_0<t_1<\\dots<t_n=T$ a partition, $RV=\\sum_{i=1}^n(X_{t_i}-X_{t_{i-1}})^2$ and $[X,X]_T$ the quadratic variation. Is $E\\,f(RV)\\ge E\\,f([X,X]_T)$ for every increasing convex $f:[0,\\infty)\\to\\mathbb R$, also when the jump measure is not symmetric? Prove it, or give $X$, a partition and $f$ for which it fails.",
       "statement_origin": "source_extension_with_model_spelled_out",
       "background": "Variance options are often priced with quadratic variation in place of discretely sampled realized variance. The order would say in which direction that approximation errs.",
-      "mathematical_status": "open",
+      "mathematical_status": "solved",
       "difficulty": "unassessed",
       "known_results": [
-        "Keller-Ressel and Griessler 2012, Theorem 3.10: the order holds for processes with conditionally independent increments and symmetric jumps."
+        "Keller-Ressel and Griessler 2012, Theorem 3.10: the order holds for processes with conditionally independent increments and symmetric jumps.",
+        "No: for every number $n$ of periods of length one there is a compensated Poisson process $X_t=aN_t-ct$ with small upward jumps, $e^X$ a martingale, and a call $f$ with $E\\,f(RV)<E\\,f([X,X]_n)$ (Lean proof in this repository). The jump size depends on $n$. A fixed process along fine partitions, and jumps of both signs, are not treated."
       ],
       "sources": [
         {
@@ -3793,46 +3796,74 @@
           "locator": "Section 6",
           "role": "residual",
           "finding": "Says the conjecture seems to be valid for Lévy models with asymmetric jumps, which the proof does not cover."
+        },
+        {
+          "id": "repository-proof",
+          "title": "MathFinLib.exists_call_realizedVariance_lt_call_quadraticVariation",
+          "url": "https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Models/Jumps/RealizedVarianceOrder.lean",
+          "date": "2026-12-26",
+          "locator": "MathFinLib/Models/Jumps/RealizedVarianceOrder.lean",
+          "role": "resolution",
+          "finding": "Kernel-checked proof of the pinned statement: the order fails for a one-sided Poisson model, for every number of periods."
         }
       ],
       "formalization": {
-        "status": "not_started",
+        "status": "proved",
         "scope": "this repository",
-        "declarations": [],
+        "declarations": [
+          "exists_call_realizedVariance_lt_call_quadraticVariation",
+          "integral_call_realizedVariance_lt_integral_call_quadraticVariation",
+          "tendstoInMeasure_sum_sq_increment_poissonLogPrice",
+          "martingale_exp_poissonLogPrice",
+          "poissonLogPrice"
+        ],
         "lean_statement": {
-          "status": "statable",
+          "status": "proved",
           "blueprint": "thm:realized-variance-order-asymmetric",
           "needs": [],
           "lean": null,
-          "note": "A Lévy process, a partition and finite expectations are enough."
+          "note": "Proved in MathFinLib/; see declarations. The statement was pinned in commit a5bf05b79ba0250b14053b1bc22edfd8d5bb5a30, before the proof was recorded, and is Catedra/MF_OP_040/Challenge.lean; lake comparator checks the solution against it.",
+          "archive_sha256": "d7a32932fe00745e08006d861c7786ca45cac96d96b1b14f2ff12e0d70764755"
         }
       },
       "review": {
-        "checked_at": "2026-12-25",
-        "evidence_type": "explicit_open_statement",
+        "checked_at": "2026-12-26",
+        "evidence_type": "repository_formal_proof",
         "latest_openness_evidence_date": "2012-10-02",
         "resolution_searches": [
           "OpenAlex title search and citers of W1975387769",
           "web: \"Keller-Ressel Griessler convex order discrete and continuous realized variance Levy asymmetric jumps counterexample\"",
           "Zenodo/OpenAlex: \"convex order realized variance Levy quadratic variation conjecture\"",
-          "Web: 'convex order realized variance quadratic variation Levy asymmetric jumps counterexample Keller-Ressel Griessler conjecture false'; GitHub 'realized variance convex order'; Zenodo 'realized variance convex order Levy counterexample'. No Levy counterexample found"
+          "Web: 'convex order realized variance quadratic variation Levy asymmetric jumps counterexample Keller-Ressel Griessler conjecture false'; GitHub 'realized variance convex order'; Zenodo 'realized variance convex order Levy counterexample'. No Levy counterexample found",
+          "Again on 2026-12-26, before the proof was recorded: the citing lists on OpenAlex and Semantic Scholar, arXiv, Zenodo, GitHub and the web. The published text (SIAM) and most citing papers could not be read."
         ],
         "nearby_results_checked": [
           "Bernard-Cui: violations in stochastic volatility with leverage, not in Levy models.",
           "Bernard-Cui-McLeish: conditions on discrete versus continuous variance swap strikes."
         ],
-        "conclusion": "No resolution of this scoped question was located. The published journal version of the source was not compared."
+        "conclusion": "The answer is no: the order fails in a Lévy model whose jumps all have one sign, by a kernel-checked example for every number of periods. No earlier resolution was located. The published version of the source was not compared."
       },
       "history": [
         {
           "date": "2026-12-25",
           "status": "open",
           "reason": "Added after a source and resolution search."
+        },
+        {
+          "date": "2026-12-26",
+          "status": "solved",
+          "reason": "A Poisson model with one-sided jumps in which a call on realized variance is worth less than on quadratic variation, proved in Lean from the pinned statement."
         }
       ],
       "related_problems": [],
       "issue_number": 1382,
-      "issue_url": "https://github.com/formal-applied-math/mathfinlib/issues/1382"
+      "issue_url": "https://github.com/formal-applied-math/mathfinlib/issues/1382",
+      "credit": {
+        "lean": {
+          "by": "Raphael Coelho",
+          "url": "https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Models/Jumps/RealizedVarianceOrder.lean"
+        }
+      }
     },
     {
       "id": "MF-OP-041",
@@ -4603,7 +4634,7 @@
     },
     {
       "id": "MF-OP-051",
-      "title": "Are the necessary conditions on the behavioural parameters also sufficient in discrete time?",
+      "title": "Are the strict parameter conditions of behavioural portfolio choice sufficient in discrete time?",
       "area": "choice/dynamic",
       "tags": [
         "behavioural-finance",
@@ -4611,7 +4642,7 @@
         "well-posedness",
         "portfolio-choice"
       ],
-      "statement": "Let $t=0,\\dots,T$, $S$ adapted in $\\mathbb R^d$ with increments having all moments, and assume there are $\\mathcal F_t$-measurable $\\kappa_t,\\beta_t>0$, with $1/\\kappa_t$ and $1/\\beta_t$ having all moments, such that $P(\\xi\\cdot\\Delta S_{t+1}\\le-\\kappa_t|\\xi|\\mid\\mathcal F_t)\\ge\\beta_t$ for all $\\mathcal F_t$-measurable $\\xi$. Let $u_\\pm:\\mathbb R_+\\to\\mathbb R_+$ and $w_\\pm:[0,1]\\to[0,1]$ be measurable with $u_\\pm(0)=w_\\pm(0)=0$, $w_\\pm(1)=1$, $u_+(x)\\le k_+(x^\\alpha+1)$, $u_-(x)\\ge k_-(x^\\beta-1)$, $w_+(p)\\le g_+p^\\gamma$, $w_-(p)\\ge g_-p^\\delta$, all constants positive. Let $B$ be a random variable in $L^{1+r}$ for some $r>0$. For predictable $\\theta$ put $X_T=z+\\sum\\theta_t\\cdot\\Delta S_t$ and $V_\\pm=\\int_0^\\infty w_\\pm\\big(P(u_\\pm((X_T-B)^\\pm)>y)\\big)\\,dy$, admissible when $V_-<\\infty$. If $\\alpha<\\beta$ and $\\alpha/\\gamma\\le\\beta/\\delta$, is $\\sup_\\theta(V_+-V_-)<\\infty$? Prove it for all such data, or find the parameters in this range for which it fails.",
+      "statement": "Let $t=0,\\dots,T$, $S$ adapted in $\\mathbb R^d$ with increments having all moments, and assume there are $\\mathcal F_t$-measurable $\\kappa_t,\\beta_t>0$, with $1/\\kappa_t$ and $1/\\beta_t$ having all moments, such that $P(\\xi\\cdot\\Delta S_{t+1}\\le-\\kappa_t|\\xi|\\mid\\mathcal F_t)\\ge\\beta_t$ for all $\\mathcal F_t$-measurable $\\xi$. Let $u_\\pm:\\mathbb R_+\\to\\mathbb R_+$ and $w_\\pm:[0,1]\\to[0,1]$ be measurable with $u_\\pm(0)=w_\\pm(0)=0$, $w_\\pm(1)=1$, $u_+(x)\\le k_+(x^\\alpha+1)$, $u_-(x)\\ge k_-(x^\\beta-1)$, $w_+(p)\\le g_+p^\\gamma$, $w_-(p)\\ge g_-p^\\delta$, all constants positive. Let $B$ be a random variable in $L^{1+r}$ for some $r>0$. For predictable $\\theta$ put $X_T=z+\\sum\\theta_t\\cdot\\Delta S_t$ and $V_\\pm=\\int_0^\\infty w_\\pm\\big(P(u_\\pm((X_T-B)^\\pm)>y)\\big)\\,dy$, admissible when $V_-<\\infty$. If $\\alpha<\\beta$ and $\\alpha/\\gamma<\\beta/\\delta$, is $\\sup_\\theta(V_+-V_-)<\\infty$? Prove it for all such data, or find the parameters in this range for which it fails.",
       "statement_origin": "source_question",
       "background": "An investor of cumulative prospect theory type may have no optimal portfolio because gains can be made arbitrarily attractive. The conditions say which preferences and probability distortions rule this out.",
       "mathematical_status": "open",
@@ -4621,19 +4652,18 @@
         "scope": "this repository",
         "declarations": [],
         "lean_statement": {
-          "status": "blocked",
+          "status": "statable",
           "blueprint": "thm:prospect-theory-discrete-well-posedness",
-          "needs": [
-            "def:prospect-theory-value"
-          ],
+          "needs": [],
           "lean": null,
-          "note": "The value functional is a planned definition."
+          "note": "The two sides of the value are MathFinLib.prospectPart, and the assumptions on the preferences are IsPowerBoundedPreference."
         }
       },
       "known_results": [
         "Carassus and Rásonyi (2013), Section 3: α ≤ β and α/γ ≤ β/δ are necessary for the problem to be well posed in general.",
         "Rásonyi and Rodríguez-Villarreal (2014), Theorem 3.2: the value is finite if α < β and α/γ < 1 < β/δ.",
-        "Rásonyi and Rodríguez-Villarreal (2014), Theorem 3.7: it is finite if δ ≤ 1, α < β, α/γ < β and some strategy has terminal wealth bounded above by B."
+        "Rásonyi and Rodríguez-Villarreal (2014), Theorem 3.7: it is finite if δ ≤ 1, α < β, α/γ < β and some strategy has terminal wealth bounded above by B.",
+        "On the boundary $\\alpha/\\gamma=\\beta/\\delta$ the answer is no: with $\\alpha=1/4$, $\\beta=\\gamma=1/2$ and $\\delta=1$ the value is infinite in the two-date market of Carassus and Rásonyi, Section 3 (Lean proof in this repository). The source asks the question with $\\alpha/\\gamma\\le\\beta/\\delta$; the statement above keeps the part that is open."
       ],
       "sources": [
         {
@@ -4653,22 +4683,32 @@
           "locator": "Section 3",
           "role": "partial_result",
           "finding": "Shows that the parameter conditions are necessary."
+        },
+        {
+          "id": "repository-proof",
+          "title": "MathFinLib.exists_prospectPart_gain_eq_top_at_parameter_boundary",
+          "url": "https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Choice/Portfolio/BehaviouralWellPosedness.lean",
+          "date": "2026-12-26",
+          "locator": "MathFinLib/Choice/Portfolio/BehaviouralWellPosedness.lean",
+          "role": "partial_result",
+          "finding": "Kernel-checked: the two conditions are not sufficient when the second is an equality."
         }
       ],
       "review": {
-        "checked_at": "2026-12-25",
+        "checked_at": "2026-12-26",
         "evidence_type": "explicit_open_statement",
         "latest_openness_evidence_date": "2014-06-20",
         "resolution_searches": [
           "OpenAlex citations of the two sources",
           "arXiv search on behavioural portfolio choice by Rásonyi",
           "web search: behavioural investor discrete time well-posedness necessary not sufficient counterexample borderline",
-          "Zenodo search: behavioural well-posedness distortion counterexample"
+          "Zenodo search: behavioural well-posedness distortion counterexample",
+          "Again on 2026-12-26: both arXiv papers, the thesis of Rodríguez-Villarreal (Edinburgh 2015), which still calls the question open, and searches of arXiv, GitHub and the web. The published version of the source was not opened."
         ],
         "nearby_results_checked": [
           "The published version of the source was not compared."
         ],
-        "conclusion": "No resolution of this scoped question was located."
+        "conclusion": "No resolution was located for $\\alpha/\\gamma<\\beta/\\delta$ outside the cases listed above. The boundary is settled here."
       },
       "related_problems": [],
       "issue_number": 1395,
@@ -4678,6 +4718,11 @@
           "date": "2026-12-25",
           "status": "open",
           "reason": "Added after a source and resolution search."
+        },
+        {
+          "date": "2026-12-26",
+          "status": "open",
+          "reason": "The boundary case is answered in the negative by a Lean proof; the statement is narrowed to the strict inequality."
         }
       ]
     },
@@ -6498,7 +6543,7 @@
     },
     {
       "id": "MF-OP-075",
-      "title": "Integrable decomposition of the claim cone under transaction costs",
+      "title": "Integrable decomposition of the claim cone under transaction costs, up to closure",
       "area": "market",
       "tags": [
         "transaction-costs",
@@ -6506,7 +6551,7 @@
         "closedness",
         "bid-ask"
       ],
-      "statement": "Take dates $t=0,\\dots,T$, a filtered probability space and $d$ assets with an adapted bid-ask process $\\pi$ as in Schachermayer's model: $\\pi_t^{ij}>0$, $\\pi_t^{ii}=1$, $\\pi_t^{ij}\\pi_t^{jk}\\ge\\pi_t^{ik}$. Let $K_t$ be the solvency cone, spanned by the unit vectors $e_i$ and the vectors $\\pi_t^{ij}e_i-e_j$, and let $A=\\sum_{t\\le T}L^0(-K_t;\\mathcal F_t)$ be the cone of claims attainable from zero. Assume that $A$ is closed in probability and arbitrage-free, meaning that it contains no nonzero claim with nonnegative components. Let $C_t=\\{X\\in L^0(\\mathcal F_t;\\mathbb R^d): cX\\in A\\text{ for every bounded nonnegative }\\mathcal F_t\\text{-measurable }c\\}$. For an $\\mathcal F_T$-measurable weight $\\varphi$ with values in $(0,1]$ let $L^1_\\varphi$ be the space with norm $\\mathbb E[\\varphi|X|]$, and put $A^\\varphi=A\\cap L^1_\\varphi$, $C_t^\\varphi=C_t\\cap L^1_\\varphi$. Is $A^\\varphi=C_0^\\varphi+\\dots+C_T^\\varphi$ for every such market and weight? Prove it, or give a market and a weight where it fails and decide whether $A^\\varphi$ is still the $L^1_\\varphi$-closure of $C_0^\\varphi+\\dots+C_T^\\varphi$.",
+      "statement": "Take dates $t=0,\\dots,T$, a filtered probability space and $d$ assets with an adapted bid-ask process $\\pi$ as in Schachermayer's model: $\\pi_t^{ij}>0$, $\\pi_t^{ii}=1$, $\\pi_t^{ij}\\pi_t^{jk}\\ge\\pi_t^{ik}$. Let $K_t$ be the solvency cone, spanned by the unit vectors $e_i$ and the vectors $\\pi_t^{ij}e_i-e_j$, and let $A=\\sum_{t\\le T}L^0(-K_t;\\mathcal F_t)$ be the cone of claims attainable from zero. Assume that $A$ is closed in probability and arbitrage-free, meaning that it contains no nonzero claim with nonnegative components. Let $C_t=\\{X\\in L^0(\\mathcal F_t;\\mathbb R^d): cX\\in A\\text{ for every bounded nonnegative }\\mathcal F_t\\text{-measurable }c\\}$. For an $\\mathcal F_T$-measurable weight $\\varphi$ with values in $(0,1]$ let $L^1_\\varphi$ be the space with norm $\\mathbb E[\\varphi|X|]$, and put $A^\\varphi=A\\cap L^1_\\varphi$, $C_t^\\varphi=C_t\\cap L^1_\\varphi$. Is $A^\\varphi$ the $L^1_\\varphi$-closure of $C_0^\\varphi+\\dots+C_T^\\varphi$ for every such market and weight? Prove it, or give a market and a weight for which it fails.",
       "statement_origin": "source_question",
       "background": "A decomposition of integrable claims into integrable trades would describe superhedging under transaction costs date by date in a weighted space of integrable claims.",
       "mathematical_status": "open",
@@ -6516,18 +6561,17 @@
         "scope": "this repository",
         "declarations": [],
         "lean_statement": {
-          "status": "blocked",
+          "status": "statable",
           "blueprint": "thm:integrable-trade-decomposition",
-          "needs": [
-            "def:bid-ask-market"
-          ],
+          "needs": [],
           "lean": null,
-          "note": "Needs bid-ask processes and solvency cones."
+          "note": "The objects are in MathFinLib/Pricing/BidAskDecomposition.lean: bidAskClaims and bidAskKnownTrades."
         }
       },
       "known_results": [
         "Without integrability, $A=C_0+\\dots+C_T$, and $A$ is closed if and only if every $C_t$ is closed (Jacka, Berkaoui and Warren 2006, Theorem 1.1 and Section 1.2).",
-        "For closed arbitrage-free $A$, membership in $A$ and in $C_0^\\varphi\\times\\dots\\times C_T^\\varphi$ is characterised through consistent price processes (Jacka, Berkaoui and Warren 2006, Theorems 4.15 and 4.16)."
+        "For closed arbitrage-free $A$, membership in $A$ and in $C_0^\\varphi\\times\\dots\\times C_T^\\varphi$ is characterised through consistent price processes (Jacka, Berkaoui and Warren 2006, Theorems 4.15 and 4.16).",
+        "Without the closure the equality fails for the weight $\\varphi=1$: in a market with two assets and two dates whose prices have infinite mean, a bounded attainable claim has no decomposition into integrable trades (Lean proof in this repository). The source conjectures the equality and asks about the closures as the weaker statement, which is the part that is open."
       ],
       "sources": [
         {
@@ -6538,22 +6582,32 @@
           "locator": "Problem 4.17",
           "role": "openness",
           "finding": "The authors conjecture the equality and say that a proof of it, or of the equality of closures, eludes them."
+        },
+        {
+          "id": "repository-proof",
+          "title": "MathFinLib.exists_bounded_claim_no_integrable_decomposition",
+          "url": "https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Pricing/BidAskDecomposition.lean",
+          "date": "2026-12-26",
+          "locator": "MathFinLib/Pricing/BidAskDecomposition.lean",
+          "role": "partial_result",
+          "finding": "Kernel-checked: the conjectured equality fails for the weight 1."
         }
       ],
       "review": {
-        "checked_at": "2026-12-25",
+        "checked_at": "2026-12-26",
         "evidence_type": "explicit_open_statement",
         "latest_openness_evidence_date": "2008-04-24",
         "resolution_searches": [
           "arXiv API: all:\"transaction costs\" AND all:\"trading cones\" AND all:decomposition",
           "OpenAlex source search (rate limited, no result)",
           "Web search for Problem 4.17 and a weighted L1 decomposition counterexample.",
-          "arXiv 0708.0512 and math/0602592, later papers of the same authors, searched for the question."
+          "arXiv 0708.0512 and math/0602592, later papers of the same authors, searched for the question.",
+          "Again on 2026-12-26: the citing lists, later papers of the authors (arXiv:math/0603041, math/0602592, 0708.0512, 1703.03638, 1712.01319), Armstrong's thesis (Warwick 2018), and searches of arXiv, GitHub and the web. The published article was not opened."
         ],
         "nearby_results_checked": [
           "Theorems 4.15 and 4.16 of the source give dual criteria and do not state the decomposition."
         ],
-        "conclusion": "No resolution of this scoped question was located. The journal version was not opened, the OpenAlex search returned nothing because of a rate limit, and GitHub was not searched."
+        "conclusion": "No resolution was located for the closure. The equality without the closure fails, by the example here."
       },
       "related_problems": [],
       "issue_number": 1419,
@@ -6563,6 +6617,11 @@
           "date": "2026-12-25",
           "status": "open",
           "reason": "Added after a source and resolution search."
+        },
+        {
+          "date": "2026-12-26",
+          "status": "open",
+          "reason": "The conjectured equality is refuted for the weight 1 by a Lean proof; the statement is narrowed to the closure."
         }
       ]
     },
@@ -6668,13 +6727,11 @@
         "scope": "this repository",
         "declarations": [],
         "lean_statement": {
-          "status": "blocked",
+          "status": "statable",
           "blueprint": "thm:bid-ask-liquidation-closedness",
-          "needs": [
-            "def:bid-ask-market"
-          ],
+          "needs": [],
           "lean": null,
-          "note": "Needs bid-ask processes and solvency cones."
+          "note": "Bid-ask matrices, solvency cones and attainable claims are in MathFinLib/Pricing/BidAskDecomposition.lean; the liquidation value of two assets is ProportionalCostMarket.liquidation."
         }
       },
       "known_results": [
@@ -7396,16 +7453,19 @@
         "risk-sharing",
         "nash-equilibrium",
         "market-impact",
-        "uniqueness"
+        "uniqueness",
+        "solved",
+        "lean"
       ],
       "statement": "Finitely many traders, at least two, have risk tolerances $\\delta_i>0$ and pre-transaction betas $\\beta_i\\in\\mathbb R$ with $\\sum_i\\beta_i=1$. Trader $i$ reports $\\theta_i\\in[0,\\infty]$; write $\\theta_{-i}=\\sum_{j\\ne i}\\theta_j$. The best response to $\\theta_{-i}\\in(0,\\infty)$ is $0$ if $\\beta_i\\le-1$, it is $\\delta_i\\theta_{-i}(1+\\beta_i)/(\\theta_{-i}+\\delta_i(1-\\beta_i))$ if $-1<\\beta_i<1+\\theta_{-i}/\\delta_i$, and it is $\\infty$ if $\\beta_i\\ge1+\\theta_{-i}/\\delta_i$. The best response to $\\theta_{-i}=\\infty$ is $\\delta_i\\max(1+\\beta_i,0)$, and the best response to $\\theta_{-i}=0$ is $\\infty$ when $\\beta_i>1$. An equilibrium is a profile with $\\sum_i\\theta_i>0$ in which every $\\theta_i$ is a best response to $\\theta_{-i}$. Is there exactly one equilibrium for all such data, including when several traders have $\\beta_i>1$? Prove it, or give data with no equilibrium or with two.",
       "statement_origin": "source_question",
       "background": "The answer decides whether prices and allocations of this strategic risk-sharing model are well defined in every market. Traders with market power report a risk tolerance different from the true one.",
-      "mathematical_status": "open",
+      "mathematical_status": "solved",
       "difficulty": "unassessed",
       "known_results": [
         "Anthropelos, Kardaras and Vichos, Theorem 3.4: there is exactly one equilibrium when at most one trader has $\\beta_i>1$.",
-        "Anthropelos, Kardaras and Vichos, Proposition 3.6: under the same assumption, an equilibrium with infinite total tolerance exists exactly when $\\sum_i\\delta_i\\max(1+\\beta_i,0)\\le2\\max_i\\delta_i\\beta_i$, and there is only one such equilibrium."
+        "Anthropelos, Kardaras and Vichos, Proposition 3.6: under the same assumption, an equilibrium with infinite total tolerance exists exactly when $\\sum_i\\delta_i\\max(1+\\beta_i,0)\\le2\\max_i\\delta_i\\beta_i$, and there is only one such equilibrium.",
+        "Yes: there is exactly one equilibrium for all betas that sum to one and at least two traders (Lean proof in this repository)."
       ],
       "sources": [
         {
@@ -7434,46 +7494,75 @@
           "locator": "after Theorem 2.3.4",
           "role": "openness",
           "finding": "States the same conjecture without a rigorous proof."
+        },
+        {
+          "id": "repository-proof",
+          "title": "MathFinLib.ThinMarket.existsUnique_isEquilibrium",
+          "url": "https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Risk/ThinRiskSharing.lean",
+          "date": "2026-12-26",
+          "locator": "MathFinLib/Risk/ThinRiskSharing.lean",
+          "role": "resolution",
+          "finding": "Kernel-checked proof of the pinned statement: exactly one equilibrium, whatever the number of betas above one."
         }
       ],
       "formalization": {
-        "status": "not_started",
+        "status": "proved",
         "scope": "this repository",
-        "declarations": [],
+        "declarations": [
+          "ThinMarket.existsUnique_isEquilibrium",
+          "ThinMarket.IsEquilibrium",
+          "ThinMarket.bestResponse",
+          "ThinMarket.forall_neg_entropicRisk_postTradePosition_le_iff",
+          "ThinMarket.forall_payoff_le_iff"
+        ],
         "lean_statement": {
-          "status": "statable",
+          "status": "proved",
           "blueprint": "thm:thin-market-nash-unique",
           "needs": [],
           "lean": null,
-          "note": "Elementary statement over a finite family of reals, with reports in [0, ∞]."
+          "note": "Proved in MathFinLib/; see declarations. The statement was pinned in commit a5bf05b79ba0250b14053b1bc22edfd8d5bb5a30, before the proof was recorded, and is Catedra/MF_OP_087/Challenge.lean; lake comparator checks the solution against it.",
+          "archive_sha256": "8df4ab642bda6e6ee142649369061214ce8e54f275deb9ec963f62631a460ce0"
         }
       },
       "review": {
-        "checked_at": "2026-12-25",
-        "evidence_type": "explicit_open_statement",
+        "checked_at": "2026-12-26",
+        "evidence_type": "repository_formal_proof",
         "latest_openness_evidence_date": "2020",
         "resolution_searches": [
           "web: Anthropelos Kardaras Vichos thin risk-sharing uniqueness beta greater than one",
           "web: Vichos PhD thesis LSE thin risk-sharing",
           "arXiv API: thin risk-sharing equilibrium; au:Anthropelos; au:Vichos",
           "OpenAlex citing works of W3016483427 (4 works); a later query was rate limited",
-          "Zenodo and GitHub repository search"
+          "Zenodo and GitHub repository search",
+          "Again on 2026-12-26, before the proof was recorded: the accepted manuscript of the article at LSE and the thesis of Vichos, which both keep the conjecture, the citing works on OpenAlex by title, arXiv, GitHub and the web."
         ],
         "nearby_results_checked": [
-          "The journal version still states the conjecture."
+          "The journal version still states the conjecture.",
+          "Anthropelos and Kardaras, Price impact under heterogeneous beliefs and restricted participation (arXiv:1802.09954): a unique equilibrium in a different game of price impact."
         ],
-        "conclusion": "No resolution of this scoped question was located. Semantic Scholar citation lists could not be read."
+        "conclusion": "The conjecture holds, by a kernel-checked proof. No earlier proof was located. The accepted manuscript was read; the publisher's final version was not opened."
       },
       "history": [
         {
           "date": "2026-12-25",
           "status": "open",
           "reason": "Added after a source and resolution search."
+        },
+        {
+          "date": "2026-12-26",
+          "status": "solved",
+          "reason": "The conjecture of the source, proved in Lean from the pinned statement."
         }
       ],
       "related_problems": [],
       "issue_number": 1432,
-      "issue_url": "https://github.com/formal-applied-math/mathfinlib/issues/1432"
+      "issue_url": "https://github.com/formal-applied-math/mathfinlib/issues/1432",
+      "credit": {
+        "lean": {
+          "by": "Raphael Coelho",
+          "url": "https://github.com/formal-applied-math/mathfinlib/blob/main/MathFinLib/Risk/ThinRiskSharing.lean"
+        }
+      }
     },
     {
       "id": "MF-OP-088",

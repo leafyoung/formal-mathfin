@@ -1205,6 +1205,75 @@
           "note": "Drafted with ZCode (GLM-5.3, high thinking) in the contributor's offpeak pipeline under the contributor's direction; the statement is transcribed from issue #966."
         }
       }
+    },
+    {
+      "id": "mf-quadratic-market-payment-hedge",
+      "name": "Quadratic hedge of a market payment stream",
+      "description": "Under a pricing law with the numéraire normalized at time zero, the Galtchouk–Kunita–Watanabe hedge of a contract's cumulative discounted payments has after-payment value equal to its discounted ex-dividend price. Through the horizon its conditional squared cost is the conditional second moment of the future orthogonal residual and is minimal among square-integrable competitors that trade predictably in the same assets and have zero terminal after-payment value.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Pricing.FTAP.Continuous.PaymentRisk\n\nopen MeasureTheory ProbabilityTheory Filter MathFinLib MathFinLib.Contracts\nopen scoped NNReal\n\ntheorem quadratic_market_payment_hedge_export {ι Ω C : Type*} [Fintype ι] [MeasurableSpace Ω]\n    {M : Market ι Ω} {Q : Measure Ω} [HasCashflows ι C] {c : C} {T : ℝ≥0}\n    [M.𝓕.IsComplete Q] [M.𝓕.IsRightContinuous] (hQ : M.IsPricingMeasure T Q)\n    (hN₀ : ∀ ω, M.numeraire 0 ω = 1) (hC : M.CashflowValueInputs Q c)\n    (hDates : ∀ ω, ∀ p ∈ HasCashflows.cashflows c (scenarioAt M.asset ω), p.1 ≤ T)\n    (hS₂ : ∀ i, MemLp (M.priceGain T i T) 2 Q)\n    (hSc : ∀ i ω, IsCadlag (M.priceGain T i · ω))\n    (hA₂ : ∀ t, MemLp (M.paidPV t c) 2 Q)\n    (hAc : ∀ ω, IsCadlag fun t ↦ M.paidPV t c ω) :\n    ∃ V H Y L, IsKunitaWatanabeDecomposition M.𝓕 Q (M.priceGain T) V H Y L ∧\n      (∀ t, V t - M.paidPV t c =ᵐ[Q]\n        fun ω ↦ M.exDividendPriceAt Q t c ω / M.numeraire t ω) ∧\n      (∀ t ≤ T, paymentHedgeRisk Q M.𝓕 (M.paidPV · c) (V - (M.paidPV · c)) Y t T\n        =ᵐ[Q] Q[(L T - L t) ^ 2 | M.𝓕 t]) ∧\n      ∀ (W : ℝ≥0 → Ω → ℝ) (G : ι → ℝ≥0 × Ω → ℝ) (Z : ℝ≥0 → Ω → ℝ),\n        StronglyAdapted M.𝓕 W → (∀ t, MemLp (W t) 2 Q) → W T =ᵐ[Q] 0 →\n        IsVectorIntegral M.𝓕 Q (M.priceGain T) G Z → IsSquareIntegrable Z M.𝓕 Q → ∀ t ≤ T,\n        paymentHedgeRisk Q M.𝓕 (M.paidPV · c) (V - (M.paidPV · c)) Y t T\n          ≤ᵐ[Q] paymentHedgeRisk Q M.𝓕 (M.paidPV · c) W Z t T := by\n  exact MathFinLib.Market.IsPricingMeasure.exists_riskMinimizingPaymentHedge hQ hN₀ hC hDates hS₂ hSc hA₂ hAc\n"
+      },
+      "metadata": {
+        "reference": "Risk minimization for payment processes",
+        "citations": [
+          {
+            "key": "Moller2001",
+            "locator": "Risk minimization for payment processes"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Dated cash flows by the horizon in a market whose stopped deflated gains and cumulative payments satisfy the stated square-integrability and path regularity conditions."
+      }
+    },
+    {
+      "id": "mf-finite-expected-shortfall-reinsurance-minimum",
+      "name": "The minimum expected-shortfall cost of reinsurance on finite loss layers",
+      "description": "For a nonnegative loss on a finite space, the minimum retained expected shortfall plus a multiple of ceded expected shortfall is attained and equals the sum of the cheaper charges across the ordered loss layers. The cession and retention are nonnegative and nondecreasing with the gross loss.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Insurance.DistortionReinsurance\n\nopen MathFinLib MeasureTheory Finset\n\ntheorem finite_expectedShortfall_reinsurance_minimum {Ω : Type*}\n    [Fintype Ω] [Nonempty Ω] [MeasurableSpace Ω] [MeasurableSingletonClass Ω]\n    {n : ℕ} [NeZero n] (e : Fin n ≃ Ω) (P : Measure Ω) [IsProbabilityMeasure P]\n    {α β : ℝ} (hα : α ∈ Set.Ioo 0 1) (hβ : β ∈ Set.Ioo 0 1) (θ : ℝ)\n    {X : Ω → ℝ} (hXe : Monotone (X ∘ e)) (hX : ∀ ω, 0 ≤ X ω) :\n    IsLeast ((fun C : Ω → ℝ ↦ expectedShortfall (fun ω ↦ X ω - C ω) P α +\n      (1 + θ) * expectedShortfall C P β) '' {C | IsAdmissibleCession X C})\n      (∑ k ∈ range n, min (distortedCapacity (esDistortion α) P (enumTail e k))\n        ((1 + θ) * distortedCapacity (esDistortion β) P (enumTail e k)) *\n          lossLayerWidth e X k) := by\n  have hcost : distortionReinsuranceCost P (esDistortion α) (esDistortion β) θ X =\n      (fun C : Ω → ℝ ↦ expectedShortfall (fun ω ↦ X ω - C ω) P α +\n        (1 + θ) * expectedShortfall C P β) := by\n    funext C\n    rw [distortionReinsuranceCost, distortionRisk_esDistortion hα, distortionRisk_esDistortion hβ]\n  rw [← hcost]\n  exact isLeast_distortionReinsuranceCost (P := P) e\n    (isConcaveDistortion_esDistortion ⟨hα.1.le, hα.2⟩)\n    (isConcaveDistortion_esDistortion ⟨hβ.1.le, hβ.2⟩) θ hXe hX\n"
+      },
+      "metadata": {
+        "chapter": 15,
+        "reference": "W. Cui, J. Yang and L. Wu, Optimal reinsurance minimizing the distortion risk measure under general reinsurance premium principles (2013).",
+        "citations": [
+          {
+            "key": "CuiYangWu2013"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Finite loss-space specialization with expected shortfall at two levels in (0,1). Gives an attained minimum over all admissible state cessions for the charged objective, with an arbitrary real premium multiplier. The general-space frontier also describes a characterization using the derivative of the cession function."
+      }
+    },
+    {
+      "id": "mf-arrow-deductible",
+      "name": "Arrow's deductible: the best contract for its price",
+      "description": "If a contract keeps R of a loss X with 0 ≤ R ≤ X pointwise and the deductible min(X, d) has the same expected payment, then min(X, d) is below R in convex order and keeps the least expected shortfall at every level. The module's corollaries give the same for the second moment and the variance (deductible_sqIntegral_le, deductible_variance_le) and the reverse for the expected utility of terminal wealth under a concave u at every wealth level (deductible_expectedUtility_ge); a worked example compares a proportional contract of the same price on a three-atom loss (deductible_proportional_example).",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Insurance.Deductible\n\nopen MathFinLib MeasureTheory Set\n\ntheorem arrow_deductible {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {X R : Ω → ℝ} {d : ℝ} (hXm : Measurable X)\n    (hR : Integrable R P) (hRX : ∀ ω, 0 ≤ R ω ∧ R ω ≤ X ω) (hd : 0 ≤ d)\n    (hprem : ∫ ω, R ω ∂P = ∫ ω, min (X ω) d ∂P) {α : ℝ} (hα : α ∈ Ioo 0 1) :\n    expectedShortfall (fun ω ↦ min (X ω) d) P α ≤ expectedShortfall R P α ∧\n      ConvexOrder (P.map fun ω ↦ min (X ω) d) (P.map R) :=\n  ⟨deductible_expectedShortfall_le hXm hR hRX hd hprem hα,\n    deductible_convexOrder hXm hR hRX hd hprem⟩\n"
+      },
+      "metadata": {
+        "reference": "K. J. Arrow, Uncertainty and the welfare economics of medical care, American Economic Review 53 (5) (1963); the convex-order form goes back to J. Ohlin, On a class of measures of dispersion with application to optimal reinsurance, ASTIN Bulletin 5 (2) (1969).",
+        "citations": [
+          {
+            "key": "Arrow1963",
+            "locator": "appendix"
+          },
+          {
+            "key": "Ohlin1969"
+          }
+        ],
+        "formalization_status": "full",
+        "formalization_scope": "Pointwise domination 0 ≤ R ≤ X with an integrable retained loss and equal expected payments as the price hypothesis; the convex order quantifies over convex views integrable under both contracts. The utility reading takes u concave on the whole line, at a constant wealth level, with u(w₀ − R) integrable. The worked example is a three-atom uniform loss.",
+        "provenance": {
+          "model": "ZCode/GLM-5.3",
+          "note": "Drafted by ZCode (GLM-5.3) under the contributor's direction: the subgradient proof as sketched in the upstream issue, with the chord-slope case made explicit."
+        }
+      }
     }
   ]
 }

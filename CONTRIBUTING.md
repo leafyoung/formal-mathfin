@@ -157,9 +157,38 @@ files:
 - `tests/test_attribution.py`: header names and the Contributors list, from git history.
 - `tests/test_blueprint_issues.py` and `tests/test_taxonomy.py`: the issue and taxonomy links.
 
-The pull request run summary lists the declarations a change adds, removes and renames, and whose
-statements it changes. A golf or refactor change should change no statement. Use the pull request
-template (`.github/PULL_REQUEST_TEMPLATE.md`).
+### Proof integrity
+
+The build audits the compiled declarations of the library, worked applications, API clients and
+comparator solutions. Lean follows axiom dependencies through types and values, including private
+proofs, generated helpers and unused axioms. The allowed axioms are `propext`, `Classical.choice`
+and `Quot.sound`. The comparator challenges and frontier statements have their own build path.
+The source pass re-elaborates anonymous examples in changed Lean files and in files that already
+contain examples. CI publishes the findings as the `proof-integrity` artifact.
+
+After `lake build`, run the same check in the pinned environment with
+`python3 -m tools.verify.proof_integrity --report proof-integrity.json --base <base-sha>`.
+Use `--source-mode all` to re-elaborate every source in the audit scope.
+
+### Public API stability
+
+The declaration index artifact includes `api-index.json`. It records the exact exported types,
+binder modes, universes, declaration kinds, import paths and public re-exports. CI compares this inventory
+with the verified inventory at the exact base of a pull request or main push. New declarations
+extend the next baseline automatically. `MathFinLibTest/ApiStability.lean` also compiles typed
+clients across the library using `import MathFinLib`.
+
+For an intentional compatibility change, record the exact transition shown by CI and its reason
+in [`docs/api-changes.toml`](docs/api-changes.toml). Describe the change and how callers migrate in
+the pull request. If the exact base has no retained artifact, run the `build` workflow for that
+revision to regenerate it. Generate an inventory with
+`MATHFINLIB_INDEX_REVISION=$(git rev-parse HEAD) lake exe mathfinlib_index --public-api api-index.json`.
+Compare two inventories with `python3 -m tools.verify.public_api base/api-index.json api-index.json`
+and pass the full commit SHAs with `--base-revision` and `--head-revision`. Include reviewed
+transitions with `--changes docs/api-changes.toml`.
+
+The pull request run summary also lists additions, removals, renames and changes in statement.
+Use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md).
 
 A change to a pin file (`lean-toolchain`, `lakefile.lean`, `lake-manifest.json`) follows
 [`docs/pin-bumps.md`](docs/pin-bumps.md).
