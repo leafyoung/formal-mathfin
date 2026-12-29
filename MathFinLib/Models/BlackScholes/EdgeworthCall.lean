@@ -402,4 +402,143 @@ private lemma integral_he4_gaussianPDFReal_Ioi (a : ℝ) :
     integral_gaussianPDFReal_m_Ioi]
   ring
 
+/-! ### Completion-of-square weighted partial moments -/
+
+/-- The completion-of-square weighted partial moment of `He₃`: with the square completed
+`e^{σz}·ϕ(z) = e^{σ²/2}·ϕ(σ,1,z)`, the integral over `(a, ∞)` is a sum of centered partial
+moments of `N(σ,1)` (`GaussianPartialMoments`). -/
+private lemma integral_exp_he3_gaussianPDFReal_Ioi (a σ : ℝ) :
+    ∫ z in Set.Ioi a, Real.exp (σ * z) * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)
+      = Real.exp (σ ^ 2 / 2) * (((a - σ) ^ 2 + 3 * σ * (a - σ) + 3 * σ ^ 2 - 1)
+          * gaussianPDFReal σ 1 a + σ ^ 3 * Phi (σ - a)) := by
+  have hint1 : IntegrableOn (fun z : ℝ ↦ (z - σ) ^ 3 * gaussianPDFReal σ 1 z) (Set.Ioi a) volume := by
+    have hq : (fun z : ℝ ↦ (z - σ) ^ 3 * gaussianPDFReal σ 1 z)
+        = fun z : ℝ ↦ (0 * z ^ 4 + 1 * z ^ 3 + (-3 * σ) * z ^ 2 + (3 * σ ^ 2) * z + (-σ ^ 3))
+            * gaussianPDFReal σ 1 z := by
+      funext z; ring
+    rw [hq]
+    exact (integrable_quartic_gaussianPDFReal_m σ 0 1 (-3 * σ) (3 * σ ^ 2) (-σ ^ 3)).integrableOn
+  have hint2 : IntegrableOn (fun z : ℝ ↦ 3 * σ * ((z - σ) ^ 2 * gaussianPDFReal σ 1 z))
+      (Set.Ioi a) volume := by
+    have hq : (fun z : ℝ ↦ 3 * σ * ((z - σ) ^ 2 * gaussianPDFReal σ 1 z))
+        = fun z : ℝ ↦ (0 * z ^ 4 + 0 * z ^ 3 + (3 * σ) * z ^ 2 + (-6 * σ ^ 2) * z + (3 * σ ^ 3))
+            * gaussianPDFReal σ 1 z := by
+      funext z; ring
+    rw [hq]
+    exact (integrable_quartic_gaussianPDFReal_m σ 0 0 (3 * σ) (-6 * σ ^ 2) (3 * σ ^ 3)).integrableOn
+  have hint3 : IntegrableOn (fun z : ℝ ↦ (3 * σ ^ 2 - 3) * ((z - σ) * gaussianPDFReal σ 1 z))
+      (Set.Ioi a) volume := by
+    have hq : (fun z : ℝ ↦ (3 * σ ^ 2 - 3) * ((z - σ) * gaussianPDFReal σ 1 z))
+        = fun z : ℝ ↦ (0 * z ^ 4 + 0 * z ^ 3 + 0 * z ^ 2 + (3 * σ ^ 2 - 3) * z + (3 * σ - 3 * σ ^ 3))
+            * gaussianPDFReal σ 1 z := by
+      funext z; ring
+    rw [hq]
+    exact (integrable_quartic_gaussianPDFReal_m σ 0 0 0 (3 * σ ^ 2 - 3)
+      (3 * σ - 3 * σ ^ 3)).integrableOn
+  have hint4 : IntegrableOn (fun z : ℝ ↦ (σ ^ 3 - 3 * σ) * gaussianPDFReal σ 1 z)
+      (Set.Ioi a) volume :=
+    ((integrable_gaussianPDFReal σ 1).const_mul (σ ^ 3 - 3 * σ)).integrableOn
+  have hint12 : IntegrableOn (fun z : ℝ ↦ (z - σ) ^ 3 * gaussianPDFReal σ 1 z
+      + 3 * σ * ((z - σ) ^ 2 * gaussianPDFReal σ 1 z)) (Set.Ioi a) volume := hint1.add hint2
+  have hint123 : IntegrableOn (fun z : ℝ ↦ ((z - σ) ^ 3 * gaussianPDFReal σ 1 z
+      + 3 * σ * ((z - σ) ^ 2 * gaussianPDFReal σ 1 z))
+      + (3 * σ ^ 2 - 3) * ((z - σ) * gaussianPDFReal σ 1 z)) (Set.Ioi a) volume := hint12.add hint3
+  have hcs : (fun z : ℝ ↦ Real.exp (σ * z) * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z))
+      = fun z : ℝ ↦ Real.exp (σ ^ 2 / 2) * ((z ^ 3 - 3 * z) * gaussianPDFReal σ 1 z) := by
+    funext z
+    rw [show Real.exp (σ * z) * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)
+        = (Real.exp (σ * z) * gaussianPDFReal 0 1 z) * (z ^ 3 - 3 * z) from by ring,
+      exp_mul_gaussianPDFReal_zero_one σ z]
+    ring
+  have hexp : (fun z : ℝ ↦ (z ^ 3 - 3 * z) * gaussianPDFReal σ 1 z)
+      = fun z : ℝ ↦ (z - σ) ^ 3 * gaussianPDFReal σ 1 z
+        + 3 * σ * ((z - σ) ^ 2 * gaussianPDFReal σ 1 z)
+        + (3 * σ ^ 2 - 3) * ((z - σ) * gaussianPDFReal σ 1 z)
+        + (σ ^ 3 - 3 * σ) * gaussianPDFReal σ 1 z := by
+    funext z; ring
+  rw [hcs, integral_const_mul, hexp, integral_add hint123 hint4, integral_add hint12 hint3,
+    integral_add hint1 hint2, integral_sub_id_cube_mul_gaussianPDFReal_m_Ioi,
+    integral_const_mul, integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi, integral_const_mul,
+    integral_sub_id_mul_gaussianPDFReal_Ioi, integral_const_mul, integral_gaussianPDFReal_m_Ioi]
+  ring
+
+/-- The completion-of-square weighted partial moment of `He₄`: the same route as `He₃`, with
+the centered expansion `He₄(z) = (z−σ)⁴ + 4σ(z−σ)³ + (6σ²−6)(z−σ)² + (4σ³−12σ)(z−σ)
++ σ⁴−6σ²+3`. -/
+private lemma integral_exp_he4_gaussianPDFReal_Ioi (a σ : ℝ) :
+    ∫ z in Set.Ioi a, Real.exp (σ * z) * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)
+      = Real.exp (σ ^ 2 / 2) * (((a - σ) ^ 3 + 3 * (a - σ) + 4 * σ * ((a - σ) ^ 2 + 2)
+          + (6 * σ ^ 2 - 6) * (a - σ) + 4 * σ ^ 3 - 12 * σ) * gaussianPDFReal σ 1 a
+        + σ ^ 4 * Phi (σ - a)) := by
+  have hint1 : IntegrableOn (fun z : ℝ ↦ (z - σ) ^ 4 * gaussianPDFReal σ 1 z) (Set.Ioi a) volume := by
+    have hq : (fun z : ℝ ↦ (z - σ) ^ 4 * gaussianPDFReal σ 1 z)
+        = fun z : ℝ ↦ (1 * z ^ 4 + (-4 * σ) * z ^ 3 + (6 * σ ^ 2) * z ^ 2 + (-4 * σ ^ 3) * z + σ ^ 4)
+            * gaussianPDFReal σ 1 z := by
+      funext z; ring
+    rw [hq]
+    exact (integrable_quartic_gaussianPDFReal_m σ 1 (-4 * σ) (6 * σ ^ 2) (-4 * σ ^ 3)
+      (σ ^ 4)).integrableOn
+  have hint2 : IntegrableOn (fun z : ℝ ↦ 4 * σ * ((z - σ) ^ 3 * gaussianPDFReal σ 1 z))
+      (Set.Ioi a) volume := by
+    have hq : (fun z : ℝ ↦ 4 * σ * ((z - σ) ^ 3 * gaussianPDFReal σ 1 z))
+        = fun z : ℝ ↦ (0 * z ^ 4 + (4 * σ) * z ^ 3 + (-12 * σ ^ 2) * z ^ 2 + (12 * σ ^ 3) * z
+            + (-4 * σ ^ 4)) * gaussianPDFReal σ 1 z := by
+      funext z; ring
+    rw [hq]
+    exact (integrable_quartic_gaussianPDFReal_m σ 0 (4 * σ) (-12 * σ ^ 2) (12 * σ ^ 3)
+      (-4 * σ ^ 4)).integrableOn
+  have hint3 : IntegrableOn (fun z : ℝ ↦ (6 * σ ^ 2 - 6)
+      * ((z - σ) ^ 2 * gaussianPDFReal σ 1 z)) (Set.Ioi a) volume := by
+    have hq : (fun z : ℝ ↦ (6 * σ ^ 2 - 6) * ((z - σ) ^ 2 * gaussianPDFReal σ 1 z))
+        = fun z : ℝ ↦ (0 * z ^ 4 + 0 * z ^ 3 + (6 * σ ^ 2 - 6) * z ^ 2 + (-12 * σ ^ 3 + 12 * σ) * z
+            + (6 * σ ^ 4 - 6 * σ ^ 2)) * gaussianPDFReal σ 1 z := by
+      funext z; ring
+    rw [hq]
+    exact (integrable_quartic_gaussianPDFReal_m σ 0 0 (6 * σ ^ 2 - 6)
+      (-12 * σ ^ 3 + 12 * σ) (6 * σ ^ 4 - 6 * σ ^ 2)).integrableOn
+  have hint4 : IntegrableOn (fun z : ℝ ↦ (4 * σ ^ 3 - 12 * σ)
+      * ((z - σ) * gaussianPDFReal σ 1 z)) (Set.Ioi a) volume := by
+    have hq : (fun z : ℝ ↦ (4 * σ ^ 3 - 12 * σ) * ((z - σ) * gaussianPDFReal σ 1 z))
+        = fun z : ℝ ↦ (0 * z ^ 4 + 0 * z ^ 3 + 0 * z ^ 2 + (4 * σ ^ 3 - 12 * σ) * z
+            + (-4 * σ ^ 4 + 12 * σ ^ 2)) * gaussianPDFReal σ 1 z := by
+      funext z; ring
+    rw [hq]
+    exact (integrable_quartic_gaussianPDFReal_m σ 0 0 0 (4 * σ ^ 3 - 12 * σ)
+      (-4 * σ ^ 4 + 12 * σ ^ 2)).integrableOn
+  have hint5 : IntegrableOn (fun z : ℝ ↦ (σ ^ 4 - 6 * σ ^ 2 + 3) * gaussianPDFReal σ 1 z)
+      (Set.Ioi a) volume :=
+    ((integrable_gaussianPDFReal σ 1).const_mul (σ ^ 4 - 6 * σ ^ 2 + 3)).integrableOn
+  have hint12 : IntegrableOn (fun z : ℝ ↦ (z - σ) ^ 4 * gaussianPDFReal σ 1 z
+      + 4 * σ * ((z - σ) ^ 3 * gaussianPDFReal σ 1 z)) (Set.Ioi a) volume := hint1.add hint2
+  have hint123 : IntegrableOn (fun z : ℝ ↦ ((z - σ) ^ 4 * gaussianPDFReal σ 1 z
+      + 4 * σ * ((z - σ) ^ 3 * gaussianPDFReal σ 1 z))
+      + (6 * σ ^ 2 - 6) * ((z - σ) ^ 2 * gaussianPDFReal σ 1 z)) (Set.Ioi a) volume :=
+    hint12.add hint3
+  have hint1234 : IntegrableOn (fun z : ℝ ↦ (((z - σ) ^ 4 * gaussianPDFReal σ 1 z
+      + 4 * σ * ((z - σ) ^ 3 * gaussianPDFReal σ 1 z))
+      + (6 * σ ^ 2 - 6) * ((z - σ) ^ 2 * gaussianPDFReal σ 1 z))
+      + (4 * σ ^ 3 - 12 * σ) * ((z - σ) * gaussianPDFReal σ 1 z)) (Set.Ioi a) volume :=
+    hint123.add hint4
+  have hcs : (fun z : ℝ ↦ Real.exp (σ * z) * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z))
+      = fun z : ℝ ↦ Real.exp (σ ^ 2 / 2) * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal σ 1 z) := by
+    funext z
+    rw [show Real.exp (σ * z) * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)
+        = (Real.exp (σ * z) * gaussianPDFReal 0 1 z) * (z ^ 4 - 6 * z ^ 2 + 3) from by ring,
+      exp_mul_gaussianPDFReal_zero_one σ z]
+    ring
+  have hexp : (fun z : ℝ ↦ (z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal σ 1 z)
+      = fun z : ℝ ↦ (z - σ) ^ 4 * gaussianPDFReal σ 1 z
+        + 4 * σ * ((z - σ) ^ 3 * gaussianPDFReal σ 1 z)
+        + (6 * σ ^ 2 - 6) * ((z - σ) ^ 2 * gaussianPDFReal σ 1 z)
+        + (4 * σ ^ 3 - 12 * σ) * ((z - σ) * gaussianPDFReal σ 1 z)
+        + (σ ^ 4 - 6 * σ ^ 2 + 3) * gaussianPDFReal σ 1 z := by
+    funext z; ring
+  rw [hcs, integral_const_mul, hexp, integral_add hint1234 hint5, integral_add hint123 hint4,
+    integral_add hint12 hint3, integral_add hint1 hint2,
+    integral_sub_id_pow_four_mul_gaussianPDFReal_m_Ioi, integral_const_mul,
+    integral_sub_id_cube_mul_gaussianPDFReal_m_Ioi, integral_const_mul,
+    integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi, integral_const_mul,
+    integral_sub_id_mul_gaussianPDFReal_Ioi, integral_const_mul, integral_gaussianPDFReal_m_Ioi]
+  ring
+
 end MathFinLib
