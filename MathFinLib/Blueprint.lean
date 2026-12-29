@@ -583,6 +583,7 @@ import MathFinLib.Risk.SystemicRiskSets
 import MathFinLib.Risk.LambdaValueAtRisk
 import MathFinLib.Probability.Brownian.BassMartingale
 import MathFinLib.Models.ModelFree.SemimartingaleHedgingStability
+import MathFinLib.Models.Jumps.VarianceGamma
 
 /-!
 # The blueprint: a map of the field's landmarks

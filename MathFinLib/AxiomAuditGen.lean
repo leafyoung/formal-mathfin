@@ -27,7 +27,7 @@ pick up `sorryAx` (a `sorry`) or a non-standard axiom without breaking
 
 The curated, storied audit is MathFinLib/AxiomAudit.lean (headliners + dated
 narrative); THIS file is its machine-written closure over the benchmark
-corpus (2857 MathFinLib constants, 30 upstream). Citations
+corpus (2862 MathFinLib constants, 30 upstream). Citations
 are resolved by declaration (tools/verify/mathfinlib_index.py), so a name cited
 unqualified under `open`, by dot notation on a hypothesis, or declared
 outside the MathFinLib namespace is pinned like any other. Statement-position
@@ -8289,6 +8289,10 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.integral_exp_neg_twoFactorIntegratedRate
 
+/-- info: 'MathFinLib.integral_exp_vgLogReturnLaw' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.integral_exp_vgLogReturnLaw
+
 /-- info: 'MathFinLib.integral_gaussianPair' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.integral_gaussianPair
@@ -8404,6 +8408,10 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.integral_sub_cond_gpdMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.integral_sub_cond_gpdMeasure
+
+/-- info: 'MathFinLib.integral_vgTerminal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.integral_vgTerminal
 
 /-- info: 'MathFinLib.inverseMarginal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -8728,6 +8736,10 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.isPricingMeasure_trinomialLaw' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.isPricingMeasure_trinomialLaw
+
+/-- info: 'MathFinLib.isPricingMeasure_vgMarket' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.isPricingMeasure_vgMarket
 
 /-- info: 'MathFinLib.isPriorSet_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -11180,6 +11192,14 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.vector_martingale_representation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.vector_martingale_representation
+
+/-- info: 'MathFinLib.vgCallPrice_eq_mixture' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.vgCallPrice_eq_mixture
+
+/-- info: 'MathFinLib.vgOmega' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.vgOmega
 
 /-- info: 'MathFinLib.vnm_representation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
