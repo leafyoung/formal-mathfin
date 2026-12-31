@@ -98,8 +98,8 @@ variable {n m : ℕ}
 
 /-- Moving a matrix across a dot product: `Bᵀ *ᵥ u` paired with `t` is `u` paired with
 `B *ᵥ t`. -/
-private theorem dotProduct_mulVec_move {n m : ℕ} (B : Matrix (Fin m) (Fin n) ℝ)
-    (u : Fin m → ℝ) (t : Fin n → ℝ) : (Bᵀ *ᵥ u) ⬝ᵥ t = u ⬝ᵥ (B *ᵥ t) := by
+private theorem dotProduct_mulVec_move {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (B : Matrix κ ι ℝ) (u : κ → ℝ) (t : ι → ℝ) : (Bᵀ *ᵥ u) ⬝ᵥ t = u ⬝ᵥ (B *ᵥ t) := by
   rw [dotProduct_mulVec, ← vecMul_transpose, Matrix.transpose_transpose]
 
 /-- A symmetric matrix may move across a dot product. -/
@@ -219,5 +219,128 @@ theorem linearGaussianPosteriorCov_posSemidef {K : Matrix (Fin n) (Fin n) ℝ}
     fun x ↦ linearGaussianPosteriorCov_mulVec_le hK hR hS hSd x
 
 end Positivity
+
+section Law
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+  {n m : ℕ}
+
+/-- A translate of a multivariate Gaussian is the multivariate Gaussian with the translated
+mean. -/
+theorem multivariateGaussian_map_const_add {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {μ : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
+    (c : EuclideanSpace ℝ ι) :
+    (multivariateGaussian μ S).map (fun x ↦ c + x) = multivariateGaussian (μ + c) S := by
+  refine IsGaussian.ext ?_ ?_
+  · show ∫ (x : EuclideanSpace ℝ ι), x
+        ∂(multivariateGaussian μ S).map (fun x ↦ c + x)
+      = ∫ (x : EuclideanSpace ℝ ι), x ∂(multivariateGaussian (μ + c) S)
+    have h1 : ∫ (x : EuclideanSpace ℝ ι), x
+        ∂(multivariateGaussian μ S).map (fun x ↦ c + x)
+      = ∫ (x : EuclideanSpace ℝ ι), c + x ∂(multivariateGaussian μ S) :=
+      MeasureTheory.integral_map (by fun_prop) (by fun_prop)
+    rw [h1, integral_add (integrable_const c)
+      (show Integrable (fun x : EuclideanSpace ℝ ι ↦ x) _
+        from IsGaussian.integrable_id), integral_const,
+      integral_id_multivariateGaussian]
+    simp
+    abel
+  · rw [covarianceBilin_map_const_add]
+    ext u v
+    rw [covarianceBilin_multivariateGaussian hS, covarianceBilin_multivariateGaussian hS]
+
+/-- An affine image of a multivariate Gaussian is a multivariate Gaussian with the
+transformed mean and the transformed covariance. -/
+theorem multivariateGaussian_map_toLpLin_add {ι κ : Type*} [Fintype ι] [Fintype κ]
+    [DecidableEq ι] [DecidableEq κ]
+    {μ : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
+    (B : Matrix κ ι ℝ) (c : EuclideanSpace ℝ κ) :
+    (multivariateGaussian μ S).map (fun x ↦ c + toLpLin 2 2 B x) =
+      multivariateGaussian (c + toLpLin 2 2 B μ) (B * S * Bᵀ) := by
+  have hL : HasGaussianLaw ((toLpLin 2 2 B).toContinuousLinearMap)
+      (multivariateGaussian μ S) := by
+    refine (HasGaussianLaw.map_fun IsGaussian.hasGaussianLaw_id
+      (toLpLin 2 2 B).toContinuousLinearMap).congr ?_
+    filter_upwards with x
+    simp
+  have hLadj : ((toLpLin 2 2 B).toContinuousLinearMap).adjoint
+      = (toLpLin 2 2 Bᵀ).toContinuousLinearMap := by
+    ext z i
+    have hcoord : WithLp.ofLp ((toLpLin 2 2 B).adjoint z) i = ∑ j, B j i * WithLp.ofLp z j := by
+      have h := ContinuousLinearMap.adjoint_inner_left
+        ((toLpLin 2 2 B).toContinuousLinearMap) (EuclideanSpace.single i (1 : ℝ)) z
+      rw [EuclideanSpace.inner_single_right] at h
+      simp only [PiLp.inner_apply, Real.inner_apply] at h
+      simp only [starRingEnd_apply, star_trivial, one_mul] at h
+      rw [← LinearMap.adjoint_toContinuousLinearMap] at h
+      simp only [LinearMap.coe_toContinuousLinearMap'] at h
+      rw [h]
+      simp [mul_comm, ofLp_toLpLin, Matrix.mulVec, dotProduct, Pi.single_apply]
+    rw [← LinearMap.adjoint_toContinuousLinearMap]
+    simp only [LinearMap.coe_toContinuousLinearMap', ofLp_toLpLin, Matrix.toLin'_apply,
+      Matrix.mulVec, dotProduct, Matrix.transpose_apply]
+    rw [hcoord]
+  have hgl : HasGaussianLaw (fun x ↦ c + toLpLin 2 2 B x) (multivariateGaussian μ S) := by
+    refine HasGaussianLaw.congr (hasGaussianLaw_fun_add_const c hL) ?_
+    filter_upwards with x
+    exact (add_comm c (toLpLin 2 2 B x)).symm
+  have him : IsGaussian ((multivariateGaussian μ S).map (fun x ↦ c + toLpLin 2 2 B x)) :=
+    hgl.isGaussian_map
+  refine IsGaussian.ext (μ := (multivariateGaussian μ S).map (fun x ↦ c + toLpLin 2 2 B x))
+    (ν := multivariateGaussian (c + toLpLin 2 2 B μ) (B * S * Bᵀ)) ?_ ?_
+  · show ∫ (x : WithLp 2 (κ → ℝ)), x
+        ∂(multivariateGaussian μ S).map (fun x ↦ c + toLpLin 2 2 B x)
+      = ∫ (x : WithLp 2 (κ → ℝ)), x
+        ∂(multivariateGaussian (c + toLpLin 2 2 B μ) (B * S * Bᵀ))
+    have hint2 : Integrable (fun x : WithLp 2 (ι → ℝ) ↦ toLpLin 2 2 B x)
+        (multivariateGaussian μ S) :=
+      hL.isGaussian_map.integrable_id.comp_measurable (by fun_prop)
+    have hint3 : ∫ (a : WithLp 2 (ι → ℝ)), toLpLin 2 2 B a
+        ∂(multivariateGaussian μ S)
+        = (toLpLin 2 2 B).toContinuousLinearMap
+          (∫ (a : WithLp 2 (ι → ℝ)), a ∂(multivariateGaussian μ S)) := by
+      rw [← LinearMap.coe_toContinuousLinearMap' (f := toLpLin 2 2 B)]
+      exact ContinuousLinearMap.integral_comp_comm _ IsGaussian.integrable_id
+    rw [MeasureTheory.integral_map (by fun_prop) (by fun_prop),
+      integral_add (integrable_const c) hint2, integral_const, hint3,
+      integral_id_multivariateGaussian, integral_id_multivariateGaussian]
+    simp [LinearMap.coe_toContinuousLinearMap']
+  · have hB : (B * S * Bᵀ).PosSemidef := by
+      simpa [conjTranspose_eq_transpose_of_trivial] using hS.conjTranspose_mul_mul_same Bᵀ
+    have hmap : (multivariateGaussian μ S).map (fun x ↦ c + toLpLin 2 2 B x) =
+      ((multivariateGaussian μ S).map
+        ((toLpLin 2 2 B).toContinuousLinearMap)).map (fun y ↦ c + y) := by
+      have hfun : (fun x ↦ c + toLpLin 2 2 B x)
+          = (fun y ↦ c + y) ∘ ((toLpLin 2 2 B).toContinuousLinearMap) := by
+        funext x
+        simp
+      rw [hfun, Measure.map_map (by fun_prop) (by fun_prop)]
+    rw [hmap, covarianceBilin_map_const_add]
+    ext u v
+    rw [covarianceBilin_map (μ := multivariateGaussian μ S)
+      (L := (toLpLin 2 2 B).toContinuousLinearMap) isGaussian_multivariateGaussian.memLp_two_id,
+      hLadj, covarianceBilin_multivariateGaussian hS, covarianceBilin_multivariateGaussian hB]
+    simp only [LinearMap.coe_toContinuousLinearMap', ofLp_toLpLin, Matrix.toLin'_apply]
+    rw [dotProduct_mulVec_move, Matrix.mulVec_mulVec (Bᵀ *ᵥ v.ofLp) B S,
+      Matrix.mulVec_mulVec v.ofLp (B * S) Bᵀ]
+
+/-- The posterior covariance transferred to `Fin n → ℝ` is the Euclidean statement of the
+same matrix. -/
+theorem linearGaussianPosteriorCov_transferred {n m : ℕ} (K : Matrix (Fin n) (Fin n) ℝ)
+    (H : Matrix (Fin m) (Fin n) ℝ) (S : Matrix (Fin m) (Fin m) ℝ) (x : Fin n → ℝ) :
+    (linearGaussianPosteriorCov K H S) *ᵥ x =
+      WithLp.ofLp (toLpLin 2 2 (linearGaussianPosteriorCov K H S) (WithLp.toLp 2 x)) := rfl
+
+/-- The Euclidean kernel mean of the posterior reads on `Fin n → ℝ` as
+`linearGaussianPosteriorMean`. -/
+theorem linearGaussianPosteriorMean_transferred {n m : ℕ} (μ₀ : Fin n → ℝ)
+    (K : Matrix (Fin n) (Fin n) ℝ) (H : Matrix (Fin m) (Fin n) ℝ)
+    (S : Matrix (Fin m) (Fin m) ℝ) (z₀ : Fin m → ℝ) :
+    WithLp.ofLp (WithLp.toLp 2 μ₀ + toLpLin 2 2 (K * Hᵀ * S⁻¹) (WithLp.toLp 2 z₀ - toLpLin 2 2 H (WithLp.toLp 2 μ₀)))
+      = linearGaussianPosteriorMean μ₀ K H S z₀ := by
+  simp only [linearGaussianPosteriorMean, WithLp.ofLp_add, WithLp.ofLp_sub, ofLp_toLpLin,
+    Matrix.toLin'_apply, Matrix.mulVec_sub]
+
+end Law
 
 end MathFinLib
