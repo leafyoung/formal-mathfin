@@ -118,12 +118,12 @@ variable {n m : ℕ}
 
 /-- Moving a matrix across a dot product: `Bᵀ *ᵥ u` paired with `t` is `u` paired with
 `B *ᵥ t`. -/
-private theorem dotProduct_mulVec_move {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem dotProduct_mulVec_move {ι κ : Type*} [Fintype ι] [Fintype κ]
     (B : Matrix κ ι ℝ) (u : κ → ℝ) (t : ι → ℝ) : (Bᵀ *ᵥ u) ⬝ᵥ t = u ⬝ᵥ (B *ᵥ t) := by
   rw [dotProduct_mulVec, ← vecMul_transpose, Matrix.transpose_transpose]
 
 /-- A symmetric matrix may move across a dot product. -/
-private theorem dotProduct_mulVec_symm {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
+theorem dotProduct_mulVec_symm {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     (hA : A.IsSymm) (v t : Fin n → ℝ) : v ⬝ᵥ (A *ᵥ t) = (A *ᵥ v) ⬝ᵥ t := by
   rw [dotProduct_mulVec, ← vecMul_transpose, hA.eq]
 
@@ -148,7 +148,7 @@ theorem linearGaussianPosteriorCov_mulVec_le {K : Matrix (Fin n) (Fin n) ℝ}
   have hSinv : S * S⁻¹ = 1 := Matrix.mul_nonsing_inv S (isUnit_iff_ne_zero.mpr hSd)
   have hSinvPSD : (S⁻¹).PosSemidef := by
     refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ ?_
-    · show (S⁻¹)ᵀ = S⁻¹
+    · change (S⁻¹)ᵀ = S⁻¹
       rw [Matrix.transpose_nonsing_inv, hKSsymm.eq]
     · intro v
       calc v ⬝ᵥ (S⁻¹ *ᵥ v) = (S⁻¹ *ᵥ v) ⬝ᵥ v := dotProduct_comm _ _
@@ -228,7 +228,7 @@ theorem linearGaussianPosteriorCov_posSemidef {K : Matrix (Fin n) (Fin n) ℝ}
   have hSy : S.PosSemidef := by rw [hS]; exact hKR.add hR
   have hKSsymm : S.IsSymm := isHermitian_iff_isSymm.mp hSy.isHermitian
   have hGsymm : (K * Hᵀ * S⁻¹ * H * K).IsSymm := by
-    show (K * Hᵀ * S⁻¹ * H * K)ᵀ = K * Hᵀ * S⁻¹ * H * K
+    change (K * Hᵀ * S⁻¹ * H * K)ᵀ = K * Hᵀ * S⁻¹ * H * K
     rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_mul,
       Matrix.transpose_mul, hKsymm.eq, Matrix.transpose_transpose,
       Matrix.transpose_nonsing_inv, hKSsymm.eq]
@@ -252,7 +252,7 @@ theorem multivariateGaussian_map_const_add {ι : Type*} [Fintype ι] [DecidableE
     (c : EuclideanSpace ℝ ι) :
     (multivariateGaussian μ S).map (fun x ↦ c + x) = multivariateGaussian (μ + c) S := by
   refine IsGaussian.ext ?_ ?_
-  · show ∫ (x : EuclideanSpace ℝ ι), x
+  · change ∫ (x : EuclideanSpace ℝ ι), x
         ∂(multivariateGaussian μ S).map (fun x ↦ c + x)
       = ∫ (x : EuclideanSpace ℝ ι), x ∂(multivariateGaussian (μ + c) S)
     have h1 : ∫ (x : EuclideanSpace ℝ ι), x
@@ -271,7 +271,7 @@ theorem multivariateGaussian_map_const_add {ι : Type*} [Fintype ι] [DecidableE
 
 /-- The adjoint of the continuous linear map attached to a real matrix is the map attached
 to the transpose matrix. -/
-private theorem toLpLin_adjoint {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
+theorem toLpLin_adjoint {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
     [DecidableEq κ] (M : Matrix κ ι ℝ) :
     (toLpLin 2 2 M).toContinuousLinearMap.adjoint = (toLpLin 2 2 Mᵀ).toContinuousLinearMap := by
   ext z i
@@ -313,7 +313,7 @@ theorem multivariateGaussian_map_toLpLin_add {ι κ : Type*} [Fintype ι] [Finty
     hgl.isGaussian_map
   refine IsGaussian.ext (μ := (multivariateGaussian μ S).map (fun x ↦ c + toLpLin 2 2 B x))
     (ν := multivariateGaussian (c + toLpLin 2 2 B μ) (B * S * Bᵀ)) ?_ ?_
-  · show ∫ (x : WithLp 2 (κ → ℝ)), x
+  · change ∫ (x : WithLp 2 (κ → ℝ)), x
         ∂(multivariateGaussian μ S).map (fun x ↦ c + toLpLin 2 2 B x)
       = ∫ (x : WithLp 2 (κ → ℝ)), x
         ∂(multivariateGaussian (c + toLpLin 2 2 B μ) (B * S * Bᵀ))
