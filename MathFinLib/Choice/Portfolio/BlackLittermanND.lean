@@ -94,6 +94,8 @@ mixed-estimation minimum (`blackLitterman_one_dim_loss_le`).
 * [Black and Litterman, *Global portfolio optimization*][BlackLitterman1992]
 * [Theil and Goldberger, *On pure and mixed statistical estimation in
   economics*][TheilGoldberger1961]
+* [C. E. Rasmussen and C. K. I. Williams, *Gaussian Processes for Machine
+  Learning*][RasmussenWilliams2006], §2.2 (the multivariate posterior mean the bridge identifies)
 
 ## Tags
 

@@ -49,7 +49,8 @@ measure `(multivariateGaussian μ K).prod (multivariateGaussian 0 R)`; the resid
 `HasGaussianLaw.indepFun_of_covariance_inner` gives independence once
 `cov[⟪x, z⟫, ⟪y, f - A z⟫] = 0` is computed by bilinearity of `cov` against the block terms
 (`covariance_fst_snd_prod` for the cross terms, `covarianceBilin_apply_eq_cov` +
-`covarianceBilin_multivariateGaussian` for the same-block terms); `IndepFun.map_prod_eq_prod_map_map`,
+`covarianceBilin_multivariateGaussian` for the same-block terms);
+`IndepFun.map_prod_eq_prod_map_map`,
 `Measure.compProd_const` and `Measure.compProd_map` push the joint law under
 `(a, b) ↦ (a, b + A a)` into the kernel form, and the per-observation kernel equals
 `multivariateGaussian (posteriorMean z₀) posteriorCov` by the affine-image lemma.
@@ -84,7 +85,7 @@ measure `(multivariateGaussian μ K).prod (multivariateGaussian 0 R)`; the resid
 ## Tags
 
 Gaussian posterior, linear Gaussian model, conditional distribution, Schur complement,
-curve fitting, Bayesian update, MSC 62F15, MSC 91G70, JEL G13
+curve fitting, Bayesian update, MSC 62H05, MSC 91G70, JEL G13
 -/
 
 @[expose] public section
