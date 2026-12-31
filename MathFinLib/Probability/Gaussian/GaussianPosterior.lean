@@ -249,6 +249,27 @@ theorem multivariateGaussian_map_const_add {ι : Type*} [Fintype ι] [DecidableE
     ext u v
     rw [covarianceBilin_multivariateGaussian hS, covarianceBilin_multivariateGaussian hS]
 
+/-- The adjoint of the continuous linear map attached to a real matrix is the map attached
+to the transpose matrix. -/
+private theorem toLpLin_adjoint {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
+    [DecidableEq κ] (M : Matrix κ ι ℝ) :
+    (toLpLin 2 2 M).toContinuousLinearMap.adjoint = (toLpLin 2 2 Mᵀ).toContinuousLinearMap := by
+  ext z i
+  have hcoord : WithLp.ofLp ((toLpLin 2 2 M).adjoint z) i = ∑ j, M j i * WithLp.ofLp z j := by
+    have h := ContinuousLinearMap.adjoint_inner_left
+      ((toLpLin 2 2 M).toContinuousLinearMap) (EuclideanSpace.single i (1 : ℝ)) z
+    rw [EuclideanSpace.inner_single_right] at h
+    simp only [PiLp.inner_apply, Real.inner_apply] at h
+    simp only [starRingEnd_apply, star_trivial, one_mul] at h
+    rw [← LinearMap.adjoint_toContinuousLinearMap] at h
+    simp only [LinearMap.coe_toContinuousLinearMap'] at h
+    rw [h]
+    simp [mul_comm, ofLp_toLpLin, Matrix.mulVec, dotProduct, Pi.single_apply]
+  rw [← LinearMap.adjoint_toContinuousLinearMap]
+  simp only [LinearMap.coe_toContinuousLinearMap', ofLp_toLpLin, Matrix.toLin'_apply,
+    Matrix.mulVec, dotProduct, Matrix.transpose_apply]
+  rw [hcoord]
+
 /-- An affine image of a multivariate Gaussian is a multivariate Gaussian with the
 transformed mean and the transformed covariance. -/
 theorem multivariateGaussian_map_toLpLin_add {ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -263,23 +284,7 @@ theorem multivariateGaussian_map_toLpLin_add {ι κ : Type*} [Fintype ι] [Finty
       (toLpLin 2 2 B).toContinuousLinearMap).congr ?_
     filter_upwards with x
     simp
-  have hLadj : ((toLpLin 2 2 B).toContinuousLinearMap).adjoint
-      = (toLpLin 2 2 Bᵀ).toContinuousLinearMap := by
-    ext z i
-    have hcoord : WithLp.ofLp ((toLpLin 2 2 B).adjoint z) i = ∑ j, B j i * WithLp.ofLp z j := by
-      have h := ContinuousLinearMap.adjoint_inner_left
-        ((toLpLin 2 2 B).toContinuousLinearMap) (EuclideanSpace.single i (1 : ℝ)) z
-      rw [EuclideanSpace.inner_single_right] at h
-      simp only [PiLp.inner_apply, Real.inner_apply] at h
-      simp only [starRingEnd_apply, star_trivial, one_mul] at h
-      rw [← LinearMap.adjoint_toContinuousLinearMap] at h
-      simp only [LinearMap.coe_toContinuousLinearMap'] at h
-      rw [h]
-      simp [mul_comm, ofLp_toLpLin, Matrix.mulVec, dotProduct, Pi.single_apply]
-    rw [← LinearMap.adjoint_toContinuousLinearMap]
-    simp only [LinearMap.coe_toContinuousLinearMap', ofLp_toLpLin, Matrix.toLin'_apply,
-      Matrix.mulVec, dotProduct, Matrix.transpose_apply]
-    rw [hcoord]
+  have hLadj := toLpLin_adjoint B
   have hgl : HasGaussianLaw (fun x ↦ c + toLpLin 2 2 B x) (multivariateGaussian μ S) := by
     refine HasGaussianLaw.congr (hasGaussianLaw_fun_add_const c hL) ?_
     filter_upwards with x
@@ -330,6 +335,31 @@ theorem linearGaussianPosteriorCov_transferred {n m : ℕ} (K : Matrix (Fin n) (
     (H : Matrix (Fin m) (Fin n) ℝ) (S : Matrix (Fin m) (Fin m) ℝ) (x : Fin n → ℝ) :
     (linearGaussianPosteriorCov K H S) *ᵥ x =
       WithLp.ofLp (toLpLin 2 2 (linearGaussianPosteriorCov K H S) (WithLp.toLp 2 x)) := rfl
+
+/-- With noiseless quotes (`R = 0`, so `S = H * K * Hᵀ` is invertible) the posterior mean
+reprices them exactly: `H *ᵥ E[f | z] = z`. -/
+theorem linearGaussianPosteriorMean_quotes {n m : ℕ} (μ₀ : Fin n → ℝ)
+    (K : Matrix (Fin n) (Fin n) ℝ) (H : Matrix (Fin m) (Fin n) ℝ)
+    (hSd : (H * K * Hᵀ).det ≠ 0) (z₀ : Fin m → ℝ) :
+    H *ᵥ linearGaussianPosteriorMean μ₀ K H (H * K * Hᵀ) z₀ = z₀ := by
+  rw [linearGaussianPosteriorMean, Matrix.mulVec_add, ← Matrix.mulVec_mulVec,
+    Matrix.mulVec_mulVec, ← Matrix.mul_assoc, Matrix.mulVec_mulVec,
+    Matrix.mul_nonsing_inv (H * K * Hᵀ) (isUnit_iff_ne_zero.mpr hSd), Matrix.one_mulVec]
+  abel
+
+/-- With noiseless quotes the quoted positions carry no residual posterior variance:
+`H Var[f | z] Hᵀ = 0`. -/
+theorem linearGaussianPosteriorCov_quotes {n m : ℕ} (K : Matrix (Fin n) (Fin n) ℝ)
+    (H : Matrix (Fin m) (Fin n) ℝ) (hSd : (H * K * Hᵀ).det ≠ 0) :
+    H * linearGaussianPosteriorCov K H (H * K * Hᵀ) * Hᵀ = 0 := by
+  have hSinv : (H * K * Hᵀ) * (H * K * Hᵀ)⁻¹ = 1 :=
+    Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hSd)
+  rw [linearGaussianPosteriorCov,
+    show H * (K - K * Hᵀ * (H * K * Hᵀ)⁻¹ * H * K) * Hᵀ
+        = H * K * Hᵀ - (H * K * Hᵀ) * ((H * K * Hᵀ)⁻¹ * (H * K * Hᵀ)) from by
+      rw [Matrix.mul_assoc, Matrix.sub_mul, Matrix.mul_sub]
+      simp only [Matrix.mul_assoc],
+    ← Matrix.mul_assoc, hSinv, one_mul, sub_self]
 
 /-- The Euclidean kernel mean of the posterior reads on `Fin n → ℝ` as
 `linearGaussianPosteriorMean`. -/
