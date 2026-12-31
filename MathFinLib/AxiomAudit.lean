@@ -578,6 +578,38 @@ namespace MathFinLib.AxiomAudit
 #guard_msgs in
 #print axioms MathFinLib.isMinOn_blLoss_condExp
 
+/-! ## Gaussian posterior under a linear observation -/
+
+/-- info: 'MathFinLib.multivariateGaussian_map_toLpLin_add' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFinLib.multivariateGaussian_map_toLpLin_add
+
+/-- info: 'MathFinLib.linearGaussianPosteriorCov_posSemidef' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFinLib.linearGaussianPosteriorCov_posSemidef
+
+/-- info: 'MathFinLib.linearGaussianPosteriorMean_quotes' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFinLib.linearGaussianPosteriorMean_quotes
+
+/-- info: 'MathFinLib.linearGaussianPosteriorCov_quotes' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFinLib.linearGaussianPosteriorCov_quotes
+
+/-- info: 'MathFinLib.isBLPosteriorMean_linearGaussian' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFinLib.isBLPosteriorMean_linearGaussian
+
+/-- info: 'MathFinLib.blPosteriorMean_eq_linearGaussian' depends on axioms: [propext,
+Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFinLib.blPosteriorMean_eq_linearGaussian
+
 /-- info: 'MathFinLib.existsUnique_cml_mix' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms MathFinLib.existsUnique_cml_mix

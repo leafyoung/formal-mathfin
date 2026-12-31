@@ -716,6 +716,35 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The Gaussian posterior under a linear observation (2026-12-31)
+
+One `full` entry, `mf-gaussian-posterior-curve`, in
+`MathFinLib/Probability/Gaussian/GaussianPosterior.lean`.
+
+The linear-Gaussian model of Bagaria ch. 7 §7.5: prior `f ~ N(μ, K)`, independent noise
+`ε ~ N(0, R)`, observation `z = H f + ε`, `S = H K Hᵀ + R` invertible. The posterior
+parameters (7.8) and (7.9) are definitions (`linearGaussianPosteriorMean`,
+`linearGaussianPosteriorCov`). Proved: an affine image `x ↦ c + B x` of a multivariate
+Gaussian is multivariate Gaussian with mean `c + B μ` and covariance `B S Bᵀ`
+(`multivariateGaussian_map_toLpLin_add`, with the matrix adjoint lemma
+`toLpLin_adjoint`); the posterior covariance is bounded above by the prior covariance in the
+quadratic form, by Cauchy–Schwarz in the prior covariance's semidefinite form
+(`linearGaussianPosteriorCov_mulVec_le`), and is positive semidefinite
+(`linearGaussianPosteriorCov_posSemidef`); with noiseless quotes the posterior mean reprices
+them and carries no residual variance (`linearGaussianPosteriorMean_quotes`,
+`linearGaussianPosteriorCov_quotes`); and in `BlackLittermanND.lean` the Gaussian posterior
+mean satisfies the Black-Litterman normal equation with precisions `K⁻¹`, `R⁻¹`
+(`isBLPosteriorMean_linearGaussian`, via the Woodbury identity
+`(K⁻¹ + Hᵀ R⁻¹ H) · (K Hᵀ S⁻¹) = Hᵀ R⁻¹`), so when the posterior precision is invertible it
+equals `blPosteriorMean` (`blPosteriorMean_eq_linearGaussian`).
+
+Not proved: the packaging of the conditional law itself as a `HasCondDistrib` statement with
+the posterior kernel (the (7.8)/(7.9) parameters are definitions, and the law facts here are
+the translate and affine-image lemmas). The verified route is recorded in the module header.
+
+Corpus counts before this entry: 1691 theorems, 1654 full, 19 library, 18 reduced. After:
+1692 theorems, 1655 full, 19 library, 18 reduced.
+
 ### The Obizhaeva-Wang execution schedule under exponential resilience (2026-12-30)
 
 One `full` entry, `mf-obizhaeva-wang-schedule`, in

@@ -176,6 +176,7 @@ public import MathFinLib.Probability.Gaussian.BivariateGaussian
 public import MathFinLib.Probability.Gaussian.BivariateNormalCDF
 public import MathFinLib.Probability.Gaussian.GaussianProcess
 public import MathFinLib.Probability.Gaussian.GaussianCDFDeriv
+public import MathFinLib.Probability.Gaussian.GaussianPosterior
 -- The Esscher transform of a law on ℝ (Mathlib's `Measure.tilted`): tilted moments, a law with
 -- every exponential moment is fixed by its MGF, and the Gaussian tilt N(m, v) ↦ N(m + θv, v)
 public import MathFinLib.Probability.Laws.Esscher

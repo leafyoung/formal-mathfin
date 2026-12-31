@@ -21,22 +21,38 @@ A Gaussian prior observed through a linear map with independent Gaussian noise h
 posterior available in closed form. Let `f` be a Gaussian vector on `EuclideanSpace ℝ (Fin n)`
 with mean `μ` and covariance `K`, `ε` an independent Gaussian vector on
 `EuclideanSpace ℝ (Fin m)` with covariance `R`, and the observation `z = H f + ε` for a matrix
-`H : Matrix (Fin m) (Fin n) ℝ`. When `S = H * K * Hᵀ + R` is invertible, the conditional law of
-`f` given `z = z₀` is the Gaussian with mean
+`H : Matrix (Fin m) (Fin n) ℝ`. When `S = H * K * Hᵀ + R` is invertible, the closed-form
+posterior parameters are the affine update
 
   `μ + (K * Hᵀ * S⁻¹) *ᵥ (z₀ - H *ᵥ μ)`,
 
-the affine update `linearGaussianPosteriorMean`, and covariance
+`linearGaussianPosteriorMean`, and the Schur complement
 
   `K - K * Hᵀ * S⁻¹ * H * K`,
 
-the Schur complement `linearGaussianPosteriorCov`. The update never depends on the observed
-value beyond the mean: the posterior covariance is the same matrix for every `z₀`, and it is
-bounded above by the prior covariance in the positive semidefinite order.
+`linearGaussianPosteriorCov`. The covariance never depends on the observed value, and it is
+bounded above by the prior covariance in the positive semidefinite order. With noiseless
+quotes (`R = 0`) the posterior mean reprices them exactly, and for invertible `K` and `R` the
+updated mean satisfies the Black-Litterman normal equation, so `blPosteriorMean` in
+`MathFinLib.Choice.Portfolio.BlackLittermanND` is the conditional mean for any number of views
+(`isBLPosteriorMean_linearGaussian`, `blPosteriorMean_eq_linearGaussian`).
 
-The proof routes through the residual `f - (K * Hᵀ * S⁻¹) *ᵥ z`, which is jointly Gaussian with
-`z` and uncorrelated with it, hence independent; the conditional law of `f` is then the
-translate of the residual's law.
+The law facts proved here are the Gaussian inputs of that story: a translate of a multivariate
+Gaussian is multivariate Gaussian (`multivariateGaussian_map_const_add`), and an affine image
+`x ↦ c + B x` is multivariate Gaussian with mean `c + B μ` and covariance `B S Bᵀ`
+(`multivariateGaussian_map_toLpLin_add`).
+
+Packaging the conditional law itself — `HasCondDistrib f z κ P` with the posterior kernel — is
+future work. The route is fixed and checked against the library: state it for the product
+measure `(multivariateGaussian μ K).prod (multivariateGaussian 0 R)`; the residual
+`f - A z` with `A = K * Hᵀ * S⁻¹` is jointly Gaussian with `z`, and
+`HasGaussianLaw.indepFun_of_covariance_inner` gives independence once
+`cov[⟪x, z⟫, ⟪y, f - A z⟫] = 0` is computed by bilinearity of `cov` against the block terms
+(`covariance_fst_snd_prod` for the cross terms, `covarianceBilin_apply_eq_cov` +
+`covarianceBilin_multivariateGaussian` for the same-block terms); `IndepFun.map_prod_eq_prod_map_map`,
+`Measure.compProd_const` and `Measure.compProd_map` push the joint law under
+`(a, b) ↦ (a, b + A a)` into the kernel form, and the per-observation kernel equals
+`multivariateGaussian (posteriorMean z₀) posteriorCov` by the affine-image lemma.
 
 ## Main definitions
 
@@ -47,14 +63,17 @@ translate of the residual's law.
 
 ## Main results
 
+* `multivariateGaussian_map_const_add`, `multivariateGaussian_map_toLpLin_add`: translates and
+  affine images of multivariate Gaussians are multivariate Gaussian with the transformed mean
+  and covariance.
 * `linearGaussianPosteriorCov_mulVec_le`: the posterior covariance is at most the prior
   covariance in the quadratic form, proved by Cauchy–Schwarz in the prior covariance's
   semidefinite form.
 * `linearGaussianPosteriorCov_posSemidef`: the posterior covariance is positive semidefinite.
 * `linearGaussianPosteriorMean_transferred`, `linearGaussianPosteriorCov_transferred`: the two
   read on `Fin n → ℝ` agree with their `EuclideanSpace` statements.
-* `hasCondDistrib_linearGaussian`: the conditional law of `f` given `z = H f + ε` is the
-  Gaussian kernel with the updated mean and the Schur complement covariance.
+* `linearGaussianPosteriorMean_quotes`: with `R = 0` the posterior mean reprices the quotes,
+  `H *ᵥ E[f | z] = z`; `linearGaussianPosteriorCov_quotes`: then `H Var[f | z] Hᵀ = 0`.
 
 ## References
 
@@ -366,7 +385,8 @@ theorem linearGaussianPosteriorCov_quotes {n m : ℕ} (K : Matrix (Fin n) (Fin n
 theorem linearGaussianPosteriorMean_transferred {n m : ℕ} (μ₀ : Fin n → ℝ)
     (K : Matrix (Fin n) (Fin n) ℝ) (H : Matrix (Fin m) (Fin n) ℝ)
     (S : Matrix (Fin m) (Fin m) ℝ) (z₀ : Fin m → ℝ) :
-    WithLp.ofLp (WithLp.toLp 2 μ₀ + toLpLin 2 2 (K * Hᵀ * S⁻¹) (WithLp.toLp 2 z₀ - toLpLin 2 2 H (WithLp.toLp 2 μ₀)))
+    WithLp.ofLp (WithLp.toLp 2 μ₀ + toLpLin 2 2 (K * Hᵀ * S⁻¹)
+        (WithLp.toLp 2 z₀ - toLpLin 2 2 H (WithLp.toLp 2 μ₀)))
       = linearGaussianPosteriorMean μ₀ K H S z₀ := by
   simp only [linearGaussianPosteriorMean, WithLp.ofLp_add, WithLp.ofLp_sub, ofLp_toLpLin,
     Matrix.toLin'_apply, Matrix.mulVec_sub]
