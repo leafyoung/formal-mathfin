@@ -6,6 +6,7 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Choice.Portfolio.BlackLitterman
+public import MathFinLib.Probability.Gaussian.GaussianPosterior
 public import MathFinLib.Choice.Portfolio.ConvexQPKKT
 public import Mathlib.Logic.Equiv.PartialEquiv
 
@@ -296,5 +297,53 @@ theorem isMinOn_blLoss_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Meas
   filter_upwards [condExp_eq_posteriorMean1d h hX hε hm hc hx he] with ω hω
   rw [hω]
   exact isMinOn_iff.2 fun y _ ↦ blackLitterman_one_dim_loss_le _ _ _ _ hx he y
+
+/-- **The Gaussian posterior mean satisfies the Black-Litterman normal equation** (for
+invertible prior and view-noise covariances). With `S = H * K * Hᵀ + R` invertible, the
+conditional mean `μ + K * Hᵀ * S⁻¹ * (z - H *ᵥ μ)` of the Gaussian model
+(`GaussianPosterior`) satisfies the Black-Litterman normal equation with the precisions
+`K⁻¹` and `R⁻¹`. The key identity is the Woodbury form
+`(K⁻¹ + Hᵀ * R⁻¹ * H) * (K * Hᵀ * S⁻¹) = Hᵀ * R⁻¹`. -/
+theorem isBLPosteriorMean_linearGaussian {n m : ℕ} (μ₀ : Fin n → ℝ) (z₀ : Fin m → ℝ)
+    (K : Matrix (Fin n) (Fin n) ℝ) (H : Matrix (Fin m) (Fin n) ℝ)
+    (R : Matrix (Fin m) (Fin m) ℝ)
+    (hKi : K.det ≠ 0) (hRi : R.det ≠ 0) (hSd : (H * K * Hᵀ + R).det ≠ 0) :
+    IsBLPosteriorMean (linearGaussianPosteriorMean μ₀ K H (H * K * Hᵀ + R) z₀) μ₀ z₀
+      K⁻¹ H R⁻¹ := by
+  set S : Matrix (Fin m) (Fin m) ℝ := H * K * Hᵀ + R with hS
+  have hWood : (K⁻¹ + Hᵀ * R⁻¹ * H) * (K * Hᵀ * S⁻¹) = Hᵀ * R⁻¹ := by
+    rw [Matrix.add_mul]
+    have h1 : K⁻¹ * (K * Hᵀ * S⁻¹) = Hᵀ * S⁻¹ := by
+      rw [show K⁻¹ * (K * Hᵀ * S⁻¹) = (K⁻¹ * K) * (Hᵀ * S⁻¹) from by
+        simp only [Matrix.mul_assoc], Matrix.nonsing_inv_mul K (isUnit_iff_ne_zero.mpr hKi)]
+      simp
+    have h2 : Hᵀ * R⁻¹ * H * (K * Hᵀ * S⁻¹) = Hᵀ * R⁻¹ * ((H * K * Hᵀ) * S⁻¹) := by
+      simp only [Matrix.mul_assoc]
+    rw [h1, h2]
+    have h3 : Hᵀ * S⁻¹ = Hᵀ * R⁻¹ * (R * S⁻¹) := by
+      rw [show Hᵀ * R⁻¹ * (R * S⁻¹) = Hᵀ * ((R⁻¹ * R) * S⁻¹) from by
+        simp only [Matrix.mul_assoc], Matrix.nonsing_inv_mul R (isUnit_iff_ne_zero.mpr hRi)]
+      simp
+    rw [h3, ← Matrix.mul_add, ← Matrix.add_mul, add_comm R (H * K * Hᵀ), ← hS,
+      Matrix.mul_nonsing_inv S (isUnit_iff_ne_zero.mpr hSd), Matrix.mul_one]
+  unfold IsBLPosteriorMean blPosteriorPrecision blPrecisionWeightedMean
+  rw [linearGaussianPosteriorMean, Matrix.mulVec_add, Matrix.add_mulVec, Matrix.mulVec_mulVec,
+    hWood, Matrix.mulVec_sub, Matrix.mulVec_mulVec]
+  simp only [Matrix.mul_assoc]
+  abel
+
+/-- **The Black-Litterman posterior mean is the Gaussian conditional mean** (for invertible
+prior and view-noise covariances): when the posterior precision `K⁻¹ + Hᵀ * R⁻¹ * H` is
+invertible, the explicit Black-Litterman mean equals the Gaussian-posterior mean
+`μ + K * Hᵀ * S⁻¹ * (z - H *ᵥ μ)`, so the Black-Litterman mean is the mean of the
+conditional law for any number of views. -/
+theorem blPosteriorMean_eq_linearGaussian {n m : ℕ} (μ₀ : Fin n → ℝ) (z₀ : Fin m → ℝ)
+    (K : Matrix (Fin n) (Fin n) ℝ) (H : Matrix (Fin m) (Fin n) ℝ)
+    (R : Matrix (Fin m) (Fin m) ℝ)
+    (hKi : K.det ≠ 0) (hRi : R.det ≠ 0) (hSd : (H * K * Hᵀ + R).det ≠ 0)
+    [Invertible (blPosteriorPrecision K⁻¹ H R⁻¹)] :
+    linearGaussianPosteriorMean μ₀ K H (H * K * Hᵀ + R) z₀
+      = blPosteriorMean μ₀ z₀ K⁻¹ H R⁻¹ :=
+  IsBLPosteriorMean.unique (isBLPosteriorMean_linearGaussian μ₀ z₀ K H R hKi hRi hSd)
 
 end MathFinLib
