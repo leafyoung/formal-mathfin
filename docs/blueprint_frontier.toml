@@ -809,22 +809,6 @@ family = "insurance"
 core = ["mf-finite-expected-shortfall-reinsurance-minimum"]
 
 [[node]]
-label = "thm:pareto-risk-sharing"
-title = "Borch's theorem: efficient risk sharing"
-statement = "On a finite probability space let n agents with strictly increasing, strictly concave, differentiable utilities u_i share a total endowment S. An allocation Y_1 + … + Y_n = S is Pareto optimal exactly when there are weights α_i > 0 such that α_i u_i'(Y_i) is the same random variable for every i. Then each Y_i is a nondecreasing function of S."
-uses = ["def:expected-utility", "thm:marginal-utility-is-sdf"]
-area = "risk/insurance"
-family = "insurance"
-
-[[node]]
-label = "thm:entropic-risk-sharing"
-title = "Entropic agents share risk in proportion to their tolerance"
-statement = "Let ρ_γ(X) = (1/γ) log E[exp(γX)] be the entropic risk of a loss X. For risk aversions γ_1, …, γ_n > 0 and 1/γ = ∑ 1/γ_i, the least value of ∑ ρ_{γ_i}(X_i) over all ways X = X_1 + … + X_n to split a bounded loss is ρ_γ(X), attained when agent i takes the fraction γ/γ_i of X."
-uses = ["thm:entropic-risk-certainty-equivalent", "def:convex-risk-measure"]
-area = "risk/insurance"
-family = "insurance"
-
-[[node]]
 label = "thm:comonotone-improvement"
 title = "Every split of a risk is improved by a comonotone one"
 statement = "Let an integrable X be split as X = X_1 + … + X_n into integrable parts. There are nondecreasing functions f_1, …, f_n with f_1(x) + … + f_n(x) = x such that each f_i(X) is below X_i in convex order. So agents with law-invariant convex risk measures lose nothing by sharing X through nondecreasing functions of X alone."

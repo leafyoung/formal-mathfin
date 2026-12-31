@@ -158,6 +158,7 @@ import MathFinLib.Choice.Portfolio.RiskParityFOC
 import MathFinLib.Choice.Portfolio.Markowitz
 import MathFinLib.Choice.Portfolio.BehaviouralWellPosedness
 import MathFinLib.Risk.ThinRiskSharing
+import MathFinLib.Risk.RiskSharing
 import MathFinLib.Choice.Portfolio.CAPM
 import MathFinLib.Insurance.BuhlmannCredibility
 import MathFinLib.Insurance.SplitCredibility
@@ -9762,3 +9763,28 @@ attribute [blueprint "thm:deductible-optimal"
   expected shortfall. For integrable losses and indemnities, equal premiums imply equal
   expected retentions when the same injective function of expected indemnity is used. -/)]
   MathFinLib.deductible_convexOrder
+
+attribute [blueprint "thm:pareto-risk-sharing"
+  (title := "Borch's theorem: efficient risk sharing")
+  (uses := ["def:expected-utility", "thm:marginal-utility-is-sdf"])
+  (statement := /-- On a finite probability space with strictly positive state weights, let
+  each agent have a differentiable strictly increasing strictly concave utility $u_i$ on
+  $\mathbb{R}$ and let the split $Y_i$ of the total endowment $S$ be Pareto optimal: feasible,
+  and such that every feasible split making every agent weakly better off in expected utility
+  makes every agent exactly as well off. Then there are weights $\alpha_i > 0$ with
+  $\alpha_i\,u_i'(Y_i\,\omega)$ the same over agents in each state $\omega$
+  (`borch_of_isParetoOptimal`); conversely such weights make a feasible split Pareto optimal
+  (`isParetoOptimal_of_borch`); and under the condition each share $Y_i\,\omega$ is
+  nondecreasing in $S\,\omega$ (`shares_mono_of_borch`). -/)]
+  MathFinLib.RiskSharing.borch_of_isParetoOptimal
+
+attribute [blueprint "thm:entropic-risk-sharing"
+  (title := "Entropic agents share risk in proportion to their tolerance")
+  (uses := ["thm:entropic-risk-certainty-equivalent", "def:convex-risk-measure"])
+  (statement := /-- Let $\rho_\gamma(X) = \gamma^{-1}\log \int e^{\gamma X}\,dP$ be the
+  entropic risk of a loss $X$. For risk aversions $\gamma_i > 0$ with pooled aversion
+  $1/\gamma = \sum_i 1/\gamma_i$, the least value of $\sum_i \rho_{\gamma_i}(X_i)$ over
+  all splits of an essentially bounded loss into essentially bounded parts is
+  $\rho_\gamma(X)$ (`entropicRiskSharing_min`), attained when agent $i$ takes the share
+  $(\gamma/\gamma_i)\,X$ (`entropicRiskSharing_attained`). -/)]
+  MathFinLib.RiskSharing.entropicRiskSharing_min

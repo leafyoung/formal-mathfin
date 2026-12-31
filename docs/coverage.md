@@ -10884,3 +10884,22 @@ Not proved: the universal portfolios of stochastic portfolio theory, short-time 
 and relative arbitrage from market diversity.
 
 Worked example: [TradingWithoutAModel](../MathFinLibExamples/Applications/TradingWithoutAModel.lean).
+
+
+### Pareto and entropic risk sharing (2026-12-31)
+
+`mf-pareto-entropic-risk-sharing` (`MathFinLib/Risk/RiskSharing.lean`) carries both sharing
+results of this entry. `MathFinLib.RiskSharing.entropicRiskSharing_min` bounds the total
+entropic risk of any split of an essentially bounded loss by the entropic risk of the loss at
+the pooled aversion `sharedRiskAversion` (`1/γ = ∑ 1/γᵢ`), through the Gibbs variational
+inequality at the common Esscher tilt; `entropicRiskSharing_attained` shows the shares
+`(γ/γᵢ) • X` attain the bound exactly. `borch_of_isParetoOptimal` produces positive weights
+`αᵢ` with `αᵢ uᵢ′(Yᵢ ω)` state-common from Pareto optimality on a finite space with strictly
+positive state weights — the transfer is two-state at a compensating ratio, no separation
+theorem; `isParetoOptimal_of_borch` is the converse (tangent-line inequality); and
+`shares_mono_of_borch` makes every share nondecreasing in the total endowment under the
+condition, and `isParetoOptimal_entropicSplit` ties the two halves together: for exponential
+utilities the entropic-optimal split `(γ/γᵢ) • X` is Pareto optimal. Corpus: 1691 → 1692
+results; proved-in-full count rises by one. Not proved: the
+comonotone-improvement companion (frontier `thm:comonotone-improvement`, statement 3 of the
+issue's source list) and utility domains bounded below.

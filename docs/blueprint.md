@@ -577,6 +577,7 @@ graph TD
   emeryComplete["The integrators are complete in the semimartingale topology"]:::proved
   empiricalCdfStrongLaw["Strong law for the empirical distribution function"]:::proved
   entropicLeastPenalty["The least penalty of the entropic risk measure"]:::proved
+  entropicRiskSharing["Entropic agents share risk in proportion to their tolerance"]:::proved
   entropyMomentConstraints["Least entropy under countably many moment constraints"]:::proved
   esConvexOrder["Expected shortfall respects convex order"]:::proved
   eulerAllocation["Euler allocation of Gaussian value at risk"]:::proved
@@ -623,6 +624,7 @@ graph TD
   noArbitrageJumps["A local pricing law excludes arbitrage when prices jump"]:::proved
   oneDateMarket["The one-date market and its pricing measures"]:::proved
   oneLawReplication["Testing exact admissible replication at a single price"]:::proved
+  paretoRiskSharing["Borch's theorem: efficient risk sharing"]:::proved
   perronFrobeniusMarkov["Ergodicity of a finite irreducible Markov chain"]:::proved
   poissonRuin["Lundberg's inequality from Poisson arrivals"]:::proved
   potentialsOptimalExponentialHedge["Schrödinger potentials are the optimal portfolio for exponential utility"]:::proved
@@ -834,7 +836,6 @@ graph TD
   spxVixRationalBookCertificate["Exact rational data can certify an SPX/VIX bid conflict"]:::proved
   superhedgingPolar["Superhedged claims and pricing densities are polar to each other"]:::proved
   yamadaWatanabe["Pathwise uniqueness implies uniqueness in law"]:::proved
-  consumptionInvestmentDuality["Utility duality for consumption with a stochastic clock"]:::proved
   indifferencePriceSuperhedgingLimit["The indifference price for large risk aversion"]:::proved
   itoFormulaPredictableCoefficients["Itô's formula for predictable coefficients on an open set"]:::proved
   jumpRiskPremium["The premium for jump risk in a jump-diffusion"]:::proved
@@ -854,6 +855,7 @@ graph TD
   americanPutPremiumIntegral["The early-exercise premium of the American put"]:::proved
   americanPutSmoothFit["Smooth fit for the American put"]:::proved
   americanSuperhedgingDuality["The upper exercise price is the attained least hedge capital"]:::proved
+  consumptionInvestmentDuality["Utility duality for consumption with a stochastic clock"]:::proved
   dupireZeroRates["Dupire's formula at zero rates, from the conditional local variance"]:::proved
   dynkinFormulaBoundedItoProcess["Dynkin's formula for a bounded Itô process"]:::proved
   finiteClockLocalDeflatorUtility["Finite stochastic-clock utility duality under local martingale deflators"]:::proved
@@ -1267,7 +1269,6 @@ graph TD
     dividendRatcheting["Dividends that may never be cut"]:::frontier
     dividendValueViscosity["The value of the dividend problem as the smallest supersolution"]:::frontier
     dualDividendBarrierOptimality["Barrier strategies with a surplus-dependent cost in the dual model"]:::frontier
-    entropicRiskSharing["Entropic agents share risk in proportion to their tolerance"]:::frontier
     exactRuinProbability["The exact ruin probability, and when ruin is certain"]:::frontier
     excessOfLossOptimal["Excess of loss is the optimal dynamic reinsurance for exponential utility"]:::frontier
     leastRuinDiffusion["The least ruin probability of a controlled diffusion"]:::frontier
@@ -1275,7 +1276,6 @@ graph TD
     lifetimeRuinInvestment["The least probability of lifetime ruin (Young)"]:::frontier
     mertonLifeInsurance["Optimal consumption, investment and life insurance (Richard, Pliska–Ye)"]:::frontier
     multidimensionalDividendBoundary["Optimal dividends of several insurers on the free boundary"]:::frontier
-    paretoRiskSharing["Borch's theorem: efficient risk sharing"]:::frontier
     reinsuranceLayers["Optimal reinsurance under distortion risk measures, layer by layer"]:::frontier
     ruinDiffusionApproximation["The diffusion approximation of the ruin probability, with a rate"]:::frontier
     ruinInterestReinsurance["Ruin with interest and reinsurance"]:::frontier
@@ -2585,6 +2585,10 @@ graph TD
   entropicRisk --> entropicLeastPenalty
   convexRiskRepresentation --> entropicLeastPenalty
   entropicGibbsGap --> entropicLeastPenalty
+  convexRiskMeasure --> entropicRiskSharing
+  entropicRisk --> entropicRiskSharing
+  entropicGibbsGap --> entropicRiskSharing
+  entropicRiskCertaintyEquivalent --> entropicRiskSharing
   entropyProjection --> entropyMomentConstraints
   csiszarInequality --> entropyMomentConstraints
   entropyProjection --> entropyMomentConstraints
@@ -2824,6 +2828,8 @@ graph TD
   nflvr --> oneLawReplication
   continuousNflvr --> oneLawReplication
   krepsYan --> oneLawReplication
+  expectedUtility --> paretoRiskSharing
+  marginalUtilityIsSdf --> paretoRiskSharing
   finiteStationaryDistribution --> perronFrobeniusMarkov
   markovPathMeasure --> perronFrobeniusMarkov
   finiteChainVisitConvergence --> perronFrobeniusMarkov
@@ -4511,10 +4517,6 @@ graph TD
   sdeWeakSolution --> yamadaWatanabe
   simpleItoIntegral --> yamadaWatanabe
   isometryExtension --> yamadaWatanabe
-  bipolarL0 --> consumptionInvestmentDuality
-  changeOfNumeraire --> consumptionInvestmentDuality
-  optionalDecompositionJumps --> consumptionInvestmentDuality
-  randomInadaUtilityDuality --> consumptionInvestmentDuality
   emeryTopology --> indifferencePriceSuperhedgingLimit
   entropicRisk --> indifferencePriceSuperhedgingLimit
   entropyProjection --> indifferencePriceSuperhedgingLimit
@@ -4834,6 +4836,36 @@ graph TD
   snellEnvelopeContinuous --> americanSuperhedgingDuality
   vectorIntegralClosed --> americanSuperhedgingDuality
   wealthProcessesEmery --> americanSuperhedgingDuality
+  compensator --> consumptionInvestmentDuality
+  densityProcess --> consumptionInvestmentDuality
+  emeryTopology --> consumptionInvestmentDuality
+  integralOperator --> consumptionInvestmentDuality
+  localMartingale --> consumptionInvestmentDuality
+  pathCovariation --> consumptionInvestmentDuality
+  quadraticCovariation --> consumptionInvestmentDuality
+  sigmaMartingale --> consumptionInvestmentDuality
+  stochasticExponential --> consumptionInvestmentDuality
+  stochasticIntegralGeneral --> consumptionInvestmentDuality
+  utilityConjugate --> consumptionInvestmentDuality
+  bichtelerDellacherie --> consumptionInvestmentDuality
+  bipolarL0 --> consumptionInvestmentDuality
+  changeOfNumeraire --> consumptionInvestmentDuality
+  compensator --> consumptionInvestmentDuality
+  delbaenSchachermayerSigma --> consumptionInvestmentDuality
+  jumpIntegralLocalMartingale --> consumptionInvestmentDuality
+  krepsYan --> consumptionInvestmentDuality
+  localMartingaleIntegrator --> consumptionInvestmentDuality
+  optionalDecompositionJumps --> consumptionInvestmentDuality
+  productRuleJumps --> consumptionInvestmentDuality
+  quadraticCovariation --> consumptionInvestmentDuality
+  randomInadaUtilityDuality --> consumptionInvestmentDuality
+  semimartingaleSmoothImage --> consumptionInvestmentDuality
+  specialSemimartingale --> consumptionInvestmentDuality
+  stochasticExponentialEquation --> consumptionInvestmentDuality
+  tightWealthMaximal --> consumptionInvestmentDuality
+  unboundedJumpSuperhedging --> consumptionInvestmentDuality
+  vectorIntegralClosed --> consumptionInvestmentDuality
+  wealthProcessesEmery --> consumptionInvestmentDuality
   brownianFamily --> dupireZeroRates
   brownianMotion --> dupireZeroRates
   callTransform --> dupireZeroRates
@@ -6540,8 +6572,6 @@ graph TD
   robustAsymptoticGrowth --> eigenMeasureRobustClass
   brownianFamily --> ellipticPlanarMartingaleHitsPoints
   stochasticIntegralGeneral --> ellipticPlanarMartingaleHitsPoints
-  entropicRiskCertaintyEquivalent --> entropicRiskSharing
-  convexRiskMeasure --> entropicRiskSharing
   entropicLeastPenalty --> entropyBallWorstCase
   entropicGibbsGap --> entropyBallWorstCase
   relativeArbitrageVolatility --> entropyVolatileArbitrageHorizon
@@ -6947,8 +6977,6 @@ graph TD
   quantileElicitability --> osbandPrinciple
   itoFormulaC2 --> ouOptimalEntryExit
   brownianMotion --> ouOptimalEntryExit
-  expectedUtility --> paretoRiskSharing
-  marginalUtilityIsSdf --> paretoRiskSharing
   valueAtRisk --> paretoVarSuperadditivity
   quantile --> paretoVarSuperadditivity
   generalizedPareto --> paretoVarSuperadditivity
@@ -7795,6 +7823,7 @@ graph TD
 | `thm:emery-complete` The integrators are complete in the semimartingale topology | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aemery-complete%22%20in%3Abody) |
 | `thm:empirical-cdf-strong-law` Strong law for the empirical distribution function | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aempirical-cdf-strong-law%22%20in%3Abody) |
 | `thm:entropic-least-penalty` The least penalty of the entropic risk measure | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropic-least-penalty%22%20in%3Abody) |
+| `thm:entropic-risk-sharing` Entropic agents share risk in proportion to their tolerance | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropic-risk-sharing%22%20in%3Abody) |
 | `thm:entropy-moment-constraints` Least entropy under countably many moment constraints | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropy-moment-constraints%22%20in%3Abody) |
 | `thm:es-convex-order` Expected shortfall respects convex order | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aes-convex-order%22%20in%3Abody) |
 | `thm:euler-allocation` Euler allocation of Gaussian value at risk | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aeuler-allocation%22%20in%3Abody) |
@@ -7841,6 +7870,7 @@ graph TD
 | `thm:no-arbitrage-jumps` A local pricing law excludes arbitrage when prices jump | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Ano-arbitrage-jumps%22%20in%3Abody) |
 | `thm:one-date-market` The one-date market and its pricing measures | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aone-date-market%22%20in%3Abody) |
 | `thm:one-law-replication` Testing exact admissible replication at a single price | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aone-law-replication%22%20in%3Abody) |
+| `thm:pareto-risk-sharing` Borch's theorem: efficient risk sharing | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apareto-risk-sharing%22%20in%3Abody) |
 | `thm:perron-frobenius-markov` Ergodicity of a finite irreducible Markov chain | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aperron-frobenius-markov%22%20in%3Abody) |
 | `thm:poisson-ruin` Lundberg's inequality from Poisson arrivals | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apoisson-ruin%22%20in%3Abody) |
 | `thm:potentials-optimal-exponential-hedge` Schrödinger potentials are the optimal portfolio for exponential utility | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apotentials-optimal-exponential-hedge%22%20in%3Abody) |
@@ -8052,7 +8082,6 @@ graph TD
 | `thm:spx-vix-rational-book-certificate` Exact rational data can certify an SPX/VIX bid conflict | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aspx-vix-rational-book-certificate%22%20in%3Abody) |
 | `thm:superhedging-polar` Superhedged claims and pricing densities are polar to each other | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asuperhedging-polar%22%20in%3Abody) |
 | `thm:yamada-watanabe` Pathwise uniqueness implies uniqueness in law | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Ayamada-watanabe%22%20in%3Abody) |
-| `thm:consumption-investment-duality` Utility duality for consumption with a stochastic clock | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aconsumption-investment-duality%22%20in%3Abody) |
 | `thm:indifference-price-superhedging-limit` The indifference price for large risk aversion | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aindifference-price-superhedging-limit%22%20in%3Abody) |
 | `thm:ito-formula-predictable-coefficients` Itô's formula for predictable coefficients on an open set | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aito-formula-predictable-coefficients%22%20in%3Abody) |
 | `thm:jump-risk-premium` The premium for jump risk in a jump-diffusion | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Ajump-risk-premium%22%20in%3Abody) |
@@ -8072,6 +8101,7 @@ graph TD
 | `thm:american-put-premium-integral` The early-exercise premium of the American put | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aamerican-put-premium-integral%22%20in%3Abody) |
 | `thm:american-put-smooth-fit` Smooth fit for the American put | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aamerican-put-smooth-fit%22%20in%3Abody) |
 | `thm:american-superhedging-duality` The upper exercise price is the attained least hedge capital | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aamerican-superhedging-duality%22%20in%3Abody) |
+| `thm:consumption-investment-duality` Utility duality for consumption with a stochastic clock | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aconsumption-investment-duality%22%20in%3Abody) |
 | `thm:dupire-zero-rates` Dupire's formula at zero rates, from the conditional local variance | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Adupire-zero-rates%22%20in%3Abody) |
 | `thm:dynkin-formula-bounded-ito-process` Dynkin's formula for a bounded Itô process | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Adynkin-formula-bounded-ito-process%22%20in%3Abody) |
 | `thm:finite-clock-local-deflator-utility` Finite stochastic-clock utility duality under local martingale deflators | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Afinite-clock-local-deflator-utility%22%20in%3Abody) |
@@ -8359,7 +8389,6 @@ graph TD
 | `thm:eigen-measure-robust-class` The eigenfunction measure and the robust class | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aeigen-measure-robust-class%22%20in%3Abody) |
 | `thm:eisenberg-noe-clearing` Clearing payments in a network of liabilities (Eisenberg-Noe, Rogers-Veraart) | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aeisenberg-noe-clearing%22%20in%3Abody) |
 | `thm:elliptic-planar-martingale-hits-points` A uniformly elliptic planar martingale can hit a given point | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aelliptic-planar-martingale-hits-points%22%20in%3Abody) |
-| `thm:entropic-risk-sharing` Entropic agents share risk in proportion to their tolerance | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropic-risk-sharing%22%20in%3Abody) |
 | `thm:entropy-ball-worst-case` The worst expected loss over a relative-entropy ball | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropy-ball-worst-case%22%20in%3Abody) |
 | `thm:entropy-volatile-arbitrage-horizon` Critical horizon in entropy-volatile markets | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropy-volatile-arbitrage-horizon%22%20in%3Abody) |
 | `thm:epstein-zin-merton` Merton's problem with Epstein–Zin utility | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aepstein-zin-merton%22%20in%3Abody) |
@@ -8558,7 +8587,6 @@ graph TD
 | `thm:order-queue-fluid-limit` The fluid limit of the best queues and of the place of an order in its queue | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aorder-queue-fluid-limit%22%20in%3Abody) |
 | `thm:osband-principle` Osband's principle for consistent scores | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aosband-principle%22%20in%3Abody) |
 | `thm:ou-optimal-entry-exit` When to buy and when to sell a mean-reverting spread | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aou-optimal-entry-exit%22%20in%3Abody) |
-| `thm:pareto-risk-sharing` Borch's theorem: efficient risk sharing | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apareto-risk-sharing%22%20in%3Abody) |
 | `thm:pareto-var-superadditivity` Value-at-Risk of independent infinite-mean Pareto losses | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apareto-var-superadditivity%22%20in%3Abody) |
 | `thm:pareto-weighted-sum-riskmetrics` Pareto allocations and weighted-sum optima | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apareto-weighted-sum-riskmetrics%22%20in%3Abody) |
 | `thm:pathwise-superhedging-duality` Pathwise superhedging duality for continuous price paths | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apathwise-superhedging-duality%22%20in%3Abody) |

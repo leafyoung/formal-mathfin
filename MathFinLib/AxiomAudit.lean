@@ -12139,4 +12139,41 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.deductible_convexOrder
 
+
+/-! ### Pareto and entropic risk sharing (2026-12-31) -/
+
+/-- info: 'MathFinLib.RiskSharing.entropicRiskSharing_min' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.RiskSharing.entropicRiskSharing_min
+
+
+/-- info: 'MathFinLib.RiskSharing.entropicRiskSharing_attained' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.RiskSharing.entropicRiskSharing_attained
+
+
+/-- info: 'MathFinLib.RiskSharing.isParetoOptimal_of_borch' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.RiskSharing.isParetoOptimal_of_borch
+
+
+/-- info: 'MathFinLib.RiskSharing.borch_of_isParetoOptimal' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.RiskSharing.borch_of_isParetoOptimal
+
+
+/-- info: 'MathFinLib.RiskSharing.shares_mono_of_borch' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.RiskSharing.shares_mono_of_borch
+
+/-- info: 'MathFinLib.RiskSharing.isParetoOptimal_entropicSplit' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.RiskSharing.isParetoOptimal_entropicSplit
+
 end MathFinLib.AxiomAudit

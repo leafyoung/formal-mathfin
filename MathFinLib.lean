@@ -1827,6 +1827,8 @@ public import MathFinLib.Choice.Portfolio.MertonPortfolio
 public import MathFinLib.Choice.Portfolio.BehaviouralWellPosedness
 -- The thin risk-sharing market has exactly one Nash equilibrium, MF-OP-087
 public import MathFinLib.Risk.ThinRiskSharing
+-- Borch's theorem for Pareto optimal splits and the least total entropic risk of a split
+public import MathFinLib.Risk.RiskSharing
 public import MathFinLib.Choice.Performance.Ratios
 public import MathFinLib.Choice.Performance.RatiosExtended
 public import MathFinLib.Choice.Performance.BacktestStatistics

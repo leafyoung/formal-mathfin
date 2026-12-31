@@ -51,17 +51,21 @@ no separation theorem is used. Under the condition each share rises with the tot
   weights, Pareto optimality implies the marginal-utility condition.
 * `MathFinLib.RiskSharing.shares_mono_of_borch`: under the condition, each share is nondecreasing
   in the total endowment.
+* `MathFinLib.RiskSharing.isParetoOptimal_entropicSplit`: the two halves meet — for exponential
+  utilities `uᵢ x = -exp (-γᵢ x)` the entropic-optimal split `(γ/γᵢ) • X` is Pareto optimal.
 
 ## References
 
-* [P. Barrieu, N. El Karoui, *Inf-convolution of risk measures and optimizing risk transfer*][BarrieuElKaroui2005], §4
+* [P. Barrieu, N. El Karoui, *Inf-convolution of risk measures and optimizing risk
+  transfer*][BarrieuElKaroui2005], §4
 * [K. Borch, *Equilibrium in a reinsurance market*][Borch1962], §3
-* [J. Niakh, *Aggregation of risk utilities and tempered stable inf-convolution*][Niakh2023], Thm 2.5
+* [F. Niakh, *A fixed point approach for computing actuarially fair Pareto optimal
+  risk-sharing rules*][Niakh2023] (arXiv:2303.05421), Thm 2.5
 
 ## Tags
 
 risk sharing, Pareto optimality, Borch theorem, entropic risk measure, inf-convolution,
-MSC 91B30, MSC 91G70, JEL G22, JEL D81
+MSC 91G70, JEL G22, JEL D81
 -/
 
 @[expose] public section
@@ -81,17 +85,17 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 /-- The **pooled risk aversion** of agents with risk aversions `γ i > 0`: `1/γ = ∑ 1/γᵢ`. -/
 noncomputable def sharedRiskAversion (γ : ι → ℝ) : ℝ := (∑ i, (γ i)⁻¹)⁻¹
 
-private theorem sum_inv_pos (γ : ι → ℝ) (hγ : ∀ i, 0 < γ i) : 0 < ∑ i, (γ i)⁻¹ := by
+theorem sharedRiskAversion_pos (γ : ι → ℝ) (hγ : ∀ i, 0 < γ i) : 0 < sharedRiskAversion γ := by
   obtain ⟨i₀⟩ : Nonempty ι := inferInstance
-  exact Finset.sum_pos' (fun i _ => (inv_pos.2 (hγ i)).le)
-    ⟨i₀, Finset.mem_univ i₀, inv_pos.2 (hγ i₀)⟩
-
-theorem sharedRiskAversion_pos (γ : ι → ℝ) (hγ : ∀ i, 0 < γ i) : 0 < sharedRiskAversion γ :=
-  inv_pos.2 (sum_inv_pos γ hγ)
+  refine inv_pos.2 (Finset.sum_pos' (fun i _ => (inv_pos.2 (hγ i)).le)
+    ⟨i₀, Finset.mem_univ i₀, inv_pos.2 (hγ i₀)⟩)
 
 theorem sharedRiskAversion_mul_sum (γ : ι → ℝ) (hγ : ∀ i, 0 < γ i) :
     sharedRiskAversion γ * ∑ i, (γ i)⁻¹ = 1 := by
-  rw [sharedRiskAversion, inv_mul_cancel₀ (ne_of_gt (sum_inv_pos γ hγ))]
+  rw [sharedRiskAversion]
+  obtain ⟨i₀⟩ : Nonempty ι := inferInstance
+  exact inv_mul_cancel₀ (ne_of_gt (Finset.sum_pos' (fun i _ => (inv_pos.2 (hγ i)).le)
+    ⟨i₀, Finset.mem_univ i₀, inv_pos.2 (hγ i₀)⟩))
 
 omit [IsProbabilityMeasure P] in
 /-- Entropic risk does not see changes on a null set. -/
@@ -152,11 +156,13 @@ theorem entropicRiskSharing_min (γ : ι → ℝ) (hγ : ∀ i, 0 < γ i) (X : L
   have htotal : ∑ i, ((∫ ω, (Xs i : Ω → ℝ) ω ∂(P.tilted fun ω ↦ sharedRiskAversion γ * X ω))
         - (γ i)⁻¹ * (klDiv (P.tilted fun ω ↦ sharedRiskAversion γ * X ω) P).toReal)
       = ∫ ω, (X : Ω → ℝ) ω ∂(P.tilted fun ω ↦ sharedRiskAversion γ * X ω)
-        - (sharedRiskAversion γ)⁻¹ * (klDiv (P.tilted fun ω ↦ sharedRiskAversion γ * X ω) P).toReal := by
+        - (sharedRiskAversion γ)⁻¹
+          * (klDiv (P.tilted fun ω ↦ sharedRiskAversion γ * X ω) P).toReal := by
     rw [Finset.sum_sub_distrib, hint, ← Finset.sum_mul, hinv]
   calc entropicRisk X P (sharedRiskAversion γ)
       = ∫ ω, (X : Ω → ℝ) ω ∂(P.tilted fun ω ↦ sharedRiskAversion γ * X ω)
-          - (sharedRiskAversion γ)⁻¹ * (klDiv (P.tilted fun ω ↦ sharedRiskAversion γ * X ω) P).toReal :=
+          - (sharedRiskAversion γ)⁻¹
+            * (klDiv (P.tilted fun ω ↦ sharedRiskAversion γ * X ω) P).toReal :=
         heq.symm
     _ = ∑ i, ((∫ ω, (Xs i : Ω → ℝ) ω ∂(P.tilted fun ω ↦ sharedRiskAversion γ * X ω))
           - (γ i)⁻¹ * (klDiv (P.tilted fun ω ↦ sharedRiskAversion γ * X ω) P).toReal) := htotal.symm
@@ -184,7 +190,7 @@ omit [Fintype Ω] [Fintype ι] [Nonempty ι] in
 /-- The marginal utility of a Borch agent is strictly positive everywhere: a strictly
 increasing strictly concave differentiable utility has neither a flat nor a decreasing
 stretch. -/
-theorem deriv_pos {u : ι → ℝ → ℝ} (hu : IsUtilityProfile u) (i : ι) (x : ℝ) :
+private theorem deriv_pos {u : ι → ℝ → ℝ} (hu : IsUtilityProfile u) (i : ι) (x : ℝ) :
     0 < deriv (u i) x := by
   have h1 : slope (u i) x (x + 1) < deriv (u i) x :=
     (hu.strictConcave i).slope_lt_deriv (Set.mem_univ x) (Set.mem_univ (x + 1)) (by linarith)
@@ -222,35 +228,6 @@ private theorem tangent_bound {u : ι → ℝ → ℝ} (hu : IsUtilityProfile u)
     have hxz : 0 < z - x := by linarith
     have hprod : deriv (u i) x * (z - x) = deriv (u i) x * z - deriv (u i) x * x := by ring
     linarith [(div_le_iff₀ hxz).mp hs, hprod]
-
-omit [Fintype Ω] [Fintype ι] [Nonempty ι] in
-/-- A positive derivative at `0` makes a real function strictly larger just to the right of
-`0`. -/
-private theorem exists_pos_deriv_gain {f : ℝ → ℝ} {D : ℝ} (hf : HasDerivAt f D 0) (hD : 0 < D) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ h, 0 < h → h < δ → 0 < f h - f 0 := by
-  have hD2 : 0 < D / 2 := by linarith
-  have hq : Tendsto (slope f 0) (𝓝 0 ⊓ 𝓟 {(0:ℝ)}ᶜ) (𝓝 D) :=
-    hasDerivAtFilter_iff_tendsto_slope.1 hf
-  have hr : Tendsto (slope f 0) (𝓝[(Set.Ioi (0:ℝ))] 0) (𝓝 D) :=
-    hq.mono_left (inf_le_inf le_rfl (Filter.principal_mono.2 fun x hx => ne_of_gt hx))
-  have hev : ∀ᶠ h in 𝓝[(Set.Ioi (0:ℝ))] 0, slope f 0 h ∈ Set.Ioi (D / 2) :=
-    hr.eventually (Ioi_mem_nhds (show (D:ℝ) / 2 < D by linarith))
-  rw [eventually_nhdsWithin_iff] at hev
-  obtain ⟨ε, hε, hε'⟩ := Metric.eventually_nhds_iff.1 hev
-  refine ⟨min ε (1:ℝ), by positivity, ?_⟩
-  intro h hh hhlt
-  have hdist : dist h 0 < ε := by
-    rw [Real.dist_eq, abs_of_pos (show (0:ℝ) < h - 0 by linarith)]
-    have hmin := min_le_left ε (1:ℝ)
-    linarith
-  have h1 : D / 2 < (f h - f 0) / h := by
-    have hmem := hε' hdist hh
-    rw [slope_def_field, sub_zero] at hmem
-    exact Set.mem_Ioi.mp hmem
-  have h3 : 0 < h * (D / 2) := mul_pos hh hD2
-  have h4 := mul_lt_mul_of_pos_left h1 hh
-  rw [mul_div_cancel₀ (f h - f 0) (ne_of_gt hh)] at h4
-  linarith
 
 omit [Nonempty ι] in
 /-- A feasible allocation `Y` of the endowment `S` is **Pareto optimal** when no other feasible
@@ -483,6 +460,33 @@ private theorem exists_strictImprovement_of_minor {u : ι → ℝ → ℝ} (hu :
       ring
     rw [hform]
     exact div_pos (mul_pos (mul_pos (deriv_pos hu i₀ (Y i₀ ω₀)) (hp ω)) hdiff) two_pos
+  have exists_pos_deriv_gain : ∀ {f : ℝ → ℝ} {D : ℝ},
+      HasDerivAt f D 0 → 0 < D →
+      ∃ δ : ℝ, 0 < δ ∧ ∀ h, 0 < h → h < δ → 0 < f h - f 0 := by
+    intro f D hf hD
+    have hD2 : 0 < D / 2 := by linarith
+    have hq : Tendsto (slope f 0) (𝓝 0 ⊓ 𝓟 {(0:ℝ)}ᶜ) (𝓝 D) :=
+      hasDerivAtFilter_iff_tendsto_slope.1 hf
+    have hr : Tendsto (slope f 0) (𝓝[(Set.Ioi (0:ℝ))] 0) (𝓝 D) :=
+      hq.mono_left (inf_le_inf le_rfl (Filter.principal_mono.2 fun x hx => ne_of_gt hx))
+    have hev : ∀ᶠ h in 𝓝[(Set.Ioi (0:ℝ))] 0, slope f 0 h ∈ Set.Ioi (D / 2) :=
+      hr.eventually (Ioi_mem_nhds (show (D:ℝ) / 2 < D by linarith))
+    rw [eventually_nhdsWithin_iff] at hev
+    obtain ⟨ε, hε, hε'⟩ := Metric.eventually_nhds_iff.1 hev
+    refine ⟨min ε (1:ℝ), by positivity, ?_⟩
+    intro h hh hhlt
+    have hdist : dist h 0 < ε := by
+      rw [Real.dist_eq, abs_of_pos (show (0:ℝ) < h - 0 by linarith)]
+      have hmin := min_le_left ε (1:ℝ)
+      linarith
+    have h1 : D / 2 < (f h - f 0) / h := by
+      have hmem := hε' hdist hh
+      rw [slope_def_field, sub_zero] at hmem
+      exact Set.mem_Ioi.mp hmem
+    have h3 : 0 < h * (D / 2) := mul_pos hh hD2
+    have h4 := mul_lt_mul_of_pos_left h1 hh
+    rw [mul_div_cancel₀ (f h - f 0) (ne_of_gt hh)] at h4
+    linarith
   obtain ⟨δi, hδi, hgaini⟩ := exists_pos_deriv_gain (hGk i) hDi
   obtain ⟨δ0, hδ0, hgain0⟩ := exists_pos_deriv_gain (hGk i₀) hDi₀
   refine ⟨fun k σ => Y k σ + c k σ * (min δi δ0 / 2), fun σ => hfeas _ σ, ?_, ?_, ?_⟩
@@ -574,16 +578,16 @@ theorem borch_of_isParetoOptimal {u : ι → ℝ → ℝ} (hu : IsUtilityProfile
       exists_strictImprovement_of_minor hu hp hY.feasible hki₀ hσω hgt
     exact absurd (hY.noImprovement Z hZf hZd k) (by linarith)
 
-omit [Fintype Ω] in
-/-- **Borch's theorem, monotone shares**: under the marginal-utility condition each share is
-nondecreasing in the total endowment — the finite-space form of "each `Yᵢ` is a nondecreasing
-function of `S`". -/
-theorem shares_mono_of_borch {u : ι → ℝ → ℝ} (hu : IsUtilityProfile u) {S : Ω → ℝ}
-    {Y : ι → Ω → ℝ} (hY : ∀ ω, ∑ i, Y i ω = S ω)
-    (hborch : ∃ α : ι → ℝ, (∀ i, 0 < α i) ∧ ∃ lam : Ω → ℝ,
-      ∀ i ω, α i * deriv (u i) (Y i ω) = lam ω) (i : ι) :
+/-- **Borch's theorem, monotone shares**: a Pareto optimal allocation shares the endowment
+monotonically — the finite-space form of "each `Yᵢ` is a nondecreasing function of `S`".
+Pareto optimality produces the marginal-utility representative (`borch_of_isParetoOptimal`),
+and under it each share is nondecreasing in the total endowment: the common value `lam` is
+the channel, and the strict antitonicity of `uᵢ'` does the rest. -/
+theorem shares_mono_of_borch {u : ι → ℝ → ℝ} (hu : IsUtilityProfile u) {p : Ω → ℝ}
+    (hp : ∀ ω, 0 < p ω) {S : Ω → ℝ} {Y : ι → Ω → ℝ}
+    (hY : IsParetoOptimal u p S Y) (i : ι) :
     ∀ ω ω' : Ω, S ω ≤ S ω' → Y i ω ≤ Y i ω' := by
-  obtain ⟨α, hαpos, lam, hlam⟩ := hborch
+  obtain ⟨α, hαpos, lam, hlam⟩ := borch_of_isParetoOptimal hu hp hY
   have hderiv_eq (k : ι) (hσ : Ω) : deriv (u k) (Y k hσ) = lam hσ / α k := by
     rw [eq_div_iff (ne_of_gt (hαpos k)), mul_comm]
     exact hlam k hσ
@@ -605,7 +609,7 @@ theorem shares_mono_of_borch {u : ι → ℝ → ℝ} (hu : IsUtilityProfile u) 
     have hsum : ∑ k, Y k σ' > ∑ k, Y k σ :=
       Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty
         (fun (k : ι) (_ : k ∈ Finset.univ) => hltChain σ σ' hcon k)
-    rw [hY σ, hY σ'] at hsum
+    rw [hY.feasible σ, hY.feasible σ'] at hsum
     linarith
   intro ω ω' hS
   rcases lt_or_eq_of_le hS with hlt | heq
@@ -624,7 +628,7 @@ theorem shares_mono_of_borch {u : ι → ℝ → ℝ} (hu : IsUtilityProfile u) 
         have hsum : ∑ k, Y k ω' < ∑ k, Y k ω :=
           Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty
             (fun (k : ι) (_ : k ∈ Finset.univ) => hltChain ω' ω hlt k)
-        rw [hY ω', hY ω] at hsum
+        rw [hY.feasible ω', hY.feasible ω] at hsum
         rw [heq] at hsum
         linarith
       · exact hlamq
@@ -632,7 +636,7 @@ theorem shares_mono_of_borch {u : ι → ℝ → ℝ} (hu : IsUtilityProfile u) 
         have hsum : ∑ k, Y k ω < ∑ k, Y k ω' :=
           Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty
             (fun (k : ι) (_ : k ∈ Finset.univ) => hltChain ω ω' hgt k)
-        rw [hY ω, hY ω'] at hsum
+        rw [hY.feasible ω, hY.feasible ω'] at hsum
         rw [← heq] at hsum
         linarith
     have hd : deriv (u i) (Y i ω) = deriv (u i) (Y i ω') := by
@@ -642,6 +646,76 @@ theorem shares_mono_of_borch {u : ι → ℝ → ℝ} (hu : IsUtilityProfile u) 
     · exact le_of_eq hh
     · exact absurd (deriv_strictAnti hu i hh) (by linarith)
 
+/-- **Exponential agents share the entropic way**: on a finite space with strictly positive
+state weights, the split `Yᵢ = (γ/γᵢ) • X` — the one that attains the least total entropic
+risk — is Pareto optimal for the exponential utilities `uᵢ x = -exp (-γᵢ x)`, with the total
+`X` as the endowment. The utility profile is proved inline; the weights are `(γᵢ)⁻¹`, for
+which `(γᵢ)⁻¹ uᵢ'(Yᵢ ω) = exp (-γ X ω)` is the same over agents in each state. With
+`entropicRiskSharing_attained` this ties the two halves of the module together: the entropic
+sharing rule of exponential agents is an actual Pareto optimum. -/
+theorem isParetoOptimal_entropicSplit {ι : Type*} [Fintype ι] [Nonempty ι] {Ω : Type*}
+    [Fintype Ω] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    (p : Ω → ℝ) (hp : ∀ ω, 0 < p ω) (γ : ι → ℝ) (hγ : ∀ i, 0 < γ i) (X : Lp ℝ ∞ P) :
+    IsParetoOptimal (fun i x => -exp (-γ i * x)) p (X : Ω → ℝ)
+      (fun i ω => sharedRiskAversion γ / γ i * (X : Ω → ℝ) ω) ∧
+    ∑ i, entropicRisk ((sharedRiskAversion γ / γ i) • X) P (γ i)
+      = entropicRisk X P (sharedRiskAversion γ) := by
+  refine ⟨?_, entropicRiskSharing_attained γ hγ X⟩
+  have hfeas : ∀ ω, ∑ i, sharedRiskAversion γ / γ i * (X : Ω → ℝ) ω = (X : Ω → ℝ) ω := by
+    intro ω
+    rw [← Finset.sum_mul]
+    have hcoef : ∑ i, (sharedRiskAversion γ / γ i) = 1 := by
+      rw [Finset.sum_congr rfl fun i (_ : i ∈ univ) => div_eq_mul_inv _ _,
+        ← Finset.mul_sum, sharedRiskAversion_mul_sum γ hγ]
+    rw [hcoef, one_mul]
+  have hprof : IsUtilityProfile (fun i x => -exp (-γ i * x)) :=
+    ⟨fun i => (differentiable_exp.comp (differentiable_id.const_mul (-γ i))).neg,
+      fun i x y hxy => by
+        have hexp : exp (-γ i * y) < exp (-γ i * x) :=
+          Real.exp_lt_exp.mpr (by linarith [mul_lt_mul_of_pos_right hxy (hγ i)])
+        exact neg_lt_neg hexp,
+      fun i => by
+        have haff : ConvexOn ℝ (Set.univ : Set ℝ) (fun x => -γ i * x) := by
+          refine ⟨convex_univ, ?_⟩
+          intro x _ y _ a b ha hb hab
+          simp only [smul_eq_mul]
+          calc -γ i * (a * x + b * y)
+              = a * (-γ i * x) + b * (-γ i * y) := by ring
+            _ ≤ a * (-γ i * x) + b * (-γ i * y) := le_refl _
+        have hconvImage : Convex ℝ ((fun x => -γ i * x) '' (Set.univ : Set ℝ)) := by
+          rw [Set.image_univ_of_surjective (fun y => ⟨-y / γ i, by
+            have hne : γ i ≠ 0 := ne_of_gt (hγ i)
+            field_simp⟩)]
+          exact convex_univ
+        have hscExp : StrictConvexOn ℝ (Set.univ : Set ℝ) (fun x => exp (-γ i * x)) :=
+          strictConvexOn_exp.subset (Set.subset_univ _) hconvImage |>.comp_convexOn haff
+            (Real.exp_strictMono.monotone.monotoneOn
+              ((fun x => -γ i * x) '' (Set.univ : Set ℝ)))
+            (fun a _ b _ h => by
+              have hh : -γ i * a = -γ i * b := h
+              exact mul_left_cancel₀ (by linarith [hγ i]) hh)
+        exact StrictConvexOn.neg hscExp⟩
+  refine isParetoOptimal_of_borch hprof hp hfeas
+    ⟨fun i => (γ i)⁻¹, fun i => inv_pos.2 (hγ i),
+      fun ω => exp (-sharedRiskAversion γ * (X : Ω → ℝ) ω), ?_⟩
+  have hdu (i : ι) (z : ℝ) :
+      deriv (fun x => -exp (-γ i * x)) z = γ i * exp (-γ i * z) := by
+    have hinner : HasDerivAt (fun t : ℝ ↦ -γ i * t) (-γ i) z := by
+      simpa using HasDerivAt.const_mul (-(γ i)) (hasDerivAt_id z)
+    have hcomp : HasDerivAt (fun x => exp (-γ i * x)) (exp (-γ i * z) * (-γ i)) z :=
+      (hasDerivAt_exp (-γ i * z)).comp z hinner
+    rw [show deriv (fun x => -exp (-γ i * x)) z
+        = -(exp (-γ i * z) * (-γ i)) from hcomp.neg.deriv]
+    ring
+  intro i ω
+  have harg : (-γ i) * (sharedRiskAversion γ / γ i * (X : Ω → ℝ) ω)
+      = -sharedRiskAversion γ * (X : Ω → ℝ) ω := by
+    have hne : γ i ≠ 0 := ne_of_gt (hγ i)
+    field_simp
+  rw [hdu i (sharedRiskAversion γ / γ i * (X : Ω → ℝ) ω), harg,
+    ← mul_assoc, inv_mul_cancel₀ (ne_of_gt (hγ i)), one_mul]
+
 end Borch
 
 end MathFinLib.RiskSharing
+
