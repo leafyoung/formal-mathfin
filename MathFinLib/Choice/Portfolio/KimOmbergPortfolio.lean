@@ -599,7 +599,7 @@ private theorem rpow_marginal {γ z y0 : ℝ} (hγ1 : γ ≠ 1) (hz : 0 < z) :
   field_simp
 
 /-- The e-form of the marginal utility identity. -/
-private theorem rpow_marginal_e {γ z y0 : ℝ} (hγ1 : γ ≠ 1) (hz : 0 < z) (hy0 : y0 ≠ 0)
+private theorem rpow_marginal_e {γ z y0 : ℝ} (hγ1 : γ ≠ 1) (hz : 0 < z) (_hy0 : y0 ≠ 0)
     {e : ℝ} (he : e = z / y0) :
     z ^ (-γ) * e = (1 - γ) * crraUtility γ z / y0 := by
   rw [he]
@@ -683,22 +683,22 @@ theorem hasLineDerivAt_value_time (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| �
   simp only [HasLineDerivAt, value]
   refine hd.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)
   simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one,
-    Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_zero, add_zero]
+    smul_zero, add_zero]
   rw [show ((T : ℝ) - (p.1 + s) : ℝ) = ((T : ℝ) - p.1 - s) from by ring]
 
 /-- The wealth-direction line derivative of the value function. -/
-theorem hasLineDerivAt_value_w (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {T : ℝ≥0}
+theorem hasLineDerivAt_value_w (hγ : 1 < γ) {T : ℝ≥0}
     (p : ℝ × (Fin 2 → ℝ)) (hy0 : 0 < p.2 0) :
     HasLineDerivAt ℝ (value κ θ ξ ρ γ r T) (valueW κ θ ξ ρ γ r T p) p (0, Pi.single 0 1) := by
   have hw := hasDerivAt_slice_w (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (r := r)
       (τ := ((T : ℝ) - p.1)) hγ p.2 hy0
   simp only [HasLineDerivAt, value]
   refine (hw.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)).congr_deriv ?_
-  · simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one,
-      mul_zero, add_zero, Pi.add_apply, Pi.smul_apply]
+  · simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul,
+      mul_zero, add_zero]
     congr 2
     funext i
-    fin_cases i <;> simp [Function.update, Pi.single_apply]
+    fin_cases i <;> simp [Function.update]
   · have hz : 0 < p.2 0 * Real.exp (r * ((T : ℝ) - p.1)) := mul_pos hy0 (Real.exp_pos _)
     rw [rpow_marginal_e hγ.ne' hz hy0.ne'
       (show Real.exp (r * ((T : ℝ) - p.1))
@@ -713,20 +713,15 @@ theorem hasLineDerivAt_value_x {T : ℝ≥0} (p : ℝ × (Fin 2 → ℝ)) :
       (τ := ((T : ℝ) - p.1)) p.2
   simp only [HasLineDerivAt, value]
   refine hx.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)
-  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one,
-    mul_zero, add_zero, Pi.add_apply, Pi.smul_apply]
+  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul,
+    mul_zero, add_zero]
   congr 2
   funext i
-  fin_cases i <;>
-    simp [Function.update, Pi.single_apply, valueX]
-
-/-- The wealth coefficient function is the marginal utility times the slice over the wealth. -/
-private theorem valueW_eq (hγ : 1 < γ) {T : ℝ≥0} (p : ℝ × (Fin 2 → ℝ)) (hy0 : 0 < p.2 0) :
-    valueW κ θ ξ ρ γ r T p = (1 - γ) * valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 / p.2 0 := rfl
+  fin_cases i <;> simp [Function.update]
 
 /-- The second derivative of the value function in the wealth coordinate, along the wealth
 direction. -/
-theorem hasLineDerivAt_value_ww (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {T : ℝ≥0}
+theorem hasLineDerivAt_value_ww (hγ : 1 < γ) {T : ℝ≥0}
     (p : ℝ × (Fin 2 → ℝ)) (hp : p.1 < (T : ℝ)) (hy0 : 0 < p.2 0) :
     HasLineDerivAt ℝ (valueW κ θ ξ ρ γ r T) (valueWW κ θ ξ ρ γ r T p) p (0, Pi.single 0 1) := by
   have hτ0 : 0 < (T : ℝ) - p.1 := by linarith
@@ -867,7 +862,7 @@ private theorem continuousOn_valueSlicePair (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ
   have hz : Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0} ⊆
       (fun q : ℝ × (Fin 2 → ℝ) => q.2 0 * Real.exp (r * q.1)) ⁻¹' {z : ℝ | z ≠ 0} := by
     intro q hq
-    simp only [Set.mem_preimage, Set.mem_setOf_eq, Set.mem_prod, Set.mem_Ioi] at hq ⊢
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_prod, Set.mem_Ioi] at hq ⊢
     exact mul_ne_zero (ne_of_gt hq.2) (Real.exp_ne_zero _)
   have h1 : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
       crraUtility γ (q.2 0 * Real.exp (r * q.1)))
@@ -1031,21 +1026,19 @@ private theorem hasC12On_value (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1
   · have hpm : p ∈ kimDomain T := (isOpen_kimDomain (T := T)).interior_eq ▸ hp
     exact hasLineDerivAt_value_time hγ hξ hρ p hpm.1 hpm.2
   · have hpm : p ∈ kimDomain T := (isOpen_kimDomain (T := T)).interior_eq ▸ hp
-    fin_cases i <;> simp only [Matrix.cons_val_one]
-    · exact hasLineDerivAt_value_w hγ hξ hρ p hpm.2
+    fin_cases i
+    · exact hasLineDerivAt_value_w hγ p hpm.2
     · exact hasLineDerivAt_value_x p
   · have hpm : p ∈ kimDomain T := (isOpen_kimDomain (T := T)).interior_eq ▸ hp
-    fin_cases i <;> fin_cases k <;>
-      simp only [Matrix.head_cons, Matrix.cons_val_one, Matrix.cons_val_zero]
-    · exact hasLineDerivAt_value_ww hγ hξ hρ p hpm.1 hpm.2
+    fin_cases i <;> fin_cases k
+    · exact hasLineDerivAt_value_ww hγ p hpm.1 hpm.2
     · exact hasLineDerivAt_value_wx p
     · exact hasLineDerivAt_value_xw hγ p hpm.2
     · exact hasLineDerivAt_value_xx p
-  · fin_cases i <;> simp only [Matrix.head_cons, Matrix.cons_val_zero, Matrix.cons_val_one]
+  · fin_cases i
     · exact hW.congr fun p _ ↦ rfl
     · exact hX.congr fun p _ ↦ rfl
-  · fin_cases i <;> fin_cases k <;>
-      simp only [Matrix.head_cons, Matrix.cons_val_one, Matrix.cons_val_zero]
+  · fin_cases i <;> fin_cases k
     · exact hWW.congr fun p _ ↦ rfl
     · exact hWX.congr fun p _ ↦ rfl
     · exact hWX.congr fun p _ ↦ rfl
