@@ -670,8 +670,7 @@ private lemma exp_discount_mul {μ r σ T : ℝ} (hσ : σ ≠ 0) :
   ring_nf
 
 /-- **The discounted call integral under the corrected density** is the Black-Scholes call at
-the adjusted
-moneyness plus a skewness and a kurtosis term, exactly:
+the adjusted moneyness plus a skewness and a kurtosis term, exactly:
 `e^{−rT}·∫(S₀e^{μ+σz} − K)⁺ q(z) dz = C + κ₃·A₃ + (κ₄ − 3)·A₄`. The density `q` is signed; no
 positivity of the weight is assumed. -/
 theorem edgeworthCallIntegral_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ r T k3 k4 : ℝ) :
