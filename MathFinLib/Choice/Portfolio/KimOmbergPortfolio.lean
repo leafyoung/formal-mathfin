@@ -1111,4 +1111,37 @@ def kimOmbergProblem (κ θ ξ ρ γ r σ : ℝ) (T : ℝ≥0) :
   measurable_payoff := (measurable_crraUtility γ).comp
     ((measurable_pi_apply 0).comp measurable_snd)
 
+/-- The Hamilton-Jacobi-Bellman gap of the candidate is a completed square: it vanishes exactly
+at the optimal dollar investment `a = wealth · (x + ρξ(B + C·x))/(γσ)`. -/
+theorem kimOmberg_gap (hγ : 1 < γ) (hρ : |ρ| ≤ 1) (hσ : σ ≠ 0) {T : ℝ≥0}
+    (t : ℝ≥0) (y : Fin 2 → ℝ) (hy : 0 < y 0) (a : ℝ) :
+    (kimOmbergProblem κ θ ξ ρ γ r σ T).gap (valueT κ θ ξ ρ γ r T)
+      ![valueW κ θ ξ ρ γ r T, valueX κ θ ξ ρ γ r T]
+      ![![valueWW κ θ ξ ρ γ r T, valueWX κ θ ξ ρ γ r T],
+        ![valueWX κ θ ξ ρ γ r T, valueXX κ θ ξ ρ γ r T]] t y a
+    = valueSlice κ θ ξ ρ γ r ((T : ℝ) - t) y
+      * ((1 - γ) * (γ * σ ^ 2 / 2)
+        * (a - y 0 * (y 1 + ρ * ξ * (kimOmbergB κ θ ξ ρ γ ((T : ℝ) - t)
+            + kimOmbergC κ ξ ρ γ ((T : ℝ) - t) * y 1)) / (γ * σ)) ^ 2) / y 0 ^ 2 := by
+  have hsq0 : 0 ≤ 1 - ρ ^ 2 := by
+    have := abs_le.1 hρ
+    nlinarith
+  have hsq2 : (ξ * Real.sqrt (1 - ρ ^ 2)) * (ξ * Real.sqrt (1 - ρ ^ 2))
+      = ξ * ξ * (1 - ρ ^ 2) := by
+    rw [mul_mul_mul_comm, Real.mul_self_sqrt hsq0]
+  simp only [ControlProblem.gap, ControlProblem.hamiltonian, kimOmbergProblem, valueT, sliceDT,
+    valueW, valueX, valueWW, valueWX, valueXX, valueSlice, kimOmbergRate, riccatiLin, riccatiQuad,
+    riccatiConst, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, reduceIte,
+    ite_eq_right (by decide : ¬((1 : Fin 2) = 0)), hsq2]
+  generalize hV : crraUtility γ (y 0 * Real.exp (r * ((T : ℝ) - t))) * Real.exp
+      (kimOmbergA κ θ ξ ρ γ ((T : ℝ) - t) + kimOmbergB κ θ ξ ρ γ ((T : ℝ) - t) * y 1
+        + kimOmbergC κ ξ ρ γ ((T : ℝ) - t) * y 1 ^ 2 / 2) = V
+  have hy0 : y 0 ≠ 0 := hy.ne'
+  have hγ0 : γ ≠ 0 := by linarith
+  have hγσ : γ * σ ≠ 0 := mul_ne_zero (by linarith) hσ
+  set B := kimOmbergB κ θ ξ ρ γ ((T : ℝ) - t) with hBdef
+  set C := kimOmbergC κ ξ ρ γ ((T : ℝ) - t) with hCdef
+  field_simp
+  ring
+
 end MathFinLib.KimOmbergPortfolio
