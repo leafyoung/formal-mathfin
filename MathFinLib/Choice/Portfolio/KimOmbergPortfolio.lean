@@ -530,13 +530,42 @@ private theorem continuousOn_crraUtility {γ : ℝ} (hγ : γ ≠ 1) :
     ContinuousOn (crraUtility γ) {z : ℝ | z ≠ 0} := fun _z hz ↦
   (hasDerivAt_crraUtility hγ hz).continuousAt.continuousWithinAt
 
-/-- The coefficients `kimOmbergB` and `kimOmbergA` are continuous on the positive times. -/
-private theorem continuousOn_kimOmbergBA (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
-    ContinuousOn (kimOmbergB κ θ ξ ρ γ ·) (Ioi 0) ∧
-    ContinuousOn (kimOmbergA κ θ ξ ρ γ ·) (Ioi 0) := by
-  refine ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · exact ((hasDerivAt_kimOmbergB (κ := κ) (θ := θ) hγ hξ hρ hx).continuousAt).continuousWithinAt
-  · exact ((hasDerivAt_kimOmbergA (κ := κ) (θ := θ) hγ hξ hρ hx).continuousAt).continuousWithinAt
+/-- The integrating factor `F = exp(∫ rate)` is continuous. -/
+private theorem continuous_kimOmbergFactor (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    Continuous (kimOmbergFactor κ ξ ρ γ) := by
+  refine (Real.continuous_exp.comp (intervalIntegral.continuous_primitive ?_ 0) :
+    Continuous fun τ : ℝ ↦ Real.exp (∫ x in 0..τ, kimOmbergRate κ ξ ρ γ x))
+  intro a b
+  exact (continuous_kimOmbergRate (κ := κ) hγ hξ hρ).intervalIntegrable a b
+
+/-- The linear coefficient `B` is continuous. -/
+private theorem continuous_kimOmbergB (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    Continuous (kimOmbergB κ θ ξ ρ γ ·) := by
+  have hF := continuous_kimOmbergFactor (κ := κ) hγ hξ hρ
+  have hFinv : Continuous fun x : ℝ => (kimOmbergFactor κ ξ ρ γ x)⁻¹ :=
+    hF.inv₀ fun x => Real.exp_ne_zero _
+  have hint : ∀ a b : ℝ, IntervalIntegrable (fun x : ℝ =>
+      (kimOmbergFactor κ ξ ρ γ x)⁻¹ * kimOmbergC κ ξ ρ γ x) volume a b := fun a b =>
+    (hFinv.mul (continuous_kimOmbergC hγ hξ hρ)).intervalIntegrable a b
+  exact hF.mul (continuous_const.mul (intervalIntegral.continuous_primitive hint 0))
+
+/-- The intercept coefficient `A` is continuous. -/
+private theorem continuous_kimOmbergA (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    Continuous (kimOmbergA κ θ ξ ρ γ ·) := by
+  have hB := continuous_kimOmbergB (κ := κ) (θ := θ) hγ hξ hρ
+  have hint : ∀ a b : ℝ, IntervalIntegrable (fun x : ℝ => (1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ)
+      * kimOmbergB κ θ ξ ρ γ x ^ 2 + κ * θ * kimOmbergB κ θ ξ ρ γ x
+      + ξ ^ 2 / 2 * (kimOmbergC κ ξ ρ γ x + kimOmbergB κ θ ξ ρ γ x ^ 2)) volume a b := by
+    intro a b
+    have hC := continuous_kimOmbergC (κ := κ) hγ hξ hρ
+    have hI : Continuous (fun x : ℝ => (1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ)
+        * kimOmbergB κ θ ξ ρ γ x ^ 2 + κ * θ * kimOmbergB κ θ ξ ρ γ x
+        + ξ ^ 2 / 2 * (kimOmbergC κ ξ ρ γ x + kimOmbergB κ θ ξ ρ γ x ^ 2)) := by
+      exact ((((hB.pow 2).const_mul ((1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ : ℝ))).add
+        (continuous_const.mul hB)).add
+        ((hC.add (hB.pow 2)).const_mul (ξ ^ 2 / 2 : ℝ)))
+    exact hI.intervalIntegrable a b
+  exact intervalIntegral.continuous_primitive hint 0
 
 /-- The time-to-horizon derivative of the candidate value function: the exponent derivative
 chain rule. -/
@@ -850,7 +879,7 @@ private theorem isOpen_kimDomain {T : ℝ≥0} : IsOpen (kimDomain T) :=
 positive times and wealths. -/
 private theorem continuousOn_valueSlicePair (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
     ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => valueSlice κ θ ξ ρ γ r q.1 q.2)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) := by
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) := by
   have hcoord0 : Continuous fun q : ℝ × (Fin 2 → ℝ) => q.2 0 :=
     (continuous_apply 0).comp continuous_snd
   have hcoord1 : Continuous fun q : ℝ × (Fin 2 → ℝ) => q.2 1 :=
@@ -858,30 +887,29 @@ private theorem continuousOn_valueSlicePair (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ
   have hexp : Continuous fun q : ℝ × (Fin 2 → ℝ) => Real.exp (r * q.1) :=
     Real.continuous_exp.comp (continuous_const.mul continuous_fst)
   have hu : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => q.2 0 * Real.exp (r * q.1))
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) := (hcoord0.mul hexp).continuousOn
-  have hz : Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0} ⊆
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) := (hcoord0.mul hexp).continuousOn
+  have hz : {q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0} ⊆
       (fun q : ℝ × (Fin 2 → ℝ) => q.2 0 * Real.exp (r * q.1)) ⁻¹' {z : ℝ | z ≠ 0} := by
     intro q hq
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_prod, Set.mem_Ioi] at hq ⊢
-    exact mul_ne_zero (ne_of_gt hq.2) (Real.exp_ne_zero _)
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hq ⊢
+    exact mul_ne_zero (ne_of_gt hq) (Real.exp_ne_zero _)
   have h1 : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
       crraUtility γ (q.2 0 * Real.exp (r * q.1)))
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     (continuousOn_crraUtility hγ.ne').comp hu hz
-  have hBA := continuousOn_kimOmbergBA (κ := κ) (θ := θ) hγ hξ hρ
   have hB : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => kimOmbergB κ θ ξ ρ γ q.1)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
-    hBA.1.comp continuous_fst.continuousOn fun q hq => hq.1
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
+    ((continuous_kimOmbergB (κ := κ) (θ := θ) hγ hξ hρ).comp continuous_fst).continuousOn
   have hA : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => kimOmbergA κ θ ξ ρ γ q.1)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
-    hBA.2.comp continuous_fst.continuousOn fun q hq => hq.1
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
+    ((continuous_kimOmbergA (κ := κ) (θ := θ) hγ hξ hρ).comp continuous_fst).continuousOn
   have hC : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => kimOmbergC κ ξ ρ γ q.1)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     ((continuous_kimOmbergC hγ hξ hρ).comp continuous_fst).continuousOn
   have h2 : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
       Real.exp (kimOmbergA κ θ ξ ρ γ q.1 + kimOmbergB κ θ ξ ρ γ q.1 * q.2 1
         + kimOmbergC κ ξ ρ γ q.1 * q.2 1 ^ 2 / 2))
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     Real.continuous_exp.comp_continuousOn
       ((hA.add (hB.mul hcoord1.continuousOn)).add
         ((hC.mul (hcoord1.pow 2).continuousOn).div_const 2))
@@ -891,31 +919,31 @@ private theorem continuousOn_valueSlicePair (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ
 private theorem continuousOn_tauAffine (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
     ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
       kimOmbergB κ θ ξ ρ γ q.1 + kimOmbergC κ ξ ρ γ q.1 * q.2 1)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) := by
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) := by
   have hcoord1 : Continuous fun q : ℝ × (Fin 2 → ℝ) => q.2 1 :=
     (continuous_apply 1).comp continuous_snd
   have hB : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => kimOmbergB κ θ ξ ρ γ q.1)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
-    (continuousOn_kimOmbergBA (κ := κ) (θ := θ) hγ hξ hρ).1.comp continuous_fst.continuousOn fun q hq => hq.1
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
+    ((continuous_kimOmbergB (κ := κ) (θ := θ) hγ hξ hρ).comp continuous_fst).continuousOn
   have hC : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => kimOmbergC κ ξ ρ γ q.1)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     ((continuous_kimOmbergC hγ hξ hρ).comp continuous_fst).continuousOn
   exact hB.add (hC.mul hcoord1.continuousOn)
 
 /-- The time-derivative slice is continuous on the same domain. -/
 private theorem continuousOn_sliceDTPair (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
     ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => sliceDT κ θ ξ ρ γ r q.1 q.2)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) := by
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) := by
   have hcoord1 : Continuous fun q : ℝ × (Fin 2 → ℝ) => q.2 1 :=
     (continuous_apply 1).comp continuous_snd
   have hB : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => kimOmbergB κ θ ξ ρ γ q.1)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
-    (continuousOn_kimOmbergBA (κ := κ) (θ := θ) hγ hξ hρ).1.comp continuous_fst.continuousOn fun q hq => hq.1
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
+    ((continuous_kimOmbergB (κ := κ) (θ := θ) hγ hξ hρ).comp continuous_fst).continuousOn
   have hC : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => kimOmbergC κ ξ ρ γ q.1)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     ((continuous_kimOmbergC hγ hξ hρ).comp continuous_fst).continuousOn
   have hR : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => kimOmbergRate κ ξ ρ γ q.1)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     ((continuous_kimOmbergRate hγ hξ hρ).comp continuous_fst).continuousOn
   have hVs := continuousOn_valueSlicePair (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (γ := γ) (r := r) hγ hξ hρ
   have hB2 := hB.pow 2
@@ -924,17 +952,17 @@ private theorem continuousOn_sliceDTPair (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : 
       (1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ) * kimOmbergB κ θ ξ ρ γ q.1 ^ 2
         + κ * θ * kimOmbergB κ θ ξ ρ γ q.1
         + ξ ^ 2 / 2 * (kimOmbergC κ ξ ρ γ q.1 + kimOmbergB κ θ ξ ρ γ q.1 ^ 2))
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     (((continuousOn_const.mul hB2).add (continuousOn_const.mul hB)).add
       ((hC.add hB2).const_mul (ξ ^ 2 / 2 : ℝ)))
   have hB' : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
       kimOmbergRate κ ξ ρ γ q.1 * kimOmbergB κ θ ξ ρ γ q.1 + κ * θ * kimOmbergC κ ξ ρ γ q.1)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     (hR.mul hB).add (continuousOn_const.mul hC)
   have hC' : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
       riccatiQuad ξ ρ γ * kimOmbergC κ ξ ρ γ q.1 ^ 2
         + 2 * riccatiLin κ ξ ρ γ * kimOmbergC κ ξ ρ γ q.1 + riccatiConst γ)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     ((continuousOn_const.mul hC2).add (continuousOn_const.mul hC)).add
       continuousOn_const
   exact hVs.mul ((((continuousOn_const.add hA').add (hB'.mul hcoord1.continuousOn)).add
@@ -945,60 +973,61 @@ on positive times and wealths. -/
 private theorem continuousOn_pair_bundle (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
     ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
         (1 - γ) * valueSlice κ θ ξ ρ γ r q.1 q.2 / q.2 0)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) ∧
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) ∧
     ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => valueSlice κ θ ξ ρ γ r q.1 q.2
         * (kimOmbergB κ θ ξ ρ γ q.1 + kimOmbergC κ ξ ρ γ q.1 * q.2 1))
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) ∧
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) ∧
     ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
         -(γ * (1 - γ)) * valueSlice κ θ ξ ρ γ r q.1 q.2 / q.2 0 ^ 2)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) ∧
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) ∧
     ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
         (1 - γ) * valueSlice κ θ ξ ρ γ r q.1 q.2 / q.2 0
         * (kimOmbergB κ θ ξ ρ γ q.1 + kimOmbergC κ ξ ρ γ q.1 * q.2 1))
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) ∧
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) ∧
     ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => valueSlice κ θ ξ ρ γ r q.1 q.2
         * (kimOmbergC κ ξ ρ γ q.1
           + (kimOmbergB κ θ ξ ρ γ q.1 + kimOmbergC κ ξ ρ γ q.1 * q.2 1) ^ 2))
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) := by
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) := by
   have hcoord0 : Continuous fun q : ℝ × (Fin 2 → ℝ) => q.2 0 :=
     (continuous_apply 0).comp continuous_snd
-  have hne0 : ∀ q ∈ Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}, q.2 0 ≠ 0 :=
-    fun q hq => ne_of_gt hq.2
+  have hne0 : ∀ q ∈ {q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}, q.2 0 ≠ 0 :=
+    fun q hq => ne_of_gt hq
   have hVs := continuousOn_valueSlicePair (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (γ := γ) (r := r) hγ hξ hρ
   have haff := continuousOn_tauAffine (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (γ := γ) hγ hξ hρ
   have hCq : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => kimOmbergC κ ξ ρ γ q.1)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     ((continuous_kimOmbergC hγ hξ hρ).comp continuous_fst).continuousOn
   have hD1 : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
       (1 - γ) * valueSlice κ θ ξ ρ γ r q.1 q.2 / q.2 0)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     (hVs.const_mul (1 - γ)).div hcoord0.continuousOn
-      (fun x (hx : x ∈ Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) => ne_of_gt hx.2)
+      (fun x (hx : x ∈ {q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) => ne_of_gt hx)
   have hD3 : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
       -(γ * (1 - γ)) * valueSlice κ θ ξ ρ γ r q.1 q.2 / q.2 0 ^ 2)
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     (hVs.const_mul (-(γ * (1 - γ)))).div (hcoord0.pow 2).continuousOn
-      (fun x (hx : x ∈ Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) =>
-        ne_of_gt (pow_pos hx.2 2))
+      (fun x (hx : x ∈ {q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) =>
+        ne_of_gt (pow_pos hx 2))
   have hD5 : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => valueSlice κ θ ξ ρ γ r q.1 q.2
       * (kimOmbergC κ ξ ρ γ q.1
         + (kimOmbergB κ θ ξ ρ γ q.1 + kimOmbergC κ ξ ρ γ q.1 * q.2 1) ^ 2))
-      (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) :=
+      ({q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) :=
     hVs.mul (hCq.add (haff.pow 2))
   refine ⟨hD1, hVs.mul haff, hD3, hD1.mul haff, hD5⟩
 
-/-- Composition with the `(T - t, state)` map keeps continuity. -/
+/-- Composition with the `(T - t, state)` map keeps continuity on the state domain. -/
 private theorem continuousOn_comp_pair {G : ℝ × (Fin 2 → ℝ) → ℝ}
-    (hG : ContinuousOn G (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0})) (T : ℝ≥0) :
-    ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) => G ((T : ℝ) - p.1, p.2)) (kimDomain T) := by
+    (hG : ContinuousOn G {q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0}) (T : ℝ≥0) :
+    ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) => G ((T : ℝ) - p.1, p.2))
+      {p : ℝ × (Fin 2 → ℝ) | 0 < p.2 0} := by
   have hφ : Continuous fun p : ℝ × (Fin 2 → ℝ) => ((T : ℝ) - p.1, p.2) :=
     continuous_prodMk.2 ⟨continuous_const.sub continuous_fst, continuous_snd⟩
-  have hsub : kimDomain T ⊆
+  have hsub : {p : ℝ × (Fin 2 → ℝ) | 0 < p.2 0} ⊆
       (fun p : ℝ × (Fin 2 → ℝ) => ((T : ℝ) - p.1, p.2)) ⁻¹'
-        (Set.Ioi 0 ×ˢ {y : Fin 2 → ℝ | 0 < y 0}) := by
+        {q : ℝ × (Fin 2 → ℝ) | 0 < q.2 0} := by
     intro p hp
-    simp only [kimDomain, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_prod, Set.mem_Ioi] at hp ⊢
-    exact ⟨by linarith, hp.2⟩
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage]
+    exact hp
   exact hG.comp hφ.continuousOn hsub
 
 /-- The candidate value function is of class `C^{1,2}` on the interior domain. -/
@@ -1020,8 +1049,12 @@ private theorem hasC12On_value (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1
       = valueW κ θ ξ ρ γ r T := rfl
   have hproj1 : ![valueW κ θ ξ ρ γ r T, valueX κ θ ξ ρ γ r T] 1
       = valueX κ θ ξ ρ γ r T := rfl
-  refine ⟨fun p hp ↦ ?_, fun i p hp ↦ ?_, fun i k p hp ↦ ?_, hvs.congr fun p _ ↦ rfl,
-    hdt.congr fun p _ ↦ (by simp only [valueT]; ring : valueT κ θ ξ ρ γ r T p
+  have hsubdk : kimDomain T ⊆ {p : ℝ × (Fin 2 → ℝ) | 0 < p.2 0} := by
+    intro p hp
+    exact hp.2
+  refine ⟨fun p hp ↦ ?_, fun i p hp ↦ ?_, fun i k p hp ↦ ?_,
+    (hvs.mono hsubdk).congr fun p _ ↦ rfl,
+    (hdt.mono hsubdk).congr fun p _ ↦ (by simp only [valueT]; ring : valueT κ θ ξ ρ γ r T p
       = -1 * sliceDT κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2), fun i ↦ ?_, fun i k ↦ ?_⟩
   · have hpm : p ∈ kimDomain T := (isOpen_kimDomain (T := T)).interior_eq ▸ hp
     exact hasLineDerivAt_value_time hγ hξ hρ p hpm.1 hpm.2
@@ -1036,13 +1069,13 @@ private theorem hasC12On_value (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1
     · exact hasLineDerivAt_value_xw hγ p hpm.2
     · exact hasLineDerivAt_value_xx p
   · fin_cases i
-    · exact hW.congr fun p _ ↦ rfl
-    · exact hX.congr fun p _ ↦ rfl
+    · exact (hW.mono hsubdk).congr fun p _ ↦ rfl
+    · exact (hX.mono hsubdk).congr fun p _ ↦ rfl
   · fin_cases i <;> fin_cases k
-    · exact hWW.congr fun p _ ↦ rfl
-    · exact hWX.congr fun p _ ↦ rfl
-    · exact hWX.congr fun p _ ↦ rfl
-    · exact hXX.congr fun p _ ↦ rfl
+    · exact (hWW.mono hsubdk).congr fun p _ ↦ rfl
+    · exact (hWX.mono hsubdk).congr fun p _ ↦ rfl
+    · exact (hWX.mono hsubdk).congr fun p _ ↦ rfl
+    · exact (hXX.mono hsubdk).congr fun p _ ↦ rfl
 
 /-- The candidate slice is negative on positive wealths: CRRA utility with `γ > 1` is negative. -/
 private theorem valueSlice_neg (hγ : 1 < γ) {τ : ℝ} (y : Fin 2 → ℝ) (hy0 : 0 < y 0) :
