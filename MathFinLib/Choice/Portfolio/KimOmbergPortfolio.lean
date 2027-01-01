@@ -651,4 +651,30 @@ private theorem hasDerivAt_slice_x {τ : ℝ} (y : Fin 2 → ℝ) :
   rw [valueSlice]
   ring
 
+/-- The time derivative of the candidate value function: the time-to-horizon derivative
+composed with `τ = T − t`. -/
+theorem hasLineDerivAt_value_time (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {T : ℝ≥0}
+    (p : ℝ × (Fin 2 → ℝ)) (hp : p.1 < (T : ℝ)) (hy0 : 0 < p.2 0) :
+    HasLineDerivAt ℝ (value κ θ ξ ρ γ r T) (valueT κ θ ξ ρ γ r T p) p (1, 0) := by
+  have hτ0 : 0 < (T : ℝ) - p.1 := by linarith
+  have hvs : HasDerivAt (fun s : ℝ ↦ valueSlice κ θ ξ ρ γ r s p.2)
+      (sliceDT κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2) ((T : ℝ) - p.1) :=
+    hasDerivAt_valueSlice hγ hξ hρ hτ0 p.2 hy0
+  have hmin : HasDerivAt (fun s : ℝ ↦ (T : ℝ) - p.1 - s) (-1) 0 := by
+    refine (((hasDerivAt_id' 0).neg).add_const ((T : ℝ) - p.1)).congr_of_eventuallyEq ?_
+    exact Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ by
+      simp only [Pi.neg_apply, sub_eq_add_neg]; ring
+  have hd0 := HasDerivAt.scomp_of_eq 0 hvs hmin
+    (show ((T : ℝ) - p.1) = ((T : ℝ) - p.1 - 0) from by rw [sub_zero])
+  have hd : HasDerivAt (fun s : ℝ ↦ valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1 - s) p.2)
+      (-(sliceDT κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2)) 0 := by
+    refine hd0.congr_of_eventuallyEq
+      (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ rfl) |>.congr_deriv ?_
+    ring
+  simp only [HasLineDerivAt, value]
+  refine hd.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)
+  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one,
+    Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_zero, add_zero]
+  rw [show ((T : ℝ) - (p.1 + s) : ℝ) = ((T : ℝ) - p.1 - s) from by ring]
+
 end MathFinLib.KimOmbergPortfolio
