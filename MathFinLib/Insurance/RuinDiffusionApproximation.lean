@@ -759,4 +759,156 @@ private lemma moment_tilted_first_le (hγ : 0 ≤ γ) (hB : 0 ≤ B) (hm0 : 0 < 
 
 end Moments
 
+section ScaledLaw
+
+variable {θ : ℝ} {n : ℕ}
+
+/-- The claim-size tail of the scaled law `Y 0 / √n` is measurable. -/
+private lemma scaledTailMeas (hmY : Measurable (Y 0)) :
+    Measurable fun y ↦ P.real {ω | y < Y 0 ω / Real.sqrt (n : ℝ)} := by
+  have hprob : IsProbabilityMeasure (P.map (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ))) :=
+    (Measure.isProbabilityMeasure_map_iff (by fun_prop : AEMeasurable
+      (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) P)).2 inferInstance
+  have hfm : Measurable (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) :=
+    (by fun_prop : Measurable (fun ω ↦ Y 0 ω * (Real.sqrt (n : ℝ))⁻¹))
+  have hpre : ∀ y : ℝ, (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) ⁻¹' Ioi y
+      = {ω | y < Y 0 ω / Real.sqrt (n : ℝ)} := fun y ↦ by
+    ext ω
+    simp [Set.mem_preimage, Set.mem_Ioi]
+  have hfun : ∀ y : ℝ, (P.map (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ))).real (Ioi y)
+      = P.real {ω | y < Y 0 ω / Real.sqrt (n : ℝ)} := by
+    intro y
+    rw [map_measureReal_apply hfm measurableSet_Ioi, hpre y]
+  have h := measurable_measureReal_Ioi (P.map (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)))
+  rw [show (fun y ↦ (P.map (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ))).real (Ioi y))
+      = fun y ↦ P.real {ω | y < Y 0 ω / Real.sqrt (n : ℝ)} from funext fun y ↦ hfun y] at h
+  exact h
+
+/-- **The scaled tail integrates to the scaled mean**: `∫₀^∞ P(Y 0 / √n > y) dy = 𝔼 Y 0 / √n`. -/
+private lemma scaledTail_mass (hmY : Measurable (Y 0)) (hYi : Integrable (Y 0) P)
+    (hY0 : 0 ≤ᵐ[P] Y 0) (hn : 0 < n) :
+    ∫ y in Ioi (0:ℝ), P.real {ω | y < Y 0 ω / Real.sqrt (n : ℝ)}
+      = (∫ ω, Y 0 ω ∂P) / Real.sqrt (n : ℝ) := by
+  have hprob : IsProbabilityMeasure (P.map (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ))) :=
+    (Measure.isProbabilityMeasure_map_iff (by fun_prop : AEMeasurable
+      (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) P)).2 inferInstance
+  set ν : Measure ℝ := P.map (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) with hν
+  have hs : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast hn)
+  have hνid : 0 ≤ᵐ[ν] id :=
+    (ae_map_iff (by fun_prop : AEMeasurable (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) P)
+      (measurableSet_le measurable_const measurable_id)).2
+      (hY0.mono fun ω hω ↦ div_nonneg hω hs.le)
+  have hYint : Integrable (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) P := hYi.div_const _
+  have hmean : Integrable id ν :=
+    (integrable_map_measure
+      (by fun_prop : AEStronglyMeasurable (id : ℝ → ℝ)
+        (P.map (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ))))
+      (by fun_prop : AEMeasurable (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) P)).2 hYint
+  have hfm : Measurable (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) :=
+    (by fun_prop : Measurable (fun ω ↦ Y 0 ω * (Real.sqrt (n : ℝ))⁻¹))
+  have hpre : ∀ y : ℝ, (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) ⁻¹' Ioi y
+      = {ω | y < Y 0 ω / Real.sqrt (n : ℝ)} := fun y ↦ by
+    ext ω
+    simp [Set.mem_preimage, Set.mem_Ioi]
+  have hfun : ∀ y : ℝ, (P.map (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ))).real (Ioi y)
+      = P.real {ω | y < Y 0 ω / Real.sqrt (n : ℝ)} := by
+    intro y
+    rw [map_measureReal_apply hfm measurableSet_Ioi, hpre y]
+  have hmapint : ∫ x, x ∂ν = ∫ ω, Y 0 ω / Real.sqrt (n : ℝ) ∂P :=
+    integral_map (by fun_prop : AEMeasurable (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) P)
+      (by fun_prop : AEStronglyMeasurable (id : ℝ → ℝ)
+        (P.map (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ))))
+  have : ∫ y in Ioi (0:ℝ), P.real {ω | y < Y 0 ω / Real.sqrt (n : ℝ)}
+      = ∫ y in Ioi (0:ℝ), (P.map (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ))).real (Ioi y) := by
+    refine integral_congr_ae ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with y _
+    rw [hfun y]
+  rw [this, setIntegral_Ioi_measureReal_Ioi hνid hmean, hmapint,
+    integral_div (Real.sqrt (n : ℝ)) (fun ω ↦ Y 0 ω)]
+
+omit [IsProbabilityMeasure P] in
+/-- **Tail translation**: integrating the scaled tail beyond `x` rescales the unscaled tail
+integral beyond `√n x`. -/
+private lemma scaledTail_Ioi (hn : 0 < n) (x : ℝ) :
+    ∫ y in Ioi x, P.real {ω | y < Y 0 ω / Real.sqrt (n : ℝ)}
+      = (∫ y in Ioi (x * Real.sqrt (n : ℝ)), P.real {ω | y < Y 0 ω}) / Real.sqrt (n : ℝ) := by
+  have hs : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast hn)
+  have hconv : (fun y ↦ P.real {ω | y < Y 0 ω / Real.sqrt (n : ℝ)})
+      = (fun y ↦ (fun t ↦ P.real {ω | t < Y 0 ω}) (y * Real.sqrt (n : ℝ))) := by
+    funext y
+    have hset : {ω | y < Y 0 ω / Real.sqrt (n : ℝ)}
+        = {ω | y * Real.sqrt (n : ℝ) < Y 0 ω} :=
+      Set.ext fun ω ↦ lt_div_iff₀ hs
+    exact congrArg (Measure.real P) hset
+  rw [hconv, integral_comp_mul_right_Ioi (fun t ↦ P.real {ω | t < Y 0 ω}) x hs, smul_eq_mul,
+    inv_mul_eq_div]
+
+/-- **The scaled renewal equation.** The scaled ruin probability solves the Cramér–Lundberg
+renewal equation of the scaled model, with claim tail `P(Y 0 / √n > y)`, claim rate `n λ` and
+premium `(√n + θ) λ 𝔼 Y 0`. -/
+private lemma scaledRenewal (hθ : 0 < θ) (hn : 0 < n) (hN : IsPoissonProcess N rate P)
+    (hr : 0 < rate) (hYm : ∀ k, Measurable (Y k)) (hY0 : ∀ k, 0 ≤ᵐ[P] Y k)
+    (hYii : iIndepFun Y P) (hYd : ∀ k, IdentDistrib (Y k) (Y 0) P P)
+    (hYind : IndepFun (fun ω t ↦ N t ω) (fun ω k ↦ Y k ω) P)
+    (hYi2 : Integrable (Y 0) P) (hmu : 0 < ∫ ω, Y 0 ω ∂P) {x : ℝ} (hx : 0 ≤ x) :
+    (Real.sqrt (n : ℝ) + θ) * (rate : ℝ) * (∫ ω, Y 0 ω ∂P)
+      * P.real {ω | ∃ t : ℝ≥0, cramerLundbergSurplus x ((Real.sqrt (n : ℝ) + θ) * (rate : ℝ)
+          * ∫ ω, Y 0 ω ∂P) (fun t ω ↦ N ((n : ℝ≥0) * t) ω)
+            (fun k ω ↦ Y k ω / Real.sqrt (n : ℝ)) t ω < 0}
+      = (n : ℝ≥0) * rate * (∫ y in (0)..x,
+          P.real {ω | ∃ t : ℝ≥0, cramerLundbergSurplus (x - y) ((Real.sqrt (n : ℝ) + θ)
+              * (rate : ℝ) * ∫ ω, Y 0 ω ∂P) (fun t ω ↦ N ((n : ℝ≥0) * t) ω)
+                (fun k ω ↦ Y k ω / Real.sqrt (n : ℝ)) t ω < 0}
+            * P.real {ω | y < Y 0 ω / Real.sqrt (n : ℝ)})
+        + (n : ℝ≥0) * rate * ∫ y in Ioi x, P.real {ω | y < Y 0 ω / Real.sqrt (n : ℝ)} := by
+  have hμ0 : 0 < ∫ ω, Y 0 ω / Real.sqrt (n : ℝ) ∂P := by
+    rw [integral_div (Real.sqrt (n : ℝ)) (fun ω ↦ Y 0 ω)]
+    exact div_pos hmu (Real.sqrt_pos.mpr (by exact_mod_cast hn))
+  have hnet : (n : ℝ≥0) * rate * ∫ ω, Y 0 ω / Real.sqrt (n : ℝ) ∂P
+      < (Real.sqrt (n : ℝ) + θ) * (rate : ℝ) * (∫ ω, Y 0 ω ∂P) := by
+    have hsn : (0:ℝ) < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast hn)
+    have hp : 0 < θ * ((rate : ℝ) * ∫ ω, Y 0 ω ∂P) :=
+      mul_pos hθ (mul_pos (NNReal.coe_pos.2 hr) hmu)
+    have hco : ((n : ℝ≥0) : ℝ) = Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ) :=
+      (NNReal.coe_natCast n).trans (Real.mul_self_sqrt (Nat.cast_nonneg n)).symm
+    have hL : ((n : ℝ≥0) : ℝ) * (rate : ℝ) * ((∫ ω, Y 0 ω ∂P) / Real.sqrt (n : ℝ))
+        = Real.sqrt (n : ℝ) * ((rate : ℝ) * (∫ ω, Y 0 ω ∂P)) := by
+      rw [hco]
+      field_simp [hsn.ne']
+    have hsplit : (Real.sqrt (n : ℝ) + θ) * (rate : ℝ) * (∫ ω, Y 0 ω ∂P)
+        = Real.sqrt (n : ℝ) * ((rate : ℝ) * ∫ ω, Y 0 ω ∂P)
+          + θ * ((rate : ℝ) * ∫ ω, Y 0 ω ∂P) := by
+      rw [add_mul, add_mul, mul_assoc, mul_assoc]
+    rw [integral_div (Real.sqrt (n : ℝ)) (fun ω ↦ Y 0 ω), hL, hsplit]
+    exact lt_add_of_pos_right _ hp
+  have hnp : 0 < (n : ℝ≥0) * rate :=
+    mul_pos (by exact_mod_cast hn : (0:ℝ≥0) < (n : ℝ≥0)) hr
+  have hspeed := isPoissonProcess_speedUp hN n
+  have hX0s : ∀ k, 0 ≤ᵐ[P] (fun ω ↦ Y k ω / Real.sqrt (n : ℝ)) := fun k ↦
+    (hY0 k).mono fun ω hω ↦ div_nonneg hω (le_of_lt (Real.sqrt_pos.mpr (by exact_mod_cast hn)))
+  have hms : ∀ k, Measurable (fun ω ↦ Y k ω / Real.sqrt (n : ℝ)) := fun k ↦
+    (by fun_prop : Measurable (fun ω ↦ Y k ω * (Real.sqrt (n : ℝ))⁻¹))
+  have hii : iIndepFun (fun k ω ↦ Y k ω / Real.sqrt (n : ℝ)) P :=
+    hYii.comp (fun _ ↦ fun z ↦ z / Real.sqrt (n : ℝ)) (fun _ ↦
+      (by fun_prop : Measurable (fun z ↦ z * (Real.sqrt (n : ℝ))⁻¹)))
+  have hdd : ∀ k, IdentDistrib (fun ω ↦ Y k ω / Real.sqrt (n : ℝ))
+      (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) P P :=
+    fun k ↦ (hYd k).comp
+      (by fun_prop : Measurable (fun z ↦ z * (Real.sqrt (n : ℝ))⁻¹))
+  have hinds : IndepFun (fun ω t ↦ N ((n : ℝ≥0) * t) ω)
+      (fun ω k ↦ Y k ω / Real.sqrt (n : ℝ)) P :=
+    hYind.comp (φ := fun N' : ℝ≥0 → ℕ ↦ fun t ↦ N' ((n : ℝ≥0) * t))
+      (ψ := fun Y' : ℕ → ℝ ↦ fun k ↦ Y' k / Real.sqrt (n : ℝ))
+      (by fun_prop) (by fun_prop)
+  have hXi2 : Integrable (fun ω ↦ Y 0 ω / Real.sqrt (n : ℝ)) P := hYi2.div_const _
+  have hrr := @ruin_renewal Ω mΩ P _ (fun t ω ↦ N ((n : ℝ≥0) * t) ω) ((n : ℝ≥0) * rate)
+    hspeed hnp (fun k ω ↦ Y k ω / Real.sqrt (n : ℝ))
+    ((Real.sqrt (n : ℝ) + θ) * (rate : ℝ) * ∫ ω, Y 0 ω ∂P)
+    hX0s hms hii hdd hinds hXi2 hμ0 hnet x hx
+  exact hrr
+
+end ScaledLaw
+
+
+
 end MathFinLib.IsPoissonProcess
