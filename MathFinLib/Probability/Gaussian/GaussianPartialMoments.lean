@@ -28,7 +28,7 @@ of the library are built from:
 * `integrable_pow_mul_gaussianPDFReal_m_volume`, `integral_gaussianPDFReal_m_Ioi` and the
   centred partial moments of orders two, three and four of `N(m, 1)` over `(a, ∞)`
   (`integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi` and its `cube` and `pow_four` siblings).
-* `integrable_eval_mul_gaussianPDFReal`: a polynomial times a normal density is integrable.
+* `integrable_eval_mul_gaussianPDFReal`: a polynomial times the density of `N(m, 1)` is integrable.
 * `integral_he3_gaussianPDFReal_Ioi`, `integral_he4_gaussianPDFReal_Ioi`: the partial moments of
   the Hermite polynomials of orders three and four.
 
