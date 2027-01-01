@@ -1,0 +1,294 @@
+/-
+Copyright (c) 2026 Yang Ye. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Yang Ye
+-/
+module
+
+public import MathFinLib.Choice.Portfolio.MertonPortfolio
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+
+/-!
+# Kim and Omberg's portfolio problem with a mean-reverting price of risk
+
+An investor with the wealth `w` at the time `t₀` holds the fraction `π_t` of the wealth in a stock
+with the return `(r + σ X_t) dt + σ dB`, where the price of risk `X` is an Ornstein-Uhlenbeck
+process,
+
+`dX = κ (θ - X) dt + ξ (ρ dB + √(1 - ρ²) dB')`,
+
+and keeps the rest in a bank account with the rate `r`. With relative risk aversion `γ > 1`, the
+investor maximises the expected utility `E[crraUtility γ (W_T)]` of the terminal wealth. The answer
+(Kim and Omberg) is to hold the fraction
+
+`(X + ρ ξ (B + C X)) / (γ σ)`,
+
+where `B`, `C` solve Riccati and linear ordinary differential equations in the time `τ` to the
+horizon: `C` solves the Riccati equation
+
+`C' = ξ² (1 + (1 - γ) ρ² / γ) C² + 2 ((1 - γ) ρ ξ / γ - κ) C + (1 - γ) / γ`, `C 0 = 0`,
+
+`B` solves the linear equation `B' = ((1 - γ) ρ ξ / γ - κ + ξ² C) B + κ θ C`, `B 0 = 0`, and `A`
+collects the rest. The largest expected utility is the utility of the wealth that grows at the
+rate `r`, times the exponential of the quadratic `A(τ) + B(τ) X + C(τ) X² / 2` of the current
+price of risk.
+
+The second term of the optimal fraction hedges changes in the price of risk.
+
+## Main definitions
+
+* `KimOmbergPortfolio.riccatiQuad`, `riccatiLin`, `riccatiConst`, `riccatiCurv`: the coefficients
+  of the Riccati equation and the curvature of its solution.
+* `KimOmbergPortfolio.kimOmbergC`: the Riccati coefficient of the value function, as a function of
+  the time to the horizon.
+
+## Main results
+
+* `KimOmbergPortfolio.hasDerivAt_kimOmbergC`: the Riccati equation.
+* `KimOmbergPortfolio.kimOmbergC_nonpos`: the Riccati coefficient stays between the negative root
+  of the equation and zero.
+
+## References
+
+* [T. S. Kim, E. Omberg, *Dynamic nonmyopic portfolio behavior*][KimOmberg1996]
+* [R. Liu, J. Muhle-Karbe, *Portfolio choice with stochastic investment opportunities: a user's
+  guide*][LiuMuhleKarbe2013], §3.5
+
+## Tags
+
+Kim-Omberg model, portfolio choice, mean-reverting price of risk, Riccati equation, stochastic
+control, intertemporal hedging, MSC 91G10, MSC 49L20, JEL G11, JEL C61
+-/
+
+@[expose] public section
+
+noncomputable section
+namespace MathFinLib.KimOmbergPortfolio
+
+open MeasureTheory Filter Set Topology Real
+open scoped NNReal ENNReal
+
+/-! ### The coefficients of the Riccati equation -/
+
+/-- The quadratic coefficient `ξ² (1 + (1 - γ) ρ² / γ)` of the Riccati equation of `kimOmbergC`.
+It is positive whenever `ξ ≠ 0`, `0 < γ` and `|ρ| ≤ 1`: the second factor is `γ + (1 - γ) ρ²`,
+which is `γ (1 - ρ²) + ρ²`. -/
+def riccatiQuad (ξ ρ γ : ℝ) : ℝ := ξ ^ 2 * (1 + (1 - γ) * ρ ^ 2 / γ)
+
+/-- Half the linear coefficient of the Riccati equation of `kimOmbergC`: the equation reads
+`C' = riccatiQuad · C² + 2 riccatiLin · C + riccatiConst`. -/
+def riccatiLin (κ ξ ρ γ : ℝ) : ℝ := (1 - γ) * ρ * ξ / γ - κ
+
+/-- The constant coefficient `(1 - γ) / γ` of the Riccati equation of `kimOmbergC`. Negative
+for `1 < γ`. -/
+def riccatiConst (γ : ℝ) : ℝ := (1 - γ) / γ
+
+/-- The curvature `√(riccatiLin² - riccatiQuad · riccatiConst)` of the Riccati solution. For
+`1 < γ`, `ξ ≠ 0` and `|ρ| ≤ 1` it is larger than `|riccatiLin|`, because the subtracted product
+is negative. -/
+def riccatiCurv (κ ξ ρ γ : ℝ) : ℝ :=
+  Real.sqrt (riccatiLin κ ξ ρ γ ^ 2 - riccatiQuad ξ ρ γ * riccatiConst γ)
+
+variable {κ ξ ρ γ : ℝ}
+
+/-- The quadratic coefficient of the Riccati equation is positive. -/
+theorem riccatiQuad_pos (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) : 0 < riccatiQuad ξ ρ γ := by
+  have hγ' : 0 < γ := lt_trans zero_lt_one hγ
+  have hρ1 : ρ ≤ 1 := (abs_le.1 hρ).2
+  have hρ2 : -1 ≤ ρ := (abs_le.1 hρ).1
+  have h1 : ρ ^ 2 ≤ 1 := by nlinarith [hρ1, hρ2]
+  have h2 : 0 ≤ γ * (1 - ρ ^ 2) := mul_nonneg hγ'.le (by linarith)
+  have h3 : γ + (1 - γ) * ρ ^ 2 = γ * (1 - ρ ^ 2) + ρ ^ 2 := by ring
+  rcases eq_or_lt_of_le (sq_nonneg ρ) with h0 | h0
+  · have hr0 : ρ = 0 := by nlinarith [h0, sq_nonneg ρ]
+    subst hr0
+    rw [riccatiQuad]
+    norm_num
+    exact sq_pos_of_ne_zero hξ
+  · rw [riccatiQuad]
+    refine mul_pos (sq_pos_of_ne_zero hξ) ?_
+    have h5 : 1 + (1 - γ) * ρ ^ 2 / γ = (γ * (1 - ρ ^ 2) + ρ ^ 2) / γ := by
+      field_simp
+      ring
+    rw [h5]
+    exact div_pos (by linarith) hγ'
+
+/-- The constant coefficient of the Riccati equation is negative for `1 < γ`. -/
+theorem riccatiConst_neg (hγ : 1 < γ) : riccatiConst γ < 0 := by
+  rw [riccatiConst]
+  exact div_neg_of_neg_of_pos (sub_neg.2 hγ) (lt_trans zero_lt_one hγ)
+
+/-- The product of the quadratic and the constant coefficient is negative for `1 < γ`, `ξ ≠ 0`,
+`|ρ| ≤ 1`. -/
+theorem riccatiQuad_mul_riccatiConst_neg' (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    riccatiQuad ξ ρ γ * riccatiConst γ < 0 :=
+  mul_neg_of_pos_of_neg (riccatiQuad_pos hγ hξ hρ) (riccatiConst_neg hγ)
+
+/-- The quantity under the square root of `riccatiCurv` is positive. -/
+theorem riccatiCurv_sq_pos (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    0 < riccatiLin κ ξ ρ γ ^ 2 - riccatiQuad ξ ρ γ * riccatiConst γ := by
+  have hprod : riccatiQuad ξ ρ γ * riccatiConst γ < 0 :=
+    riccatiQuad_mul_riccatiConst_neg' hγ hξ hρ
+  have hsq : 0 ≤ riccatiLin κ ξ ρ γ ^ 2 := sq_nonneg _
+  linarith
+
+/-- The curvature is positive. -/
+theorem riccatiCurv_pos (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) : 0 < riccatiCurv κ ξ ρ γ :=
+  Real.sqrt_pos.2 (riccatiCurv_sq_pos hγ hξ hρ)
+
+/-- The square of the curvature: the quantity under the square root. -/
+theorem riccatiCurv_sq (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    riccatiCurv κ ξ ρ γ ^ 2 = riccatiLin κ ξ ρ γ ^ 2 - riccatiQuad ξ ρ γ * riccatiConst γ :=
+  Real.sq_sqrt (le_of_lt (riccatiCurv_sq_pos hγ hξ hρ))
+
+/-- The curvature dominates the linear coefficient in absolute value. -/
+theorem abs_riccatiLin_lt_riccatiCurv (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    |riccatiLin κ ξ ρ γ| < riccatiCurv κ ξ ρ γ := by
+  have hμ0 : 0 ≤ riccatiCurv κ ξ ρ γ := le_of_lt (riccatiCurv_pos hγ hξ hρ)
+  have hsq : |riccatiLin κ ξ ρ γ| ^ 2 < riccatiCurv κ ξ ρ γ ^ 2 := by
+    rw [sq_abs, riccatiCurv_sq hγ hξ hρ]
+    linarith [riccatiQuad_mul_riccatiConst_neg' hγ hξ hρ]
+  have key (z μ : ℝ) (hz0 : 0 ≤ z) (hμ0 : 0 ≤ μ) (hsq : z ^ 2 < μ ^ 2) : z < μ := by
+    by_cases h : z < μ
+    · exact h
+    · exfalso
+      push Not at h
+      nlinarith [hsq, h, hz0, hμ0]
+  exact key _ _ (abs_nonneg _) hμ0 hsq
+
+/-! ### The Riccati coefficient C -/
+
+/-- The Riccati coefficient `C` of the Kim-Omberg value function, as a function of the time `τ`
+to the horizon: the explicit solution of the Riccati equation
+`C' = riccatiQuad · C² + 2 riccatiLin · C + riccatiConst` with `C 0 = 0`. -/
+def kimOmbergC (κ ξ ρ γ : ℝ) (τ : ℝ) : ℝ :=
+  riccatiConst γ * Real.sinh (riccatiCurv κ ξ ρ γ * τ)
+    / (riccatiCurv κ ξ ρ γ * Real.cosh (riccatiCurv κ ξ ρ γ * τ)
+      - riccatiLin κ ξ ρ γ * Real.sinh (riccatiCurv κ ξ ρ γ * τ))
+
+/-- The denominator of `kimOmbergC` is positive: the curvature dominates the linear coefficient
+and `cosh ≥ |sinh|`. -/
+theorem kimOmbergC_den_pos (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) (τ : ℝ) : 0 <
+    riccatiCurv κ ξ ρ γ * Real.cosh (riccatiCurv κ ξ ρ γ * τ)
+      - riccatiLin κ ξ ρ γ * Real.sinh (riccatiCurv κ ξ ρ γ * τ) := by
+  have hμ : 0 < riccatiCurv κ ξ ρ γ := riccatiCurv_pos hγ hξ hρ
+  have hle : |Real.sinh (riccatiCurv κ ξ ρ γ * τ)| ≤
+      Real.cosh (riccatiCurv κ ξ ρ γ * τ) := by
+    rw [abs_le]
+    have h1 := Real.cosh_add_sinh (riccatiCurv κ ξ ρ γ * τ)
+    have h2 := Real.cosh_sub_sinh (riccatiCurv κ ξ ρ γ * τ)
+    have h3 : (0:ℝ) < Real.exp (riccatiCurv κ ξ ρ γ * τ) := Real.exp_pos _
+    have h4 : (0:ℝ) < Real.exp (-(riccatiCurv κ ξ ρ γ * τ)) := Real.exp_pos _
+    constructor <;> linarith
+  have h1 : -(riccatiLin κ ξ ρ γ * Real.sinh (riccatiCurv κ ξ ρ γ * τ))
+      ≤ |riccatiLin κ ξ ρ γ| * |Real.sinh (riccatiCurv κ ξ ρ γ * τ)| := by
+    have hle2 := le_abs_self (riccatiLin κ ξ ρ γ * Real.sinh (riccatiCurv κ ξ ρ γ * τ))
+    have hneg := neg_abs_le (riccatiLin κ ξ ρ γ * Real.sinh (riccatiCurv κ ξ ρ γ * τ))
+    rw [abs_mul] at hle2 hneg
+    linarith
+  have h2 : |riccatiLin κ ξ ρ γ| * |Real.sinh (riccatiCurv κ ξ ρ γ * τ)|
+      < riccatiCurv κ ξ ρ γ * Real.cosh (riccatiCurv κ ξ ρ γ * τ) := by
+    by_cases hsy : |Real.sinh (riccatiCurv κ ξ ρ γ * τ)| = 0
+    · rw [hsy, mul_zero]
+      positivity
+    · calc |riccatiLin κ ξ ρ γ| * |Real.sinh (riccatiCurv κ ξ ρ γ * τ)|
+          < riccatiCurv κ ξ ρ γ * |Real.sinh (riccatiCurv κ ξ ρ γ * τ)| :=
+            mul_lt_mul_of_pos_right (abs_riccatiLin_lt_riccatiCurv hγ hξ hρ) (by positivity)
+        _ ≤ riccatiCurv κ ξ ρ γ * Real.cosh (riccatiCurv κ ξ ρ γ * τ) :=
+            mul_le_mul_of_nonneg_left hle (le_of_lt hμ)
+  have h3 : riccatiLin κ ξ ρ γ * Real.sinh (riccatiCurv κ ξ ρ γ * τ)
+      ≤ |riccatiLin κ ξ ρ γ| * |Real.sinh (riccatiCurv κ ξ ρ γ * τ)| := by
+    have := le_abs_self (riccatiLin κ ξ ρ γ * Real.sinh (riccatiCurv κ ξ ρ γ * τ))
+    rw [abs_mul] at this
+    exact this
+  linarith
+
+/-- The Riccati coefficient starts at zero. -/
+theorem kimOmbergC_zero (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    kimOmbergC κ ξ ρ γ 0 = 0 := by
+  have hμ0 : riccatiCurv κ ξ ρ γ ≠ 0 := (riccatiCurv_pos hγ hξ hρ).ne'
+  rw [kimOmbergC, mul_zero, Real.sinh_zero]
+  field_simp [Real.cosh_zero, mul_zero]
+  norm_num
+
+/-- The derivative of the hyperbolic sine composed with a line. -/
+private theorem hasDerivAt_sinh_mul (μ : ℝ) (τ : ℝ) :
+    HasDerivAt (fun t ↦ Real.sinh (μ * t)) (μ * Real.cosh (μ * τ)) τ := by
+  have h := (Real.hasDerivAt_sinh (μ * τ)).comp τ ((hasDerivAt_id' τ).const_mul μ)
+  simpa only [Function.comp_def, mul_one] using h.congr_deriv (mul_comm _ _).symm
+
+/-- The derivative of the hyperbolic cosine composed with a line. -/
+private theorem hasDerivAt_cosh_mul (μ : ℝ) (τ : ℝ) :
+    HasDerivAt (fun t ↦ Real.cosh (μ * t)) (μ * Real.sinh (μ * τ)) τ := by
+  have h := (Real.hasDerivAt_cosh (μ * τ)).comp τ ((hasDerivAt_id' τ).const_mul μ)
+  simpa only [Function.comp_def, mul_one] using h.congr_deriv (mul_comm _ _).symm
+
+/-- **The Riccati equation of the Kim-Omberg value function.** `C' = riccatiQuad · C² +
+2 riccatiLin · C + riccatiConst`, at every time. -/
+theorem hasDerivAt_kimOmbergC (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) (τ : ℝ) :
+    HasDerivAt (kimOmbergC κ ξ ρ γ)
+      (riccatiQuad ξ ρ γ * kimOmbergC κ ξ ρ γ τ ^ 2
+        + 2 * riccatiLin κ ξ ρ γ * kimOmbergC κ ξ ρ γ τ + riccatiConst γ) τ := by
+  set μ := riccatiCurv κ ξ ρ γ with hμdef
+  set b := riccatiLin κ ξ ρ γ with hbdef
+  set c := riccatiConst γ with hcdef
+  set S := Real.sinh (μ * τ) with hSdef
+  set CH := Real.cosh (μ * τ) with hCHdef
+  set a := riccatiQuad ξ ρ γ with hadef
+  have hDpos : 0 < μ * CH - b * S := by
+    rw [hμdef, hbdef, hSdef, hCHdef]
+    exact kimOmbergC_den_pos hγ hξ hρ τ
+  have hμsq : μ * μ = b * b - a * c := by
+    rw [← sq, ← sq]
+    rw [hμdef, hbdef, hadef, hcdef]
+    exact riccatiCurv_sq hγ hξ hρ
+  have hch : Real.cosh (μ * τ) ^ 2 = 1 + Real.sinh (μ * τ) ^ 2 := by
+    linarith [Real.cosh_sq_sub_sinh_sq (μ * τ)]
+  have hSd := hasDerivAt_sinh_mul μ τ
+  have hCHd := hasDerivAt_cosh_mul μ τ
+  have hDd : HasDerivAt (fun t ↦ μ * Real.cosh (μ * t) - b * Real.sinh (μ * t))
+      (μ * (μ * Real.sinh (μ * τ)) - b * (μ * Real.cosh (μ * τ))) τ :=
+    (hCHd.const_mul μ).sub (hSd.const_mul b)
+  have hD0 : μ * Real.cosh (μ * τ) - b * Real.sinh (μ * τ) ≠ 0 := hDpos.ne'
+  have h1 : HasDerivAt (fun t ↦ c * Real.sinh (μ * t)
+      / (μ * Real.cosh (μ * t) - b * Real.sinh (μ * t)))
+      (c * (μ * Real.cosh (μ * τ) * (μ * Real.cosh (μ * τ) - b * Real.sinh (μ * τ))
+          - Real.sinh (μ * τ) * (μ * μ * Real.sinh (μ * τ) - b * μ * Real.cosh (μ * τ)))
+        / (μ * Real.cosh (μ * τ) - b * Real.sinh (μ * τ)) ^ 2) τ := by
+    refine HasDerivAt.congr_deriv ((hSd.const_mul c).div hDd hD0) ?_
+    ring
+  refine h1.congr_deriv ?_
+  have hC : kimOmbergC κ ξ ρ γ τ = c * S / (μ * CH - b * S) := by
+    rw [kimOmbergC, hSdef, hCHdef, hμdef, hbdef, hcdef]
+  rw [hC, ← hSdef, ← hCHdef]
+  field_simp
+  linear_combination (norm := ring_nf) -(c * S * S) * hμsq
+
+
+/-- The Riccati coefficient is nonpositive: for `τ ≥ 0` the hyperbolic sine is nonnegative and
+the constant coefficient negative. -/
+theorem kimOmbergC_nonpos (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {τ : ℝ} (hτ : 0 ≤ τ) :
+    kimOmbergC κ ξ ρ γ τ ≤ 0 := by
+  have hμ : 0 < riccatiCurv κ ξ ρ γ := riccatiCurv_pos hγ hξ hρ
+  have hsn : 0 ≤ Real.sinh (riccatiCurv κ ξ ρ γ * τ) :=
+    Real.sinh_nonneg_iff.2 (mul_nonneg hμ.le hτ)
+  have hc := riccatiConst_neg hγ
+  have hnum : riccatiConst γ * Real.sinh (riccatiCurv κ ξ ρ γ * τ) ≤ 0 := by
+    have h1 := mul_le_mul_of_nonneg_right hc.le hsn
+    rw [zero_mul] at h1
+    exact h1
+  rw [kimOmbergC]
+  exact div_nonpos_of_nonpos_of_nonneg hnum (le_of_lt (kimOmbergC_den_pos hγ hξ hρ τ))
+
+/-- The Riccati coefficient is strictly negative away from the horizon. -/
+theorem kimOmbergC_neg (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {τ : ℝ} (hτ : 0 < τ) :
+    kimOmbergC κ ξ ρ γ τ < 0 := by
+  have hμ : 0 < riccatiCurv κ ξ ρ γ := riccatiCurv_pos hγ hξ hρ
+  have hsn : 0 < Real.sinh (riccatiCurv κ ξ ρ γ * τ) := by
+    have h := (Real.sinh_strictMono.lt_iff_lt).2 (mul_pos hμ hτ)
+    rwa [Real.sinh_zero] at h
+  have hc := riccatiConst_neg hγ
+  rw [kimOmbergC]
+  exact div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos hc hsn) (kimOmbergC_den_pos hγ hξ hρ τ)
+
+end MathFinLib.KimOmbergPortfolio
