@@ -47,8 +47,9 @@ A limb imports another limb only through a declared edge in `layers.EDGES`. A th
 two places lives in the module that uses it; there is no bridges directory.
 [`docs/organization.md`](docs/organization.md) explains the organization.
 
-Every module imports a library module or is imported by one, and is imported by another module
-or cited by a corpus entry. A new module stands on what the library has (the normal law `Phi`,
+Every module imports a library module or is imported by one. It also needs a
+[consumer](docs/architecture.md#module-consumers); an import alone is not use.
+A new module stands on what the library has (the normal law `Phi`,
 `valueAtRisk`, `bsCallPrice`, the numéraire, `zcbPrice`, and so on). A formula the library can derive is
 derived, not posited. A module that connects to nothing needs a bridge: a proved theorem tying it
 to the library's objects.
@@ -70,7 +71,7 @@ restatement of the theorem belongs in `MathFinLibTest/` and cannot serve as its 
 A module opens with the copyright block, then the `module` keyword, its `public import`s, the
 module docstring, and `@[expose] public section`. `MathFinLib/Models/Binomial/Model.lean` is a
 complete example. Without `@[expose] public section` the declarations are module-private:
-importers see nothing while the build stays green (`tests/test_router.py` checks this). A module
+importers see nothing while the build stays green (`tests/test_corpus.py` checks this). A module
 that imports no other library module starts with `public import MathFinLib.Init`.
 
 Put your own name on both the `Copyright (c) YEAR <name>` and the `Authors: <name>` line. The
@@ -115,8 +116,8 @@ cites the library lemma. Only a single-line wrapper may stay inline.
 - A proof that was ported, vendored or drafted by a model records where it came from in
   `metadata.provenance` (`source`, `upstream`, `note`, `model`). The dataset publishes it beside
   `formalization_scope`.
-- The verification ledger (`verification_ledger.json`) records the input hash under which each
-  entry last verified. After any `MathFinLib/` or benchmark edit, run
+- The verification ledger (`verification_ledger.json`) binds a check to the snippet, imports,
+  pins, verifier, compiled inputs and axiom audit. After any `MathFinLib/` or benchmark edit, run
   `python3 -m tools.verify.ledger status --strict`. A historical input hash alone is not proof
   evidence. For a small change, stop `lean-repl`, build the current library in the verify service,
   then run `python3 -m tools.verify.ledger verify`. Leave large sweeps to the runners.
@@ -152,13 +153,17 @@ python3 -m pytest tests/ -q -m 'not compiled' --strict-skips
 checks. `scripts/reproduce.sh` runs both test lanes in a clean Lean checkout. Unexpected
 skips fail CI. A green Python run alone does not check proofs. The main files:
 
-- `tests/test_router.py`: Lean-only code, no `sorry`, `@[expose] public section`, a declared
+- `tests/test_corpus.py`: Lean-only code, no `sorry`, `@[expose] public section`, a declared
   `formalization_status` on every entry.
 - `tests/test_values.py`: no forbidden tactics or text in `MathFinLib/`, no `rfl`-backed `full`
   entry, the blueprint spine inside the curated audit, and a byte-fresh `AxiomAuditGen.lean`.
 - `tests/test_ledger.py`: every entry has a ledger row, and ids are unique.
-- `tests/test_architecture.py`: every module in a layer, imports pointing one way, every module
-  connected and used.
+- `tests/test_architecture.py`: layers, import direction and connectivity. After compilation,
+  `python3 -m tools.verify.downstream check decl-index.json examples-index.json --require-landmarks --require-consumers`
+  checks application proofs and module use with the two indexes from the same build.
+- `python3 -m tools.verify.catedra check --base <base-sha>`: new catalogue solutions must match
+  the independently reviewed target on the base. After changing the catalogue, regenerate its
+  table with `python3 -m tools.verify.research_problems render`.
 - `tests/test_doc_standard.py`: the docstring layout of section 4.
 - `tests/test_ratchet.py`: no debt count (long files, duplicate statements, off-blueprint entries,
   layer violations) rises above its baseline in `ratchet.json`.
@@ -176,13 +181,16 @@ contain examples. CI publishes the findings as the `proof-integrity` artifact.
 
 After `lake build`, run the same check in the pinned environment with
 `python3 -m tools.verify.proof_integrity --report proof-integrity.json --base <base-sha>`.
-Use `--source-mode all` to re-elaborate every source in the audit scope.
+Use `--source-mode all` to re-elaborate every source in the audit scope, and `--jobs N` to
+re-elaborate several files at once where memory allows, as CI does.
 
 ### Required check and promotion
 
 `verification` covers pull requests, merge groups and main. A missing base, unknown change or
 missing receipt never authorizes a skip. For a same-repository PR up to date with its base,
 CI can commit refreshed rows. A superseded head fails; approve or rerun checks on the new head.
+That run takes over the evidence of the one that proposed the rows when the merge tree, workflow
+files included, and the rows are exactly the ones it accepted; anything else is checked in full.
 For a fork, download `proposed-ledger`, review the delta and apply it on the branch. Submitted
 rows that differ from verified main are checked again. Manual `ledger-sweep.yml` runs return a
 `ledger-fragment-build` artifact; merge it on the identical checkout with

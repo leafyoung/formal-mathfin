@@ -53,7 +53,7 @@ domain of the `L²` Itô integral (`memLp_trim_of_novikov`).
 
 ## What is not here
 
-Only `E Z_T = 1` is proved. That the process `t ↦ Z_t` is a martingale on `[0,T]` is not.
+The companion module `NovikovDensityMartingale` uses `E Z_T = 1` to prove the two-time identity.
 Girsanov's theorem for such a `θ` (that `B + ∫θ ds` is a Brownian motion under `Z_T·P`) is
 `NovikovGirsanov`.
 

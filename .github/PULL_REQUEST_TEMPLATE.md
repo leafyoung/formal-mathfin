@@ -28,21 +28,28 @@ Blueprint: thm:<node-label>
 - [ ] `./scripts/lean-check.sh MathFinLib/<Layer>/…/<Module>.lean` returns `"success": true`.
 - [ ] For each new foundational result, link a named proof in `MathFinLibExamples/Applications/`
       that uses the public API to solve a further problem. State the inputs and limits.
-- [ ] Benchmark re-export shim added (or updated) in `benchmarks/*.json`.
-- [ ] Each new module connects to the library: it imports the library objects it reuses (or
-      proves its own equal to them), and it is imported by another module or cited by a corpus
-      entry (`tests/test_architecture.py`). Its imports point down the layers
-      (`Probability/` → `Contracts/` → `Pricing/` → limbs; `tools/verify/layers.py`).
+- [ ] Each new module follows the [layers](../docs/architecture.md) and has a consumer:
+      another module's declaration, a worked proof or a theorem cited in a benchmark proof.
+      Name the consumer; an import alone does not count.
+
+### For corpus changes
+
+- [ ] Add or update the re-export in `benchmarks/*.json`.
 - [ ] `metadata.formalization_status` set to `full` / `library_wrapper` / `reduced_core` (never `placeholder` to merge).
-- [ ] `description` states what the entry **proves**, not the textbook theorem it is named after,
-      and carries any narrowing in that same field — `description` and `formalization_scope` are
-      the only fields published to the HF dataset, so a limit stated only in the PR body or in
-      `metadata.provenance` does not ship.
-- [ ] If the result bears on an entry in `docs/open-problems.md`, that entry is reconciled in the
-      same PR — the repo must not list a problem as open and prove it in the same tree.
+- [ ] State any narrowing in `description` and detail it in `metadata.formalization_scope`.
+      Record ported, vendored or model-drafted work in `metadata.provenance`. All three ship
+      with the dataset; provenance is not a substitute for scope.
 - [ ] `docs/coverage.md` updated when an entry's status or scope changes.
 - [ ] `python3 -m tools.verify.axiom_audit_gen --write` re-run (regenerates `MathFinLib/AxiomAuditGen.lean`).
-- [ ] `python3 -m tools.verify.ledger status --strict` exits 0 on the final head, including any bot refresh.
+
+### For research claims
+
+- [ ] Reconcile the [catalogue](../docs/research-problems/README.md) and any survey entry.
+      Link the pre-proof pin and independent review for a new solution. Label partial results as such.
+
+### Verification
+
+- [ ] For library or benchmark edits, `python3 -m tools.verify.ledger status --strict` exits 0 on the final head, including any bot refresh.
 - [ ] The [host checks](../CONTRIBUTING.md#7-gates) pass in a full checkout.
 
 ### For documentation contributions

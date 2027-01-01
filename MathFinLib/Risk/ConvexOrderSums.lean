@@ -99,7 +99,7 @@ noncomputable def uniform3 (x y z : α) : Measure α :=
 
 instance (x y z : α) : IsProbabilityMeasure (uniform3 x y z) :=
   ⟨by
-    simp only [uniform3, Measure.smul_apply, Measure.add_apply, measure_univ, smul_eq_mul]
+    simp only [uniform3, smul_apply, add_apply, measure_univ, smul_eq_mul]
     rw [show (1 : ℝ≥0∞) + 1 + 1 = 3 by norm_num]
     exact ENNReal.inv_mul_cancel (by norm_num) (by norm_num)⟩
 
@@ -113,6 +113,19 @@ lemma map_uniform3 {f : α → β} (hf : Measurable f) (x y z : α) :
 lemma ae_uniform3_iff [MeasurableSingletonClass α] {x y z : α} {p : α → Prop} :
     (∀ᵐ w ∂uniform3 x y z, p w) ↔ p x ∧ p y ∧ p z := by
   simp [uniform3, ae_dirac_eq, and_assoc]
+
+/-- The integral against the uniform three-atom law is the average of the three values. -/
+lemma integral_uniform3 [MeasurableSingletonClass α] {f : α → ℝ} (hf : Measurable f)
+    (x y z : α) : ∫ ω, f ω ∂uniform3 x y z = (f x + f y + f z) / 3 := by
+  have hfx : Integrable f (Measure.dirac x) := integrable_dirac' hf.stronglyMeasurable (by simp)
+  have hfy : Integrable f (Measure.dirac y) := integrable_dirac' hf.stronglyMeasurable (by simp)
+  have hfz : Integrable f (Measure.dirac z) := integrable_dirac' hf.stronglyMeasurable (by simp)
+  rw [show uniform3 x y z
+      = (3 : ℝ≥0∞)⁻¹ • ((Measure.dirac x + Measure.dirac y) + Measure.dirac z) from rfl,
+    integral_smul_measure, integral_add_measure (hfx.add_measure hfy) hfz,
+    integral_add_measure hfx hfy, integral_dirac, integral_dirac, integral_dirac, smul_eq_mul]
+  norm_num
+  ring
 
 /-- A column `a : Fin 3 → ℝ` on the three-state space with equal weights has the uniform law on
 its entries. -/

@@ -32,6 +32,12 @@ On that curve `d₁` and `d₂` are both `−√(w K) / (c√T)` to leading orde
 `p > 1 / (2c²T)` and below it when `p < 1 / (2c²T)`. Strict monotonicity in the volatility turns
 each comparison of prices into a comparison of `I K` with the curve.
 
+Both comparisons hold strike by strike, as implications between a bound on `C K` and a bound on
+`I K` at every large `K`. A bound on the call price that holds eventually, or only frequently, thus
+gives the matching bound on the implied volatility, and the `liminf` follows like the `limsup`. In
+the scale `w = log (1 / C)` the two agree at the rate `1`, which is the limit
+`I K · √(log (1 / C K)) / log K → 1 / √(2T)` (`tendsto_impliedVol_mul_sqrt_log_price`).
+
 ## Main definitions
 
 * `piterbargValue`: the value `1 / √(2 T p)` of the `limsup` at a rate `p ∈ [0, ∞]`, in `ℝ≥0∞`.
@@ -44,19 +50,24 @@ each comparison of prices into a comparison of `I K` with the curve.
 Black–Scholes price along
   `σ = c · log K / √(w K)` is eventually above `exp (−p · w K)` for `p > 1 / (2c²T)` and below it
   for `p < 1 / (2c²T)`.
-* `eventually_impliedVol_le`: if `C K ≤ A · exp (−ℓ · w K)` eventually and `1 / (2c²T) < ℓ`, then
-  `I K · √(w K) / log K ≤ c` eventually.
-* `frequently_le_impliedVol`: if `a · exp (−ℓ · w K) ≤ C K` frequently and `ℓ < 1 / (2c²T)`, then
-  `c ≤ I K · √(w K) / log K` frequently.
+* `eventually_impliedVol_le`: if `1 / (2c²T) < ℓ`, then at every large strike
+  `C K ≤ A · exp (−ℓ · w K)` implies `I K · √(w K) / log K ≤ c`.
+* `eventually_le_impliedVol`: if `ℓ < 1 / (2c²T)`, then at every large strike
+  `a · exp (−ℓ · w K) ≤ C K` implies `c ≤ I K · √(w K) / log K`.
 * `limsup_impliedVol_le_piterbargValue`, `piterbargValue_le_limsup_impliedVol`,
   `limsup_impliedVol_eq_piterbargValue`: the two halves of the `limsup` in `ℝ≥0∞` and the
   identity, for a rate `ℓ ∈ [0, ∞]`.
+* `liminf_impliedVol_le_piterbargValue`, `piterbargValue_le_liminf_impliedVol`,
+  `liminf_impliedVol_eq_piterbargValue`: the same for the `liminf`, when the lower bound on the
+  call price holds eventually and the upper bound frequently.
 * `limsup_impliedVol_eq`: the `limsup` as a real number, for `0 < ℓ < ∞`.
+* `tendsto_impliedVol_mul_sqrt_log_price`: if `log (1 / C K) / log K → ∞`, then
+  `I K · √(log (1 / C K)) / log K → 1 / √(2T)`, with no other scale.
 
 ## References
 
 * [Gulisashvili, *Asymptotic equivalence in Lee's moment formulas for the implied volatility and
-  Piterbarg's conjecture*][Gulisashvili2010], Theorem 4.2
+  Piterbarg's conjecture*][Gulisashvili2010], formula (22) in Section 2 and Theorem 4.2
 * [Lee, *The moment formula for implied volatility at extreme strikes*][Lee2004]
 
 ## Tags
@@ -244,9 +255,7 @@ theorem eventually_exp_le_bsCallFormula_curve (hw : Tendsto (fun K ↦ w K / Rea
       (by rwa [abs_of_nonneg hD0, abs_of_nonneg (by positivity)])
   have hpdf_eq : gaussianPDFReal 0 1 (b₂ * √(w K))
       = (√(2 * π))⁻¹ * Real.exp (-(b₂ ^ 2 / 2 * w K)) := by
-    rw [gaussianPDFReal_def]
-    simp only [NNReal.coe_one, mul_one, sub_zero]
-    rw [mul_pow, hsq]
+    rw [gaussianPDFReal_zero_one_apply, mul_pow, hsq]
     ring_nf
   -- the prefactor beats the loss `exp (−δ w)`: `1 ≤ S η v (√(2π))⁻¹ exp (δ w)`
   have hone : 1 ≤ S * (η * (σ * √T)) * (√(2 * π))⁻¹ * Real.exp (δ * w K) := by
@@ -282,20 +291,20 @@ theorem eventually_exp_le_bsCallFormula_curve (hw : Tendsto (fun K ↦ w K / Rea
     _ ≤ S * (η * (σ * √T)) * gaussianPDFReal 0 1 D := by gcongr
     _ ≤ bsCallFormula K r σ S T := mul_gaussianPDFReal_le_bsCallFormula hS hK0 hσ0 hT hk hη0 hη1
 
-/-- **A call price `O(exp (−ℓ · w))` caps the implied volatility.** If `C K ≤ A · exp (−ℓ · w K)`
-eventually and `1 / (2c²T) < ℓ`, then `I K · √(w K) / log K ≤ c` eventually: on the curve
-`σ = c · log K / √(w K)` the Black–Scholes price is eventually above the call price. -/
+/-- **A call price below `A · exp (−ℓ · w)` caps the implied volatility.** If `1 / (2c²T) < ℓ`, then
+at every large strike `C K ≤ A · exp (−ℓ · w K)` implies `I K · √(w K) / log K ≤ c`: on the curve
+`σ = c · log K / √(w K)` the Black–Scholes price is eventually above `A · exp (−ℓ · w K)`. -/
 theorem eventually_impliedVol_le (hw : Tendsto (fun K ↦ w K / Real.log K) atTop atTop)
     (hc : 0 < c) (hT : 0 < T) (hS : 0 < S) {C I : ℝ → ℝ} {A ℓ : ℝ}
     (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsCallFormula K r (I K) S T = C K)
-    (hC : ∀ᶠ K in atTop, C K ≤ A * Real.exp (-ℓ * w K)) (hcℓ : 1 / (2 * c ^ 2 * T) < ℓ) :
-    ∀ᶠ K in atTop, I K * √(w K) / Real.log K ≤ c := by
+    (hcℓ : 1 / (2 * c ^ 2 * T) < ℓ) :
+    ∀ᶠ K in atTop, C K ≤ A * Real.exp (-ℓ * w K) → I K * √(w K) / Real.log K ≤ c := by
   obtain ⟨m, hm1, hm2⟩ := exists_between hcℓ
   have hW := tendsto_atTop_of_tendsto_div_log hw
-  filter_upwards [eventually_exp_le_bsCallFormula_curve (r := r) hw hc hT hS hm1, hI, hC,
+  filter_upwards [eventually_exp_le_bsCallFormula_curve (r := r) hw hc hT hS hm1, hI,
     hW.eventually_gt_atTop 0, eventually_le_exp_mul_of_tendsto_atTop hW A (sub_pos.2 hm2),
     Real.tendsto_log_atTop.eventually_gt_atTop 0, eventually_gt_atTop 0]
-    with K hlow hIK hCK hWK hAK hL hK0
+    with K hlow hIK hWK hAK hL hK0 hCK
   have hs : 0 < √(w K) := Real.sqrt_pos.2 hWK
   have hσ0 : 0 < c * Real.log K / √(w K) := by positivity
   rw [div_le_iff₀ hL, ← le_div_iff₀ hs]
@@ -308,26 +317,21 @@ theorem eventually_impliedVol_le (hw : Tendsto (fun K ↦ w K / Real.log K) atTo
     _ = Real.exp (-m * w K) := by rw [← Real.exp_add]; ring_nf
     _ ≤ bsCallFormula K r (c * Real.log K / √(w K)) S T := hlow
 
-/-- **A call price frequently above `a · exp (−ℓ · w)` keeps the implied volatility up.** If
-`a · exp (−ℓ · w K) ≤ C K` frequently, with `a > 0`, and `ℓ < 1 / (2c²T)`, then
-`c ≤ I K · √(w K) / log K` frequently: on the curve `σ = c · log K / √(w K)` the Black–Scholes
-price is eventually below `a · exp (−ℓ · w K)`. -/
-theorem frequently_le_impliedVol (hw : Tendsto (fun K ↦ w K / Real.log K) atTop atTop)
+/-- **A call price above `a · exp (−ℓ · w)` keeps the implied volatility up.** If `a > 0` and
+`ℓ < 1 / (2c²T)`, then at every large strike `a · exp (−ℓ · w K) ≤ C K` implies
+`c ≤ I K · √(w K) / log K`: on the curve `σ = c · log K / √(w K)` the Black–Scholes price is
+eventually below `a · exp (−ℓ · w K)`. -/
+theorem eventually_le_impliedVol (hw : Tendsto (fun K ↦ w K / Real.log K) atTop atTop)
     (hc : 0 < c) (hT : 0 < T) (hS : 0 < S) {C I : ℝ → ℝ} {a ℓ : ℝ} (ha : 0 < a)
     (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsCallFormula K r (I K) S T = C K)
-    (hC : ∃ᶠ K in atTop, a * Real.exp (-ℓ * w K) ≤ C K) (hcℓ : ℓ < 1 / (2 * c ^ 2 * T)) :
-    ∃ᶠ K in atTop, c ≤ I K * √(w K) / Real.log K := by
+    (hcℓ : ℓ < 1 / (2 * c ^ 2 * T)) :
+    ∀ᶠ K in atTop, a * Real.exp (-ℓ * w K) ≤ C K → c ≤ I K * √(w K) / Real.log K := by
   obtain ⟨m, hm1, hm2⟩ := exists_between hcℓ
   have hW := tendsto_atTop_of_tendsto_div_log hw
-  have hev : ∀ᶠ K in atTop, bsCallFormula K r (c * Real.log K / √(w K)) S T ≤ Real.exp (-m * w K) ∧
-      (0 < I K ∧ bsCallFormula K r (I K) S T = C K) ∧ 0 < w K ∧ a⁻¹ ≤ Real.exp ((m - ℓ) * w K) ∧
-      0 < Real.log K ∧ 0 < K := by
-    filter_upwards [eventually_bsCallFormula_curve_le_exp (r := r) hw hc hT hS hm2, hI,
-      hW.eventually_gt_atTop 0, eventually_le_exp_mul_of_tendsto_atTop hW a⁻¹ (sub_pos.2 hm1),
-      Real.tendsto_log_atTop.eventually_gt_atTop 0, eventually_gt_atTop 0]
-      with K h1 h2 h3 h4 h5 h6 using ⟨h1, h2, h3, h4, h5, h6⟩
-  refine (hC.and_eventually hev).mono ?_
-  rintro K ⟨hCK, hup, hIK, hWK, haK, hL, hK0⟩
+  filter_upwards [eventually_bsCallFormula_curve_le_exp (r := r) hw hc hT hS hm2, hI,
+    hW.eventually_gt_atTop 0, eventually_le_exp_mul_of_tendsto_atTop hW a⁻¹ (sub_pos.2 hm1),
+    Real.tendsto_log_atTop.eventually_gt_atTop 0, eventually_gt_atTop 0]
+    with K hup hIK hWK haK hL hK0 hCK
   have hs : 0 < √(w K) := Real.sqrt_pos.2 hWK
   have hσ0 : 0 < c * Real.log K / √(w K) := by positivity
   rw [le_div_iff₀ hL, ← div_le_iff₀ hs]
@@ -408,7 +412,50 @@ theorem piterbargValue_le_of_forall_gt (hT : 0 < T) {L a : ℝ≥0∞}
     · lift x to ℝ≥0 using hx0
       exact h x hx
 
-/-! ### The `limsup` -/
+/-! ### The `limsup` and the `liminf` -/
+
+/-- `eventually_impliedVol_le` in terms of `piterbargValue`: for rates `0 < p < q`, at every large
+strike a call price of at most `A · exp (−q · w K)` puts the normalised implied volatility below
+the value at `p`. -/
+private lemma eventually_ofReal_impliedVol_le
+    (hw : Tendsto (fun K ↦ w K / Real.log K) atTop atTop) (hT : 0 < T) (hS : 0 < S)
+    {C I : ℝ → ℝ} (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsCallFormula K r (I K) S T = C K)
+    {p q : ℝ≥0} (hp0 : 0 < p) (hpq : p < q) (A : ℝ) :
+    ∀ᶠ K in atTop, C K ≤ A * Real.exp (-q * w K) →
+      ENNReal.ofReal (I K * √(w K) / Real.log K) ≤ piterbargValue T p := by
+  have hp0' : (0 : ℝ) < p := NNReal.coe_pos.2 hp0
+  have hcq : 1 / (2 * (1 / √(2 * T * p)) ^ 2 * T) < q := by
+    rw [div_pow, one_pow, Real.sq_sqrt (by positivity)]
+    rwa [show 1 / (2 * (1 / (2 * T * p)) * T) = (p : ℝ) by field_simp, NNReal.coe_lt_coe]
+  rw [piterbargValue_coe hT hp0]
+  exact (eventually_impliedVol_le (r := r) hw (by positivity) hT hS hI hcq).mono
+    fun K h hK ↦ ENNReal.ofReal_le_ofReal (h hK)
+
+/-- `eventually_le_impliedVol` in terms of `piterbargValue`: for `c` below the value at `p`, at
+every large strike a call price of at least `a · exp (−p · w K)` puts the normalised implied
+volatility above `c`. -/
+private lemma eventually_le_ofReal_impliedVol
+    (hw : Tendsto (fun K ↦ w K / Real.log K) atTop atTop) (hT : 0 < T) (hS : 0 < S)
+    {C I : ℝ → ℝ} (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsCallFormula K r (I K) S T = C K)
+    {p c : ℝ≥0} (hp0 : 0 < p) (hc0 : 0 < c) (hc : (c : ℝ≥0∞) < piterbargValue T p) {a : ℝ}
+    (ha : 0 < a) :
+    ∀ᶠ K in atTop, a * Real.exp (-p * w K) ≤ C K →
+      (c : ℝ≥0∞) ≤ ENNReal.ofReal (I K * √(w K) / Real.log K) := by
+  have hp0' : (0 : ℝ) < p := NNReal.coe_pos.2 hp0
+  have hc0' : (0 : ℝ) < c := NNReal.coe_pos.2 hc0
+  have hc' : (c : ℝ) < 1 / √(2 * T * p) := by
+    rwa [piterbargValue_coe hT hp0, ← ENNReal.ofReal_coe_nnreal,
+      ENNReal.ofReal_lt_ofReal_iff (by positivity)] at hc
+  have hcp : (p : ℝ) < 1 / (2 * (c : ℝ) ^ 2 * T) := by
+    have h1 : (c : ℝ) ^ 2 < 1 / (2 * T * p) := by
+      have := pow_lt_pow_left₀ hc' hc0'.le two_ne_zero
+      rwa [div_pow, one_pow, Real.sq_sqrt (by positivity)] at this
+    rw [lt_div_iff₀ (by positivity)]
+    calc (p : ℝ) * (2 * (c : ℝ) ^ 2 * T) = (c : ℝ) ^ 2 * (2 * T * p) := by ring
+      _ < 1 := (lt_div_iff₀ (by positivity)).1 h1
+  rw [← ENNReal.ofReal_coe_nnreal]
+  exact (eventually_le_impliedVol (r := r) hw hc0' hT hS ha hI hcp).mono
+    fun K h hK ↦ ENNReal.ofReal_le_ofReal (h hK)
 
 /-- **The upper half of the `limsup`.** Let `w K / log K → ∞` and let `I` be the implied
 volatility of `C` at all large strikes. If `C` is `O(exp (−p · w))` for every finite positive
@@ -420,17 +467,28 @@ theorem limsup_impliedVol_le_piterbargValue
       ∃ A, ∀ᶠ K in atTop, C K ≤ A * Real.exp (-p * w K)) :
     limsup (fun K ↦ ENNReal.ofReal (I K * √(w K) / Real.log K)) atTop ≤ piterbargValue T ℓ := by
   refine le_piterbargValue_of_forall_lt fun p hp0 hp ↦ ?_
-  have hp0' : (0 : ℝ) < p := NNReal.coe_pos.2 hp0
   -- a rate `q` between `p` and `ℓ`, at which the call price is `O(exp (−q w))`
   obtain ⟨q, hpq, hqℓ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hp
-  have hpq' : (p : ℝ) < q := by exact_mod_cast hpq
-  obtain ⟨A, hA⟩ := hle q (hp0.trans (by exact_mod_cast hpq)) hqℓ
-  have hcq : 1 / (2 * (1 / √(2 * T * p)) ^ 2 * T) < q := by
-    rw [div_pow, one_pow, Real.sq_sqrt (by positivity)]
-    rwa [show 1 / (2 * (1 / (2 * T * p)) * T) = (p : ℝ) by field_simp]
-  rw [piterbargValue_coe hT hp0]
-  exact limsup_le_of_le (h := (eventually_impliedVol_le (r := r) hw (by positivity) hT hS hI hA
-    hcq).mono fun K hK ↦ ENNReal.ofReal_le_ofReal hK)
+  have hpq' : p < q := by exact_mod_cast hpq
+  obtain ⟨A, hA⟩ := hle q (hp0.trans hpq') hqℓ
+  exact limsup_le_of_le (h := hA.mp (eventually_ofReal_impliedVol_le hw hT hS hI hp0 hpq' A))
+
+/-- **The upper half of the `liminf`.** As `limsup_impliedVol_le_piterbargValue`, with the bound on
+the call price at arbitrarily large strikes only: if for every finite positive `p < ℓ` there is an
+`A` with `C K ≤ A · exp (−p · w K)` frequently, then
+`liminf I K · √(w K) / log K ≤ 1 / √(2 T ℓ)`, in `ℝ≥0∞`. -/
+theorem liminf_impliedVol_le_piterbargValue
+    (hw : Tendsto (fun K ↦ w K / Real.log K) atTop atTop) (hT : 0 < T) (hS : 0 < S)
+    {C I : ℝ → ℝ} {ℓ : ℝ≥0∞} (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsCallFormula K r (I K) S T = C K)
+    (hle : ∀ p : ℝ≥0, 0 < p → (p : ℝ≥0∞) < ℓ →
+      ∃ A, ∃ᶠ K in atTop, C K ≤ A * Real.exp (-p * w K)) :
+    liminf (fun K ↦ ENNReal.ofReal (I K * √(w K) / Real.log K)) atTop ≤ piterbargValue T ℓ := by
+  refine le_piterbargValue_of_forall_lt fun p hp0 hp ↦ ?_
+  obtain ⟨q, hpq, hqℓ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hp
+  have hpq' : p < q := by exact_mod_cast hpq
+  obtain ⟨A, hA⟩ := hle q (hp0.trans hpq') hqℓ
+  exact liminf_le_of_frequently_le'
+    (hA.mp (eventually_ofReal_impliedVol_le hw hT hS hI hp0 hpq' A))
 
 /-- **The lower half of the `limsup`.** Let `w K / log K → ∞` and let `I` be the implied
 volatility of `C` at all large strikes. If `C` is frequently at least a positive multiple of
@@ -442,25 +500,26 @@ theorem piterbargValue_le_limsup_impliedVol
     (hge : ∀ p : ℝ≥0, ℓ < p → ∃ a > 0, ∃ᶠ K in atTop, a * Real.exp (-p * w K) ≤ C K) :
     piterbargValue T ℓ ≤ limsup (fun K ↦ ENNReal.ofReal (I K * √(w K) / Real.log K)) atTop := by
   refine piterbargValue_le_of_forall_gt hT fun p hp ↦ ?_
-  have hp0 : 0 < p := by exact_mod_cast (zero_le (a := ℓ)).trans_lt hp
-  have hp0' : (0 : ℝ) < p := NNReal.coe_pos.2 hp0
-  obtain ⟨a, ha, hfreq⟩ := hge p hp
-  rw [piterbargValue_coe hT hp0]
+  obtain ⟨a, ha, hC⟩ := hge p hp
   -- every `c` below `1 / √(2Tp)` is frequently below the normalised implied volatility
-  refine ENNReal.le_of_forall_pos_nnreal_lt fun c hc0 hc ↦ ?_
-  have hc0' : (0 : ℝ) < c := NNReal.coe_pos.2 hc0
-  have hc' : (c : ℝ) < 1 / √(2 * T * p) := by
-    rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff (by positivity)] at hc
-  have hcp : (p : ℝ) < 1 / (2 * (c : ℝ) ^ 2 * T) := by
-    have h1 : (c : ℝ) ^ 2 < 1 / (2 * T * p) := by
-      have := pow_lt_pow_left₀ hc' hc0'.le two_ne_zero
-      rwa [div_pow, one_pow, Real.sq_sqrt (by positivity)] at this
-    rw [lt_div_iff₀ (by positivity)]
-    calc (p : ℝ) * (2 * (c : ℝ) ^ 2 * T) = (c : ℝ) ^ 2 * (2 * T * p) := by ring
-      _ < 1 := (lt_div_iff₀ (by positivity)).1 h1
-  rw [← ENNReal.ofReal_coe_nnreal]
-  exact le_limsup_of_frequently_le' ((frequently_le_impliedVol (r := r) hw hc0' hT hS ha hI
-    hfreq hcp).mono fun K hK ↦ ENNReal.ofReal_le_ofReal hK)
+  exact ENNReal.le_of_forall_pos_nnreal_lt fun c hc0 hc ↦ le_limsup_of_frequently_le'
+    (hC.mp (eventually_le_ofReal_impliedVol hw hT hS hI
+      (by exact_mod_cast (zero_le (a := ℓ)).trans_lt hp) hc0 hc ha))
+
+/-- **The lower half of the `liminf`.** As `piterbargValue_le_limsup_impliedVol`, with the bound on
+the call price at all large strikes: if `C` is eventually at least a positive multiple of
+`exp (−p · w)` for every finite `p > ℓ`, then `1 / √(2 T ℓ) ≤ liminf I K · √(w K) / log K`, in
+`ℝ≥0∞`. -/
+theorem piterbargValue_le_liminf_impliedVol
+    (hw : Tendsto (fun K ↦ w K / Real.log K) atTop atTop) (hT : 0 < T) (hS : 0 < S)
+    {C I : ℝ → ℝ} {ℓ : ℝ≥0∞} (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsCallFormula K r (I K) S T = C K)
+    (hge : ∀ p : ℝ≥0, ℓ < p → ∃ a > 0, ∀ᶠ K in atTop, a * Real.exp (-p * w K) ≤ C K) :
+    piterbargValue T ℓ ≤ liminf (fun K ↦ ENNReal.ofReal (I K * √(w K) / Real.log K)) atTop := by
+  refine piterbargValue_le_of_forall_gt hT fun p hp ↦ ?_
+  obtain ⟨a, ha, hC⟩ := hge p hp
+  exact ENNReal.le_of_forall_pos_nnreal_lt fun c hc0 hc ↦ le_liminf_of_le
+    (h := hC.mp (eventually_le_ofReal_impliedVol hw hT hS hI
+      (by exact_mod_cast (zero_le (a := ℓ)).trans_lt hp) hc0 hc ha))
 
 /-- **The large-strike `limsup` of implied volatility when the call price decays like
 `exp (−ℓ · w)`**, for a rate `ℓ ∈ [0, ∞]`. Let `w K / log K → ∞` and let `I` be the implied
@@ -477,6 +536,21 @@ theorem limsup_impliedVol_eq_piterbargValue
     limsup (fun K ↦ ENNReal.ofReal (I K * √(w K) / Real.log K)) atTop = piterbargValue T ℓ :=
   le_antisymm (limsup_impliedVol_le_piterbargValue hw hT hS hI hle)
     (piterbargValue_le_limsup_impliedVol hw hT hS hI hge)
+
+/-- **The large-strike `liminf` of implied volatility**, the dual of
+`limsup_impliedVol_eq_piterbargValue`: the two bounds on the call price trade "eventually" and
+"frequently". If for every finite positive `p < ℓ` some multiple of `exp (−p · w)` is frequently
+above `C`, and `C` is eventually at least a positive multiple of `exp (−p · w)` for every finite
+`p > ℓ`, then `liminf I K · √(w K) / log K = 1 / √(2 T ℓ)`, in `ℝ≥0∞`. -/
+theorem liminf_impliedVol_eq_piterbargValue
+    (hw : Tendsto (fun K ↦ w K / Real.log K) atTop atTop) (hT : 0 < T) (hS : 0 < S)
+    {C I : ℝ → ℝ} {ℓ : ℝ≥0∞} (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsCallFormula K r (I K) S T = C K)
+    (hle : ∀ p : ℝ≥0, 0 < p → (p : ℝ≥0∞) < ℓ →
+      ∃ A, ∃ᶠ K in atTop, C K ≤ A * Real.exp (-p * w K))
+    (hge : ∀ p : ℝ≥0, ℓ < p → ∃ a > 0, ∀ᶠ K in atTop, a * Real.exp (-p * w K) ≤ C K) :
+    liminf (fun K ↦ ENNReal.ofReal (I K * √(w K) / Real.log K)) atTop = piterbargValue T ℓ :=
+  le_antisymm (liminf_impliedVol_le_piterbargValue hw hT hS hI hle)
+    (piterbargValue_le_liminf_impliedVol hw hT hS hI hge)
 
 /-- A real `limsup` read off the one in `ℝ≥0∞`: if `limsup (ENNReal.ofReal ∘ f) = ENNReal.ofReal c`
 with `c > 0`, then `limsup f = c`. -/
@@ -511,5 +585,48 @@ theorem limsup_impliedVol_eq (hw : Tendsto (fun K ↦ w K / Real.log K) atTop at
   exact limsup_impliedVol_eq_piterbargValue (r := r) hw hT hS hI
     (fun p hp0 hp ↦ hle p (NNReal.coe_pos.2 hp0) (by exact_mod_cast hp))
     (fun p hp ↦ hge p (by exact_mod_cast hp))
+
+/-! ### The limit in terms of the call price itself -/
+
+/-- **The implied volatility against the call price at large strikes** (Gulisashvili's formula
+(22)). Let `I` be the implied volatility of `C` at all large strikes. If `C` decays faster than
+every power of the strike, `log (1 / C K) / log K → ∞`, then
+`I K · √(log (1 / C K)) / log K → 1 / √(2T)`, that is, `I K ∼ log K / √(2T · log (1 / C K))`.
+In the scale `w = log (1 / C)` the call price is `exp (−w)`, so the `limsup` and the `liminf` are
+both the value at the rate `1`. -/
+theorem tendsto_impliedVol_mul_sqrt_log_price {C I : ℝ → ℝ}
+    (hC : Tendsto (fun K ↦ Real.log (1 / C K) / Real.log K) atTop atTop) (hT : 0 < T) (hS : 0 < S)
+    (hI : ∀ᶠ K in atTop, 0 < I K ∧ bsCallFormula K r (I K) S T = C K) :
+    Tendsto (fun K ↦ I K * √(Real.log (1 / C K)) / Real.log K) atTop (𝓝 (1 / √(2 * T))) := by
+  have hexp : ∀ᶠ K in atTop,
+      0 < Real.log (1 / C K) ∧ C K = Real.exp (-Real.log (1 / C K)) := by
+    filter_upwards [(tendsto_atTop_of_tendsto_div_log hC).eventually_gt_atTop 0, hI,
+      eventually_gt_atTop 0] with K hw hIK hK
+    have h0 : 0 ≤ C K := hIK.2 ▸ bsCallFormula_nonneg_of_pos hS hK hIK.1 hT
+    have h1 : C K ≠ 0 := fun h ↦ by simp [h] at hw
+    exact ⟨hw, by rw [one_div, Real.log_inv, neg_neg, Real.exp_log (h0.lt_of_ne' h1)]⟩
+  have hle (p : ℝ≥0) (hp : (p : ℝ≥0∞) < 1) :
+      ∀ᶠ K in atTop, C K ≤ 1 * Real.exp (-p * Real.log (1 / C K)) := by
+    have hp' : (p : ℝ) < 1 := by exact_mod_cast hp
+    filter_upwards [hexp] with K hK
+    rw [one_mul]
+    exact hK.2.trans_le (Real.exp_le_exp.2 (by nlinarith [hK.1]))
+  have hge (p : ℝ≥0) (hp : 1 < (p : ℝ≥0∞)) :
+      ∀ᶠ K in atTop, 1 * Real.exp (-p * Real.log (1 / C K)) ≤ C K := by
+    have hp' : 1 < (p : ℝ) := by exact_mod_cast hp
+    filter_upwards [hexp] with K hK
+    rw [one_mul]
+    exact (Real.exp_le_exp.2 (by nlinarith [hK.1])).trans_eq hK.2.symm
+  have h := tendsto_of_liminf_eq_limsup
+    (liminf_impliedVol_eq_piterbargValue (ℓ := 1) hC hT hS hI
+      (fun p _ hp ↦ ⟨1, (hle p hp).frequently⟩) fun p hp ↦ ⟨1, one_pos, hge p hp⟩)
+    (limsup_impliedVol_eq_piterbargValue (ℓ := 1) hC hT hS hI
+      (fun p _ hp ↦ ⟨1, hle p hp⟩) fun p hp ↦ ⟨1, one_pos, (hge p hp).frequently⟩)
+  rw [← ENNReal.coe_one, piterbargValue_coe hT one_pos, NNReal.coe_one, mul_one] at h
+  have h' := (ENNReal.tendsto_toReal ENNReal.ofReal_ne_top).comp h
+  rw [ENNReal.toReal_ofReal (by positivity)] at h'
+  refine h'.congr' ?_
+  filter_upwards [hI, Real.tendsto_log_atTop.eventually_gt_atTop 0] with K hIK hL
+  exact ENNReal.toReal_ofReal (by have := hIK.1; positivity)
 
 end MathFinLib

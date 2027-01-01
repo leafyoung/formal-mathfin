@@ -11,13 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .models import (
-    Backend,
-    BackendResult,
-    ConfidenceLevel,
-    TheoremStatement,
-    VerificationStatus,
-)
+from .models import VerificationResult, VerificationStatus
 
 logger = logging.getLogger(__name__)
 
@@ -139,10 +133,6 @@ class LeanBackend:
         self._memory_hard_limit_mb = memory_hard_limit_mb
         self._max_total_memory = max_total_memory
         self._max_process_memory = max_process_memory
-
-    @property
-    def name(self) -> str:
-        return "lean"
 
     def is_available(self) -> bool:
         try:
@@ -284,50 +274,39 @@ class LeanBackend:
         assert last_exc is not None
         raise last_exc
 
-    async def verify(
-        self,
-        theorem: TheoremStatement,
-        timeout: float = 60.0,
-    ) -> BackendResult:
-        """Verify a theorem using Lean 4."""
-        start = time.monotonic()
-
-        code = theorem.code.get(Backend.LEAN)
-        if not code or not code.strip():
-            return BackendResult(
-                backend=Backend.LEAN,
-                status=VerificationStatus.NOT_ATTEMPTED,
+    def verify(self, code: str, timeout: float) -> VerificationResult:
+        """Check one snippet, serializing access to the shared REPL."""
+        if not code.strip():
+            return VerificationResult(
+                VerificationStatus.NOT_ATTEMPTED,
                 error_message="No Lean code provided for this theorem",
             )
 
         if not self.is_available():
-            return BackendResult(
-                backend=Backend.LEAN,
-                status=VerificationStatus.UNAVAILABLE,
+            return VerificationResult(
+                VerificationStatus.UNAVAILABLE,
                 error_message="lean-interact or lake not installed",
             )
 
         with self._lock:
+            start = time.monotonic()
             try:
                 return self._run_verification(code, start, timeout)
             except TimeoutError as e:
-                return BackendResult(
-                    backend=Backend.LEAN,
-                    status=VerificationStatus.TIMEOUT,
+                return VerificationResult(
+                    VerificationStatus.TIMEOUT,
                     error_message=str(e),
                     elapsed_seconds=time.monotonic() - start,
                 )
             except Exception as e:
-                elapsed = time.monotonic() - start
                 logger.error("Lean verification failed: %s", e)
-                return BackendResult(
-                    backend=Backend.LEAN,
-                    status=VerificationStatus.FAILED,
+                return VerificationResult(
+                    VerificationStatus.FAILED,
                     error_message=str(e),
-                    elapsed_seconds=elapsed,
+                    elapsed_seconds=time.monotonic() - start,
                 )
 
-    def _run_verification(self, code: str, start: float, timeout: float) -> BackendResult:
+    def _run_verification(self, code: str, start: float, timeout: float) -> VerificationResult:
         """Execute Lean code and parse the response."""
         response = self.run_raw(code, timeout=timeout)
         elapsed = time.monotonic() - start
@@ -366,32 +345,16 @@ class LeanBackend:
                         error_strs.append(str(data))
                 else:
                     error_strs.append(str(m))
-            return BackendResult(
-                backend=Backend.LEAN,
-                status=VerificationStatus.FAILED,
-                confidence=ConfidenceLevel.L0,
+            return VerificationResult(
+                VerificationStatus.FAILED,
                 raw_output=raw,
                 error_message="; ".join(error_strs) if error_strs else "(unknown error)",
                 elapsed_seconds=elapsed,
             )
 
-        if sorry_count > 0:
-            confidence = (
-                ConfidenceLevel.L4 if sorry_count == 1 else ConfidenceLevel.L3
-            )
-            return BackendResult(
-                backend=Backend.LEAN,
-                status=VerificationStatus.PARTIAL,
-                confidence=confidence,
-                raw_output=raw,
-                sorry_count=sorry_count,
-                elapsed_seconds=elapsed,
-            )
-
-        return BackendResult(
-            backend=Backend.LEAN,
-            status=VerificationStatus.SUCCESS,
-            confidence=ConfidenceLevel.L5,
+        return VerificationResult(
+            VerificationStatus.PARTIAL if sorry_count else VerificationStatus.SUCCESS,
+            sorry_count=sorry_count,
             raw_output=raw,
             elapsed_seconds=elapsed,
         )

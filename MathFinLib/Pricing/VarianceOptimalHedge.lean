@@ -9,6 +9,7 @@ public import MathFinLib.Pricing.FTAP.FTAPDiscrete
 public import MathFinLib.Pricing.FTAP.PricingProbVectorsForGains
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
+import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # Variance-optimal hedging in a finite-state market
@@ -96,13 +97,12 @@ theorem exists_integral_mul_eq_zero (T : Submodule ℝ (Ω → ℝ)) (X : Ω →
   refine ⟨g, hg, fun h hh ↦ ?_⟩
   have horth := Submodule.starProjection_inner_eq_zero (toL2 Q X) (toL2 Q h)
     (Submodule.mem_map_of_mem hh : toL2 Q h ∈ K)
-  rw [← hgp, L2.inner_def] at horth
-  have hae : ∀ᵐ ω ∂Q, inner ℝ ((toL2 Q X - toL2 Q g : Lp ℝ 2 Q) ω) (toL2 Q h ω) =
+  rw [← hgp, inner_eq_integral_mul] at horth
+  have hae : ∀ᵐ ω ∂Q, (toL2 Q X - toL2 Q g : Lp ℝ 2 Q) ω * toL2 Q h ω =
       (X ω - g ω) * h ω := by
     filter_upwards [Lp.coeFn_sub (toL2 Q X) (toL2 Q g), coeFn_toL2 Q X, coeFn_toL2 Q g,
       coeFn_toL2 Q h] with ω h1 h2 h3 h4
     rw [h1, Pi.sub_apply, h2, h3, h4]
-    simp [RCLike.inner_apply, mul_comm]
   rwa [integral_congr_ae hae] at horth
 
 theorem integral_sq_sub_eq_add {X g h : Ω → ℝ}

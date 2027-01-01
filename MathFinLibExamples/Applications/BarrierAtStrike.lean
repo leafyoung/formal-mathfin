@@ -62,16 +62,16 @@ noncomputable def price (hW : ∀ t, Measurable (W t)) (R : Measure Ω) (S K m r
 
 /-- **The call with a monitoring window**: the discounted difference of spot and strike, plus the
 put with the same strike, barrier and window. -/
-theorem price_window (hB : IsPreBrownianReal W μ) (hW : ∀ t, Measurable (W t))
+theorem price_window (hB : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω)
-    (hR : (market μ hW S m r σ).IsPricingMeasure U R) (hK : 0 < K) (hKS : K ≤ S) (hσ : 0 < σ)
-    (ht : 0 < t₁) (htT : t₁ ≤ T) (hU : T ≤ U) :
-    price (μ := μ) hW R S K m r σ true htT =
-      Real.exp (-r * T) * (S - K) + price (μ := μ) hW R S K m r σ false htT := by
+    (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R) (hK : 0 < K) (hKS : K ≤ S)
+    (hσ : 0 < σ) (ht : 0 < t₁) (htT : t₁ ≤ T) (hU : T ≤ U) :
+    price (μ := μ) hB.measurable R S K m r σ true htT =
+      Real.exp (-r * T) * (S - K) + price (μ := μ) hB.measurable R S K m r σ false htT := by
   have hS := hK.trans_le hKS
   have ht' : 0 < √(t₁ : ℝ) := Real.sqrt_pos.2 (NNReal.coe_pos.2 ht)
   have hsq : √(t₁ : ℝ) ^ 2 = t₁ := Real.sq_sqrt t₁.coe_nonneg
-  have := constGirsanovMeasure_isProbabilityMeasure hB hW ((m - r) / σ) U
+  have := constGirsanovMeasure_isProbabilityMeasure hB ((m - r) / σ) U
   have hlog : Real.log (K ^ 2 / S / K) = -Real.log (S / K) := by
     rw [← Real.log_inv]
     congr 1
@@ -92,12 +92,13 @@ theorem price_window (hB : IsPreBrownianReal W μ) (hW : ∀ t, Measurable (W t)
       show 2 * ((0 - σ ^ 2 / 2) / σ ^ 2) = -1 by field_simp; ring, Real.rpow_neg_one, inv_div]
   rw [← sub_eq_iff_eq_add]
   simp only [price]
-  rw [price_exDividend_barrierClaim_of_isPricingMeasure hB hW hWc hS hσ hR r
+  rw [price_exDividend_barrierClaim_of_isPricingMeasure hB hWc hS hσ hR r
       (barrierOption .down .knockOut true K K htT) hU,
-    price_exDividend_barrierClaim_of_isPricingMeasure hB hW hWc hS hσ hR r
+    price_exDividend_barrierClaim_of_isPricingMeasure hB hWc hS hσ hR r
       (barrierOption .down .knockOut false K K htT) hU, sub_self,
     value_barrierOption_knockOut_call_sub_put (isBrownianReal_girsanovDriver
-    ⟨hB, .of_forall hWc⟩ hW _ U) (measurable_girsanovDriver hW _ U) .down r hS hK hK hσ
+    ⟨hB.toIsPreBrownianReal, .of_forall hWc⟩ hB.measurable _ U)
+      (measurable_girsanovDriver hB.measurable _ U) .down r hS hK hK hσ
     (BarrierDirection.down_beyond.2 hKS) ht htT, h₁, h₂, e₁, e₂]
   simp only [BarrierDirection.eta_down, one_mul, Phi_neg, zero_sub]
   field_simp
@@ -115,32 +116,34 @@ theorem price_put_wholeLife (hW : ∀ t, Measurable (W t)) :
   simpa [exerciseSide, barrierOption, BarrierClaim.onAsset, TerminalClaim.onAsset] using hT.le
 
 /-- **The call monitored until expiry** does not depend on the volatility. -/
-theorem price_wholeLife (hB : IsPreBrownianReal W μ) (hW : ∀ t, Measurable (W t))
+theorem price_wholeLife (hB : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω)
-    (hR : (market μ hW S m r σ).IsPricingMeasure U R) (hK : 0 < K) (hKS : K ≤ S) (hσ : 0 < σ)
-    (hT : 0 < T) (hU : T ≤ U) :
-    price (μ := μ) hW R S K m r σ true (le_refl T) = Real.exp (-r * T) * (S - K) := by
-  rw [price_window hB hW hWc hR hK hKS hσ hT le_rfl hU, price_put_wholeLife, add_zero]
+    (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R) (hK : 0 < K) (hKS : K ≤ S)
+    (hσ : 0 < σ) (hT : 0 < T) (hU : T ≤ U) :
+    price (μ := μ) hB.measurable R S K m r σ true (le_refl T) = Real.exp (-r * T) * (S - K) := by
+  rw [price_window hB hWc hR hK hKS hσ hT le_rfl hU, price_put_wholeLife, add_zero]
 
 /-- **A shorter window never makes the call cheaper.** -/
-theorem price_wholeLife_le_price_window (hB : IsPreBrownianReal W μ) (hW : ∀ t, Measurable (W t))
+theorem price_wholeLife_le_price_window (hB : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω)
-    (hR : (market μ hW S m r σ).IsPricingMeasure U R) (hK : 0 < K) (hKS : K ≤ S) (hσ : 0 < σ)
-    (ht : 0 < t₁) (htT : t₁ ≤ T) (hU : T ≤ U) :
-    price (μ := μ) hW R S K m r σ true (le_refl T) ≤ price (μ := μ) hW R S K m r σ true htT := by
-  rw [price_wholeLife hB hW hWc hR hK hKS hσ (ht.trans_le htT) hU,
-    price_window hB hW hWc hR hK hKS hσ ht htT hU]
+    (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R) (hK : 0 < K) (hKS : K ≤ S)
+    (hσ : 0 < σ) (ht : 0 < t₁) (htT : t₁ ≤ T) (hU : T ≤ U) :
+    price (μ := μ) hB.measurable R S K m r σ true (le_refl T) ≤ price (μ := μ) hB.measurable R S K m
+      r σ true htT := by
+  rw [price_wholeLife hB hWc hR hK hKS hσ (ht.trans_le htT) hU,
+    price_window hB hWc hR hK hKS hσ ht htT hU]
   refine le_add_of_nonneg_right (integral_nonneg fun ω ↦ ?_)
   simp only [ExDividendClaim.pathPV_eq, BarrierClaim.pathPV_eq, deflator_market]
   exact mul_nonneg (Real.exp_pos _).le (Set.indicator_nonneg (fun _ _ ↦ le_max_right _ _) _)
 
 /-- **Spot 100, strike and barrier 90, rate and dividend yield 4%, one year**: the call monitored
 until expiry costs between 9.60 and 9.61, at every volatility. -/
-theorem quote_wholeLife (hB : IsPreBrownianReal W μ) (hW : ∀ t, Measurable (W t))
+theorem quote_wholeLife (hB : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω)
-    (hR : (market μ hW 100 m (4 / 100) σ).IsPricingMeasure U R) (hσ : 0 < σ) (hU : 1 ≤ U) :
-    price (μ := μ) hW R 100 90 m (4 / 100) σ true (le_refl 1) ∈ Set.Ioo 9.60 9.61 := by
-  rw [price_wholeLife hB hW hWc hR (by norm_num) (by norm_num) hσ one_pos hU]
+    (hR : (market μ hB.measurable 100 m (4 / 100) σ).IsPricingMeasure U R) (hσ : 0 < σ)
+    (hU : 1 ≤ U) :
+    price (μ := μ) hB.measurable R 100 90 m (4 / 100) σ true (le_refl 1) ∈ Set.Ioo 9.60 9.61 := by
+  rw [price_wholeLife hB hWc hR (by norm_num) (by norm_num) hσ one_pos hU]
   have h₁ := Real.add_one_lt_exp (x := -(4 / 100)) (by norm_num)
   have h₂ := Real.quadratic_le_exp_of_nonneg (x := 4 / 100) (by norm_num)
   have h₃ : Real.exp (-(4 / 100)) * Real.exp (4 / 100) = 1 := by

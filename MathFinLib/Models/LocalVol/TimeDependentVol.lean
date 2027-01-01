@@ -116,8 +116,8 @@ theorem deflated_market (t : ℝ≥0) (ω : Ω) :
 
 end Market
 
-variable {μ : Measure Ω} [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ)
-  (hWmeas : ∀ t, Measurable (W t)) {S_0 r θ : ℝ} {v : ℝ≥0 → ℝ≥0} (hv : Monotone v)
+variable {μ : Measure Ω} [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
+  {S_0 r θ : ℝ} {v : ℝ≥0 → ℝ≥0} (hv : Monotone v)
 
 /-- **The Girsanov measure of the constant price of risk is a pricing measure of the clocked
 market.** At a horizon `H` it prices the market at every `T` with `v T ≤ H`: it is a pricing
@@ -126,14 +126,14 @@ measure of the Black–Scholes market with `σ = 1`, rate `0` and drift `θ` at 
 along the monotone clock `v` (`Martingale.indexComap`), is the deflated asset of the clocked market
 frozen at `T`. -/
 theorem isPricingMeasure_constGirsanovMeasure {T H : ℝ≥0} (hTH : v T ≤ H) :
-    (market μ hWmeas S_0 r θ hv).IsPricingMeasure T
-      (BlackScholes.constGirsanovMeasure hW hWmeas θ H) := by
-  have h := BlackScholes.isPricingMeasure_constGirsanovMeasure hW hWmeas (S_0 := S_0) (m := θ)
+    (market μ hW.measurable S_0 r θ hv).IsPricingMeasure T
+      (BlackScholes.constGirsanovMeasure hW θ H) := by
+  have h := BlackScholes.isPricingMeasure_constGirsanovMeasure hW (S_0 := S_0) (m := θ)
     (r := 0) one_ne_zero hTH
   rw [sub_zero, div_one] at h
   refine ⟨h.isProb, h.ac, h.ac', fun _ ↦ ?_⟩
-  have hf : (fun t ↦ (market μ hWmeas S_0 r θ hv).deflated () (min t T)) =
-      fun t ↦ (BlackScholes.market μ hWmeas S_0 θ 0 1).deflated () (min (v t) (v T)) := by
+  have hf : (fun t ↦ (market μ hW.measurable S_0 r θ hv).deflated () (min t T)) =
+      fun t ↦ (BlackScholes.market μ hW.measurable S_0 θ 0 1).deflated () (min (v t) (v T)) := by
     funext t ω
     rw [deflated_market, hv.map_min, BlackScholes.deflated_market]
     simp only [BlackScholes.pathAssets, sub_zero]
@@ -148,11 +148,11 @@ rate `0` and maturity `v(T)`, under the Girsanov pricing measure of `θ` at a ho
 that of the Black–Scholes call on the deflated asset, `value_europeanCall_physical`. -/
 theorem price_europeanCall_constGirsanovMeasure {K : ℝ} {T H : ℝ≥0} (hTH : v T ≤ H)
     (hS₀ : 0 < S_0) (hK : 0 < K) (hT : 0 < (v T : ℝ)) :
-    (market μ hWmeas S_0 r θ hv).price (BlackScholes.constGirsanovMeasure hW hWmeas θ H)
+    (market μ hW.measurable S_0 r θ hv).price (BlackScholes.constGirsanovMeasure hW θ H)
         (europeanCall K T)
       = S_0 * Phi (bsd1 S_0 (K * Real.exp (-r * T)) 0 1 (v T))
         - K * Real.exp (-r * T) * Phi (bsd2 S_0 (K * Real.exp (-r * T)) 0 1 (v T)) := by
-  have hBS := BlackScholes.value_europeanCall_physical hW hWmeas (S_0 := S_0) (m := θ) (r := 0)
+  have hBS := BlackScholes.value_europeanCall_physical hW (S_0 := S_0) (m := θ) (r := 0)
     (σ := 1) (K := K * Real.exp (-r * T)) hTH hS₀ (mul_pos hK (Real.exp_pos _)) one_pos hT
   rw [sub_zero, div_one, europeanCall, Contract.value_pay] at hBS
   have hmax (x : ℝ) : Real.exp (-r * T) * max (Real.exp (r * T) * x - K) 0
@@ -162,13 +162,13 @@ theorem price_europeanCall_constGirsanovMeasure {K : ℝ} {T H : ℝ≥0} (hTH :
     rw [mul_max_of_nonneg _ _ (Real.exp_pos _).le, mul_zero]
     congr 1
     linear_combination x * h
-  have hint : ∫ ω, (market μ hWmeas S_0 r θ hv).deflator T ω *
-        (europeanCallPayoff K T).eval (scenarioAt (market μ hWmeas S_0 r θ hv).asset ω)
-          ∂BlackScholes.constGirsanovMeasure hW hWmeas θ H
+  have hint : ∫ ω, (market μ hW.measurable S_0 r θ hv).deflator T ω *
+        (europeanCallPayoff K T).eval (scenarioAt (market μ hW.measurable S_0 r θ hv).asset ω)
+          ∂BlackScholes.constGirsanovMeasure hW θ H
       = ∫ ω, Real.exp (-(0 : ℝ) * (v T : ℝ)) *
         (europeanCallPayoff (K * Real.exp (-r * T)) (v T)).eval
           (scenarioAt (BlackScholes.pathAssets S_0 θ 1 W) ω)
-          ∂BlackScholes.constGirsanovMeasure hW hWmeas θ H := by
+          ∂BlackScholes.constGirsanovMeasure hW θ H := by
     refine integral_congr_ae (.of_forall fun ω ↦ ?_)
     simp only [deflator_market]
     simp only [europeanCallPayoff, Payoff.eval, scenarioAt, market]

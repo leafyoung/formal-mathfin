@@ -340,15 +340,17 @@ variable {μ : Measure Ω} [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ
 `exp(R T₀)`, is a probability measure; if `r` is Gaussian `N(m, v)` under it and the bond
 `P(T₀, T₁)` is a.e. `a·exp(−β r)`, the put is the Black put of
 `HasBondPrice.value_bondPut_gaussian`. The Hull–White and GSR puts are its instances. -/
-theorem value_bondPut_wiener (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem value_bondPut_wiener (hB : IsMeasurablePathPreBrownian B μ)
     {R : ℝ≥0 → Ω → ℝ} {M c : ℝ≥0 → ℝ}
     {g : ∀ T : ℝ≥0, Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (T : ℝ)))}
-    (hR : ∀ T ω, R T ω = M T + c T * WienerIntegralL2.wienerIntegralLp B hB T (g T) ω)
-    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
+    (hR : ∀ T ω, R T ω = M T + c T * WienerIntegralL2.wienerIntegralLp B hB.toIsPreBrownianReal T
+      (g T) ω)
+    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦
+      (hB.measurable s).stronglyMeasurable)
       (shortRateDiscount R) T₀ T₁) {r : Ω → ℝ} {m v : ℝ} (hv : 0 < v)
     (hr : HasLaw r (gaussianReal m v.toNNReal) (forwardMeasure μ fun ω ↦ Real.exp (R T₀ ω)))
     {a β k : ℝ} (ha : 0 < a) (hβ : 0 < β) (hk : 0 < k)
-    (hP : bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
+    (hP : bondPrice μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable)
       (shortRateDiscount R) T₀ T₁ =ᵐ[μ] fun ω ↦ a * Real.exp (-(β * r ω))) :
     (bondPut b T₀ k).value μ (shortRateDiscount R) X
       = zeroCurve μ (shortRateDiscount R) T₀ * k
@@ -364,9 +366,10 @@ theorem value_bondPut_wiener (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measura
     unfold shortRateDiscount
     exact (hRm T).neg.exp
   have hDi (T : ℝ≥0) : Integrable (shortRateDiscount R T) μ :=
-    (integrable_one_div_exp_add_mul_wienerIntegralLp hB T (M T) (c T) (g T)).congr <|
+    (integrable_one_div_exp_add_mul_wienerIntegralLp hB.toIsPreBrownianReal T (M T) (c T)
+      (g T)).congr <|
       ae_of_all _ fun ω ↦ by simp only [shortRateDiscount, hR, one_div, ← Real.exp_neg]
-  have hbp : HasBondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
+  have hbp : HasBondPrice μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable)
       (shortRateDiscount R) X b T₀ T₁ := ⟨fun ω ↦ Real.exp_pos _, hDi T₁, hb⟩
   have hfm : (forwardMeasure μ fun ω ↦ 1 / shortRateDiscount R T₀ ω)
       = forwardMeasure μ fun ω ↦ Real.exp (R T₀ ω) := by
@@ -376,8 +379,8 @@ theorem value_bondPut_wiener (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measura
   have : IsProbabilityMeasure (forwardMeasure μ fun ω ↦ 1 / shortRateDiscount R T₀ ω) := by
     rw [hfm]
     exact forwardMeasure_isProbabilityMeasure (fun ω ↦ Real.exp_pos _)
-      ((integrable_one_div_exp_add_mul_wienerIntegralLp hB T₀ (M T₀) (c T₀) (g T₀)).congr
-        (ae_of_all _ fun ω ↦ by simp only [hR]))
+      ((integrable_one_div_exp_add_mul_wienerIntegralLp hB.toIsPreBrownianReal T₀ (M T₀) (c T₀)
+        (g T₀)).congr (ae_of_all _ fun ω ↦ by simp only [hR]))
   rw [← hfm] at hr
   have hac : (forwardMeasure μ fun ω ↦ 1 / shortRateDiscount R T₀ ω) ≪ μ :=
     withDensity_absolutelyContinuous _ _
@@ -397,110 +400,142 @@ with `P(0, T) = zeroCurve` the bond prices of the model (`HullWhite.bondPrice_af
 Gaussian under the `T₀`-forward measure with the variance of `HullWhite.shortRate`
 (`HullWhite.shortRate_hasLaw_forwardMeasure`), so `value_bondPut_wiener` prices the put as a
 Black put. The measure is read as the pricing measure. -/
-theorem value_bondPut_hullWhite (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem value_bondPut_hullWhite (hB : IsMeasurablePathPreBrownian B μ)
     {θ : ℝ → ℝ} (hθ : Continuous θ) (κ σ r₀ : ℝ) (hκ : 0 < κ) (h0 : 0 < T₀) (hT : T₀ < T₁)
     (hσ : σ ≠ 0)
-    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-      (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₀ T₁) {k : ℝ} (hk : 0 < k) :
-    (bondPut b T₀ k).value μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) X
-      = zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₀ * k
-          * Phi (-bsd2 (zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₁
-              / zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₀) k 0
+    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦
+      (hB.measurable s).stronglyMeasurable)
+      (shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) T₀ T₁)
+        {k : ℝ} (hk : 0 < k) :
+    (bondPut b T₀ k).value μ (shortRateDiscount
+      (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) X
+      = zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀
+          hκ)) T₀ * k
+          * Phi (-bsd2 (zeroCurve μ (shortRateDiscount
+              (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) T₁
+              / zeroCurve μ (shortRateDiscount
+              (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) T₀) k 0
             (vasicekBondB κ ((T₁ - T₀ : ℝ≥0) : ℝ)
               * Real.sqrt (vasicekSDEVariance σ κ T₀)) 1)
-        - zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₁
-          * Phi (-bsd1 (zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₁
-              / zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₀) k 0
+        - zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀
+          hκ)) T₁
+          * Phi (-bsd1 (zeroCurve μ (shortRateDiscount
+              (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) T₁
+              / zeroCurve μ (shortRateDiscount
+              (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) T₀) k 0
             (vasicekBondB κ ((T₁ - T₀ : ℝ≥0) : ℝ)
               * Real.sqrt (vasicekSDEVariance σ κ T₀)) 1) := by
-  exact value_bondPut_wiener hB hBm (M := fun T ↦ HullWhite.integratedMean θ κ r₀ T)
+  exact value_bondPut_wiener hB (M := fun T ↦ HullWhite.integratedMean θ κ r₀ T)
     (c := fun _ ↦ σ) (g := fun T ↦ vasicekIntegratedKernelLp hκ T) (fun _ _ ↦ rfl) hb
     (vasicekSDE_variance_pos σ κ T₀ hκ.ne' (NNReal.coe_pos.2 h0) hσ)
-    (HullWhite.shortRate_hasLaw_forwardMeasure hB θ κ σ r₀ hκ T₀) (Real.exp_pos _)
+    (HullWhite.shortRate_hasLaw_forwardMeasure hB.toIsPreBrownianReal θ κ σ r₀ hκ T₀)
+      (Real.exp_pos _)
     (vasicekBondB_pos hκ (NNReal.coe_pos.2 (tsub_pos_of_lt hT))) hk
-    (bondPrice_hullWhite hB hBm hθ κ σ r₀ hκ hT.le)
+    (bondPrice_hullWhite hB hθ κ σ r₀ hκ hT.le)
 
 /-- **The caplet in the Hull–White model.** In a `BondModel` for the Hull–White discount factor,
 the caplet paying `δ (L(T₀, T₁) − K)⁺` at `T₁` is worth `(1 + δK)` bond puts struck at
 `1/(1 + δK)` (`value_caplet_eq_bondPut`), each priced by `value_bondPut_hullWhite`. The
 forward LIBOR is a shifted lognormal here, not a lognormal: this is not
 `value_caplet_black76`. -/
-theorem value_caplet_hullWhite (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem value_caplet_hullWhite (hB : IsMeasurablePathPreBrownian B μ)
     {θ : ℝ → ℝ} (hθ : Continuous θ) (κ σ r₀ : ℝ) (hκ : 0 < κ) (h0 : 0 < T₀) (hT : T₀ < T₁)
     (hσ : σ ≠ 0) {ℓ : ι} {δ K : ℝ}
-    (h : BondModel μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-      (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) X b ℓ T₀ T₁ δ)
+    (h : BondModel μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable)
+      (shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ))
+      X b ℓ T₀ T₁ δ)
     (hK : 0 < 1 + δ * K)
-    (hint : Integrable (fun ω ↦ shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ) T₁ ω
+    (hint : Integrable (fun ω ↦ shortRateDiscount
+      (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ) T₁ ω
       * (δ * max (X ℓ T₀ ω - K) 0)) μ) :
-    (caplet ℓ T₀ T₁ δ K).value μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) X
-      = (1 + δ * K) *
-        (zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₀
-            * (1 / (1 + δ * K))
-          * Phi (-bsd2 (zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₁
-              / zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₀)
+    (caplet ℓ T₀ T₁ δ K).value μ (shortRateDiscount
+      (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) X = (1 + δ * K) *
+        (zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀
+            hκ)) T₀ * (1 / (1 + δ * K))
+          * Phi (-bsd2 (zeroCurve μ (shortRateDiscount
+              (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) T₁
+              / zeroCurve μ (shortRateDiscount
+              (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) T₀)
             (1 / (1 + δ * K)) 0
             (vasicekBondB κ ((T₁ - T₀ : ℝ≥0) : ℝ) * Real.sqrt (vasicekSDEVariance σ κ T₀)) 1)
-          - zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₁
-            * Phi (-bsd1
-              (zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₁
-              / zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₀)
+          - zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀
+            hκ)) T₁ * Phi (-bsd1
+              (zeroCurve μ (shortRateDiscount
+              (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) T₁
+              / zeroCurve μ (shortRateDiscount
+                (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) T₀)
             (1 / (1 + δ * K)) 0
             (vasicekBondB κ ((T₁ - T₀ : ℝ≥0) : ℝ) * Real.sqrt (vasicekSDEVariance σ κ T₀)) 1)) := by
   rw [value_caplet_eq_bondPut h hK hint]
-  exact congrArg _ (value_bondPut_hullWhite hB hBm hθ κ σ r₀ hκ h0 hT hσ h.bond_eq
+  exact congrArg _ (value_bondPut_hullWhite hB hθ κ σ r₀ hκ h0 hT hσ h.bond_eq
     (one_div_pos.2 hK))
 
 /-- **The zero-coupon bond put in the Vasicek model**: the Hull–White put at the constant forcing
 `θ ≡ κθ_v` (`HullWhite.integratedRate_const`), for the Vasicek integrated rate. -/
-theorem value_bondPut_vasicek (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem value_bondPut_vasicek (hB : IsMeasurablePathPreBrownian B μ)
     (r₀ θ σ : ℝ) {κ : ℝ} (hκ : 0 < κ) (h0 : 0 < T₀) (hT : T₀ < T₁) (hσ : σ ≠ 0)
-    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-      (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₀ T₁) {k : ℝ} (hk : 0 < k) :
-    (bondPut b T₀ k).value μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) X
-      = zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₀ * k
-          * Phi (-bsd2 (zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₁
-              / zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₀) k 0
+    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦
+      (hB.measurable s).stronglyMeasurable)
+      (shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₀ T₁) {k : ℝ}
+        (hk : 0 < k) :
+    (bondPut b T₀ k).value μ (shortRateDiscount
+      (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) X
+      = zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₀
+          * k
+          * Phi (-bsd2 (zeroCurve μ (shortRateDiscount
+              (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₁
+              / zeroCurve μ (shortRateDiscount
+              (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₀) k 0
             (vasicekBondB κ ((T₁ - T₀ : ℝ≥0) : ℝ)
               * Real.sqrt (vasicekSDEVariance σ κ T₀)) 1)
-        - zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₁
-          * Phi (-bsd1 (zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₁
-              / zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₀) k 0
+        - zeroCurve μ
+              (shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₁
+          * Phi (-bsd1 (zeroCurve μ (shortRateDiscount
+              (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₁
+              / zeroCurve μ (shortRateDiscount
+              (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₀) k 0
             (vasicekBondB κ ((T₁ - T₀ : ℝ≥0) : ℝ)
               * Real.sqrt (vasicekSDEVariance σ κ T₀)) 1) := by
-  have hD : shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)
-      = shortRateDiscount (HullWhite.integratedRate hB (fun _ ↦ κ * θ) κ σ r₀ hκ) := by
+  have hD : shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)
+      = shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal (fun _ ↦ κ * θ) κ σ r₀
+      hκ) := by
     funext T ω
     simp only [shortRateDiscount, HullWhite.integratedRate_const]
   rw [hD] at hb ⊢
-  exact value_bondPut_hullWhite hB hBm continuous_const κ σ r₀ hκ h0 hT hσ hb hk
+  exact value_bondPut_hullWhite hB continuous_const κ σ r₀ hκ h0 hT hσ hb hk
 
 /-- **The caplet in the Vasicek model**: `(1 + δK)` bond puts at strike `1/(1 + δK)`
 (`value_caplet_eq_bondPut`), each `value_bondPut_vasicek`. Not a Black-76 caplet: the
 forward LIBOR is a shifted lognormal. -/
-theorem value_caplet_vasicek (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem value_caplet_vasicek (hB : IsMeasurablePathPreBrownian B μ)
     (r₀ θ σ : ℝ) {κ : ℝ} (hκ : 0 < κ) (h0 : 0 < T₀) (hT : T₀ < T₁) (hσ : σ ≠ 0) {ℓ : ι}
     {δ K : ℝ}
-    (h : BondModel μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-      (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) X b ℓ T₀ T₁ δ)
+    (h : BondModel μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable)
+      (shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) X b ℓ T₀ T₁ δ)
     (hK : 0 < 1 + δ * K)
-    (hint : Integrable (fun ω ↦ shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ) T₁ ω
+    (hint : Integrable (fun ω ↦ shortRateDiscount
+      (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ) T₁ ω
       * (δ * max (X ℓ T₀ ω - K) 0)) μ) :
-    (caplet ℓ T₀ T₁ δ K).value μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) X
-      = (1 + δ * K) *
-        (zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₀
+    (caplet ℓ T₀ T₁ δ K).value μ (shortRateDiscount
+      (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) X = (1 + δ * K) *
+        (zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₀
             * (1 / (1 + δ * K))
-          * Phi (-bsd2 (zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₁
-              / zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₀)
+          * Phi (-bsd2 (zeroCurve μ (shortRateDiscount
+              (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₁
+              / zeroCurve μ (shortRateDiscount
+              (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₀)
             (1 / (1 + δ * K)) 0
             (vasicekBondB κ ((T₁ - T₀ : ℝ≥0) : ℝ) * Real.sqrt (vasicekSDEVariance σ κ T₀)) 1)
-          - zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₁
-            * Phi (-bsd1 (zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₁
-              / zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₀)
+          - zeroCurve μ
+                (shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₁
+            * Phi (-bsd1 (zeroCurve μ (shortRateDiscount
+                (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₁
+              / zeroCurve μ (shortRateDiscount
+              (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₀)
             (1 / (1 + δ * K)) 0
             (vasicekBondB κ ((T₁ - T₀ : ℝ≥0) : ℝ) * Real.sqrt (vasicekSDEVariance σ κ T₀)) 1)) := by
   rw [value_caplet_eq_bondPut h hK hint]
-  exact congrArg _ (value_bondPut_vasicek hB hBm r₀ θ σ hκ h0 hT hσ h.bond_eq
+  exact congrArg _ (value_bondPut_vasicek hB r₀ θ σ hκ h0 hT hσ h.bond_eq
     (one_div_pos.2 hK))
 
 /-- **The zero-coupon bond put in the two-piece GSR model.** With volatility `σ₁` up to the
@@ -518,63 +553,73 @@ the bond is `A(T₀, T₁)·exp(−B(T₁ − T₀) r_{T₀})` (`bondPrice_gsr`)
 `value_bondPut_wiener` prices the put as a Black put. The coefficient `A(T₀, T₁)`, which
 depends on `T₀` and `T₁` separately, plays no role: only `s` enters. The measure is read as the
 pricing measure. -/
-theorem value_bondPut_gsr (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem value_bondPut_gsr (hB : IsMeasurablePathPreBrownian B μ)
     (r₀ θ σ1 σ2 : ℝ) {κ : ℝ} (hκ : 0 < κ) {Tstar : ℝ≥0} (h0 : 0 < T₀) (hT : T₀ < T₁)
     (hTstar : Tstar ≤ T₁) (hσ1 : σ1 ≠ 0) (hσ2 : σ2 ≠ 0)
-    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-      (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₀ T₁) {k : ℝ} (hk : 0 < k) :
-    (bondPut b T₀ k).value μ (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) X
-      = zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₀ * k
-          * Phi (-bsd2 (zeroCurve μ
-              (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₁
-              / zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₀) k 0
+    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦
+      (hB.measurable s).stronglyMeasurable)
+      (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar)) T₀ T₁)
+        {k : ℝ} (hk : 0 < k) :
+    (bondPut b T₀ k).value μ (shortRateDiscount
+      (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar)) X
+      = zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ
+          Tstar)) T₀ * k * Phi (-bsd2 (zeroCurve μ
+              (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar)) T₁
+              / zeroCurve μ (shortRateDiscount
+                (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar)) T₀) k 0
             (vasicekBondB κ ((T₁ : ℝ) - T₀)
               * Real.sqrt (gsrShortRateV κ σ1 σ2 (Tstar : ℝ) T₀)) 1)
-        - zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₁
-          * Phi (-bsd1 (zeroCurve μ
-              (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₁
-              / zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₀) k 0
+        - zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ
+          Tstar)) T₁ * Phi (-bsd1 (zeroCurve μ
+              (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar)) T₁
+              / zeroCurve μ (shortRateDiscount
+                (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar)) T₀) k 0
             (vasicekBondB κ ((T₁ : ℝ) - T₀)
               * Real.sqrt (gsrShortRateV κ σ1 σ2 (Tstar : ℝ) T₀)) 1) := by
-  exact value_bondPut_wiener hB hBm (M := fun T ↦ vasicekIntegratedMean r₀ θ κ T)
+  exact value_bondPut_wiener hB (M := fun T ↦ vasicekIntegratedMean r₀ θ κ T)
     (c := fun _ ↦ 1) (g := fun T ↦ gsrKernelLp hκ σ1 σ2 (Tstar : ℝ) T)
     (fun _ _ ↦ by simp [gsrIntegratedRate]) hb
     (gsrShortRateV_pos hκ hσ1 hσ2 Tstar.coe_nonneg (t := (T₀ : ℝ)) (NNReal.coe_pos.2 h0))
-    (gsrShortRate_hasLaw_forwardMeasure hB r₀ θ σ1 σ2 hκ Tstar T₀) (Real.exp_pos _)
+    (gsrShortRate_hasLaw_forwardMeasure hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar T₀)
+      (Real.exp_pos _)
     (vasicekBondB_pos hκ (sub_pos.2 (NNReal.coe_lt_coe.2 hT))) hk
-    (bondPrice_gsr hB hBm r₀ θ σ1 σ2 hκ hT.le hTstar)
+    (bondPrice_gsr hB r₀ θ σ1 σ2 hκ hT.le hTstar)
 
 /-- **The caplet in the two-piece GSR model**: `(1 + δK)` bond puts struck at `1/(1 + δK)`
 (`value_caplet_eq_bondPut`), each priced by `value_bondPut_gsr`. As for Hull–White, the
 forward LIBOR is a shifted lognormal here, not a lognormal: this is not
 `value_caplet_black76`. -/
-theorem value_caplet_gsr (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem value_caplet_gsr (hB : IsMeasurablePathPreBrownian B μ)
     (r₀ θ σ1 σ2 : ℝ) {κ : ℝ} (hκ : 0 < κ) {Tstar : ℝ≥0} (h0 : 0 < T₀) (hT : T₀ < T₁)
     (hTstar : Tstar ≤ T₁) (hσ1 : σ1 ≠ 0) (hσ2 : σ2 ≠ 0) {ℓ : ι} {δ K : ℝ}
-    (h : BondModel μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-      (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) X b ℓ T₀ T₁ δ)
+    (h : BondModel μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable)
+      (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar))
+      X b ℓ T₀ T₁ δ)
     (hK : 0 < 1 + δ * K)
-    (hint : Integrable (fun ω ↦ shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar) T₁ ω
+    (hint : Integrable (fun ω ↦ shortRateDiscount
+      (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar) T₁ ω
       * (δ * max (X ℓ T₀ ω - K) 0)) μ) :
     (caplet ℓ T₀ T₁ δ K).value μ
-        (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) X
+        (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar)) X
       = (1 + δ * K) *
-        (zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₀
-            * (1 / (1 + δ * K))
+        (zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ
+            Tstar)) T₀ * (1 / (1 + δ * K))
           * Phi (-bsd2 (zeroCurve μ
-              (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₁
-              / zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₀)
+              (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar)) T₁
+              / zeroCurve μ (shortRateDiscount
+                (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar)) T₀)
             (1 / (1 + δ * K)) 0
             (vasicekBondB κ ((T₁ : ℝ) - T₀) * Real.sqrt (gsrShortRateV κ σ1 σ2 (Tstar : ℝ) T₀)) 1)
-          - zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₁
-            * Phi (-bsd1 (zeroCurve μ
-              (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₁
-              / zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar)) T₀)
+          - zeroCurve μ (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ
+            Tstar)) T₁ * Phi (-bsd1 (zeroCurve μ
+              (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar)) T₁
+              / zeroCurve μ (shortRateDiscount
+                (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar)) T₀)
             (1 / (1 + δ * K)) 0
             (vasicekBondB κ ((T₁ : ℝ) - T₀) * Real.sqrt (gsrShortRateV κ σ1 σ2 (Tstar : ℝ) T₀))
               1)) := by
   rw [value_caplet_eq_bondPut h hK hint]
-  exact congrArg _ (value_bondPut_gsr hB hBm r₀ θ σ1 σ2 hκ h0 hT hTstar hσ1 hσ2 h.bond_eq
+  exact congrArg _ (value_bondPut_gsr hB r₀ θ σ1 σ2 hκ h0 hT hTstar hσ1 hσ2 h.bond_eq
     (one_div_pos.2 hK))
 
 /-! ### One volatility: the GSR put is the Vasicek put -/
@@ -593,24 +638,34 @@ theorem zeroCurve_gsr_self (hB : IsPreBrownianReal B μ) (r₀ θ σ : ℝ) {κ 
 breakpoint `T*`, the GSR put of `value_bondPut_gsr` is worth the closed form of
 `value_bondPut_vasicek`: the zero curve is Vasicek's (`zeroCurve_gsr_self`) and the variance of
 `r_{T₀}` is `σ²(1 − e^{−2κT₀})/(2κ)` (`gsrShortRateV_self`), whatever `T*`. -/
-theorem value_bondPut_gsr_self (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem value_bondPut_gsr_self (hB : IsMeasurablePathPreBrownian B μ)
     (r₀ θ σ : ℝ) {κ : ℝ} (hκ : 0 < κ) {Tstar : ℝ≥0} (h0 : 0 < T₀) (hT : T₀ < T₁)
     (hTstar : Tstar ≤ T₁) (hσ : σ ≠ 0)
-    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-      (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ σ hκ Tstar)) T₀ T₁) {k : ℝ} (hk : 0 < k) :
-    (bondPut b T₀ k).value μ (shortRateDiscount (gsrIntegratedRate hB r₀ θ σ σ hκ Tstar)) X
-      = zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₀ * k
-          * Phi (-bsd2 (zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₁
-              / zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₀) k 0
+    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦
+      (hB.measurable s).stronglyMeasurable)
+      (shortRateDiscount (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ σ hκ Tstar)) T₀ T₁)
+        {k : ℝ} (hk : 0 < k) :
+    (bondPut b T₀ k).value μ (shortRateDiscount
+      (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ σ hκ Tstar)) X
+      = zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₀
+          * k
+          * Phi (-bsd2 (zeroCurve μ (shortRateDiscount
+              (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₁
+              / zeroCurve μ (shortRateDiscount
+              (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₀) k 0
             (vasicekBondB κ ((T₁ - T₀ : ℝ≥0) : ℝ)
               * Real.sqrt (vasicekSDEVariance σ κ T₀)) 1)
-        - zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₁
-          * Phi (-bsd1 (zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₁
-              / zeroCurve μ (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) T₀) k 0
+        - zeroCurve μ
+              (shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₁
+          * Phi (-bsd1 (zeroCurve μ (shortRateDiscount
+              (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₁
+              / zeroCurve μ (shortRateDiscount
+              (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) T₀) k 0
             (vasicekBondB κ ((T₁ - T₀ : ℝ≥0) : ℝ)
               * Real.sqrt (vasicekSDEVariance σ κ T₀)) 1) := by
-  rw [value_bondPut_gsr hB hBm r₀ θ σ σ hκ h0 hT hTstar hσ hσ hb hk]
-  simp only [zeroCurve_gsr_self hB r₀ θ σ hκ Tstar, gsrShortRateV_self, NNReal.coe_sub hT.le]
+  rw [value_bondPut_gsr hB r₀ θ σ σ hκ h0 hT hTstar hσ hσ hb hk]
+  simp only [zeroCurve_gsr_self hB.toIsPreBrownianReal r₀ θ σ hκ Tstar, gsrShortRateV_self,
+    NNReal.coe_sub hT.le]
 
 /-! ### The Hull–White swaption -/
 
@@ -659,57 +714,62 @@ that are a.e. the conditional expectations `bondPrice` of the discount factor, a
 `r⋆` the critical rate (`existsUnique_swaption_root_hullWhite`), the swaption is worth
 `∑ cᵢ` puts on `P(T₀, Tᵢ)` struck at `Xᵢ = P(T₀, Tᵢ; r⋆)`. The measure is read as the pricing
 measure. -/
-theorem value_payerSwaption_hullWhite (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem value_payerSwaption_hullWhite (hB : IsMeasurablePathPreBrownian B μ)
     {θ : ℝ → ℝ} (hθ : Continuous θ) (κ σ r₀ : ℝ) (hκ : 0 < κ) {b : ℕ → ι} {T : ℕ → ℝ≥0} {n : ℕ}
     (hn : 1 ≤ n) (hT : ∀ i ∈ Finset.Icc 1 n, T₀ < T i)
     (hb : ∀ i ∈ Finset.Icc 1 n, X (b i) T₀
-      =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-        (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₀ (T i))
+      =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable)
+        (shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) T₀ (T i))
     {δ K : ℝ} (hKδ : 0 ≤ K * δ) {rstar : ℝ}
     (hroot : ∑ i ∈ Finset.Icc 1 n,
       swaptionCoupon n δ K i * hullWhiteBondOfRate θ κ σ T₀ (T i) rstar = 1) :
     (payerSwaption b T₀ n δ K).value μ
-        (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) X
+        (shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) X
       = ∑ i ∈ Finset.Icc 1 n, swaptionCoupon n δ K i
           * (bondPut (b i) T₀ (hullWhiteBondOfRate θ κ σ T₀ (T i) rstar)).value μ
-            (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) X := by
-  set D := shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ) with hD
-  have hDi : Integrable (D T₀) μ := integrable_shortRateDiscount_hullWhite hB θ κ σ r₀ hκ T₀
+            (shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) X :=
+            by
+  set D := shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ) with hD
+  have hDi : Integrable (D T₀) μ := integrable_shortRateDiscount_hullWhite hB.toIsPreBrownianReal θ
+    κ σ r₀ hκ T₀
   have hP : ∀ i ∈ Finset.Icc 1 n, X (b i) T₀ =ᵐ[μ] fun ω ↦
-      hullWhiteBondOfRate θ κ σ T₀ (T i) (HullWhite.shortRate hB θ κ σ r₀ T₀ ω) := fun i hi ↦
-    (hb i hi).trans (bondPrice_hullWhite hB hBm hθ κ σ r₀ hκ (hT i hi).le)
+      hullWhiteBondOfRate θ κ σ T₀ (T i) (HullWhite.shortRate hB.toIsPreBrownianReal θ κ σ r₀ T₀ ω)
+      := fun i hi ↦
+    (hb i hi).trans (bondPrice_hullWhite hB hθ κ σ r₀ hκ (hT i hi).le)
   refine value_payerSwaption_eq_sum_bondPut hn hKδ
     (fun i hi ↦ hullWhiteBondOfRate_antitone θ hκ σ (hT i hi)) hroot hP fun i hi ↦ ?_
-  have h : HasBondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable) D X (b i) T₀
-      (T i) :=
-    ⟨fun _ ↦ Real.exp_pos _, integrable_shortRateDiscount_hullWhite hB θ κ σ r₀ hκ _, hb i hi⟩
+  have h : HasBondPrice μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable) D X
+      (b i) T₀ (T i) :=
+    ⟨fun _ ↦ Real.exp_pos _, integrable_shortRateDiscount_hullWhite hB.toIsPreBrownianReal θ κ σ r₀
+      hκ _, hb i hi⟩
   exact h.integrable_discount_mul_bondPut hDi
     ((hP i hi).mono fun ω hω ↦ hω ▸ (hullWhiteBondOfRate_pos _ _ _ _ _ _).le)
     (hullWhiteBondOfRate_pos _ _ _ _ _ _).le
 
 /-- **The Hull–White payer swaption in closed form**: the portfolio of Black puts of
 `value_bondPut_hullWhite`, struck at `Xᵢ = P(T₀, Tᵢ; r⋆)`, for `0 < T₀` and `σ ≠ 0`. -/
-theorem value_payerSwaption_hullWhite_closedForm (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) {θ : ℝ → ℝ} (hθ : Continuous θ) (κ σ r₀ : ℝ) (hκ : 0 < κ)
+theorem value_payerSwaption_hullWhite_closedForm (hB : IsMeasurablePathPreBrownian B μ)
+    {θ : ℝ → ℝ} (hθ : Continuous θ) (κ σ r₀ : ℝ) (hκ : 0 < κ)
     (h0 : 0 < T₀) (hσ : σ ≠ 0) {b : ℕ → ι} {T : ℕ → ℝ≥0} {n : ℕ} (hn : 1 ≤ n)
     (hT : ∀ i ∈ Finset.Icc 1 n, T₀ < T i)
     (hb : ∀ i ∈ Finset.Icc 1 n, X (b i) T₀
-      =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-        (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) T₀ (T i))
+      =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable)
+        (shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) T₀ (T i))
     {δ K : ℝ} (hKδ : 0 ≤ K * δ) {rstar : ℝ}
     (hroot : ∑ i ∈ Finset.Icc 1 n,
       swaptionCoupon n δ K i * hullWhiteBondOfRate θ κ σ T₀ (T i) rstar = 1) :
     (payerSwaption b T₀ n δ K).value μ
-        (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ)) X
+        (shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) X
       = ∑ i ∈ Finset.Icc 1 n, swaptionCoupon n δ K i *
-        (let P := zeroCurve μ (shortRateDiscount (HullWhite.integratedRate hB θ κ σ r₀ hκ))
+        (let P := zeroCurve μ (shortRateDiscount
+         (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ))
          let k := hullWhiteBondOfRate θ κ σ T₀ (T i) rstar
          let s := vasicekBondB κ ((T i - T₀ : ℝ≥0) : ℝ) * Real.sqrt (vasicekSDEVariance σ κ T₀)
          P T₀ * k * Phi (-bsd2 (P (T i) / P T₀) k 0 s 1)
            - P (T i) * Phi (-bsd1 (P (T i) / P T₀) k 0 s 1)) := by
-  rw [value_payerSwaption_hullWhite hB hBm hθ κ σ r₀ hκ hn hT hb hKδ hroot]
+  rw [value_payerSwaption_hullWhite hB hθ κ σ r₀ hκ hn hT hb hKδ hroot]
   exact Finset.sum_congr rfl fun i hi ↦ congrArg _ <|
-    value_bondPut_hullWhite hB hBm hθ κ σ r₀ hκ h0 (hT i hi) hσ (hb i hi)
+    value_bondPut_hullWhite hB hθ κ σ r₀ hκ h0 (hT i hi) hσ (hb i hi)
       (hullWhiteBondOfRate_pos _ _ _ _ _ _)
 
 end GaussianShortRate

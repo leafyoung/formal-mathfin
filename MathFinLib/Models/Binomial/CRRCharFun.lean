@@ -253,8 +253,7 @@ noncomputable def crrStepMeasure (r σ T : ℝ) (n : ℕ) : Measure ℝ :=
   ENNReal.ofReal (crrProb r σ T n) • Measure.dirac (σ * Real.sqrt (T / n))
     + ENNReal.ofReal (1 - crrProb r σ T n) • Measure.dirac (-(σ * Real.sqrt (T / n)))
 
-/-- `crrStepMeasure` is a probability measure exactly when the step is arbitrage-free
-(`0 ≤ pₙ ≤ 1`). -/
+/-- `crrStepMeasure` is a probability measure when `0 ≤ pₙ ≤ 1`. -/
 lemma isProbabilityMeasure_crrStepMeasure {r σ T : ℝ} {n : ℕ}
     (hp0 : 0 ≤ crrProb r σ T n) (hp1 : crrProb r σ T n ≤ 1) :
     IsProbabilityMeasure (crrStepMeasure r σ T n) := by

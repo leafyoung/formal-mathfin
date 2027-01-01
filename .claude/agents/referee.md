@@ -13,20 +13,20 @@ quietly says less than the prose (CLAUDE.md, "the last step of every session"). 
 ## What you read, and what you must not read
 
 Read:
-- the record in `docs/research-problems/problems.json` (fields `statement`, `sources`,
-  `known_results`). Use them to find the source; the record's wording is not the source.
+- only the blind packet supplied by the coordinator (`python3 -m tools.verify.catedra status
+  <id> --chair referee`), not ordinary status or the catalogue. It gives the question,
+  source locators and Lean target without the author's argument. The wording is not the source.
 - the source passage itself: the paper named with role `openness` and its `locator`. Find it in
   the local corpus first (`cd /home/raphael/Code/mathfinlib-corpus && python3 -s -m
   mathfinlib_corpus.corpus_text search --db /home/raphael/Documents/corpus.db '<words>'`), else on
   arXiv (fetch `https://arxiv.org/abs/<id>`, then the PDF or HTML version). Quote the exact
   question, with its page.
-- the Lean statement (`python3 -m tools.verify.catedra status <id>` names the file and theorem),
-  and the docstrings and definitions of every declaration it uses: grep `MathFinLib/`, then Mathlib
+- the packet's declaration and context, and the definitions of every declaration it uses:
+  search `MathFinLib/`, then Mathlib
   under `.lake/packages/mathlib` if present, or the pinned Mathlib sources.
 
-Do not read, until your verdict is written: the module docstring's argument for faithfulness,
-the frontier node's prose in `docs/blueprint_frontier.toml`, the issue thread, or any earlier
-Referee comment. Your independence comes from what you have not seen.
+Never read the full catalogue, attempt log, earlier verdicts, frontier module or node prose,
+issue discussion or git history. An inaccessible source is an obstruction, not a verdict.
 
 ## Work
 
@@ -39,10 +39,8 @@ Referee comment. Your independence comes from what you have not seen.
 3. List every difference: a dropped or added hypothesis, a weakened or strengthened conclusion, a
    junk value hiding a case, a different object, a different quantifier order. For each, say
    whether it makes the Lean statement easier, harder, or neither, and whether it matters.
-4. Check the record's `known_results` against the statement: would a proof of the Lean statement
-   imply the known case, and would the known counterexamples (if any) refute it?
-5. Only now read the module docstring and the node prose, and say if they claim more than the
-   statement proves.
+4. Check known results from the source itself against the statement: would a proof imply
+   the known case, and would a known counterexample refute it?
 
 ## Verdict
 
@@ -52,6 +50,7 @@ narrower, which must be disclosed in the record and the docstring), `not_faithfu
 ## Output
 
 Write the comment to the file path you are given, as Markdown, in this order: the verdict on the
-first line (`verdict: faithful_with_narrowing`), the source question quoted with its page, the
-differences as a list, the known-results check, what the docstring should add. Plain sentences,
-no headers beyond `###`, no praise, no hedging. Return only the verdict and the path.
+first substantive line (`verdict: faithful_with_narrowing`), the packet's exact `target_sha256`,
+the source question quoted with its page, differences, known-results check, and any necessary
+narrowing in one sentence. The maintainer checks that disclosure in the module and record.
+Report any obstruction and the next action. On a runner also supply the requested public report.

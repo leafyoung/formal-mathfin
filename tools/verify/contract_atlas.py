@@ -2,20 +2,19 @@
 
 ``docs/contracts.toml`` lists the contracts the library's formalization is organized around
 (``docs/specs/2026-12-04-contract-atlas-design.md``), in eleven classes by the structure of what
-they pay. Each row says whether the payoff language writes the contract today, which ``Contract``
-or ``Payoff`` definitions write it, what the library already proves about it, the theorems it
-should hold, and the blueprint nodes it hangs from.
+they pay. Each row says whether the library writes the contract today, which ``Contract``,
+``Payoff`` or ``TerminalClaim`` definitions write it (or which named ``HasCashflows`` instance
+interprets it), what the library already proves about it, its targets and its blueprint nodes.
 
 This module holds the atlas to the sources and reads the contract × family matrix off the
 declaration index:
 
-* ``check`` — every row is well formed; every ``Contract``- or ``Payoff``-valued definition in
+* ``check`` — every row is well formed; every named contract, payoff or terminal claim in
   ``MathFinLib/`` sits in a row (``lean``) or in the list of payoff helpers; every name a row cites
   exists; every node label is a proved node, a frontier node, or marked ``new:``.
-* ``matrix`` — for each row, the theorems whose statement names one of its definitions together
-  with the pricing functional (``Market.price``, ``Contract.value``, ``Market.priceAt``,
-  ``Market.americanPrice``), by the model family of the module that proves them; a theorem in a
-  module of no family prices the contract in every market.
+* ``matrix`` — for each row, find the compiled theorem conclusions with one of its definitions
+  in the claim argument of a canonical valuation, or its named interpreter in use. Group the
+  matches by module family. The matches include bounds, not only exact price formulas.
 
     python3 -m tools.verify.contract_atlas check
     python3 -m tools.verify.contract_atlas matrix decl-index.json
@@ -41,7 +40,7 @@ BLUEPRINT = ROOT / "MathFinLib" / "Blueprint.lean"
 FRONTIER = ROOT / "docs" / "blueprint_frontier.toml"
 
 STATUSES = {
-    "W": "written as a Contract or Payoff definition",
+    "W": "written as a contract, payoff or interpreted cashflow claim",
     "E": "expressible now with the existing constructors",
     "U": "expressible once the reading is an observed underlying tied by a model bundle",
     "V": "needs a value node (a payoff of prices at a date)",
@@ -51,12 +50,9 @@ STATUSES = {
     "H": "written with payAtHit, whose integrability is not yet a theorem",
 }
 
-PRICING = ("MathFinLib.Market.price", "MathFinLib.Contracts.Contract.value", "MathFinLib.Market.priceAt",
-           "MathFinLib.Market.americanPrice")
 GENERAL = "every market"
 
 _NODE_RE = re.compile(r'blueprint\s+"([a-z]+:[a-z0-9-]+)"')
-_TOKEN_END = r"(?![\w.'])"
 
 
 def load(path: Path = ATLAS) -> dict:
@@ -117,8 +113,11 @@ def _signature(lines: list[str], start: int, head: str) -> str:
         text = lines[i]
 
 
+_WRITTEN_CODOMAIN = re.compile(r"(?:(?:MathFinLib\.)?Contracts\.)?(Contract|Payoff|TerminalClaim)\b")
+
+
 def _file_contract_defs(path: Path) -> dict[str, str]:
-    """The `def`s and `abbrev`s of one file whose final codomain is `Contract …` or `Payoff …`."""
+    """The public definitions of one file whose final codomain is a supported cashflow type."""
     stack: list[tuple[str, list[str]]] = []
     lines = strip_comments(path.read_text(encoding="utf-8")).splitlines()
     out: dict[str, str] = {}
@@ -146,7 +145,7 @@ def _file_contract_defs(path: Path) -> dict[str, str]:
             continue
         name = m.group("name")
         sig = _signature(lines, n, line[m.end("name"):])
-        if not re.match(r"(Contract|Payoff)\b", _codomain(sig)):
+        if not _WRITTEN_CODOMAIN.match(_codomain(sig)):
             continue
         if name.startswith("_root_."):
             full = name[len("_root_."):]
@@ -159,7 +158,7 @@ def _file_contract_defs(path: Path) -> dict[str, str]:
 
 @cache
 def contract_defs() -> dict[str, str]:
-    """Every public `Contract`- or `Payoff`-valued definition in `MathFinLib/`, with its file."""
+    """Every named contract, payoff or terminal claim in `MathFinLib/`, with its file."""
     out: dict[str, str] = {}
     for path in library.modules(aggregators=False):
         out.update(_file_contract_defs(path))
@@ -196,6 +195,7 @@ def check(atlas: dict | None = None, defs: dict[str, str] | None = None,
     for dup in sorted({i for i in ids if ids.count(i) > 1}):
         problems.append(f"two rows share the id {dup!r}")
     written: dict[str, int] = {}
+    cashflow_types: dict[str, int] = {}
     for r in rows:
         n = r.get("n")
         for key in ("id", "name", "class", "pays", "status", "targets"):
@@ -207,12 +207,27 @@ def check(atlas: dict | None = None, defs: dict[str, str] | None = None,
         if bad:
             problems.append(f"row {n} has unknown statuses {bad}")
         lean = r.get("lean", [])
-        if ("W" in r.get("status", [])) != bool(lean):
-            problems.append(f"row {n}: status W and a non-empty `lean` go together")
+        cashflow = r.get("cashflow")
+        if ("W" in r.get("status", [])) != (bool(lean) or cashflow is not None):
+            problems.append(f"row {n}: status W needs a `lean` definition or named cashflow claim")
+        if cashflow is not None:
+            if (not isinstance(cashflow, dict) or set(cashflow) != {"type", "instance"}
+                    or not all(isinstance(v, str) and v for v in cashflow.values())):
+                problems.append(f"row {n}: `cashflow` must name a claim type and its instance")
+            else:
+                typ, inst = cashflow["type"], cashflow["instance"]
+                tdecl, idecl = decls.get(typ), decls.get(inst)
+                if tdecl is None or tdecl.kind not in {"structure", "inductive"}:
+                    problems.append(f"row {n}: {typ} is not a declared claim type")
+                if idecl is None or idecl.kind != "instance":
+                    problems.append(f"row {n}: {inst} is not a declared cashflow instance")
+                if typ in cashflow_types:
+                    problems.append(f"{typ} is in rows {cashflow_types[typ]} and {n}")
+                cashflow_types[typ] = n
         for name in lean:
             if name not in defs:
-                problems.append(f"row {n} names {name}, which is not a Contract or Payoff "
-                                "definition in MathFinLib/")
+                problems.append(f"row {n} names {name}, which is not a Contract, Payoff or "
+                                "TerminalClaim definition in MathFinLib/")
             if name in written:
                 problems.append(f"{name} is in rows {written[name]} and {n}")
             written[name] = n
@@ -233,7 +248,8 @@ def check(atlas: dict | None = None, defs: dict[str, str] | None = None,
     helpers = atlas["helpers"]
     for name in helpers:
         if name not in defs:
-            problems.append(f"the helper {name} is not a Contract or Payoff definition in MathFinLib/")
+            problems.append(f"the helper {name} is not a Contract, Payoff or "
+                            "TerminalClaim definition in MathFinLib/")
         if name in written:
             problems.append(f"{name} is both a helper and in row {written[name]}")
     for name, path in sorted(defs.items()):
@@ -247,44 +263,36 @@ def check(atlas: dict | None = None, defs: dict[str, str] | None = None,
 # ------------------------------------------------------------------- matrix
 
 
-def _mentions(text: str, name: str) -> bool:
-    return re.search(re.escape(name) + _TOKEN_END, text) is not None
-
-
-def _prices(d) -> bool:
-    """The statement applies a pricing functional. The index prints `Market.price M Q c` as
-    `M.price Q c`, so the statement is read for the full name or the field form, and the
-    declaration's recorded uses must contain the functional (`TenorGrid.price` is another
-    `.price`)."""
-    used = [p for p in PRICING if p in d.uses]
-    return any(_mentions(d.type, p) or re.search(r"[\w)⋯]\." + re.escape(p.rsplit(".", 1)[-1])
-                                                   + _TOKEN_END, d.type)
-               for p in used)
-
-
 def family_of(module: str) -> str:
-    """The model family column of a module; modules of no family price in every market."""
+    """The model family of a module, or the general-valuation column."""
     return taxonomy.family_of(module) or GENERAL
 
 
 def matrix(idx: DeclIndex, atlas: dict | None = None) -> dict[int, dict[str, list[str]]]:
-    """For each row, the theorems whose statement names one of its definitions together with
-    the pricing functional, by family column."""
+    """Match typed price subjects in conclusions, not names anywhere in the declaration."""
     atlas = load() if atlas is None else atlas
-    theorems = [d for d in idx.theorems() if not d.private and _prices(d)]
+    by_subject: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for d in idx.theorems():
+        if not d.private and d.price_subjects:
+            match = (family_of(d.module), d.name)
+            for subject in d.price_subjects:
+                by_subject[subject].append(match)
     out: dict[int, dict[str, list[str]]] = {}
     for r in atlas["contracts"]:
-        cells: dict[str, list[str]] = defaultdict(list)
-        for d in theorems:
-            if any(_mentions(d.type, name) for name in r.get("lean", [])):
-                cells[family_of(d.module)].append(d.name)
+        cells: dict[str, set[str]] = defaultdict(set)
+        subjects = list(r.get("lean", ()))
+        if cashflow := r.get("cashflow"):
+            subjects.append(cashflow["instance"])
+        for subject in subjects:
+            for family, name in by_subject.get(subject, ()):
+                cells[family].add(name)
         out[r["n"]] = {k: sorted(v) for k, v in cells.items()}
     return out
 
 
 def columns() -> list[tuple[str, str]]:
-    """The matrix's columns: every market, then the families in taxonomy order."""
-    return [(GENERAL, "Every market")] + [(k, f["title"]) for k, f in taxonomy.families().items()]
+    """The general valuation column and the model families in taxonomy order."""
+    return [(GENERAL, "General valuation")] + [(k, f["title"]) for k, f in taxonomy.families().items()]
 
 
 def summary(atlas: dict | None = None, mat: dict | None = None) -> dict[str, int]:

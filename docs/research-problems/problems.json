@@ -902,7 +902,6 @@
           "status": "blocked",
           "blueprint": "thm:expected-signature-moment-problem",
           "needs": [
-            "def:path-signature",
             "def:brownian-signature"
           ],
           "lean": null,
@@ -2912,7 +2911,7 @@
           "status": "blocked",
           "blueprint": "thm:signature-length-conjecture",
           "needs": [
-            "def:path-signature"
+            "def:path-signature-bounded-variation"
           ],
           "lean": null,
           "note": "The signature of a bounded-variation path is a planned node."

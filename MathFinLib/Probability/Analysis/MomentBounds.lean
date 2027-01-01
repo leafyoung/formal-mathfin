@@ -7,6 +7,7 @@ module
 
 public import MathFinLib.Init
 public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -33,6 +34,8 @@ moment of `f` by that of `g`.
   of the space (one for a probability) plus any higher moment.
 * `lintegral_iSup_rpow`: the moments of an increasing limit.
 * `lintegral_rpow_le_of_good_lambda`: a good-`λ` inequality bounds moments.
+* `integral_sq_sum_le_of_lag`: the second moment of a sum whose terms are orthogonal at lag `k`.
+* `memLp_two_sq_of_memLp_four`: the square of a variable with a fourth moment is square-integrable.
 
 ## Tags
 
@@ -259,5 +262,63 @@ theorem lintegral_rpow_le_of_good_lambda {Ω : Type*} {mΩ : MeasurableSpace Ω}
     rw [min_eq_left le_top] at h1
     exact (ENNReal.continuous_rpow_const.tendsto _).comp h1
   exact le_of_tendsto' hlim hcut
+
+/-! ### Square-integrable variables -/
+
+section Square
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+
+/-- **A sum whose terms are orthogonal at lag `k`.** If `E[Zᵢ²] ≤ M` and `E[ZᵢZⱼ] = 0` whenever
+`j ≥ i + k`, then `E[(∑ᵢ Zᵢ)²] ≤ (2k − 1) M` times the number of terms. For `k = 1` the terms are
+pairwise orthogonal. -/
+theorem integral_sq_sum_le_of_lag {Z : ℕ → Ω → ℝ} {s : Finset ℕ} {k : ℕ} {M : ℝ}
+    (hL : ∀ i, MemLp (Z i) 2 P) (hM : ∀ i, ∫ ω, Z i ω ^ 2 ∂P ≤ M)
+    (h0 : ∀ i j, i + k ≤ j → ∫ ω, Z i ω * Z j ω ∂P = 0) :
+    ∫ ω, (∑ i ∈ s, Z i ω) ^ 2 ∂P ≤ s.card * ((2 * k - 1 : ℕ) * M) := by
+  have hint : ∀ i j, Integrable (fun ω ↦ Z i ω * Z j ω) P := fun i j ↦
+    (hL i).integrable_mul (hL j)
+  have hM0 : 0 ≤ M := (integral_nonneg fun ω ↦ sq_nonneg _).trans (hM 0)
+  have hle (i j : ℕ) :
+      ∫ ω, Z i ω * Z j ω ∂P ≤ if j ∈ Finset.Ico (i + 1 - k) (i + k) then M else 0 := by
+    split_ifs with hij
+    · calc ∫ ω, Z i ω * Z j ω ∂P ≤ ∫ ω, (Z i ω ^ 2 + Z j ω ^ 2) / 2 ∂P :=
+            integral_mono (hint i j) (((hL i).integrable_sq.add (hL j).integrable_sq).div_const 2)
+              fun ω ↦ by
+                change Z i ω * Z j ω ≤ (Z i ω ^ 2 + Z j ω ^ 2) / 2
+                linarith [two_mul_le_add_sq (Z i ω) (Z j ω)]
+        _ ≤ M := by
+            rw [integral_div, integral_add (hL i).integrable_sq (hL j).integrable_sq]
+            linarith [hM i, hM j]
+    · rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hij
+      rcases hij with h | h
+      · simp_rw [mul_comm (Z i _)]
+        exact (h0 j i (by omega)).le
+      · exact (h0 i j h).le
+  calc ∫ ω, (∑ i ∈ s, Z i ω) ^ 2 ∂P
+      = ∑ i ∈ s, ∑ j ∈ s, ∫ ω, Z i ω * Z j ω ∂P := by
+        simp_rw [sq, Finset.sum_mul_sum]
+        rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint i j]
+        exact Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ hint i j
+    _ ≤ ∑ _i ∈ s, (2 * k - 1 : ℕ) * M := by
+        refine Finset.sum_le_sum fun i _ ↦ (Finset.sum_le_sum fun j _ ↦ hle i j).trans ?_
+        rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+        gcongr
+        calc {j ∈ s | j ∈ Finset.Ico (i + 1 - k) (i + k)}.card
+            ≤ (Finset.Ico (i + 1 - k) (i + k)).card :=
+              Finset.card_le_card fun j hj ↦ (Finset.mem_filter.1 hj).2
+          _ ≤ 2 * k - 1 := by rw [Nat.card_Ico]; omega
+    _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+
+/-- The square of a variable with a fourth moment is square-integrable. -/
+lemma memLp_two_sq_of_memLp_four {f : Ω → ℝ} (hf : MemLp f 4 P) :
+    MemLp (fun ω ↦ f ω ^ 2) 2 P := by
+  have : ENNReal.HolderTriple 4 4 2 := ⟨by
+    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
+      ← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]⟩
+  have hsq : MemLp (f ^ 2) 2 P := by simpa only [sq] using hf.mul hf
+  exact hsq
+
+end Square
 
 end MathFinLib

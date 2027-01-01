@@ -504,9 +504,10 @@ ONE induction — the identification `scalar recursion = discounted path object`
 
 Concrete: `snellAux_eq_discounted_bermudanPrice`
 (`Models/Binomial/SnellEnvelope.lean`): `snell E q Z N k ω = e^{−rk}·bermudanPrice E
-(N−k) (S_k ω)`. Four abstract Snell clauses + one induction = the genuine
+(N−k) (S_k ω)`. The abstract Snell clauses + one induction = the genuine
 supermartingale/intrinsic statements about `bermudanPrice`, with the
-node-average conditional expectation made explicit. Same instrument as the
+node-average conditional expectation made explicit. Minimality is the general
+`snellEnvelope_le_supermartingale`, read on the tree in `Models/Binomial/PathMeasure.lean`. Same instrument as the
 "this IS already that" structural reduction, but for *recursions* rather than
 single formulas.
 

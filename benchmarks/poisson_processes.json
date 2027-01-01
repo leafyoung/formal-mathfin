@@ -75,6 +75,31 @@
       }
     },
     {
+      "id": "mf-poisson-from-independent-increments",
+      "name": "Poisson Processes Characterised by Stationary Independent Increments and P(N_h ≥ 2) = o(h)",
+      "description": "Let N be a process of random variables with values in ℕ that starts at 0 and has nondecreasing right-continuous paths. Then N is a Poisson process of some rate r ≥ 0 if and only if its increments are independent, the law of N_{s+h} − N_s is that of N_h for all s and h, and P(N_h ≥ 2) = o(h) as h ↓ 0. Here a Poisson process of rate r is such a process with independent increments and N_t − N_s ~ Poisson(r(t − s)) for s ≤ t.",
+      "domain": "poisson_processes",
+      "code": {
+        "lean": "import MathFinLib.Probability.Jumps.PoissonCharacterization\n\nopen MeasureTheory ProbabilityTheory MathFinLib Filter Topology Set Asymptotics\nopen scoped NNReal\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}\n\n/-- **Stationary independent increments and `P(N_h ≥ 2) = o(h)` characterise Poisson\nprocesses** among the counting processes. -/\ntheorem poisson_process_iff_increments (N : ℝ≥0 → Ω → ℕ) (hm : ∀ t, Measurable (N t))\n    (h0 : ∀ ω, N 0 ω = 0) (hmono : ∀ ω, Monotone fun t ↦ N t ω)\n    (hrc : ∀ ω t, ContinuousWithinAt (fun s ↦ N s ω) (Ici t) t) :\n    (∃ r : ℝ≥0, IsPoissonProcess N r μ) ↔\n      HasIndepIncrements N μ ∧\n      (∀ s h, μ.map (fun ω ↦ N (s + h) ω - N s ω) = μ.map (N h)) ∧\n      (fun h ↦ μ.real {ω | 2 ≤ N h ω}) =o[𝓝[>] 0] fun h : ℝ≥0 ↦ (h : ℝ) :=\n  exists_isPoissonProcess_iff_indepIncrements hm h0 hmono hrc"
+      },
+      "metadata": {
+        "reference": "Bagaria, Notes on Fixed Income Derivative Pricing, Theorem 2.5",
+        "citations": [
+          {
+            "key": "BagariaFIDP",
+            "locator": "Theorem 2.5 and (2.2)"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written. exists_isPoissonProcess_iff_indepIncrements in MathFinLib/Probability/Jumps/PoissonCharacterization.lean. The source states the direction from the increments to the Poisson law; the converse is added. Right-continuity of the paths is a hypothesis, which the source uses to exclude an infinite rate. The proof uses the generating function E[z^N_t] in place of the source's waiting times. The rate r is not computed, r = 0 is included, and that the jumps have size one is neither assumed nor concluded. Independence of the increments is Mathlib's HasIndepIncrements. Axioms-clean.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
       "id": "pp-thm-3.3.9",
       "name": "Superposition of Independent Poisson Processes",
       "description": "Theorem 3.3.9: the sum of two Poisson processes of rates r1 and r2 whose paths are independent is a Poisson process of rate r1 + r2. The same for arrival times: for two independent families of i.i.d. Exp(r1) and Exp(r2) waiting times, r1, r2 > 0, and the processes N1, N2 that count their arrivals, the merged count N1 + N2 is almost surely equal, for all times at once, to a Poisson process of rate r1 + r2. That each count is a Poisson process is derived from the waiting times, not assumed.",

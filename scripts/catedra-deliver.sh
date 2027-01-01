@@ -16,6 +16,8 @@ if ! python3 -B -m tools.verify.catedra ending "$T/result.json" --report "$T/cat
 fi
 OUTCOME=$(jq -r .outcome "$RUNNER_TEMP/ending.json")
 NOTE=$(jq -r .note "$RUNNER_TEMP/ending.json")
+OBSTRUCTION=$(jq -r '.obstruction // empty' "$RUNNER_TEMP/ending.json")
+NEXT_ACTION=$(jq -er .next_action "$RUNNER_TEMP/ending.json")
 TOKENS=$(jq -r '.tokens // empty' "$RUNNER_TEMP/ending.json")
 KEEP=$(jq -r .keep "$RUNNER_TEMP/ending.json")
 SLUG=$(printf '%s' "$TARGET" | tr -c 'A-Za-z0-9-' '-')
@@ -25,6 +27,13 @@ SLUG=$(printf '%s' "$TARGET" | tr -c 'A-Za-z0-9-' '-')
 TREE=$(git rev-parse 'HEAD^{tree}')
 if [[ "$KEEP" == true ]]; then
   TREE=$(python3 -B -m tools.verify.automation catedra "$T/change.patch" "$GITHUB_SHA")
+  if [[ "$CHAIR" == referee ]]; then
+    [[ "$TREE" == "$(git rev-parse 'HEAD^{tree}')" ]] || { echo '::error::a referee cannot edit the target'; exit 1; }
+    if [[ "$OUTCOME" == verdict && "$TARGET" == MF-OP-* ]]; then
+      digest=$(python3 -B -m tools.verify.catedra status "$TARGET" --chair referee | jq -er .target_sha256)
+      grep -Fq "$digest" "$T/catedra-comment.md" || { echo '::error::referee comment must identify the reviewed target'; exit 1; }
+    fi
+  fi
 fi
 if [[ $(git ls-remote --refs origin refs/heads/main) != "$GITHUB_SHA"$'\t'refs/heads/main ]]; then
   echo '::error::main moved since dispatch; run again on its new head'
@@ -66,6 +75,7 @@ if [[ "$KEEP" == true && -n "$ISSUE" ]]; then
 fi
 python3 -B -m tools.verify.catedra log --chair "$CHAIR" --model "$MODEL" --target "$TARGET" \
   ${ISSUE:+--issue "$ISSUE"} --outcome "$OUTCOME" --note="$NOTE" \
+  ${OBSTRUCTION:+--obstruction="$OBSTRUCTION"} --next-action="$NEXT_ACTION" \
   ${TOKENS:+--tokens "$TOKENS"} --link "${PR:-${COMMENT:-$RUN_URL}}"
 git read-tree "$TREE"
 git add -- "$LOG"

@@ -83,7 +83,7 @@ theorem mul_exp (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) (h0 : nullsAlg m
       (fun s ω ↦ a s ω * (ξ ω * Real.exp (L s ω)))
       fun j s ω ↦ σ j s ω * (ξ ω * Real.exp (L s ω)) := by
   have h1 : HasItoDifferential hB T (fun _ ω ↦ ξ ω) (fun _ _ ↦ 0) fun _ _ _ ↦ 0 :=
-    of_driftPath hB hBc hξ (.const 0) (ae_of_all _ fun _ _ _ ↦ by simp [driftPath])
+    of_measurable_zero hB hBc T hξ
   refine (h1.mul hBc h0 (hL.rexp hBc h0)).congr (ae_of_all _ fun _ _ _ ↦ rfl)
     (ae_of_all _ fun ω ↦ ae_of_all _ fun s ↦ ?_) fun j ↦ ae_of_all _ fun ω ↦ ae_of_all _ fun s ↦ ?_
   · simp only [zero_mul, Finset.sum_const_zero]

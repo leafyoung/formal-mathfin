@@ -102,19 +102,27 @@ default indicator `N` reaches `1`, that is at `τ`, and nothing if the name neve
 noncomputable def cdsProtectionAtDefault (T : ℝ≥0) (R : ℝ) : Contract Unit :=
   .payAtHit () (Set.Ici 1) (.mul (.const (1 - R)) (.obs () T))
 
+/-- The period's accrued premium multiplied by its end-of-period survival indicator. -/
+def creditPremiumAmount {ι : Type*} (accrued : ℝ) (endDefault : Payoff ι) : Payoff ι :=
+  .mul (.const accrued) (.sub (.const 1) endDefault)
+
+/-- The protection amount multiplied by the change in the default indicator over a period. -/
+def creditProtectionAmount {ι : Type*} (loss : ℝ) (startDefault endDefault : Payoff ι) : Payoff ι :=
+  .mul (.const loss) (.sub endDefault startDefault)
+
 /-- The **premium leg** of a CDS at spread `s` on the grid `t`: at `t (i + 1)`, for `i < n`, pay
 `s · (t (i + 1) − t i)` if no default has happened by then, i.e. times `1 − N (t (i + 1))`
 for the default indicator `N`. -/
 noncomputable def cdsPremiumLeg (t : ℕ → ℝ≥0) (s : ℝ) (n : ℕ) : Contract Unit :=
   payFlows (fun i ↦ t (i + 1))
-    (fun i ↦ .mul (.const (s * ((t (i + 1) : ℝ) - t i))) (.sub (.const 1) (.obs () (t (i + 1))))) n
+    (fun i ↦ creditPremiumAmount (s * ((t (i + 1) : ℝ) - t i)) (.obs () (t (i + 1)))) n
 
 /-- The **protection leg** of a CDS with recovery `R` on the grid `t`: at `t (i + 1)`, for
 `i < n`, pay `(1 − R) · (N (t (i + 1)) − N (t i))`, the loss given default if default happened
 during `(t i, t (i + 1)]`. -/
 noncomputable def cdsProtectionLeg (t : ℕ → ℝ≥0) (R : ℝ) (n : ℕ) : Contract Unit :=
   payFlows (fun i ↦ t (i + 1))
-    (fun i ↦ .mul (.const (1 - R)) (.sub (.obs () (t (i + 1))) (.obs () (t i)))) n
+    (fun i ↦ creditProtectionAmount (1 - R) (.obs () (t i)) (.obs () (t (i + 1)))) n
 
 /-- The **protection buyer's** CDS: receive the protection leg, pay the premium leg. -/
 noncomputable def cdsBuyer (t : ℕ → ℝ≥0) (s R : ℝ) (n : ℕ) : Contract Unit :=
@@ -126,7 +134,7 @@ theorem pathPV_cdsPremiumLeg (D : ℝ≥0 → ℝ) (σ : Scenario Unit) (t : ℕ
     (cdsPremiumLeg t s n).pathPV D σ
       = ∑ i ∈ Finset.range n, D (t (i + 1)) *
           (s * ((t (i + 1) : ℝ) - t i) * (1 - σ () (t (i + 1)))) := by
-  simp [cdsPremiumLeg, pathPV_payFlows, Payoff.eval]
+  simp [cdsPremiumLeg, creditPremiumAmount, pathPV_payFlows, Payoff.eval]
 
 /-- Along a scenario `σ` whose observation at `u` is the default indicator `σ () u`, the
 protection leg is worth `∑ D(tᵢ₊₁) · (1 − R) (σ () tᵢ₊₁ − σ () tᵢ)`. -/
@@ -134,6 +142,6 @@ theorem pathPV_cdsProtectionLeg (D : ℝ≥0 → ℝ) (σ : Scenario Unit) (t : 
     (n : ℕ) :
     (cdsProtectionLeg t R n).pathPV D σ
       = ∑ i ∈ Finset.range n, D (t (i + 1)) * ((1 - R) * (σ () (t (i + 1)) - σ () (t i))) := by
-  simp [cdsProtectionLeg, pathPV_payFlows, Payoff.eval]
+  simp [cdsProtectionLeg, creditProtectionAmount, pathPV_payFlows, Payoff.eval]
 
 end MathFinLib.Contracts

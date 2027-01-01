@@ -136,8 +136,8 @@ also = [
 [[landmark]]
 decl = "MathFinLib.exists_brownian_replication_iff_bounded_changes"
 title = "Hedging one claim in a Brownian market"
-summary = """A square-integrable terminal claim can be replicated at a given price exactly \
-when every equivalent common martingale law with density at most two assigns it that price."""
+summary = """A square-integrable claim on the Brownian path up to maturity can be replicated \
+at a given price exactly when every equivalent common martingale law with density at most two assigns it that price."""
 scope = """Each price is a martingale in the natural filtration of one continuous Brownian \
 motion, with a specified Itô representation of its terminal increment. Comparison laws are \
 equivalent on the ambient space and make each price stopped at maturity a martingale. Each holding is \
@@ -151,6 +151,37 @@ also = [
   "MathFinLib.exists_martingale_laws_of_not_replicated",
   "MathFinLib.exists_varianceOptimal_isLeast_brownian_price_bound",
 ]
+
+[[landmark]]
+decl = "MathFinLib.DCF.gordon_growth_iff_transversality"
+title = "DCF valuation: Gordon–Shapiro growth model"
+summary = """When the constant cost of capital k exceeds the constant cash-flow growth \
+rate g, a value process satisfying the one-period valuation recursion has the Gordon–Shapiro \
+value V_t = (1 + g)X_t / (k − g) at the given date t exactly when conditional transversality \
+holds there."""
+scope = """Discrete time, with 0 ≤ 1 + g < 1 + k. Cash flows and values are integrable, \
+and both are observed at date t. The growth and valuation recursions, \
+E_t^P[X_{t+1}] = (1 + g)X_t and E_t^P[X_{t+1} + V_{t+1}] = (1 + k)V_t, use the physical law P. \
+Transversality means that E_t^P[V_{t+n}] / (1 + k)^n tends to zero P-almost surely; a limit under \
+the risk-neutral law alone does not suffice. The theorem identifies a supplied value process."""
+
+[[landmark]]
+decl = "MathFinLib.DCF.milesEzzell_from_unlevered"
+title = "DCF valuation: Miles–Ezzell adjustment"
+summary = """Consider a firm that adjusts its outstanding debt at each valuation date to \
+maintain a predetermined debt ratio. If the unlevered cash flows are martingale-like and \
+interest payments are tax deductible, the weighted average cost of capital (WACC) is related \
+to the unlevered cost of capital k_t^U by the Miles–Ezzell adjustment \
+1 + WACCₜ = (1 + k_t^U)(1 − τ r_t l_t / (1 + r_t)), where τ denotes the corporate tax rate, \
+r_t the risk-free interest rate and l_t the debt ratio."""
+scope = """Discrete time with a finite lifetime. One law Q, equivalent to the physical \
+law P, prices both firms at the risk-free rate. The tax shield comes from interest on \
+risk-free debt, and after-tax unlevered cash flows satisfy E_t^P[X_{t+1}^U] = (1 + g_t)X_t^U. \
+The growth, rates and debt ratio may vary deterministically; the result assumes \
+nonvanishing values and gross factors where used. The tax rate is constant and both \
+terminal ex-payment values are zero. The conclusion is the subjective cost of capital \
+pairing unlevered payments with levered value before maturity, not the risk-neutral \
+adjusted rate."""
 
 [[landmark]]
 decl = "MathFinLib.coherentRisk_isLUB"
@@ -231,7 +262,8 @@ decl = "MathFinLib.JumpDiffusionProcess.martingale_iff"
 title = "Jump-diffusions and Merton's series"
 summary = """For a process with independent increments distributed as bτ + σ√τ Z + Σ_{i<N} J_i \
 (Z standard normal, N Poisson(Λτ), i.i.d. jumps of law ν), the discounted price e^{−rt}S₀e^{X_t} \
-is a martingale exactly when b = r − σ²/2 − Λ(∫eˣdν − 1). With Gaussian jumps, at that drift \
+is a martingale, when ∫eˣdν is finite and S₀ ≠ 0, exactly when b = r − σ²/2 − Λ(∫eˣdν − 1). \
+With Gaussian jumps, at that drift \
 and reading P as the pricing measure, the conditional discounted call payoff is Merton's 1976 \
 series."""
 scope = """The results assume the properties bundled in JumpDiffusionProcess; a process with \
@@ -307,7 +339,8 @@ volatility is convex in the strike. With one more sign, b(1+ρ) < 2, it holds ex
 call is also nonincreasing, lies between (1−K)⁺ and 1, and has the limits of a call price."""
 scope = """The certificate's formula is defined structurally, not written out as inequalities. \
 Butterfly-freeness is proved as properties of the call price as a function of the strike; the \
-risk-neutral law is not constructed from them. At σ = 0 convexity of the call is not tied to \
+risk-neutral law is built from them separately, in exists_market_of_butterflyFreeFormula. \
+At σ = 0 convexity of the call is not tied to \
 Durrleman's condition."""
 also = ["MathFinLib.SVI.butterflyFreeFormula_iff_isNormalizedCallPrice"]
 
@@ -390,8 +423,10 @@ of a unique square-integrable holding in the discounted stock, and that holding 
 Φ(d₁) almost everywhere for the stock's bracket measure. Every fixed-date contract observing and \
 paying by T with a square-integrable total discounted payoff has a unique such holding at its value."""
 scope = """Wealth is in discounted units. The identification with a formula is for the European \
-call only; for a general contract the holding exists and is unique but is not given by a formula \
-(Clark–Ocone). One stock with positive initial price and constant nonzero volatility. The call result assumes positive strike, maturity and volatility."""
+call, and by parity for the put (`europeanPut_hedge_in_stock_eq_delta`). For a general contract \
+the holding exists and is unique but is not given by a formula (Clark–Ocone). One stock with \
+positive initial price and constant nonzero volatility. The call and put results assume positive \
+strike, maturity and volatility."""
 also = [
   "MathFinLib.Contracts.BlackScholes.exists_unique_hedge_in_stock",
 ]
@@ -510,10 +545,22 @@ also = [
 ]
 
 [[landmark]]
+decl = "MathFinLib.IsCadlagIncreasing.randomUtilityDuality_allDates_of_boundedInMeasure"
+title = "Stochastic-clock consumption duality under NUPBR"
+summary = """If admissible terminal wealth is bounded in probability at every finite horizon, \
+then the finite primal and dual values are conjugate, a single strategy finances the unique \
+optimal consumption across all dates, and the matched optional dual optimizer exhausts its budget."""
+scope = """Finitely many semimartingale price integrators, usual filtration conditions, trivial \
+initial information, a nonzero bounded clock, and the one-sided finiteness conditions for optional \
+random Inada utility. No equivalent local pricing law is assumed. Deflators give the dual \
+infimum; attainment is asserted in their closed solid hull, not among the deflators themselves."""
+
+[[landmark]]
 decl = "MathFinLib.exists_replicating_holdings_ae_unique"
 title = "Martingale representation with several drivers"
 summary = """On the filtration of finitely many independent Brownian motions with continuous paths, \
-with an almost everywhere invertible loading matrix Λ, every square-integrable claim known at T is \
+with a square-integrable, almost everywhere invertible loading matrix Λ, \
+every square-integrable claim known at T is \
 its mean plus the integrals of the exposures of predictable holdings, and the constant and the \
 holdings are unique."""
 scope = """As many holdings as drivers. The claim is in L². The holdings are not computed from the \

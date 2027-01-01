@@ -29,7 +29,7 @@ jobs:
       issues: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Check this PR and the blueprint
@@ -51,11 +51,11 @@ jobs:
       stale: ${{ steps.plan.outputs.stale }}
       base-run: ${{ steps.base.outputs.run }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: pip
@@ -74,6 +74,9 @@ jobs:
           python3 -m pip install --quiet --require-hashes -r requirements/verify.txt
           python3 -m pytest tests/ -q -m 'not compiled' --strict-skips --durations=10 \
             --deselect tests/test_ledger.py::test_every_benchmark_entry_has_a_ledger_row
+      - name: Check new solutions against the previously reviewed target
+        if: env.BASE_SHA != '' && env.BASE_SHA != '0000000000000000000000000000000000000000'
+        run: python3 -m tools.verify.catedra check --base "$BASE_SHA"
       - name: Locate only the exact base push, never a nearby green commit
         id: base
         if: env.BASE_SHA != ''
@@ -101,6 +104,25 @@ jobs:
             exit 1
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
+      - name: Find the run that proposed this ledger
+        # The writer below adds one commit, the receipts, to a tree this workflow has just
+        # accepted. Only a branch of this repository gets one, so only there is a run looked up,
+        # and only among that branch's own: a fork's run on the same commit can claim anything.
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        shell: bash
+        run: |
+          parent=$(git rev-parse "$HEAD_SHA^")
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs"
+          for run in $(gh api "$runs?event=pull_request&head_sha=$parent&per_page=20" --jq '.workflow_runs[] |
+              select(.head_repository.full_name == env.GITHUB_REPOSITORY and .head_branch == env.HEAD_REF) | .id'); do
+            if gh run download "$run" --name proposed-ledger --dir "$RUNNER_TEMP/accepted"; then break; fi
+          done
       - name: Plan from trusted receipts (shadow until explicitly promoted)
         id: plan
         env:
@@ -110,7 +132,7 @@ jobs:
           args=()
           if [[ "$REUSE" == true ]]; then args+=(--reuse); fi
           python3 -m tools.verify.ci_evidence plan --base "$BASE_SHA" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verification-plan
           path: plan/
@@ -130,12 +152,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/lean-setup
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Build and lint
@@ -146,26 +168,11 @@ jobs:
       - uses: ./.github/actions/library-cache-save
       - uses: ./.github/actions/save-build
         if: needs.gates.outputs.replay == 'true' || needs.gates.outputs.large == 'true'
-      - name: Replay changed MathFinLib modules
-        if: env.BASE_SHA != '' && needs.gates.outputs.replay != 'true'
-        shell: bash
-        run: |
-          git diff --no-renames --name-only -z --diff-filter=ACMT "$BASE_SHA" HEAD -- 'MathFinLib/*.lean' |
-            lake env bash scripts/kernel-replay.sh
-      - name: Check compiled proof integrity and anonymous examples
-        shell: bash
-        run: |
-          base=()
-          if [[ -n "$BASE_SHA" ]]; then base=(--base "$BASE_SHA"); fi
-          python3 -m tools.verify.proof_integrity --report proof-integrity.json \
-            --revision "$GITHUB_SHA" "${base[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ always() && hashFiles('proof-integrity.json') != '' }}
-        with:
-          name: proof-integrity
-          path: proof-integrity.json
-          retention-days: 90
-          overwrite: true
+      # With many proofs to check, `proofs` runs these two beside the sweep.
+      - uses: ./.github/actions/replay-changed
+        if: env.BASE_SHA != '' && needs.gates.outputs.replay != 'true' && needs.gates.outputs.large != 'true'
+      - uses: ./.github/actions/proof-integrity
+        if: needs.gates.outputs.large != 'true'
       - name: Declaration index
         env:
           MATHFINLIB_INDEX_REVISION: ${{ github.sha }}
@@ -179,7 +186,7 @@ jobs:
           '
           python3 -m tools.verify.decl_index report decl-index.json >> "$GITHUB_STEP_SUMMARY"
           python3 -m tools.verify.chain_reach decl-index.json --frontier frontier-index.json >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: decl-index
           path: |
@@ -194,7 +201,7 @@ jobs:
         shell: bash
         run: |
           python3 -m tools.verify.downstream check decl-index.json examples-index.json \
-            --require-landmarks --revision "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+            --require-landmarks --require-consumers --revision "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Ratchet and index checks
         run: |
           python3 -m tools.verify.ratchet check --index decl-index.json
@@ -237,13 +244,35 @@ jobs:
           python3 -m tools.verify.ledger verify --strict --exec "--$SCOPE" --fragment fragment-build.json --timeout 600
           python3 -m tools.verify.ledger merge-fragments --strict --scope "$SCOPE" fragment-build.json
           python3 -m tools.verify.ledger status --strict
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: needs.gates.outputs.count != '0' && needs.gates.outputs.large == 'false'
         with:
           name: ledger-fragment-build
           path: fragment-build.json
           if-no-files-found: error
           overwrite: true
+
+  proofs:
+    name: proofs (${{ matrix.check }})
+    needs: [gates, build]
+    if: needs.gates.outputs.large == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        # The full replay below covers the changed modules too.
+        check: ${{ fromJSON(needs.gates.outputs.replay == 'true' && '["integrity"]' || '["replay", "integrity"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/restore-build
+      - uses: ./.github/actions/replay-changed
+        if: matrix.check == 'replay' && env.BASE_SHA != ''
+      - uses: ./.github/actions/proof-integrity
+        if: matrix.check == 'integrity'
 
   sweep:
     needs: [gates, build]
@@ -262,7 +291,7 @@ jobs:
       prebuilt: true
 
   reconcile:
-    needs: [gates, build, compare, blueprint, sweep, replay]
+    needs: [gates, build, compare, blueprint, proofs, sweep, replay]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     steps:
@@ -277,16 +306,17 @@ jobs:
             .gates.result == "success" and .compare.result == "success" and
             .blueprint.result == required($event == "pull_request") and
             .build.result == required($p.compile == "true") and
+            .proofs.result == required($p.large == "true") and
             .sweep.result == required($p.large == "true") and
             .replay.result == required($p.replay == "true") and
             ([$p.compile, $p.large, $p.replay] | all(. == "true" or . == "false")) and
             ($p.stale | test("^[0-9]+$"))' <<< "$JOBS"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/ledger-inputs
         if: needs.gates.outputs.count != '0'
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.gates.outputs.count != '0'
         with:
           name: ledger-fragment-build
@@ -301,19 +331,23 @@ jobs:
         env:
           COUNT: ${{ needs.gates.outputs.count }}
           STALE: ${{ needs.gates.outputs.stale }}
-        run: python3 -m tools.verify.ci_evidence benchmarks
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        run: |
+          python3 -m tools.verify.ci_evidence benchmarks
+          python3 -m tools.verify.ci_evidence accept
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:
           name: benchmark-evidence
           path: benchmark-checks.json
           if-no-files-found: error
           overwrite: true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: needs.gates.outputs.stale != '0'
         with:
           name: proposed-ledger
-          path: verification_ledger.json
+          path: |
+            verification_ledger.json
+            accepted.json
           if-no-files-found: error
           overwrite: true
 
@@ -329,11 +363,11 @@ jobs:
       contents: write
     steps:
       # No script from the PR runs in the writer. Only the complete ledger is staged.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: proposed-ledger
           path: ${{ runner.temp }}/proposal
@@ -355,7 +389,7 @@ jobs:
           git add -- verification_ledger.json
           git commit -m 'chore(ledger): record verified benchmark receipts'
           git push origin "HEAD:refs/heads/$HEAD_REF"
-          echo 'Approve the checks for the new PR head. This superseded head cannot pass.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Approve the checks for the new PR head. This superseded head cannot pass; the new one reuses its evidence.' >> "$GITHUB_STEP_SUMMARY"
 
   verification:
     name: verification
@@ -373,11 +407,11 @@ jobs:
             echo '::error::Refresh from proposed-ledger and check the new head. A fork requires a maintainer to adopt the verified rows.'
             exit 1
           fi
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'push'
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: github.event_name == 'push'
         with:
           pattern: '{decl-index,proof-integrity,comparator-evidence,verification-plan,benchmark-evidence}'
@@ -388,7 +422,7 @@ jobs:
         run: |
           rm evidence/verification_ledger.json evidence/challenges.json
           python3 -m tools.verify.ci_evidence manifest evidence verification "$GITHUB_SHA"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:
           name: verification-evidence

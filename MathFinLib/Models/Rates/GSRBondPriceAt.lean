@@ -185,16 +185,16 @@ almost surely, with `r_t` the GSR short rate in its Wiener representation (`gsrS
 Vasicek's coefficient and `A` as in `gsrBondA`. Dividing by the discount factor known at `t`, the
 price at `t` of one unit paid at `T` is `A(t, T)·exp(−B(T − t)·r_t)`. The measure is read as the
 pricing measure; mean reversion and the level `θ` are constant, only the volatility is piecewise. -/
-theorem gsrBondPrice_condExp [IsProbabilityMeasure μ] (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (r₀ θ σ1 σ2 : ℝ) {κ : ℝ} (hκ : 0 < κ) {Tstar t T : ℝ≥0}
+theorem gsrBondPrice_condExp [IsProbabilityMeasure μ] (hB : IsMeasurablePathPreBrownian B μ)
+    (r₀ θ σ1 σ2 : ℝ) {κ : ℝ} (hκ : 0 < κ) {Tstar t T : ℝ≥0}
     (htT : t ≤ T) (hTstarT : Tstar ≤ T) :
-    μ[fun ω ↦ Real.exp (-gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar T ω)
-        | Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable) t]
-      =ᵐ[μ] fun ω ↦ Real.exp (-gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar t ω)
+    μ[fun ω ↦ Real.exp (-gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar T ω)
+        | Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable) t]
+      =ᵐ[μ] fun ω ↦ Real.exp (-gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar t ω)
         * (gsrBondA θ κ σ1 σ2 (Tstar : ℝ) t T
           * Real.exp (-(vasicekBondB κ ((T : ℝ) - t)
-            * gsrShortRate hB r₀ θ σ1 σ2 hκ Tstar t ω))) := by
-  have key := condExp_exp_neg_wienerIntegralLp hB hBm htT (gsrKernelLp hκ σ1 σ2 (Tstar : ℝ) T)
+            * gsrShortRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar t ω))) := by
+  have key := condExp_exp_neg_wienerIntegralLp hB htT (gsrKernelLp hκ σ1 σ2 (Tstar : ℝ) T)
     (gsrKernelLp hκ σ1 σ2 (Tstar : ℝ) t) (gsrShortKernelLp hκ.le σ1 σ2 (Tstar : ℝ) t)
     (kernelRestrict_gsrKernelLp hκ σ1 σ2 (Tstar : ℝ) htT)
     (integral_sq_gsrKernelLp_Ioc hκ σ1 σ2 htT hTstarT)

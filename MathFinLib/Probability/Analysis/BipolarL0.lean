@@ -17,6 +17,7 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
+import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # The bipolar theorem for nonnegative random variables
@@ -268,10 +269,10 @@ private lemma IsConvexSolidClosed.polarL0_polarL0_subset [SigmaFinite μ]
   obtain ⟨z, rfl⟩ := (InnerProductSpace.toDual ℝ (Lp ℝ 2 μ)).surjective F
   have hF {s : Ω → ℝ} (hs : MemLp s 2 μ) :
       InnerProductSpace.toDual ℝ (Lp ℝ 2 μ) z (hs.toLp s) = ∫ ω, s ω * z ω ∂μ := by
-    rw [InnerProductSpace.toDual_apply_apply, L2.inner_def]
+    rw [InnerProductSpace.toDual_apply_apply, inner_eq_integral_mul]
     refine integral_congr_ae ?_
     filter_upwards [hs.coeFn_toLp] with ω hω
-    simp [hω]
+    simp [hω, mul_comm]
   have hu : 0 < u := by
     have h0 := hFu _ ((mem_K (MemLp.zero' (p := 2) (μ := μ))).2 (hD.zero_mem hne))
     rwa [hF, show (∫ ω, (0 : ℝ) * z ω ∂μ) = 0 by simp] at h0

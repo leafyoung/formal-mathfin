@@ -347,6 +347,19 @@ def assigned_constants(code: str, index: dict[str, Decl] | None = None) -> set[s
             if (target := snippet.resolve(m.group(1).rstrip("."))) is not None}
 
 
+@lru_cache(maxsize=None)
+def structure_fields(decl: Decl) -> frozenset[str]:
+    """The fields a MathFinLib ``structure`` or ``class`` declares itself (not its parents'),
+    read from its source."""
+    if decl.kind not in ("structure", "class"):
+        return frozenset()
+    text = strip_comments(Path(decl.path).read_text(encoding="utf-8"))
+    head = re.search(r"\b(?:structure|class)\s+(?:\S+\.)?" + re.escape(decl.name.rsplit(".", 1)[-1])
+                     + r"\b.*?\bwhere\b[^\n]*\n(?P<body>(?:[ \t]+[^\n]*\n|[ \t]*\n)*)", text, re.S)
+    return frozenset(re.findall(r"^[ \t]+(\w[\w']*)\s*(?:[({\[][^\n]*)?:", head["body"], re.M)
+                     ) if head else frozenset()
+
+
 def unresolved_short_names(code: str, index: dict[str, Decl] | None = None) -> set[str]:
     """Identifiers in a snippet's proof bodies that were not resolved but share a
     component with the last component of some MathFinLib theorem.
@@ -363,6 +376,10 @@ def unresolved_short_names(code: str, index: dict[str, Decl] | None = None) -> s
     for is_field, ident in snippet.proof_identifiers():
         if not is_field and snippet.resolve(ident) is not None:
             continue
+        head, _, rest = ident.partition(".")
+        structure = index.get(snippet.binders.get(head, ""))
+        if not is_field and structure and rest in structure_fields(structure):
+            continue  # a field of the binder's own structure, not a theorem
         if any(comp in short for comp in ident.split(".")):
             out.add(("." if is_field else "") + ident)
     return out

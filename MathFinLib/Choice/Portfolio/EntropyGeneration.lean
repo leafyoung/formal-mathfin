@@ -59,8 +59,8 @@ theorem weightEntropy_nonneg {x : ι → ℝ} (h : ∀ i, 0 ≤ x i) (hs : ∑ i
   exact Real.negMulLog_nonneg (h i)
     ((Finset.single_le_sum (fun j _ ↦ h j) (Finset.mem_univ i)).trans hs.le)
 
-/-- Entropy is twice continuously differentiable on the open positive orthant. -/
-private theorem weightEntropy_domain :
+/-- The positive orthant is open and entropy is twice continuously differentiable on it. -/
+theorem weightEntropy_domain :
     IsOpen {x : ι → ℝ | ∀ i, 0 < x i} ∧
       ContDiffOn ℝ 2 (@weightEntropy ι _) {x | ∀ i, 0 < x i} := by
   constructor

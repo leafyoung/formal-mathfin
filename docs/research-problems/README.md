@@ -54,8 +54,8 @@ admitted. A question whose Lean statement is not yet possible is admitted all th
 - `open`: a scoped question with dated supporting evidence and a resolution search.
 - `resolution_reported`: a paper claims to settle it and this catalogue has not checked the
   proof. The record says so and stays at this status until the claim is checked.
-- `solved`: a resolution supported by the recorded evidence. A faithful kernel-checked proof
-  qualifies.
+- `solved`: a resolution supported by the recorded evidence. New solutions require an
+  independently reviewed pin, a kernel-checked proof and a comparator pass.
 
 `formalization.status` and `formalization.lean_statement.status` are claims about this
 repository, independent of the first. A known theorem can need formalization, and an open
@@ -78,14 +78,41 @@ the searches run, and a body line `Blueprint: <label>` naming the frontier node 
 `status:research` label keeps it outside the `status:ready` implementation queue. The
 maintainers add the record to `problems.json` after review. A lead that has no source asserting
 openness belongs in the earlier survey until it has one. When a formalization task is scoped,
-open a linked `type:proof` issue.
+open a linked issue. A plain ready `type:proof` issue is solver work. Catalogue problems stay
+with Cátedra; never use a second issue to bypass review.
+
+## Before proof work
+
+For a precise claim, separate the statement from the solution.
+
+1. The Formalizer proposes a `stated` frontier theorem, its anchors and a comparator config
+   naming that one goal. Keep the target in its own module. Leave it unpinned.
+2. Give a fresh Referee only `python3 -m tools.verify.catedra status <ID> --chair referee`.
+   This supplies the question, source locators, Lean context and declaration without previous
+   attempts, opinions or the Formalizer's explanation. The Referee checks the source itself
+   and includes the packet's `target_sha256` in the public verdict. It binds the record ID,
+   catalogue question, Lean module (including imports and local definitions) and goal.
+3. Record `review.referee` with `date`, `comment` (the verdict's issue comment URL), `verdict`
+   and that `target_sha256`. `not_faithful` goes back for revision. For
+   `faithful_with_narrowing`, give `narrowing` as well and repeat it in `lean_statement.note`
+   and the module docstring. A revised target requires a fresh review, not a new hash on an
+   old comment.
+4. After acceptance and the maintainer's merge, record `formalization.lean_statement.pinned`:
+   `commit` (full merge SHA), `pr` (number), and `statement_sha256` from
+   `python3 -m tools.verify.catedra hash <ID>`. Merge this evidence **before** a Prover or
+   Disprover starts. Check eligibility with `status <ID> --chair prover` or `--chair disprover`.
+   A negation or narrower claim is a different target and needs its own review.
+
+A `not_a_proposition` question needs no pin to explore on paper. When a candidate becomes a
+precise claim, return it to the Formalizer. `blocked` and `statable` remain useful without pins.
 
 ## How a solution is recorded
 
 A solution to a stated problem is a proof of the `MathFinLibFrontier` theorem. It moves into
 `MathFinLib/`, is tagged in `MathFinLib/Blueprint.lean` under the frontier label, and the frontier
-entry is deleted. The pinned statement moves unchanged to `Catedra/<ID>/Challenge.lean`, beside
-`Catedra/<ID>/Solution.lean`, which restates it and proves it from the `MathFinLib` theorem:
+entry is deleted. The whole reviewed module moves unchanged to `Catedra/<ID>/Challenge.lean`,
+beside `Catedra/<ID>/Solution.lean` (replace hyphens in the ID with underscores).
+The solution restates the goal and proves it from the `MathFinLib` theorem:
 `lake comparator` (`comparator/<ID>.json`, `.github/workflows/comparator.yml`) checks that the two
 state the same theorem, every month as well as at delivery. The record then becomes `solved` with its
 Lean declarations listed, its `history` gains the date and reason, and the record is never
@@ -96,7 +123,14 @@ MF-OP-006 and MF-OP-007 predate the comparator convention. Their library theorem
 below. Each subsequent solved record has an `archive_sha256` for the archived Lean source and the
 named comparator goals. The catalogue gate checks it and both files. Run
 `python3 -m tools.verify.catedra hash <ID>` to display the archive digest when reviewing a change.
-The record’s history describes whether a pin existed before the proof.
+Keep both the pre-proof `pinned` object and `review.referee` when setting `lean_statement.status`
+to `proved` and clearing `lean`. Run `python3 -m tools.verify.catedra check --base <base-sha>`
+against the exact integration base. The archived theorem must match both the earlier pin and
+the reviewed target; generating an archive hash in the proof PR is not a substitute.
+
+The sixteen earlier solutions retain their historical evidence, not retrospective approvals.
+Their archived targets cannot be silently replaced. The earlier review of MF-OP-016 remains
+on record but lacks a target digest; obtain a fresh independent verdict before proof work.
 
 Who proved what is part of the record:
 
@@ -117,13 +151,18 @@ updated together.
 Last literature review: 2026-12-25 (round 7, [audit](audit-2026-12-25.md)), which added MF-OP-020 to
 MF-OP-119 from the questions that papers call open. MF-OP-001 to MF-OP-018 were reviewed on
 2026-11-19 ([audit](audit-2026-11-19.md)), and MF-OP-002, MF-OP-004, MF-OP-010 and MF-OP-012 again in
-December 2026. Of the 119 records 75 are open questions, 28 have a reported resolution that is not
-checked here, and sixteen have a proof in this library. Of MF-OP-010 the aggregation half is proved here.
-One is stated in Lean, closed by `sorry`, in `MathFinLibFrontier/OpenProblems/`: MF-OP-016. An `open`
-status records a sourced assessment as of its review date. The [first audit](audit-2026-10-21.md)
+December 2026. Of MF-OP-010 the aggregation half is proved here. MF-OP-117 settles monotonicity
+by a finite counterexample, not the sign question (see below). An `open` status records a sourced
+assessment as of its review date. The [first audit](audit-2026-10-21.md)
 explains the first batch.
 A [note on MF-OP-005](semistatic-entropy-obstruction.md) gives a two-date example whose only
 calibrated equivalent martingale measure has infinite entropy.
+
+Edit `problems.json`, then run `python3 -m tools.verify.research_problems render` to update the table.
+
+<!-- BEGIN generated catalogue -->
+
+119 records: 75 open, 28 with a reported resolution, 16 solved.
 
 | Stable ID | Problem | Mathematics | Lean in this repository | Needs | Issue |
 |---|---|---|---|---|---|
@@ -135,7 +174,7 @@ calibrated equivalent martingale measure has infinite entropy.
 | MF-OP-006 | Convexity of the American-put exercise boundary for 0 <= q <= r | solved | proved | — | [#175](https://github.com/formal-applied-math/mathfinlib/issues/175) |
 | MF-OP-007 | Explicit semialgebraic certificate for the full SVI no-butterfly domain | solved | proved | — | [#174](https://github.com/formal-applied-math/mathfinlib/issues/174) |
 | MF-OP-008 | Uniqueness of the one-period Gaussian Kyle equilibrium | solved | proved | — | [#537](https://github.com/formal-applied-math/mathfinlib/issues/537) |
-| MF-OP-009 | Does the expected signature determine the law of the signature of Brownian motion stopped at a domain exit time? | resolution reported | blocked | `def:path-signature`, `def:brownian-signature` | [#545](https://github.com/formal-applied-math/mathfinlib/issues/545) |
+| MF-OP-009 | Does the expected signature determine the law of the signature of Brownian motion stopped at a domain exit time? | resolution reported | blocked | `def:brownian-signature` | [#545](https://github.com/formal-applied-math/mathfinlib/issues/545) |
 | MF-OP-010 | Robust American hedging duality for non-càdlàg payoffs under semimartingale-characteristic uncertainty | resolution reported | blocked | `def:nondominated-model` | [#546](https://github.com/formal-applied-math/mathfinlib/issues/546) |
 | MF-OP-011 | A mimicking Markov martingale for every peacock, Markov for the raw filtration | solved | proved | — | [#547](https://github.com/formal-applied-math/mathfinlib/issues/547) |
 | MF-OP-012 | Uniqueness for the Zakai equation of singular-control filtering when control jumps accumulate | solved | proved | — | [#548](https://github.com/formal-applied-math/mathfinlib/issues/548) |
@@ -155,7 +194,7 @@ calibrated equivalent martingale measure has infinite entropy.
 | MF-OP-026 | Lower bounds for adaptive strong approximation of SDEs with fractional Sobolev drift | open | blocked | `def:adaptive-brownian-approximation` | [#1365](https://github.com/formal-applied-math/mathfinlib/issues/1365) |
 | MF-OP-027 | Integrable solutions of backward equations whose generator is almost linear in z | open | statable | — | [#1366](https://github.com/formal-applied-math/mathfinlib/issues/1366) |
 | MF-OP-028 | Pathwise uniqueness for Filipović's discounted square-root model | resolution reported | statable | — | [#1369](https://github.com/formal-applied-math/mathfinlib/issues/1369) |
-| MF-OP-029 | Signature asymptotics recover the length of a tree-reduced path | resolution reported | blocked | `def:path-signature` | [#1371](https://github.com/formal-applied-math/mathfinlib/issues/1371) |
+| MF-OP-029 | Signature asymptotics recover the length of a tree-reduced path | resolution reported | blocked | `def:path-signature-bounded-variation` | [#1371](https://github.com/formal-applied-math/mathfinlib/issues/1371) |
 | MF-OP-030 | Uniqueness of the calibrated local-stochastic volatility model from a deterministic spot at large volatility ratios | open | blocked | `def:calibrated-lsv-solution` | [#1372](https://github.com/formal-applied-math/mathfinlib/issues/1372) |
 | MF-OP-031 | Uniqueness for the calibrated model with a two-valued volatility factor | resolution reported | blocked | `def:calibrated-lsv-solution` | [#1373](https://github.com/formal-applied-math/mathfinlib/issues/1373) |
 | MF-OP-032 | Moments of the rough Bergomi price under positive spot-volatility correlation | open | blocked | `def:rough-bergomi-model` | [#1374](https://github.com/formal-applied-math/mathfinlib/issues/1374) |
@@ -243,9 +282,11 @@ calibrated equivalent martingale measure has infinite entropy.
 | MF-OP-114 | Does the PELVE curve determine the tail? | resolution reported | blocked | `def:pelve`, `def:regular-variation` | [#1464](https://github.com/formal-applied-math/mathfinlib/issues/1464) |
 | MF-OP-115 | Asymptotic independence: from the uniform law on a star-shaped set to the homothetic density | open | blocked | `def:asymptotic-independence`, `def:homothetic-density` | [#1466](https://github.com/formal-applied-math/mathfinlib/issues/1466) |
 | MF-OP-116 | Is the comonotone copula the only singular copula invariant under lower-tail conditioning? | open | blocked | `def:truncation-invariant-copula` | [#1465](https://github.com/formal-applied-math/mathfinlib/issues/1465) |
-| MF-OP-117 | Sign and monotonicity of primary-excess correlations in split credibility | solved (finite counterexample to monotonicity) | proved | — | [#1467](https://github.com/formal-applied-math/mathfinlib/issues/1467) |
+| MF-OP-117 | Sign and monotonicity of primary-excess correlations in split credibility | solved | proved | — | [#1467](https://github.com/formal-applied-math/mathfinlib/issues/1467) |
 | MF-OP-118 | Do the comonotonic bounds of a lognormal annuity cross only once? | open | blocked | `def:comonotonic-annuity-bounds` | [#1468](https://github.com/formal-applied-math/mathfinlib/issues/1468) |
 | MF-OP-119 | Does equal conditioning of signed and unsigned networks characterise balance? | solved | proved | — | [#1469](https://github.com/formal-applied-math/mathfinlib/issues/1469) |
+
+<!-- END generated catalogue -->
 
 ### Who solved what
 
@@ -292,7 +333,7 @@ and for MF-OP-075 the equality without the closure
   boundary of the claim and make later reviews reproducible.
 - `history` retains status changes. Solved entries remain in the catalogue.
   `resolution_reported` records an unchecked claim, regardless of how it was produced.
-  A faithful kernel-checked proof qualifies as solved.
+  See [how a solution is recorded](#how-a-solution-is-recorded) for the proof requirements.
 - `formalization.lean_statement` says whether the question can be stated in Lean against the
   library: `stated` (a `sorry`-closed theorem in `MathFinLibFrontier/`, named in `lean` and by the
   record's `blueprint` node), `statable`, `blocked` (by the frontier nodes in `needs`),
@@ -301,19 +342,23 @@ and for MF-OP-075 the equality without the closure
   catalogued. A blocked problem stays, and its `needs` are what the library builds next:
   `python3 -m tools.verify.research_problems needs` ranks them, and
   `tests/test_research_problems.py` keeps the links real.
-- The cátedra's fields (`docs/specs/2026-11-20-catedra-design.md`, `tools/verify/catedra.py`):
-  `formalization.lean_statement.pinned` is the merge that pinned a statement (`commit`, `pr`) and
-  `statement_sha256`, the hash of its text, so a statement changes only through a pull request
-  that says why and updates the hash; `review.referee` is the Referee's verdict on faithfulness
-  (`verdict`, `date`, `comment`). Every stated problem has a comparator config
-  `comparator/<ID>.json`. `python3 -m tools.verify.catedra check` holds them, and the attempt log.
+- Each stated problem has a comparator config `comparator/<ID>.json`.
+  `python3 -m tools.verify.catedra check` checks the [review and pin](#before-proof-work),
+  comparator targets and attempt log.
 - The attempt log, [attempts.jsonl](attempts.jsonl), has one row per chair run, successes and failures
   alike: `date`, `chair`, `model` (the id the evidence names, else null), `target` (a record id
   or `#<issue>`), `issue`, `outcome` (`statement`, `verdict`, `plan`, `proof`, `partial` for a
   conditional theorem or a reduction, `numerics`, `counterexample`, `gap` for a gap found in a
   claimed proof, `nothing` for a run that produced nothing usable), `tokens` (null when not
-  recorded), `link` and a short factual `note`. A record holds no attempt count: it is read off
-  the log (`python3 -m tools.verify.catedra status <ID>`). Rows before 2026-12-09 were
+  recorded), `link` and a short factual `note` naming the approach, finding and evidence.
+  New rows add `obstruction` (what failed and why; null if none, required for `partial`,
+  `gap` and `nothing`) and `next_action` (a concrete check or handoff). Each text field is
+  one public line of at most 400 characters. Keep transcripts and private material out.
+  Use `catedra log` with `--note`, `--next-action` and, when applicable, `--obstruction`.
+  Keep the log append-only: never invent missing details for older rows.
+  `python3 -m tools.verify.catedra status <ID>` reads counts and the three most recent findings
+  for that target, including attempts under its issue. Non-referee chairs get those findings
+  in their brief; check the evidence before relying on it. Rows before 2026-12-09 were
   backfilled from the issue comments, the pull requests, the discovery experiments' commits and the
   foundry's run telemetry (a `cal-bk-N` target there is issue `#N`); a
   field the evidence does not give is null. A human contributor's proof is not a chair run and
@@ -321,13 +366,17 @@ and for MF-OP-075 the equality without the closure
 - A partial result (a conditional theorem, a reduction, numerics) is an attempt: it goes on the
   issue and in the log, never into `known_results` or the status
   (`docs/specs/2026-12-09-research-program-design.md` §5).
-- `python3 -m tools.verify.catedra next` names the next chair for every open record and every
-  open `status:ready` issue that is no record's own.
+- `python3 -m tools.verify.catedra next` lists open records and ready research or explicitly
+  assigned issues. Outside the catalogue a single `chair:<name>` names the next chair.
+  Unassigned research waits; ordinary ready proof issues go to the solver.
 - The runner, [catedra.yml](../../.github/workflows/catedra.yml), runs one chair headless on a GitHub
   runner when somebody starts it (the one agent on a schedule is the issue solver, `tools/solver/`):
   `catedra pick` chooses the least-attempted Lean work item (a
   question worked on paper waits for a session), `catedra brief` gives the chair its task, and
-  `catedra log` writes its row. A run that changed the repository opens a pull request; one that
+  `catedra log` writes its row. For standalone Referee assignments the runner extracts arXiv
+  and DOI links and stated blueprint targets, not the discussion. A catalogue verdict comment
+  must contain the reviewed digest. A Referee cannot deliver changes to the repository.
+  A run that changed the repository opens a pull request; one that
   did not adds its row to the `catedra/log` branch, whose single pull request collects them.
   `catedra ending` decides first: a crash, a missing result or a malformed report delivers
   nothing and fails the run, and so does an empty queue; a chair out of turns is logged as

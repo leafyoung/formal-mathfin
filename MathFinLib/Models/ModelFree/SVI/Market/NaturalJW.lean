@@ -479,16 +479,7 @@ theorem variance_rawOfJWFix {χ : JWParams} (t : ℝ) (ht : 0 < t) (hv : 0 < χ.
 /-- The at-the-money variance of an SSVI slice is `θ`. -/
 private theorem variance_zero_ssviParams {θ φ ρ : ℝ} (hφ : 0 < φ) (hρ : ρ ^ 2 ≤ 1) :
     variance (ssviParams θ φ ρ) 0 = θ := by
-  have hsq : (Real.sqrt (1 - ρ ^ 2)) ^ 2 = 1 - ρ ^ 2 := Real.sq_sqrt (sub_nonneg.2 hρ)
-  have hsum : (0 - -ρ / φ) ^ 2 + (Real.sqrt (1 - ρ ^ 2) / φ) ^ 2 = 1 / φ ^ 2 := by
-    rw [div_pow, hsq]
-    field_simp [ne_of_gt hφ]
-    ring
-  simp only [variance, ssviParams]
-  rw [hsum, Real.sqrt_div' 1 (sq_nonneg φ), Real.sqrt_sq hφ.le]
-  simp only [Real.sqrt_one]
-  field_simp [ne_of_gt hφ]
-  ring
+  rw [ssviVariance_eq_variance hφ hρ, ssviVariance_zero]
 
 /-- The at-the-money slope of an SSVI slice is `θφρ`. -/
 private theorem slope_zero_ssviParams {θ φ ρ : ℝ} (hφ : 0 < φ) (hρ : ρ ^ 2 ≤ 1) :

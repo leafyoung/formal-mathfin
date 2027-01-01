@@ -110,6 +110,15 @@ noncomputable def vasicekBondB (κ T : ℝ) : ℝ := (1 - Real.exp (-(κ * T))) 
 theorem vasicekBondB_pos {κ τ : ℝ} (hκ : 0 < κ) (hτ : 0 < τ) : 0 < vasicekBondB κ τ :=
   div_pos (sub_pos.2 (Real.exp_lt_one_iff.2 (neg_neg_of_pos (mul_pos hκ hτ)))) hκ
 
+/-- `B(τ)` is nonnegative for `κ, τ ≥ 0`. -/
+theorem vasicekBondB_nonneg {κ τ : ℝ} (hκ : 0 ≤ κ) (hτ : 0 ≤ τ) : 0 ≤ vasicekBondB κ τ :=
+  div_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hκ hτ)))) hκ
+
+/-- `B` is measurable in the time to maturity. -/
+lemma measurable_vasicekBondB (κ : ℝ) : Measurable (vasicekBondB κ) := by
+  unfold vasicekBondB
+  fun_prop
+
 /-- The **integrated Vasicek kernel** `g(u) = (1 − e^{−κ(T−u)})/κ = ∫_u^T e^{−κ(s−u)} ds`
 — the deterministic integrand whose Wiener integral is the diffusion part of the
 integrated short rate. -/
@@ -125,11 +134,7 @@ noncomputable def vasicekIntegratedMean (r₀ θ κ T : ℝ) : ℝ :=
 `0 ≤ B(τ) ≤ τ`. -/
 theorem vasicekIntegratedMean_nonneg {κ v₀ θ τ : ℝ} (hκ : 0 < κ) (hv : 0 ≤ v₀) (hθ : 0 ≤ θ)
     (hτ : 0 ≤ τ) : 0 ≤ vasicekIntegratedMean v₀ θ κ τ := by
-  have hB0 : 0 ≤ vasicekBondB κ τ := by
-    rw [vasicekBondB]
-    refine div_nonneg ?_ hκ.le
-    have : Real.exp (-(κ * τ)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
-    linarith
+  have hB0 : 0 ≤ vasicekBondB κ τ := vasicekBondB_nonneg hκ.le hτ
   have hBτ : vasicekBondB κ τ ≤ τ := by
     rw [vasicekBondB, div_le_iff₀ hκ]
     have := Real.add_one_le_exp (-(κ * τ))

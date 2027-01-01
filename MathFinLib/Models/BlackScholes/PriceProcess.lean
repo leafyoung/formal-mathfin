@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -54,41 +54,64 @@ open MathFinLib MathFinLib.Market MathFinLib.ItoIntegralL2
 namespace MathFinLib.Contracts.BlackScholes
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ}
-    {μ : Measure Ω} [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ)
-    (hWmeas : ∀ t, Measurable (W t)) (hWcont : ∀ ω, Continuous fun t ↦ W t ω)
+    {μ : Measure Ω} [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
+    (hWcont : ∀ ω, Continuous fun t ↦ W t ω)
     {S_0 K m r σ : ℝ} {t T : ℝ≥0} {Q : Measure Ω}
 
 include hW hWcont
 
+/-- A fixed-dated contract whose price at `t` is a function of the spot under the Girsanov
+measure has the same price at `t` under every pricing measure: the two measures agree on the
+events known at `T`. -/
+lemma priceAt_eq_of_constGirsanovMeasure (hS₀ : 0 < S_0) (hσ : 0 < σ) (ht : t ≤ T)
+    (hQ : (market μ hW.measurable S_0 m r σ).IsPricingMeasure T Q)
+    {c : Contract Unit} (hfix : c.FixedDated) (hobs : ∀ p ∈ c.obsList, p.2 ≤ T)
+    (hd : ∀ s ∈ c.dates, s ≤ T) {v : ℝ → ℝ} (hv : Measurable v)
+    (hp : (market μ hW.measurable S_0 m r σ).priceAt (constGirsanovMeasure hW ((m - r) / σ) T) t c
+      =ᵐ[constGirsanovMeasure hW ((m - r) / σ) T]
+        fun ω ↦ v ((market μ hW.measurable S_0 m r σ).asset () t ω)) :
+    let M := market μ hW.measurable S_0 m r σ
+    M.priceAt Q t c =ᵐ[Q] fun ω ↦ v (M.asset () t ω) := by
+  let M := market μ hW.measurable S_0 m r σ
+  let G := constGirsanovMeasure hW ((m - r) / σ) T
+  have := hQ.isProb
+  have : IsProbabilityMeasure G := constGirsanovMeasure_isProbabilityMeasure hW _ T
+  have h : Q.trim (M.𝓕.le T) = G.trim (M.𝓕.le T) :=
+    trim_eq_of_isPricingMeasure hW hWcont hS₀.ne' hσ.ne' le_rfl hQ
+  refine (M.priceAt_contract_eq_of_trim_eq hfix hobs hd ht h.symm).symm.trans ?_
+  refine ae_eq_of_ae_eq_trim (hm := M.𝓕.le T) ?_
+  rw [h]
+  exact ae_eq_trim_of_measurable _ ((M.measurable_priceAt G t c).mono (M.𝓕.mono ht) le_rfl)
+    (hv.comp ((M.asset_adapted () t).mono (M.𝓕.mono ht)).measurable) hp
+
 /-- Transfer a conditional formula for a single payment under a Brownian
 pricing law to the physical market under an arbitrary pricing measure. -/
 lemma priceAt_eq_of_condExp (hS₀ : 0 < S_0) (hσ : 0 < σ) (ht : t ≤ T)
-    (hQ : (market μ hWmeas S_0 m r σ).IsPricingMeasure T Q)
+    (hQ : (market μ hW.measurable S_0 m r σ).IsPricingMeasure T Q)
     {c : Contract Unit} (hfix : c.FixedDated) (hobs : ∀ p ∈ c.obsList, p.2 ≤ T)
     (hd : ∀ s ∈ c.dates, s ≤ T) (f v : ℝ → ℝ) (hv : Measurable v)
     (hc : ∀ D s, c.pathPV D s = D T * f (s () T))
     (hval : ∀ (G : Measure Ω) (B : ℝ≥0 → Ω → ℝ),
-      IsFilteredPreBrownian B (natFiltration hWmeas) G →
+      IsFilteredPreBrownian B (natFiltration hW.measurable) G →
       G[fun ω ↦ Real.exp (-r * (T - t : ℝ≥0)) * f (pathAssets S_0 r σ B () T ω) |
-        natFiltration hWmeas t] =ᵐ[G] fun ω ↦ v (pathAssets S_0 r σ B () t ω)) :
-    let M := market μ hWmeas S_0 m r σ
+        natFiltration hW.measurable t] =ᵐ[G] fun ω ↦ v (pathAssets S_0 r σ B () t ω)) :
+    let M := market μ hW.measurable S_0 m r σ
     M.priceAt Q t c =ᵐ[Q] fun ω ↦ v (M.asset () t ω) := by
-  let M := market μ hWmeas S_0 m r σ
+  let M := market μ hW.measurable S_0 m r σ
   let θ := (m - r) / σ
-  let G := constGirsanovMeasure hW hWmeas θ T
+  let G := constGirsanovMeasure hW θ T
   let B := girsanovDriver W θ T
   let Y (ω) := Real.exp (-r * (T - t : ℝ≥0)) * f (pathAssets S_0 r σ B () T ω)
   let F (ω) := c.pathPV (fun u ↦ M.deflator u ω) (scenarioAt M.asset ω)
-  have := hQ.isProb
-  have : IsProbabilityMeasure G := constGirsanovMeasure_isProbabilityMeasure hW hWmeas θ T
+  have : IsProbabilityMeasure G := constGirsanovMeasure_isProbabilityMeasure hW θ T
   have hB : IsFilteredPreBrownian B M.𝓕 G :=
-    isFilteredPreBrownian_girsanovDriver hW hWmeas (hW.isFilteredPreBrownian hWmeas) θ T
+    isFilteredPreBrownian_girsanovDriver hW hW.isFilteredPreBrownian_natural θ T
   have hpath {u} (hu : u ≤ T) : M.asset () u =ᵐ[G] pathAssets S_0 r σ B () u :=
     ae_of_all _ (pathAssets_eq_girsanovDriver (W := W) (S_0 := S_0) (m := m) (r := r) hσ.ne' hu)
   have hF : F =ᵐ[G] Real.exp (-r * t) • Y := by
     filter_upwards [hpath le_rfl] with ω hw
     dsimp only [F, Y, Pi.smul_apply, smul_eq_mul]
-    rw [hc, show M.deflator T ω = _ from deflator_market μ hWmeas S_0 m r σ T ω]
+    rw [hc, show M.deflator T ω = _ from deflator_market μ hW.measurable S_0 m r σ T ω]
     change Real.exp _ * f (M.asset () T ω) = _
     rw [hw, ← mul_assoc, ← Real.exp_add, NNReal.coe_sub ht]
     ring_nf
@@ -99,42 +122,36 @@ lemma priceAt_eq_of_condExp (hS₀ : 0 < S_0) (hσ : 0 < σ) (ht : t ≤ T)
     filter_upwards [he, hy, hpath ht] with ω h₁ h₂ hw
     change G[F | M.𝓕 t] ω / M.deflator t ω = _
     rw [h₁, Pi.smul_apply, smul_eq_mul, h₂, hw,
-      show M.deflator t ω = _ from deflator_market μ hWmeas S_0 m r σ t ω]
+      show M.deflator t ω = _ from deflator_market μ hW.measurable S_0 m r σ t ω]
     exact mul_div_cancel_left₀ _ (Real.exp_pos _).ne'
-  have h : Q.trim (M.𝓕.le T) = G.trim (M.𝓕.le T) :=
-    trim_eq_of_isPricingMeasure hW hWmeas hWcont hS₀.ne' hσ.ne' le_rfl hQ
-  refine (M.priceAt_contract_eq_of_trim_eq hfix hobs hd ht h.symm).symm.trans ?_
-  refine ae_eq_of_ae_eq_trim (hm := M.𝓕.le T) ?_
-  rw [h]
-  exact ae_eq_trim_of_measurable _ ((M.measurable_priceAt G t c).mono (M.𝓕.mono ht) le_rfl)
-    (hv.comp ((M.asset_adapted () t).mono (M.𝓕.mono ht)).measurable) hp
+  exact priceAt_eq_of_constGirsanovMeasure hW hWcont hS₀ hσ ht hQ hfix hobs hd hv hp
 
 /-- **Conditional call price.** The current spot and time remaining give
 the price at every fixed date before maturity, under every pricing measure. -/
 theorem priceAt_europeanCall_of_isPricingMeasure (hS₀ : 0 < S_0) (hK : 0 < K)
     (hσ : 0 < σ) (ht : t < T)
-    (hQ : (market μ hWmeas S_0 m r σ).IsPricingMeasure T Q) :
-    let M := market μ hWmeas S_0 m r σ
+    (hQ : (market μ hW.measurable S_0 m r σ).IsPricingMeasure T Q) :
+    let M := market μ hW.measurable S_0 m r σ
     M.priceAt Q t (europeanCall K T) =ᵐ[Q]
       fun ω ↦ bsCallFormula K r σ (M.asset () t ω) (T - t : ℝ≥0) := by
-  refine priceAt_eq_of_condExp hW hWmeas hWcont hS₀ hσ ht.le hQ ?_ ?_ ?_
+  refine priceAt_eq_of_condExp hW hWcont hS₀ hσ ht.le hQ ?_ ?_ ?_
     (fun s ↦ max (s - K) 0) _ (measurable_bsCallFormula_spot K r σ _)
     (fun D s ↦ pathPV_europeanCall D s K T) ?_
   · simp [europeanCall, Contract.FixedDated]
   · simp [obsList_europeanCall]
   · simp [europeanCall, Contract.dates]
   · intro G B hB
-    exact IsFilteredPreBrownian.condExp_call_eq_bsCallFormula (P := G) (𝓕 := natFiltration hWmeas)
-      (B := B) (r := r) hS₀ hK hσ ht
+    exact IsFilteredPreBrownian.condExp_call_eq_bsCallFormula (P := G)
+      (𝓕 := natFiltration hW.measurable) (B := B) (r := r) hS₀ hK hσ ht
 
 /-- **Conditional put price** at the current spot and time remaining. -/
 theorem priceAt_europeanPut_of_isPricingMeasure (hS₀ : 0 < S_0) (hK : 0 < K)
     (hσ : 0 < σ) (ht : t < T)
-    (hQ : (market μ hWmeas S_0 m r σ).IsPricingMeasure T Q) :
-    let M := market μ hWmeas S_0 m r σ
+    (hQ : (market μ hW.measurable S_0 m r σ).IsPricingMeasure T Q) :
+    let M := market μ hW.measurable S_0 m r σ
     M.priceAt Q t (europeanPut K T) =ᵐ[Q]
       fun ω ↦ bsPutFormula K r σ (M.asset () t ω) (T - t : ℝ≥0) := by
-  refine priceAt_eq_of_condExp hW hWmeas hWcont hS₀ hσ ht.le hQ ?_ ?_ ?_
+  refine priceAt_eq_of_condExp hW hWcont hS₀ hσ ht.le hQ ?_ ?_ ?_
     (fun s ↦ max (K - s) 0) _ (measurable_bsPutFormula_spot K r σ _) ?_ ?_
   · simp [europeanPut, Contract.FixedDated]
   · simp [europeanPut, europeanPutPayoff, Contract.obsList, Payoff.obsList]
@@ -142,14 +159,14 @@ theorem priceAt_europeanPut_of_isPricingMeasure (hS₀ : 0 < S_0) (hK : 0 < K)
   · intro D s
     simp [europeanPut, europeanPutPayoff, Contract.pathPV_pay, Payoff.eval]
   · intro G B hB
-    exact (IsFilteredPreBrownian.condExp_put_eq_bsPut (P := G) (𝓕 := natFiltration hWmeas)
+    exact (IsFilteredPreBrownian.condExp_put_eq_bsPut (P := G) (𝓕 := natFiltration hW.measurable)
       (B := B) (r := r) hS₀ hK hσ ht).trans (ae_of_all _ fun _ ↦ by
         simp only [pathAssets, bsPutFormula, neg_mul])
 
 omit hW [IsProbabilityMeasure μ] in
 /-- The call formula is continuous in the time remaining along every
 physical price path before maturity. -/
-lemma continuous_discounted_call (hS₀ : 0 < S_0) (hK : 0 < K)
+lemma continuous_discounted_call (hWmeas : ∀ t, Measurable (W t)) (hS₀ : 0 < S_0) (hK : 0 < K)
     (hσ : 0 < σ) (ω : Ω) :
     Continuous fun t : Iio T ↦ Real.exp (-r * t.val) *
       bsCallFormula K r σ ((market μ hWmeas S_0 m r σ).asset () t ω) (T - t.val : ℝ≥0) := by
@@ -178,7 +195,7 @@ null event it follows the discounted formula at every date before expiry.
 Under each pricing measure this wealth process is a martingale. -/
 theorem exists_admissibleGain_europeanCall (hS₀ : 0 < S_0) (hK : 0 < K)
     (hσ : 0 < σ) (hT : 0 < (T : ℝ)) :
-    let M := market μ hWmeas S_0 m r σ
+    let M := market μ hW.measurable S_0 m r σ
     let a := bsCallPrice K r σ S_0 T
     ∃ X, IsAdmissibleGain (M.intervalFiltration T) μ (M.continuousGains T) X ∧
       (∀ᵐ ω ∂μ, a + X ⊤ ω = Real.exp (-r * T) * max (M.asset () T ω - K) 0 ∧
@@ -186,19 +203,19 @@ theorem exists_admissibleGain_europeanCall (hS₀ : 0 < S_0) (hK : 0 < K)
           Real.exp (-r * t.val) * bsCallFormula K r σ (M.asset () t ω) (T - t.val : ℝ≥0)) ∧
       ∀ R, M.IsPricingMeasure T R →
         Martingale (fun t ω ↦ a + X t ω) (M.intervalFiltration T) R := by
-  let M := market μ hWmeas S_0 m r σ
+  let M := market μ hW.measurable S_0 m r σ
   let a := bsCallPrice K r σ S_0 T
-  let G := constGirsanovMeasure hW hWmeas ((m - r) / σ) T
+  let G := constGirsanovMeasure hW ((m - r) / σ) T
   have : IsProbabilityMeasure M.P := inferInstanceAs (IsProbabilityMeasure μ)
-  have hG : M.IsPricingMeasure T G := isPricingMeasure_constGirsanovMeasure hW hWmeas hσ.ne' le_rfl
-  have hg : IsEquivProbMeasure μ G := isEquivProbMeasure_constGirsanovMeasure hW hWmeas _ _
+  have hG : M.IsPricingMeasure T G := isPricingMeasure_constGirsanovMeasure hW hσ.ne' le_rfl
+  have hg : IsEquivProbMeasure μ G := isEquivProbMeasure_constGirsanovMeasure hW _ _
   have hc : ∀ i ω, ContinuousOn (fun t ↦ M.deflated i t ω) (Icc 0 T) :=
-    continuousOn_deflated_market hWmeas hWcont
+    continuousOn_deflated_market hW.measurable hWcont
   have hN (ω) : M.numeraire 0 ω = 1 := by simp [M, market]
   obtain ⟨X, hx, he, hv⟩ := hG.replicates_europeanCall hc
-    (existsUnique_pricingLaw hW hWmeas hWcont hS₀.ne' hσ.ne') hN hK.le
+    (existsUnique_pricingLaw hW hWcont hS₀.ne' hσ.ne') hN hK.le
   have hprice : M.price G (europeanCall K T) = a :=
-    price_europeanCall_eq_bsCallPrice_of_isPricingMeasure hW hWmeas hWcont hS₀ hσ hT hG
+    price_europeanCall_eq_bsCallPrice_of_isPricingMeasure hW hWcont hS₀ hσ hT hG
   rw [hprice] at he hv
   let e (t : Iio T) : Icc 0 T := ⟨t, zero_le, t.property.le⟩
   let V (t : Iio T) (ω) := a + X (e t) ω
@@ -207,21 +224,22 @@ theorem exists_admissibleGain_europeanCall (hS₀ : 0 < S_0) (hK : 0 < K)
   have hmod (t : Iio T) : V t =ᵐ[μ] F t := by
     apply hg.ac'.ae_eq
     filter_upwards [(hv G hG).2 (e t),
-      priceAt_europeanCall_of_isPricingMeasure hW hWmeas hWcont hS₀ hK hσ t.property hG]
+      priceAt_europeanCall_of_isPricingMeasure hW hWcont hS₀ hK hσ t.property hG]
       with ω h₁ h₂
     change M.deflator t ω * M.priceAt G t (europeanCall K T) ω = V t ω at h₁
-    rw [← h₁, h₂, show M.deflator t ω = _ from deflator_market μ hWmeas S_0 m r σ t ω]
+    rw [← h₁, h₂, show M.deflator t ω = _ from deflator_market μ hW.measurable S_0 m r σ t ω]
   have hpath := hx.continuous (isStableProcessSpace_localizedGains
     (M.stronglyAdapted_interval T) fun i ω ↦ continuousOn_iff_continuous_domRestrict.mp (hc i ω))
   have hV : ∀ᵐ ω ∂μ, Continuous fun t ↦ V t ω :=
     hpath.mono fun _ hw ↦ continuous_const.add (hw.comp
       (continuous_subtype_val.subtype_mk (fun t ↦ (e t).property)))
   have hF : ∀ᵐ ω ∂μ, Continuous fun t ↦ F t ω :=
-    ae_of_all _ (continuous_discounted_call hWmeas hWcont hS₀ hK hσ)
+    ae_of_all _ (continuous_discounted_call hWcont hW.measurable hS₀ hK hσ)
   refine ⟨X, hx, ?_, fun R hR ↦ (hv R hR).1⟩
   filter_upwards [he, indistinguishable_of_modification hV hF hmod] with ω he' hω
   refine ⟨?_, fun t ht ↦ hω ⟨t, ht⟩⟩
-  rw [he', add_sub_cancel, show M.deflator T ω = _ from deflator_market μ hWmeas S_0 m r σ T ω]
+  rw [he', add_sub_cancel, show M.deflator T ω = _ from deflator_market μ hW.measurable S_0 m r σ T
+    ω]
 
 /-- **The funded hedge of a strip of calls.** For calls with positive strikes paying at positive
 dates up to `T`, the sum of their Black–Scholes values plus one admissible gain delivers the
@@ -231,7 +249,7 @@ payments made plus the discounted value of those calls. -/
 theorem exists_admissibleGain_callStrip (hS₀ : 0 < S_0) (hσ : 0 < σ) (strike : ℕ → ℝ)
     (date : ℕ → ℝ≥0) (n : ℕ) (hK : ∀ i < n, 0 < strike i) (hd₀ : ∀ i < n, 0 < date i)
     (hdT : ∀ i < n, date i ≤ T) :
-    let M := market μ hWmeas S_0 m r σ
+    let M := market μ hW.measurable S_0 m r σ
     let c := payFlows date (fun i ↦ europeanCallPayoff (strike i) (date i)) n
     let a := ∑ i ∈ Finset.range n, bsCallPrice (strike i) r σ S_0 (date i)
     ∃ X, IsAdmissibleGain (M.intervalFiltration T) μ (M.continuousGains T) X ∧
@@ -243,8 +261,8 @@ theorem exists_admissibleGain_callStrip (hS₀ : 0 < S_0) (hσ : 0 < σ) (strike
           (fun ω ↦ a + X t ω) =ᵐ[R] fun ω ↦ M.paidPV t c ω + Real.exp (-r * t.val) * C ω := by
   intro M c a
   have : IsProbabilityMeasure M.P := inferInstanceAs (IsProbabilityMeasure μ)
-  let G := constGirsanovMeasure hW hWmeas ((m - r) / σ) T
-  have hG : M.IsPricingMeasure T G := isPricingMeasure_constGirsanovMeasure hW hWmeas hσ.ne' le_rfl
+  let G := constGirsanovMeasure hW ((m - r) / σ) T
+  have hG : M.IsPricingMeasure T G := isPricingMeasure_constGirsanovMeasure hW hσ.ne' le_rfl
   have hN (ω) : M.numeraire 0 ω = 1 := by simp [M, market]
   have heval (i : ℕ) (ω : Ω) :
       (europeanCallPayoff (strike i) (date i)).eval (scenarioAt M.asset ω)
@@ -267,14 +285,14 @@ theorem exists_admissibleGain_callStrip (hS₀ : 0 < S_0) (hσ : 0 < σ) (strike
       integral_finsetSum _ fun i hi ↦ hint G hG i (Finset.mem_range.mp hi)]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     have hi := Finset.mem_range.mp hi
-    rw [← price_europeanCall_eq_bsCallPrice hW hWmeas (m := m) (hdT i hi) hσ.ne'
+    rw [← price_europeanCall_eq_bsCallPrice hW (m := m) (hdT i hi) hσ.ne'
       (NNReal.coe_pos.mpr (hd₀ i hi)), Market.price_eq_integral_cashflowPV]
     refine integral_congr_ae (.of_forall fun ω ↦ ?_)
     simp only [Market.cashflowPV, HasCashflows.pathPV_contract, europeanCall, Contract.pathPV_pay]
     rfl
   obtain ⟨X, hx, he, h⟩ := hG.exists_admissibleGain_deflatedGains
-    (continuousOn_deflated_market hWmeas hWcont)
-    (existsUnique_pricingLaw hW hWmeas hWcont hS₀.ne' hσ.ne')
+    (continuousOn_deflated_market hW.measurable hWcont)
+    (existsUnique_pricingLaw hW hWcont hS₀.ne' hσ.ne')
     (c := c) (b := 0) (payFlows_fixedDated _ _ _)
     (obsList_payFlows_le _ _ _ fun i hi p hp ↦ (hobs i hi p hp).trans (hdT i hi))
     (dates_payFlows_le _ _ _ hdT)
@@ -307,7 +325,7 @@ theorem exists_admissibleGain_callStrip (hS₀ : 0 < S_0) (hσ : 0 < σ) (strike
         funext v
         simp only [Market.cashflowPV, HasCashflows.pathPV_contract, europeanCall,
           Contract.pathPV_pay]
-      filter_upwards [priceAt_europeanCall_of_isPricingMeasure hW hWmeas hWcont hS₀ (hK i hin) hσ
+      filter_upwards [priceAt_europeanCall_of_isPricingMeasure hW hWcont hS₀ (hK i hin) hσ
         hti (hR.mono (hdT i hin))] with ω hω
       rw [← hcall, ← hω, M.deflator_mul_priceAt]
       rfl
@@ -318,6 +336,6 @@ theorem exists_admissibleGain_callStrip (hS₀ : 0 < S_0) (hσ : 0 < σ) (strike
   refine ⟨hex, ?_⟩
   filter_upwards [(h R hR hI t).1, hex] with ω h₁ h₂
   rw [h₁, Market.deflatedGains, Pi.add_apply, h₂,
-    show M.deflator t ω = _ from deflator_market μ hWmeas S_0 m r σ t ω]
+    show M.deflator t ω = _ from deflator_market μ hW.measurable S_0 m r σ t ω]
 
 end MathFinLib.Contracts.BlackScholes

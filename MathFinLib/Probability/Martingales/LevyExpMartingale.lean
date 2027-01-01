@@ -333,9 +333,10 @@ variable (hA : IsSlowClock A) (hM : Martingale M 𝓕 P)
   (hK : ∀ t ω, |M t ω| ≤ K) (hcont : ∀ ω, Continuous fun t ↦ M t ω)
 include hA hM hM2 hK hcont
 
-/-- **`exp(a·M − a²A/2)` keeps its expectation against the bounded past.** For `s ≤ t` and a
-bounded `𝓕_s`-measurable `V`, `E[V·Z_t] = E[V·Z_s]` with `Zᵣ = exp(a·Mᵣ − a²Aᵣ/2)`. Telescoping
-along the uniform partition of `[s, t]` and the one-cell estimate bound the difference by
+/-- **`exp(a·M − a²A/2)` keeps its expectation against the bounded past**, for a bounded continuous
+martingale `M` and a slow clock `A` with `M² − A` a martingale. For `s ≤ t` and a bounded
+`𝓕_s`-measurable `V`, `E[V·Z_t] = E[V·Z_s]` with `Zᵣ = exp(a·Mᵣ − a²Aᵣ/2)`. Telescoping along the
+uniform partition of `[s, t]` and the one-cell estimate bound the difference by
 `C·e^{|a|K}·(κ·∑ₖ E|Δₖ|³ + 3g²/n + g|a|·E[maxₖ|Δₖ|])`, `g = a²(t − s)/2`, which tends to `0`. -/
 theorem integral_mul_exp_eq (a : ℝ) {s t : ℝ≥0} (hst : s ≤ t) {V : Ω → ℝ}
     (hV : StronglyMeasurable[𝓕 s] V) {C : ℝ} (hC : ∀ ω, |V ω| ≤ C) :

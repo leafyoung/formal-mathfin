@@ -239,13 +239,12 @@ lemma integral_ouKernel_mul_vasicekIntegratedKernel (κ S : ℝ) (hκ : κ ≠ 0
 `⟪e^{−κ(S−·)}, g⟫_{L²((0,S])} = B(S)²/2`. -/
 lemma inner_ouKernelLp_vasicekIntegratedKernelLp {κ : ℝ} (hκ : 0 < κ) (S : ℝ≥0) :
     ⟪ouKernelLp κ S, vasicekIntegratedKernelLp hκ S⟫_ℝ = vasicekBondB κ S ^ 2 / 2 := by
-  rw [L2.inner_def, ← integral_ouKernel_mul_vasicekIntegratedKernel κ S hκ.ne',
+  rw [inner_eq_integral_mul, ← integral_ouKernel_mul_vasicekIntegratedKernel κ S hκ.ne',
     intervalIntegral.integral_of_le S.coe_nonneg]
   refine integral_congr_ae ?_
   filter_upwards [(ouKernel_memLp κ S).coeFn_toLp,
     (vasicekIntegratedKernel_memLp hκ S).coeFn_toLp] with u h₁ h₂
-  simp only [ouKernelLp, vasicekIntegratedKernelLp, RCLike.inner_apply, conj_trivial, h₁, h₂]
-  ring
+  simp only [ouKernelLp, vasicekIntegratedKernelLp, h₁, h₂]
 
 variable [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ}
 

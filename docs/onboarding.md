@@ -165,8 +165,9 @@ Read your docstrings and descriptions against your statements once more before y
 
 Use the template in `.github/PULL_REQUEST_TEMPLATE.md`. Put `Blueprint: <label>` on its own line
 and tick what applies. If you add yourself under Contributors in `README.md` and name yourself in
-your module headers, the attribution gate passes. CI runs the tests and `ledger status`, then the
-Lean build, the declaration index and the ratchet checks; a maintainer reviews, and the pull
+your module headers, the attribution gate passes. CI runs host tests and plans strict ledger
+coverage, then checks the build, compiled consumers and receipts (see [the gates](../CONTRIBUTING.md#7-gates)).
+A maintainer reviews, and the pull
 request is merged with a merge commit so your commits stay under your name.
 
 ## Getting help

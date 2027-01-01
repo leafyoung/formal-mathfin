@@ -70,33 +70,34 @@ lemma stronglyMeasurable_processSigma (B : ℝ≥0 → Ω → ℝ)
   exact ⟨measurable_processSigma B s,
     StronglyMeasurable.isSeparable_range (Measurable.stronglyMeasurable (hBm s))⟩
 
-lemma aestronglyMeasurable_wienerIntegral_processSigma (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (T : ℝ≥0)
-    (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (T : ℝ)))) :
-    AEStronglyMeasurable[processSigma B] (fun ω ↦ (wienerIntegralLp B hB T f) ω) μ := by
-  have hΦ : (wienerIntegralLp B hB T f) ∈ lpMeas ℝ ℝ (processSigma B) 2 μ := by
-    have hm : processSigma B ≤ mΩ := (measurable_pi_iff.2 hBm).comap_le
-    refine mem_lpMeas_of_stepIndicator hm (wienerIntegralLp B hB T) (fun i ↦ ?_) f
+lemma aestronglyMeasurable_wienerIntegral_processSigma (hB : IsMeasurablePathPreBrownian B μ)
+    (T : ℝ≥0) (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (T : ℝ)))) :
+    AEStronglyMeasurable[processSigma B]
+      (fun ω ↦ (wienerIntegralLp B hB.toIsPreBrownianReal T f) ω) μ := by
+  have hΦ : (wienerIntegralLp B hB.toIsPreBrownianReal T f) ∈ lpMeas ℝ ℝ (processSigma B) 2 μ := by
+    have hm : processSigma B ≤ mΩ := (measurable_pi_iff.2 hB.measurable).comap_le
+    refine mem_lpMeas_of_stepIndicator hm (wienerIntegralLp B hB.toIsPreBrownianReal T)
+      (fun i ↦ ?_) f
     rw [wienerIntegralLp_stepIndicator]
-    exact wienerIncrementLp_mem_lpMeas hB i
-      (stronglyMeasurable_processSigma B hBm i.1.1)
-      (stronglyMeasurable_processSigma B hBm i.1.2)
+    exact wienerIncrementLp_mem_lpMeas hB.toIsPreBrownianReal i
+      (stronglyMeasurable_processSigma B hB.measurable i.1.1)
+      (stronglyMeasurable_processSigma B hB.measurable i.1.2)
   exact mem_lpMeas_iff_aestronglyMeasurable.1 hΦ
 
 /-- **Wiener integrals against independent motions are independent.** For pre-Brownian
 motions `B₁`, `B₂` whose path maps are independent, and deterministic kernels `f`, `g` over
 `(0, T]`, the Wiener integrals `∫₀ᵀ f dB¹` and `∫₀ᵀ g dB²` are independent. -/
-theorem indepFun_wienerIntegral_of_indepFun (hB₁ : IsPreBrownianReal B₁ μ)
-    (hB₂ : IsPreBrownianReal B₂ μ) (h₁m : ∀ s, Measurable (B₁ s)) (h₂m : ∀ s, Measurable (B₂ s))
+theorem indepFun_wienerIntegral_of_indepFun (hB₁ : IsMeasurablePathPreBrownian B₁ μ)
+    (hB₂ : IsMeasurablePathPreBrownian B₂ μ)
     (hind : IndepFun (fun ω s ↦ B₁ s ω) (fun ω s ↦ B₂ s ω) μ) (T : ℝ≥0)
     (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (T : ℝ))))
     (g : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (T : ℝ)))) :
-    IndepFun (fun ω ↦ (wienerIntegralLp B₁ hB₁ T f) ω)
-      (fun ω ↦ (wienerIntegralLp B₂ hB₂ T g) ω) μ := by
+    IndepFun (fun ω ↦ (wienerIntegralLp B₁ hB₁.toIsPreBrownianReal T f) ω)
+      (fun ω ↦ (wienerIntegralLp B₂ hB₂.toIsPreBrownianReal T g) ω) μ := by
   obtain ⟨p₁, hp₁m, hp₁e⟩ :=
-    aestronglyMeasurable_wienerIntegral_processSigma hB₁ h₁m T f
+    aestronglyMeasurable_wienerIntegral_processSigma hB₁ T f
   obtain ⟨p₂, hp₂m, hp₂e⟩ :=
-    aestronglyMeasurable_wienerIntegral_processSigma hB₂ h₂m T g
+    aestronglyMeasurable_wienerIntegral_processSigma hB₂ T g
   obtain ⟨q₁, hq₁m, hq₁c⟩ := hp₁m.exists_eq_measurable_comp
   obtain ⟨q₂, hq₂m, hq₂c⟩ := hp₂m.exists_eq_measurable_comp
   have hind' := hind.comp hq₁m.measurable hq₂m.measurable

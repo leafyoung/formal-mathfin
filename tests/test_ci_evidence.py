@@ -1,6 +1,9 @@
 """Acceptance depends on exact coverage, not just successful child processes."""
 import json
+import os
 from pathlib import Path
+import re
+import subprocess
 
 import pytest
 
@@ -108,3 +111,63 @@ def test_replay_cannot_substitute_one_module_for_another():
     for bad in (expected[1:], expected + ['Other'], ['Private', 'Parent', 'Parent']):
         with pytest.raises(ValueError, match='coverage'):
             evidence.coverage(expected, bad)
+
+
+def test_a_ledger_commit_reuses_only_the_run_that_proposed_it(tmp_path: Path, monkeypatch):
+    """Same tree, workflow files included, and same receipts; any other difference is checked."""
+    monkeypatch.chdir(tmp_path)
+    Path('verification_ledger.json').write_text('verified rows')
+    monkeypatch.setattr(evidence.ci_inputs, '_ls_tree', lambda: [
+        '100644 blob a\t.github/workflows/build.yml', '100644 blob old\tverification_ledger.json'])
+    evidence.write(Path('accepted.json'), evidence.accept('first'))
+    tree, rows = evidence.accept('second')['tree'], evidence.digest(Path('verification_ledger.json'))
+    assert evidence.accepted_before(tmp_path, tree, rows)
+    assert not evidence.accepted_before(tmp_path, 'another tree', rows)
+    assert not evidence.accepted_before(tmp_path, tree, 'edited rows')
+    assert not evidence.accepted_before(tmp_path / 'missing', tree, rows)
+    evidence.write(Path('accepted.json'), dict(evidence.accept('first'), status='failed'))
+    assert not evidence.accepted_before(tmp_path, tree, rows)
+
+
+@pytest.mark.parametrize('event, stale, reused', [
+    ('pull_request', 0, True), ('push', 0, False), ('merge_group', 0, False), ('pull_request', 2, False)])
+def test_main_and_stale_rows_are_never_covered_by_an_earlier_run(tmp_path, monkeypatch, event, stale, reused):
+    monkeypatch.chdir(tmp_path)
+    Path('verification_ledger.json').write_text('rows')
+    monkeypatch.setenv('RUNNER_TEMP', str(tmp_path))
+    monkeypatch.setenv('GITHUB_OUTPUT', str(tmp_path / 'output'))
+    monkeypatch.setattr(evidence.ci_inputs, '_ls_tree', lambda: ['100644 blob a\tA.lean'])
+    monkeypatch.setattr(evidence.ci_inputs, 'comparator_entries', lambda: [{'id': 'first', 'key': 'A'}])
+    monkeypatch.setattr(evidence, '_ledger_plan', lambda *_: {
+        'scope': 'stale', 'count': 90, 'stale': stale, 'large': True})
+    (tmp_path / 'accepted').mkdir()
+    evidence.write(tmp_path / 'accepted/accepted.json', evidence.accept('first'))
+    evidence.plan('', False, event, tmp_path / 'plan')
+    output = dict(line.split('=') for line in (tmp_path / 'output').read_text().splitlines())
+    matrix = evidence.read(tmp_path / 'plan/challenges.json')['matrix']
+    if reused:
+        assert (output['compile'], output['count'], output['large'], matrix) == ('false', '0', 'false', [])
+    else:
+        assert (output['compile'], output['count'], output['large']) == ('true', '90', 'true') and matrix
+
+
+def test_every_job_of_the_build_is_part_of_the_verdict():
+    text = (Path(__file__).parents[1] / '.github/workflows/build.yml').read_text()
+    jobs = dict(re.findall(r'(?ms)^  ([a-z]+):\n(.*?)(?=^  [a-z]+:\n|\Z)', text.split('\njobs:\n')[1]))
+    needs = re.search(r'needs: \[(.*?)\]', jobs['reconcile'])[1].split(', ')
+    assert set(needs) == set(jobs) - {'reconcile', 'ledger', 'verification'}
+    for name in needs:
+        assert f'.{name}.result == ' in jobs['reconcile'], name
+
+
+def test_a_forks_run_is_never_taken_for_this_branchs_own(tmp_path):
+    """The lookup step, run as written: a fork may own a run on the same commit and forge its artifact."""
+    text = (Path(__file__).parents[1] / '.github/workflows/build.yml').read_text()
+    query = re.search(r"--jq '(\.workflow_runs\[\].*?)'\)", text, re.DOTALL)[1]
+    ours = {'full_name': 'owner/library'}
+    runs = [dict(id=1, head_repository={'full_name': 'fork/library'}, head_branch='topic'),
+            dict(id=2, head_repository=ours, head_branch='other'), dict(id=3, head_repository=None, head_branch='topic'),
+            dict(id=4, head_repository=ours, head_branch='topic')]
+    result = subprocess.run(['jq', query], input=json.dumps({'workflow_runs': runs}), text=True, capture_output=True,
+                            env={**os.environ, 'GITHUB_REPOSITORY': 'owner/library', 'HEAD_REF': 'topic'})
+    assert result.stdout.split() == ['4'], result.stderr

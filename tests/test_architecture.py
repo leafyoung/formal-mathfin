@@ -17,8 +17,8 @@ the library one graph:
 * ``test_limb_edges_are_acyclic``: the declared limb-to-limb edges form a DAG.
 * ``test_every_module_is_connected``: every module has an edge in the import graph. It
   imports a library module, or a library module imports it.
-* ``test_every_module_is_used``: every module is imported by another library module or by a
-  corpus entry. A result that nothing uses and nothing cites is a claim nobody checks.
+* Importing a module does not demonstrate its use. ``tools.verify.downstream check``
+  checks consumers after Lean has produced both declaration indexes.
 * ``test_every_module_reaches_init``: ``MathFinLib/Init.lean`` holds the library's conventions
   (its attributes, the ``pricing`` grind set), and every module sees it: a module importing no
   library module imports it directly (CSLib's ``Cslib.Init``). An edge to ``Init`` connects a
@@ -28,9 +28,6 @@ the library one graph:
 * ``test_judged_solutions_do_not_import_the_whole_library``: a file the comparator judges names the
   modules it uses, so its job compiles those and not all of ``MathFinLib``.
 
-``STAGING`` admits a module whose consumer is being built in an open issue. It names the
-issue, and it is meant to stay short-lived. It is not a place to park a module that does
-not connect: that module needs a bridge.
 """
 
 from __future__ import annotations
@@ -45,9 +42,6 @@ from tools.verify.library import INIT
 
 NOTATION_RE = re.compile(r"^[ \t]*(?:@\[[^\]]*\][ \t]*)?(?:(scoped|local)[ \t]+)?"
                          r"(?:notation|infixl|infixr|infix|prefix|postfix)\b[ \t]*[\"(:]", re.M)
-
-# module -> open issue whose work adds its consumer. Keep it short-lived.
-STAGING: dict[str, str] = {}
 
 
 @pytest.fixture(scope="module")
@@ -121,23 +115,13 @@ def test_file_chains_derive_from_the_import_graph(mods) -> None:
 def test_every_module_is_connected(mods, imported) -> None:
     islands = sorted(
         m for m, imps in mods.items()
-        if m not in STAGING and not any(i in mods for i in imps) and m not in imported
+        if not any(i in mods for i in imps) and m not in imported
     )
     assert not islands, (
         "these modules import no library module and no library module imports them. Build "
         "the bridge: a proved lemma tying the module's objects to the library's (one normal "
         "law, `valueAtRisk`, `bsCallFormula`, the numéraire, the bond lemma, ...), placed so that one "
         "module imports the other:\n  " + "\n  ".join(islands)
-    )
-
-
-def test_every_module_is_used(mods, imported, benchmark_entries) -> None:
-    cited = {m for _, entry in benchmark_entries for m in library.library_imports(entry["code"]["lean"])}
-    unused = sorted(m for m in mods if m not in STAGING and m not in imported and m not in cited)
-    assert not unused, (
-        "nothing imports these modules and no corpus entry cites them. Give the headline "
-        "result a corpus entry, or let the module that needs it import it:\n  "
-        + "\n  ".join(unused)
     )
 
 
@@ -175,9 +159,3 @@ def test_judged_solutions_do_not_import_the_whole_library() -> None:
     assert not whole, (
         "import the modules used, not `MathFinLib`: the comparator compiles what these files "
         "import before it judges them:\n  " + "\n  ".join(whole))
-
-
-def test_staging_entries_name_an_issue_and_exist(mods) -> None:
-    for m, issue in STAGING.items():
-        assert m in mods, f"STAGING lists {m}, which no longer exists"
-        assert re.search(r"/issues/\d+$", issue), f"STAGING entry {m} must name an issue URL"

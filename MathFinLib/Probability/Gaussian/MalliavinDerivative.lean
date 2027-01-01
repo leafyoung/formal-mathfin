@@ -472,9 +472,8 @@ theorem integral_inner_eq_of_mem_closure {η : Ω → 𝓗} {ξ : Ω → ℝ} (h
     rw [L2.inner_def]
     exact integral_congr_ae (hη.coeFn_toLp.mono fun ω hω ↦ by simp only [hω])
   have e2 (p : Lp ℝ 2 P × Lp 𝓗 2 P) : ∫ ω, p.1 ω * ξ ω ∂P = ⟪p.1, hξ.toLp ξ⟫_ℝ := by
-    rw [L2.inner_def]
-    exact integral_congr_ae (hξ.coeFn_toLp.mono fun ω hω ↦ by
-      simp only [hω, RCLike.inner_apply, conj_trivial, mul_comm])
+    rw [inner_eq_integral_mul]
+    exact integral_congr_ae (hξ.coeFn_toLp.mono fun ω hω ↦ by simp only [hω, mul_comm])
   rw [e1, e2]
   refine closure_minimal (t := {p | ⟪p.2, hη.toLp η⟫_ℝ = ⟪p.1, hξ.toLp ξ⟫_ℝ}) (fun q hq ↦ ?_)
     (isClosed_eq (by fun_prop) (by fun_prop)) hp
@@ -992,10 +991,10 @@ theorem exists_comp_pi_lipschitz [Fintype κ] {φ : (κ → ℝ) → ℝ} {K : �
     have h1 := (hc₀ k).2 (hg.toLp g)
     have h2 {f : Lp ℝ 2 P} {f' : Ω → ℝ} (hf : f =ᵐ[P] f') :
         ⟪f, hg.toLp g⟫_ℝ = ∫ ω, f' ω * g ω ∂P := by
-      rw [L2.inner_def]
+      rw [inner_eq_integral_mul]
       refine integral_congr_ae ?_
       filter_upwards [hf, hg.coeFn_toLp] with ω e1 e2
-      simp only [e1, e2, RCLike.inner_apply, conj_trivial, mul_comm]
+      simp only [e1, e2]
     simpa only [h2 (hcL _ k).coeFn_toLp, h2 (EventuallyEq.refl _ (c₀ k))] using h1
   have hprod {a : κ → Ω → ℝ} (ha : ∀ k, MemLp (a k) 2 P) (k : κ) {g : Ω → ℝ} (hg : MemLp g 2 P) :
       Integrable (fun ω ↦ a k ω * g ω) P := (ha k).integrable_mul hg
@@ -1225,9 +1224,9 @@ theorem topologicalClosure_domain_malliavinDeriv [CompleteSpace 𝓗] (hW : IsIs
   have h3 := hasMalliavinDeriv_exp hW g
   have h4 : ⟪h3.memLp.toLp _, f⟫_ℝ = 0 := h1 _ (subset_closure
     (LinearPMap.mem_domain_iff.2 ⟨_, h3.2.2⟩))
-  rw [L2.inner_def] at h4
+  rw [inner_eq_integral_mul] at h4
   rw [← h4]
   refine integral_congr_ae (h3.memLp.coeFn_toLp.mono fun ω hω ↦ ?_)
-  simp only [hω, RCLike.inner_apply, conj_trivial, smul_eq_mul, mul_comm]
+  simp only [hω, smul_eq_mul, mul_comm]
 
 end MathFinLib

@@ -243,9 +243,8 @@ theorem condExp_comp_prodMk {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
     (hgi : Integrable (fun ω ↦ g (X t ω, X T ω - X t ω)) P) :
     P[fun ω ↦ g (X t ω, X T ω - X t ω) | 𝓕 t]
       =ᵐ[P] fun ω ↦ ∫ y, g (X t ω, y) ∂(jumpDiffusionIncrementLaw b σ Λ ν (T - t)) := by
-  rw [← (h.law t T htT).map_eq]
   exact condExp_comp_prodMk_of_indep (𝓕.le t) (h.adapted t).measurable
-    (h.law t T htT).aemeasurable (h.indep t T htT) hg hgi
+    (h.law t T htT) (h.indep t T htT) hg hgi
 
 /-- **European payoffs at intermediate dates.** Given `𝓕_t`, a payoff `f(X_T)` at `T ≥ t`, with
 `f` measurable and `f(X_T)` integrable, has conditional expectation `F(X_t)`, where

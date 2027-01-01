@@ -58,7 +58,7 @@ theorem condExp_comp_add_brownian [IsProbabilityMeasure P] {W : ℝ≥0 → Ω �
     ring
   have hg : StronglyMeasurable fun p : ℝ × ℝ ↦ f (p.1 + p.2) :=
     (hf.comp (measurable_fst.add measurable_snd)).stronglyMeasurable
-  have h := condExp_comp_prodMk_of_indep (P := P) (ℱ.le s) hYW hlaw.aemeasurable
+  have h := condExp_comp_prodMk_of_indep (P := P) (ℱ.le s) hYW hlaw
     (hW.indep s t hst) hg (he ▸ hi)
   rw [he]
   refine h.trans (Filter.Eventually.of_forall fun ω ↦ ?_)
@@ -69,8 +69,8 @@ theorem condExp_comp_add_brownian [IsProbabilityMeasure P] {W : ℝ≥0 → Ω �
     have h' : (s : ℝ) ≤ t := hst
     change Real.sqrt (t - s) ^ 2 = dist (t : ℝ) s
     rw [Real.sq_sqrt (sub_nonneg.2 h'), Real.dist_eq, abs_of_nonneg (sub_nonneg.2 h')]
-  change ∫ y, f (Y ω + W s ω + y) ∂P.map (W t - W s) = _
+  change ∫ y, f (Y ω + W s ω + y) ∂gaussianReal 0 (nndist t.1 s.1) = _
   have hfm : Measurable fun y ↦ f (Y ω + W s ω + y) := hf.comp (by fun_prop)
-  rw [hlaw.map_eq, ← hv, integral_map (by fun_prop) hfm.aestronglyMeasurable]
+  rw [← hv, integral_map (by fun_prop) hfm.aestronglyMeasurable]
 
 end MathFinLib

@@ -598,9 +598,9 @@ theorem IsTiltedReference.isMinEntropy {R R' Q : Measure ((𝒳 × 𝒱) × 𝒴
     h.toReal_klDiv hPR hQ₁.1 hQ₁P hfin']
   exact add_le_add_left (ENNReal.toReal_mono hfin' (hQ.klDiv_le _ hQ₁)) _
 
-/-- **The approximation of the potentials**: payoffs whose components converge almost everywhere,
-and whose limit is `log dQ/dR'`. If `μ ⊗ θ ⊗ ν` has finite entropy relative to `R'`, they satisfy
-the uniform bounds of `IsApproximation`. -/
+/-- **The approximation of the potentials**: measurable payoffs whose sum is `log dQ/dR'`.
+If `μ ⊗ θ ⊗ ν` has finite entropy relative to `R'`, they are almost everywhere limits of payoffs
+with the uniform bounds of `IsApproximation`. -/
 theorem exists_isApproximation [MeasurableSpace.CountablyGenerated 𝒳]
     [MeasurableSpace.CountablyGenerated 𝒱] [MeasurableSpace.CountablyGenerated 𝒴]
     (hC : C.Nondegenerate) {R R' Q : Measure ((𝒳 × 𝒱) × 𝒴)}
@@ -739,9 +739,9 @@ theorem potentials_tfae (C : CalibrationProblem 𝒳 𝒱 𝒴 E) [MeasurableSpa
   tfae_finish
 
 omit [BorelSpace E] in
-/-- **Uniqueness up to affine functions.** Two quadruples of potentials of the same law differ by
-constants and by an affine function of `T(Y)` that is moved between the static and the dynamic
-part. -/
+/-- **Uniqueness up to affine functions**, when no nonzero affine function of `T(Y)` vanishes almost
+surely. Two quadruples of potentials of the same law differ by constants and by an affine function
+of `T(Y)` that is moved between the static and the dynamic part. -/
 theorem IsPotential.unique (hC : C.Nondegenerate) {R Q : Measure ((𝒳 × 𝒱) × 𝒴)}
     {f f' : 𝒳 → ℝ} {g g' : 𝒱 → ℝ} {h h' : 𝒴 → ℝ} {p p' : 𝒳 × 𝒱 → E →L[ℝ] ℝ}
     (H : C.IsPotential R Q f g h p) (H' : C.IsPotential R Q f' g' h' p') :

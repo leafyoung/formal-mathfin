@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Anoop R. Menon. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Anoop R. Menon, Raphael Coelho
+Authors: Anoop R. Menon, Raphael Coelho, Yang Ye
 -/
 module
 
@@ -174,16 +174,16 @@ theorem solution_apply_eq {ν : ℝ≥0} (hν : (0 : ℝ) < ν) {G : ℝ} (hG : 
 Brownian motion `B` with continuous paths and measurable sections, any path-by-path solution `x ω`
 of the reflected equation `x = Γ(-ν ∫ x + G (B - B_0))` on a horizon `[0, H]`, started at `0`,
 has at each time `t ≤ H` the law of `|N(0, G² (1 - e^{-2νt}) / (2ν))|`. -/
-theorem reflectedOU_hasLaw (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem reflectedOU_hasLaw (hB : IsMeasurablePathPreBrownian B μ)
     (hBc : ∀ ω, Continuous fun s ↦ B s ω) {ν : ℝ≥0} (hν : (0 : ℝ) < ν) {G : ℝ} (hG : 0 < G)
     {H t : ℝ≥0} (htH : t ≤ H) (x : Ω → C(HorizonTime (H : ℝ), ℝ))
     (hx : ∀ ω, scalarPicard H.coe_nonneg (ouDrift ν) (ouDrift_lipschitz ν).continuous 0
       (samplePath (drive_continuous G hBc) H ω) (x ω) = x ω) :
     HasLaw (fun ω ↦ x ω ⟨t, t.coe_nonneg, htH⟩)
       ((gaussianReal 0 (ouVariance ν G t).toNNReal).map abs) μ := by
-  have hBr := clockBrownian_isBrownian hB hBm hBc hν hG
+  have hBr := clockBrownian_isBrownian hB hBc hν hG
   have hE := reflectedEndpoint_hasLaw hBr
-    (fun s ↦ measurable_expWienerIntegral (fun u _ ↦ hBm u) hBc ν G)
+    (fun s ↦ measurable_expWienerIntegral (fun u _ ↦ hB.measurable u) hBc ν G)
     (clockBrownian_continuous hν hG hBc)
     (clockNN hν G t)
   set d := Real.exp (-(ν : ℝ) * t) with hd
@@ -222,12 +222,12 @@ theorem reflectedOUSolution_fixed (ν : ℝ≥0) {H : ℝ} (hH : 0 ≤ H) (w : C
 /-- **The half-normal law of the reflected Ornstein–Uhlenbeck solution.** The unique path-by-path
 solution of `x = Γ(-ν ∫ x + G (B - B_0))` on `[0, H]` has, at each `t ≤ H`, the law of
 `|N(0, G² (1 - e^{-2νt}) / (2ν))|`. -/
-theorem reflectedOUSolution_hasLaw (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem reflectedOUSolution_hasLaw (hB : IsMeasurablePathPreBrownian B μ)
     (hBc : ∀ ω, Continuous fun s ↦ B s ω) {ν : ℝ≥0} (hν : (0 : ℝ) < ν) {G : ℝ} (hG : 0 < G)
     {H t : ℝ≥0} (htH : t ≤ H) :
     HasLaw (fun ω ↦ reflectedOUSolution ν H.coe_nonneg (samplePath (drive_continuous G hBc) H ω)
         ⟨t, t.coe_nonneg, htH⟩)
       ((gaussianReal 0 (ouVariance ν G t).toNNReal).map abs) μ :=
-  reflectedOU_hasLaw hB hBm hBc hν hG htH _ fun _ ↦ reflectedOUSolution_fixed ν _ _
+  reflectedOU_hasLaw hB hBc hν hG htH _ fun _ ↦ reflectedOUSolution_fixed ν _ _
 
 end MathFinLib.ReflectedOU

@@ -163,7 +163,7 @@ def main() -> int:
     #     process memory. We'd rather see an OOM (cgroup kill, observable)
     #     than lose mid-session state silently.
     backend = LeanBackend(
-        local_project=config.lean.local_project,
+        local_project=config.local_project,
         memory_hard_limit_mb=None,
         max_total_memory=0.90,
         max_process_memory=None,

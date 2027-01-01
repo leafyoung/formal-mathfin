@@ -98,12 +98,12 @@ noncomputable def qdfpDi (B : ℝ → ℝ) (r q σ τ b u : ℝ) : ℝ :=
 /-! ### The standard normal density at the origin and at infinity -/
 
 theorem gaussianPDFReal_zero_one_zero : gaussianPDFReal 0 1 0 = 1 / Real.sqrt (2 * π) := by
-  simp [gaussianPDFReal]
+  simp [gaussianPDFReal_zero_one_apply]
 
 theorem gaussianPDFReal_zero_one_ne_zero_point {x : ℝ} (hx : x ≠ 0) :
     gaussianPDFReal 0 1 x ≠ gaussianPDFReal 0 1 0 := by
   intro h
-  simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one,
+  simp only [gaussianPDFReal_zero_one_apply, mul_one,
     zero_pow two_ne_zero, neg_zero, zero_div, Real.exp_zero] at h
   have h2 : Real.exp (-x ^ 2 / 2) = 1 := by
     have hc : (Real.sqrt (2 * π))⁻¹ ≠ 0 := by positivity

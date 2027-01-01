@@ -27,19 +27,22 @@ prices, as Merton's call is a Poisson mixture of them.
 * `vgClock T ν`: the gamma clock `Gamma(T/ν, 1/ν)` as a measure.
 * `vgLogReturn r ω θ σ T g z`: the total log return `rT + ωT + θg + σ√g·z`.
 * `vgLogReturnLaw r ω θ σ T ν`: its law, the pushforward of the joint clock-Gaussian law.
+* `vgJoint T ν`: the joint law of the clock and the standard Gaussian driver.
 * `vgSpot S₀ ω θ σ T g`: the conditional spot `S₀ e^{ωT + θg + σ²g/2}`.
+* `vgCondVol σ T g`: the conditional volatility `σ√(g/T)`.
 * `VarianceGamma.market S₀ r ω θ σ T ν`: the one-date market of the log return.
 * `vgCallPrice S₀ K r ω θ σ T ν`: the European call in that market under its reference law.
 
 ## Main results
 
-* `integral_exp_vgJoint`: the exponential moment of `X = θG + σ√G·Z` over the joint law is
-  `(1/(1 − θν − σ²ν/2))^{T/ν}` — the gamma moment-generating function at `θ + σ²/2`.
-* `integral_exp_vgLogReturnLaw`: the compensator identity `E[e^{rT + ωT + X}] = e^{rT}`.
+* `integral_exp_vgLogReturnLaw`: the compensator identity `E[e^{rT + ωT + X}] = e^{rT}`, from
+  the gamma moment-generating function at `θ + σ²/2`.
 * `isPricingMeasure_vgMarket`: under the compensator condition the reference law prices the
   one-date variance-gamma market.
 * `integral_vgTerminal`: `E[S_T] = S₀e^{rT}` — the expected terminal price is the risk-free
   growth of the spot.
+* `integrable_bsCallFormula_vgClock`: the conditional Black-Scholes price is integrable over the
+  clock, by the spot bound.
 * `vgCallPrice_eq_mixture`: the call value is the expectation over the clock of the
   Black-Scholes price at rate `r` and maturity `T`, at the conditional spot
   `S₀ e^{ωT + θg + σ²g/2}` and conditional volatility `σ√(g/T)` — the total variance over
@@ -54,12 +57,9 @@ function's `√g` at `g < 0` are junk values that no theorem reads.
 ## References
 
 * [D. B. Madan, P. P. Carr, E. C. Chang, *The variance gamma process and option
-  pricing*][MadanCarrChang1998], §2 for the model and the compensator; the European call as
-  an integral of Black-Scholes prices over the gamma density. The printed forms of this
-  module were verified against the open survey [Shenoy and Kempthorne
-  (2025)][ShenoyKempthorne2025] (the geometric process with
-  `ω(t) = (t/ν)log(1 − νθ − νσ²/2)` and the conditional Gaussian form
-  `X(t; θ, σ | γt = g) = θg + σW_g`), since the primary is paywalled here.
+  pricing*][MadanCarrChang1998], §3: equation (22) for the risk-neutral price and its compensator,
+  and the text after equation (24) for the call as the gamma average of the Black-Scholes formula
+  conditional on the clock.
 * [R. C. Merton, *Option pricing when underlying stock returns are discontinuous*][Merton1976],
   the Poisson-mixture template this module parallels.
 
@@ -76,11 +76,10 @@ namespace MathFinLib
 open MeasureTheory ProbabilityTheory Real
 open scoped NNReal ENNReal
 
-/-- The variance-gamma compensator rate: with clock rate `ν > 0`, drift `θ` and volatility
-`σ`, the drift correction `ω = log(1 − θν − σ²ν/2)/ν` that keeps the expected return of the
-compounded terminal price at the risk-free rate. Well defined (and nonpositive) under
-`θν + σ²ν/2 < 1`; the value at `θν + σ²ν/2 ≥ 1` is junk (`Real.log` of a nonpositive
-number). -/
+/-- The variance-gamma compensator rate `ω = log(1 − θν − σ²ν/2)/ν`, for a clock of variance rate
+`ν > 0`, drift `θ` and volatility `σ`. With it the expected return of the terminal price is the
+risk-free rate. The logarithm's argument is positive under `θν + σ²ν/2 < 1`; the value at
+`θν + σ²ν/2 ≥ 1` is junk (`Real.log` of a nonpositive number). -/
 noncomputable def vgOmega (θ σ ν : ℝ) : ℝ :=
   Real.log (1 - θ * ν - σ ^ 2 * ν / 2) / ν
 
@@ -170,6 +169,19 @@ private theorem ae_vgClock_pos (T ν : ℝ) :
   filter_upwards [ae_vgClock_nonneg T ν, hnonzero] with g h1 h2
   exact lt_of_le_of_ne h1 (Ne.symm h2)
 
+/-- Conditional on the clock value `g`, the zero-rate part of the log return is Gaussian, so its
+exponential has mean `e^{(θ + σ²/2)g}`, for almost every clock value. -/
+private theorem integral_exp_vgClock_ae (θ σ T ν : ℝ) :
+    (fun g ↦ ∫ z, rexp (θ * g + σ * Real.sqrt g * z) ∂(gaussianReal 0 1))
+      =ᵐ[vgClock T ν] fun g ↦ rexp ((θ + σ ^ 2 / 2) * g) := by
+  filter_upwards [ae_vgClock_nonneg T ν] with g hg
+  simp_rw [Real.exp_add]
+  rw [integral_const_mul, integral_exp_mul_gaussianReal (σ * Real.sqrt g) 0 1, ← Real.exp_add,
+    mul_pow, Real.sq_sqrt hg]
+  congr 1
+  push_cast
+  ring
+
 /-- The exponential of the zero-rate part of the variance-gamma log return is integrable
 over the joint clock-Gaussian law. -/
 private theorem integrable_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 < T)
@@ -177,14 +189,6 @@ private theorem integrable_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0
     Integrable (fun p : ℝ × ℝ ↦ rexp (θ * p.1 + σ * Real.sqrt p.1 * p.2)) (vgJoint T ν) := by
   have hprobI : IsProbabilityMeasure (vgClock T ν) :=
     isProbabilityMeasure_gammaMeasure (a := T / ν) (r := 1 / ν) (by positivity) (by positivity)
-  have hne : NeZero (vgClock T ν) := ⟨by
-    intro hh
-    have h1 := hprobI.measure_univ
-    rw [hh] at h1
-    exact absurd h1 (by simp)⟩
-  have hsfin : SFinite (vgClock T ν) := by
-    simp only [vgClock, gammaMeasure]
-    infer_instance
   have hmeas : AEStronglyMeasurable
       (fun p : ℝ × ℝ ↦ rexp (θ * p.1 + σ * Real.sqrt p.1 * p.2))
       ((vgClock T ν).prod (gaussianReal 0 1)) :=
@@ -197,38 +201,12 @@ private theorem integrable_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0
     rw [GammaPoissonMixturePgf.mgf_id_gammaMeasure (a := T / ν) (r := 1 / ν) (by positivity)
       (by positivity) hrate]
     exact Real.rpow_pos_of_pos (div_pos (by positivity) (by linarith)) _
-  have hnorm : (fun g ↦ ∫ z, ‖rexp (θ * g + σ * Real.sqrt g * z)‖ ∂(gaussianReal 0 1))
-      =ᵐ[vgClock T ν] (fun g ↦ rexp ((θ + σ ^ 2 / 2) * g)) := by
-    filter_upwards [ae_vgClock_nonneg T ν] with g hg
-    have heq : ∀ z : ℝ, ‖rexp (θ * g + σ * Real.sqrt g * z)‖
-        = rexp (θ * g + σ * Real.sqrt g * z) := fun z ↦ by
-      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    have hinner : ∫ z, rexp (θ * g + σ * Real.sqrt g * z) ∂(gaussianReal 0 1)
-        = rexp ((θ + σ ^ 2 / 2) * g) := by
-      have hsq : (σ * Real.sqrt g) ^ 2 = σ ^ 2 * g := by
-        rw [mul_pow, Real.sq_sqrt hg]
-      have hsplit : ∀ z : ℝ, rexp (θ * g + σ * Real.sqrt g * z)
-          = rexp (θ * g) * rexp ((σ * Real.sqrt g) * z) := fun z ↦ Real.exp_add _ _
-      rw [integral_congr_ae (Filter.Eventually.of_forall hsplit), integral_const_mul,
-        integral_exp_mul_gaussianReal (σ * Real.sqrt g) 0 1]
-      simp only [NNReal.coe_one, zero_mul, hsq, ← Real.exp_add]
-      congr 1
-      ring
-    rw [integral_congr_ae (Filter.Eventually.of_forall heq), hinner]
   simp only [vgJoint]
   rw [integrable_prod_iff hmeas]
-  have hnorm' : ∀ᵐ g ∂(vgClock T ν), ‖rexp ((θ + σ ^ 2 / 2) * g)‖
-      = ‖∫ z, ‖rexp (θ * g + σ * Real.sqrt g * z)‖ ∂(gaussianReal 0 1)‖ := by
-    filter_upwards [hnorm] with g hg
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), hg, Real.norm_eq_abs,
-      abs_of_pos (by positivity)]
   have houter : Integrable
       (fun g ↦ ∫ z, ‖rexp (θ * g + σ * Real.sqrt g * z)‖ ∂(gaussianReal 0 1)) (vgClock T ν) := by
-    have hout : AEStronglyMeasurable
-        (fun g : ℝ ↦ ∫ y, ‖rexp (θ * (g, y).1 + σ * Real.sqrt (g, y).1 * (g, y).2)‖
-          ∂(gaussianReal 0 1)) (vgClock T ν) :=
-      hmeas.norm.integral_prod_right' (E := ℝ) (μ := vgClock T ν) (ν := gaussianReal 0 1)
-    exact hintg.congr' hout hnorm'
+    simp only [Real.norm_eq_abs, Real.abs_exp]
+    exact hintg.congr (integral_exp_vgClock_ae θ σ T ν).symm
   refine ⟨Filter.Eventually.of_forall fun g ↦ ?_, houter⟩
   refine Integrable.congr'
     ((integrable_exp_mul_gaussianReal (t := σ * Real.sqrt g)).const_mul (rexp (θ * g)))
@@ -256,20 +234,7 @@ private theorem integral_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 <
         ∂(vgClock T ν) :=
     MeasureTheory.integral_prod _ (integrable_exp_vgJoint θ σ ν T hν hT h)
   simp only [vgJoint]
-  rw [hprod]
-  have hiter : (fun g : ℝ ↦ ∫ z, rexp (θ * g + σ * Real.sqrt g * z) ∂(gaussianReal 0 1))
-      =ᵐ[vgClock T ν] (fun g : ℝ ↦ rexp ((θ + σ ^ 2 / 2) * g)) := by
-    filter_upwards [ae_vgClock_nonneg T ν] with g hg
-    have hsq : (σ * Real.sqrt g) ^ 2 = σ ^ 2 * g := by
-      rw [mul_pow, Real.sq_sqrt hg]
-    have hsplit : ∀ z : ℝ, rexp (θ * g + σ * Real.sqrt g * z)
-        = rexp (θ * g) * rexp ((σ * Real.sqrt g) * z) := fun z ↦ Real.exp_add _ _
-    rw [integral_congr_ae (Filter.Eventually.of_forall hsplit), integral_const_mul,
-      integral_exp_mul_gaussianReal (σ * Real.sqrt g) 0 1]
-    simp only [NNReal.coe_one, zero_mul, hsq, ← Real.exp_add]
-    congr 1
-    ring
-  rw [MeasureTheory.integral_congr_ae hiter]
+  rw [hprod, MeasureTheory.integral_congr_ae (integral_exp_vgClock_ae θ σ T ν)]
   -- the iterated integral reads e^{(θ+σ²/2)g} against the clock; the value is the mgf
   have hrate : θ + σ ^ 2 / 2 < 1 / ν := by field_simp; linarith
   have hval : ∫ g, rexp ((θ + σ ^ 2 / 2) * g) ∂(vgClock T ν)
@@ -280,7 +245,6 @@ private theorem integral_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 <
         = mgf id (gammaMeasure (T / ν) (1 / ν)) (θ + σ ^ 2 / 2) from rfl,
       GammaPoissonMixturePgf.mgf_id_gammaMeasure (a := T / ν) (r := 1 / ν) (by positivity)
         (by positivity) hrate]
-    have hνpos : (0 : ℝ) < ν := hν
     congr 1
     field_simp
     ring
@@ -343,9 +307,6 @@ private theorem integrable_exp_vgLogReturnLaw (r θ σ ν T : ℝ) (hν : 0 < ν
     Integrable rexp (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) := by
   have hprob : IsProbabilityMeasure (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) :=
     isProbabilityMeasure_vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν hν hT
-  have hne : NeZero (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) := ⟨fun hh => by
-    rw [hh] at hprob
-    exact absurd hprob.measure_univ (by simp)⟩
   have hcongr : (fun y : ℝ ↦ rexp (1 * id y))
       =ᵐ[vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν] (fun y : ℝ ↦ rexp y) :=
     Filter.Eventually.of_forall fun y ↦ by simp only [one_mul, id_eq]
@@ -369,14 +330,13 @@ theorem integral_vgTerminal (S_0 r θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 < T)
   rw [integral_const_mul, integral_exp_vgLogReturnLaw r θ σ ν T hν hT h]
 
 /-- Under the compensator condition the reference law of the one-date variance-gamma
-market is a pricing measure: the market statement that the compensator identity buys. -/
+market is a pricing measure: the compensator identity is its mean condition. -/
 theorem isPricingMeasure_vgMarket (S_0 r θ σ ν T : ℝ) (hν : 0 < ν)
     (hT : 0 < T) (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
     (VarianceGamma.market S_0 r (vgOmega θ σ ν) θ σ T ν).IsPricingMeasure T.toNNReal
       (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) := by
   have hlaw : IsProbabilityMeasure (vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) :=
     isProbabilityMeasure_vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν hν hT
-  have hTnn : 0 < T.toNNReal := by simpa using hT
   have hcoe : (T.toNNReal : ℝ) = T := Real.coe_toNNReal _ hT.le
   simp only [VarianceGamma.market]
   refine Market.isPricingMeasure_oneDate Measure.absolutelyContinuous_rfl
@@ -405,12 +365,78 @@ private theorem bsTerminal_eq_vgTerminal (S_0 r ω θ σ T g z : ℝ) (hT : 0 < 
     ring
   rw [hexp]
 
+/-- The discounted call payoff is integrable over the joint clock-Gaussian law: it is at most the
+discounted terminal price, whose exponential moment is finite. -/
+private theorem integrable_vgDiscountedPayoff (S_0 K r ω θ σ ν T : ℝ) (hS_0 : 0 < S_0) (hK : 0 < K)
+    (hν : 0 < ν) (hT : 0 < T) (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
+    Integrable
+      (fun p : ℝ × ℝ ↦ rexp (-(r * T)) * max (S_0 * rexp (vgLogReturn r ω θ σ T p.1 p.2) - K) 0)
+      ((vgClock T ν).prod (gaussianReal 0 1)) := by
+  have hpaymeas : Measurable
+      fun y : ℝ ↦ rexp (-(r * T)) * max (S_0 * rexp y - K) 0 := by
+    fun_prop
+  have hdom := Integrable.const_mul (integrable_exp_vgJoint θ σ ν T hν hT h)
+    (S_0 * rexp (ω * T))
+  refine hdom.mono'
+    ((hpaymeas.comp (measurable_vgLogReturn r ω θ σ T)).aestronglyMeasurable) ?_
+  refine Filter.Eventually.of_forall fun p ↦ ?_
+  have hnonneg : 0 ≤ S_0 * rexp (vgLogReturn r ω θ σ T p.1 p.2) :=
+    mul_nonneg hS_0.le (Real.exp_nonneg _)
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _),
+    abs_of_nonneg (le_max_right _ _)]
+  refine le_trans
+    (mul_le_mul_of_nonneg_left (max_le (by linarith [hK, hnonneg]) hnonneg)
+      (Real.exp_pos _).le) ?_
+  rw [mul_left_comm, ← Real.exp_add]
+  simp only [vgLogReturn]
+  rw [show (-(r * T) + (r * T + ω * T + θ * p.1 + σ * Real.sqrt p.1 * p.2))
+      = ω * T + (θ * p.1 + σ * Real.sqrt p.1 * p.2) from by ring,
+    Real.exp_add]
+  simp only [mul_assoc]
+  exact le_rfl
+
+/-- Conditional on almost every clock value, the discounted call payoff has mean the
+Black-Scholes price at the conditional spot and volatility. -/
+private theorem integral_vgDiscountedPayoff_ae (S_0 K r ω θ σ ν T : ℝ) (hS_0 : 0 < S_0) (hK : 0 < K)
+    (hσ : 0 < σ) (hT : 0 < T) :
+    (fun g : ℝ ↦ ∫ z, rexp (-(r * T))
+        * max (S_0 * rexp (vgLogReturn r ω θ σ T g z) - K) 0 ∂(gaussianReal 0 1))
+      =ᵐ[vgClock T ν]
+      (fun g : ℝ ↦ bsCallFormula K r (vgCondVol σ T g) (vgSpot S_0 ω θ σ T g) T) := by
+  filter_upwards [ae_vgClock_pos T ν] with g hg
+  have hpt : ∀ z : ℝ, rexp (-(r * T)) * max (S_0 * rexp (vgLogReturn r ω θ σ T g z) - K) 0
+      = rexp (-(r * T)) * max
+          (bsTerminal (vgSpot S_0 ω θ σ T g) r (vgCondVol σ T g) T (id z) - K) 0 := by
+    intro z
+    simp only [vgLogReturn, id_eq]
+    rw [bsTerminal_eq_vgTerminal S_0 r ω θ σ T g z hT hg]
+  rw [MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall hpt),
+    show (-(r * T)) = -r * T from by ring]
+  exact integral_bsCall_payoff_eq_bsCallFormula
+    (Q := gaussianReal 0 1) (S_0 := vgSpot S_0 ω θ σ T g) (K := K) (r := r)
+    (σ := vgCondVol σ T g) (T := T)
+    ⟨⟨mul_pos hS_0 (Real.exp_pos _), mul_pos hσ (Real.sqrt_pos.2 (by positivity)), hT,
+      HasLaw.id⟩, hK⟩
+
+/-- The conditional Black-Scholes price is integrable over the gamma clock: the call is worth at
+most the conditional spot, which has finite mean under `θν + σ²ν/2 < 1`. -/
+theorem integrable_bsCallFormula_vgClock (S_0 K r ω θ σ ν T : ℝ) (hS_0 : 0 < S_0) (hK : 0 < K)
+    (hσ : 0 < σ) (hν : 0 < ν) (hT : 0 < T) (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
+    Integrable (fun g ↦ bsCallFormula K r (vgCondVol σ T g) (vgSpot S_0 ω θ σ T g) T)
+      (vgClock T ν) := by
+  have : SFinite (vgClock T ν) := by
+    simp only [vgClock, gammaMeasure]
+    infer_instance
+  exact (integrable_vgDiscountedPayoff S_0 K r ω θ σ ν T hS_0 hK hν hT h).integral_prod_left.congr
+    (integral_vgDiscountedPayoff_ae S_0 K r ω θ σ ν T hS_0 hK hσ hT)
+
 /-- **The variance-gamma call price is a gamma mixture of Black-Scholes prices**: the value
 of the European call in the one-date variance-gamma market under its reference law is the
 expectation over the clock of the Black-Scholes price at rate `r` and maturity `T`, at the
 conditional spot `S₀ e^{ωT + θg + σ²g/2}` and the conditional volatility `σ√(g/T)` — the
 total variance over the horizon is `σ²g`, and the maturity stays `T` because the formula
-discounts over it. -/
+discounts over it. The identity holds for every rate `ω`; the reference law prices the market, so
+that this value is an arbitrage-free price, at `ω = vgOmega θ σ ν`. -/
 theorem vgCallPrice_eq_mixture (S_0 K r ω θ σ ν T : ℝ) (hS_0 : 0 < S_0) (hK : 0 < K)
     (hσ : 0 < σ) (hν : 0 < ν) (hT : 0 < T) (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
     vgCallPrice S_0 K r ω θ σ T ν
@@ -422,51 +448,6 @@ theorem vgCallPrice_eq_mixture (S_0 K r ω θ σ ν T : ℝ) (hS_0 : 0 < S_0) (h
   have hpaymeas : Measurable
       fun y : ℝ ↦ rexp (-(r * T)) * max (S_0 * rexp y - K) 0 := by
     fun_prop
-  have hpayint : Integrable
-      (fun p : ℝ × ℝ ↦ rexp (-(r * T)) * max (S_0 * rexp (vgLogReturn r ω θ σ T p.1 p.2) - K) 0)
-      ((vgClock T ν).prod (gaussianReal 0 1)) := by
-    have hdom := Integrable.const_mul (integrable_exp_vgJoint θ σ ν T hν hT h)
-      (S_0 * rexp (ω * T))
-    refine hdom.mono'
-      ((hpaymeas.comp (measurable_vgLogReturn r ω θ σ T)).aestronglyMeasurable) ?_
-    refine Filter.Eventually.of_forall fun p ↦ ?_
-    have hnonneg : 0 ≤ S_0 * rexp (vgLogReturn r ω θ σ T p.1 p.2) :=
-      mul_nonneg hS_0.le (Real.exp_nonneg _)
-    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _),
-      abs_of_nonneg (le_max_right _ _)]
-    refine le_trans
-      (mul_le_mul_of_nonneg_left (max_le (by linarith [hK, hnonneg]) hnonneg)
-        (Real.exp_pos _).le) ?_
-    rw [mul_left_comm, ← Real.exp_add]
-    simp only [vgLogReturn]
-    rw [show (-(r * T) + (r * T + ω * T + θ * p.1 + σ * Real.sqrt p.1 * p.2))
-        = ω * T + (θ * p.1 + σ * Real.sqrt p.1 * p.2) from by ring,
-      Real.exp_add]
-    simp only [mul_assoc]
-    exact le_rfl
-  have hprod : ∫ p, rexp (-(r * T)) * max (S_0 * rexp (vgLogReturn r ω θ σ T p.1 p.2) - K) 0
-        ∂((vgClock T ν).prod (gaussianReal 0 1))
-      = ∫ g, ∫ z, rexp (-(r * T)) * max (S_0 * rexp (vgLogReturn r ω θ σ T g z) - K) 0
-          ∂(gaussianReal 0 1) ∂(vgClock T ν) :=
-    MeasureTheory.integral_prod _ hpayint
-  have hinner : (fun g : ℝ ↦ ∫ z, rexp (-(r * T))
-          * max (S_0 * rexp (vgLogReturn r ω θ σ T g z) - K) 0 ∂(gaussianReal 0 1))
-      =ᵐ[vgClock T ν]
-      (fun g : ℝ ↦ bsCallFormula K r (vgCondVol σ T g) (vgSpot S_0 ω θ σ T g) T) := by
-    filter_upwards [ae_vgClock_pos T ν] with g hg
-    have hpt : ∀ z : ℝ, rexp (-(r * T)) * max (S_0 * rexp (vgLogReturn r ω θ σ T g z) - K) 0
-        = rexp (-(r * T)) * max
-            (bsTerminal (vgSpot S_0 ω θ σ T g) r (vgCondVol σ T g) T (id z) - K) 0 := by
-      intro z
-      simp only [vgLogReturn, id_eq]
-      rw [bsTerminal_eq_vgTerminal S_0 r ω θ σ T g z hT hg]
-    rw [MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall hpt),
-      show (-(r * T)) = -r * T from by ring]
-    exact integral_bsCall_payoff_eq_bsCallFormula
-      (Q := gaussianReal 0 1) (S_0 := vgSpot S_0 ω θ σ T g) (K := K) (r := r)
-      (σ := vgCondVol σ T g) (T := T)
-      ⟨⟨mul_pos hS_0 (Real.exp_pos _), mul_pos hσ (Real.sqrt_pos.2 (by positivity)), hT,
-        HasLaw.id⟩, hK⟩
   simp only [vgCallPrice, VarianceGamma.market]
   rw [Market.price_europeanCall_oneDate, hcoe,
     show (-r * T) = -(r * T) from by ring]
@@ -474,7 +455,7 @@ theorem vgCallPrice_eq_mixture (S_0 K r ω θ σ ν T : ℝ) (hS_0 : 0 < S_0) (h
   rw [MeasureTheory.integral_map (measurable_vgLogReturn r ω θ σ T).aemeasurable
     hpaymeas.aestronglyMeasurable]
   simp only [vgJoint]
-  rw [hprod]
-  rw [MeasureTheory.integral_congr_ae hinner]
+  rw [integral_prod _ (integrable_vgDiscountedPayoff S_0 K r ω θ σ ν T hS_0 hK hν hT h)]
+  exact integral_congr_ae (integral_vgDiscountedPayoff_ae S_0 K r ω θ σ ν T hS_0 hK hσ hT)
 
 end MathFinLib

@@ -1207,10 +1207,10 @@ private lemma restOf_approach (m y t T : ℝ) : restOf M m y (M.approach m y t T
   field_simp
   ring
 
-/-- **Waiting on a piece of the free boundary.** For each `T` between `0` and `T₁` the surplus
-`(m - p₁ t, y - p₂ (T + t))`, with `t = waitTime σ T`, is on the boundary between the payment region
-of company 2 and the waiting region. From there every optimal strategy pays nothing before `t` and
-before the first claim. -/
+/-- **Waiting on a piece of the free boundary.** Under the conditions of `IsWaitingArc`, for each
+`T` between `0` and `T₁` the surplus `(m - p₁ t, y - p₂ (T + t))`, with `t = waitTime σ T`, is on
+the boundary between the payment region of company 2 and the waiting region. From there every
+optimal strategy pays nothing before `t` and before the first claim. -/
 theorem isWaitingBoundaryPoint (h : M.IsWaitingArc m y T₁ σ) {T : ℝ} (hT : 0 < T) (hT1 : T < T₁) :
     M.IsWaitingBoundaryPoint 1 (M.approach m y (M.waitTime σ T) T) (M.waitTime σ T) := by
   have hβ := M.clock_rate_pos

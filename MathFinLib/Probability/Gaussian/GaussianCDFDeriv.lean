@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -41,8 +41,7 @@ open MeasureTheory ProbabilityTheory Real
 lemma hasDerivAt_neg_gaussianPDFReal_zero_one (z : ℝ) :
     HasDerivAt (fun z' : ℝ ↦ -gaussianPDFReal 0 1 z')
       (z * gaussianPDFReal 0 1 z) z := by
-  unfold gaussianPDFReal
-  simp only [NNReal.coe_one, mul_one, sub_zero]
+  simp only [gaussianPDFReal_zero_one_apply]
   set c := (Real.sqrt (2 * π))⁻¹
   -- d/dz [-z²/2] = -z
   have h_sq : HasDerivAt (fun z' : ℝ ↦ -(z'^2)/2) (-z) z := by

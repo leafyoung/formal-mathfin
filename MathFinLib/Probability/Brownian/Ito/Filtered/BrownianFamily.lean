@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Anoop R. Menon, Granville Gu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Anoop R. Menon, Granville Gu, Raphael Coelho, axknxla
+Authors: Anoop R. Menon, Granville Gu, Raphael Coelho, axknxla, Yang Ye
 -/
 module
 
@@ -276,14 +276,13 @@ end IsBrownianFamily
 /-- **A Brownian motion is a Brownian family with one member** on its natural filtration: the
 future increments are independent of the natural σ-algebra (`shift_indep_natural`). -/
 theorem isBrownianFamily_natFiltration [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ}
-    (hB : IsPreBrownianReal B μ)
-    (hBmeas : ∀ t, Measurable (B t)) :
-    IsBrownianFamily (fun _ : Unit ↦ B) (ItoIntegralL2.natFiltration hBmeas) μ where
-  law _ := hB
-  adapted _ := ItoIntegralL2.stronglyAdapted_natFiltration hBmeas
+    (hB : IsMeasurablePathPreBrownian B μ) :
+    IsBrownianFamily (fun _ : Unit ↦ B) (ItoIntegralL2.natFiltration hB.measurable) μ where
+  law _ := hB.toIsPreBrownianReal
+  adapted _ := ItoIntegralL2.stronglyAdapted_natFiltration hB.measurable
   paths_independent := iIndepFun.of_subsingleton
   future_independent s := by
-    refine indep_of_indep_of_le_right (shift_indep_natural hB hBmeas s).symm ?_
+    refine indep_of_indep_of_le_right (shift_indep_natural hB s).symm ?_
     have hg : Measurable (fun (f : ℝ≥0 → ℝ) (_ : Unit) ↦ f) :=
       measurable_pi_iff.2 fun _ ↦ measurable_id
     exact le_of_eq_of_le (MeasurableSpace.comap_comp (f := fun (f : ℝ≥0 → ℝ) (_ : Unit) ↦ f)

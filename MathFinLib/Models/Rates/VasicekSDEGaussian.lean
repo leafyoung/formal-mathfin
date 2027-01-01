@@ -39,7 +39,6 @@ a pricing module, closing the two-tower gap for the Vasicek short rate.
 
 * `ouKernelLp_integral_sq`: the kernel's `L²`-element square integral is the
   unit-volatility short-rate variance, `∫₀ᵀ (e^{−κ(T−s)})² ds = vasicekSDEVariance 1 κ T`.
-* `norm_ouKernelLp_sq`: the same fact as the `L²`-norm square of the kernel element.
 * `vasicekShortRate_hasLaw_gaussian`: the genuine terminal short rate
   `mean + σ ∫₀ᵀ e^{−κ(T−s)} dB_s` has law `N(vasicekSDEMean, vasicekSDEVariance)`.
 
@@ -73,14 +72,6 @@ theorem ouKernelLp_integral_sq {κ : ℝ} (hκ : κ ≠ 0) (T : ℝ≥0) :
       = vasicekSDEVariance 1 κ T := by
   rw [vasicekSDEVariance, one_pow, one_mul, ← ouKernel_integral_sq κ hκ T]
   exact (ouKernel_memLp κ T).integral_sq_toLp
-
-/-- The `L²`-norm square of the Vasicek kernel element is the unit-volatility short-rate
-variance: `‖e^{−κ(T−·)}‖²₂ = vasicekSDEVariance 1 κ T`, the variance the kernel's Wiener
-integral carries. -/
-theorem norm_ouKernelLp_sq {κ : ℝ} (hκ : κ ≠ 0) (t : ℝ≥0) :
-    ‖(ouKernelLp κ t : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) ((t : ℝ)))))‖ ^ 2
-      = vasicekSDEVariance 1 κ (t : ℝ) :=
-  lp_two_norm_sq _ ▸ ouKernelLp_integral_sq hκ t
 
 /-! ### The genuine terminal short rate and its derived Gaussian law -/
 

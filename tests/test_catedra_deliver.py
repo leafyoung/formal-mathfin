@@ -57,7 +57,7 @@ def tree(tmp_path):
 
 
 def deliver(tmp: Path, result: dict | None, report: dict | None = None, *, edit: bool = False,
-            patch: str = ""):
+            patch: str = "", chair: str = "formalizer", target: str = "#101"):
     # Each publication starts from a fresh checkout, not the chair's tree or an earlier log.
     repo, t = tmp / "repo", tmp / "t"
     git(repo, "restore", "--source=HEAD", "--staged", "--worktree", ".")
@@ -71,7 +71,7 @@ def deliver(tmp: Path, result: dict | None, report: dict | None = None, *, edit:
         git(repo, "restore", "docs/notes.md")
     (t / "change.patch").write_text(patch)
     env = {**os.environ, "PATH": f"{tmp / 'bin'}:{os.environ['PATH']}", "GH_LOG": str(tmp / "gh.log"),
-           "CHAIR": "formalizer", "TARGET": "#101", "ISSUE": "101", "RUNNER_TEMP": str(tmp),
+           "CHAIR": chair, "TARGET": target, "ISSUE": "101", "RUNNER_TEMP": str(tmp),
            "GITHUB_SHA": git(repo, "rev-parse", "HEAD").strip(),
            "MODEL": "claude-sonnet-5-5", "RUN_URL": RUN, "T": str(t)}
     return subprocess.run(["bash", "deliver.sh"], cwd=repo, env=env, capture_output=True,
@@ -90,10 +90,12 @@ def row_on(tmp: Path, branch: str) -> list[dict]:
 
 
 DONE = {"subtype": "success", "is_error": False, "usage": {"input_tokens": 5}}
+REPORT = {"outcome": "statement", "note": "stated it", "obstruction": None,
+          "next_action": "request independent review"}
 
 
 def test_a_reported_run_with_edits_is_a_pull_request(tree):
-    p = deliver(tree, DONE, {"outcome": "statement", "note": "stated it"}, edit=True)
+    p = deliver(tree, DONE, REPORT, edit=True)
     assert p.returncode == 0, p.stderr
     branch = "catedra/formalizer-101-77"
     assert git(tree / "origin.git", "show", f"{branch}:docs/notes.md") == "the chair's edit\n"
@@ -101,35 +103,41 @@ def test_a_reported_run_with_edits_is_a_pull_request(tree):
     [row] = row_on(tree, branch)
     assert row["outcome"] == "statement" and row["link"].endswith("/pull/9")
     assert row["tokens"] == 5
+    assert row["next_action"] == REPORT["next_action"] and row["obstruction"] is None
     calls = gh_calls(tree)
     assert calls[0].startswith("pr create --head " + branch) and calls[1].startswith(
         "issue comment 101")
 
 
 def test_a_reported_run_without_edits_goes_on_the_log_branch(tree):
-    p = deliver(tree, DONE, {"outcome": "verdict", "note": "no statement needed"})
+    report = {"outcome": "partial", "note": "tried a bounded approximation",
+              "obstruction": "no uniform estimate for `n ≥ 1`", "next_action": "--try localization"}
+    p = deliver(tree, DONE, report)
     assert p.returncode == 0, p.stderr
     [row] = row_on(tree, "catedra/log")
-    assert row["outcome"] == "verdict" and "issuecomment" in row["link"]
+    assert report.items() <= row.items() and "issuecomment" in row["link"]
     calls = gh_calls(tree)
     assert calls[0].startswith("issue comment 101") and any(
         c.startswith('pr create --head catedra/log') for c in calls)
 
 
 def test_a_run_out_of_turns_is_logged_and_its_edits_dropped(tree):
-    assert deliver(tree, DONE, {"outcome": "verdict", "note": "first"}).returncode == 0
+    assert deliver(tree, DONE, dict(REPORT, outcome="verdict", note="first")).returncode == 0
     p = deliver(tree, {"subtype": "error_max_turns", "is_error": True, "num_turns": 300},
                 edit=True)
     assert p.returncode == 0, p.stderr
     rows = row_on(tree, "catedra/log")                      # the earlier row is carried over
     assert [r["outcome"] for r in rows] == ["verdict", "nothing"] and rows[1]["link"] == RUN
+    assert rows[1]["obstruction"] and rows[1]["next_action"]
     assert git(tree / "origin.git", "show", "catedra/log:docs/notes.md") == "main\n"
     assert sum(c.startswith("issue comment") for c in gh_calls(tree)) == 1
 
 
 @pytest.mark.parametrize("result,report", [(None, None),
                                            ({"subtype": "success", "is_error": False}, None),
-                                           (DONE, {"outcome": "solved", "note": "x"})])
+                                           (DONE, dict(REPORT, outcome="solved")),
+                                           (DONE, dict(REPORT, outcome="gap")),
+                                           (DONE, dict(REPORT, next_action=""))])
 def test_a_broken_run_delivers_nothing_and_fails(tree, result, report):
     p = deliver(tree, result, report, edit=True)
     assert p.returncode != 0 and "not delivered" in p.stdout + p.stderr
@@ -146,10 +154,39 @@ def test_a_broken_run_delivers_nothing_and_fails(tree, result, report):
 def test_rejected_chair_patch_cannot_be_delivered_or_make_a_comment(tree, path, mode):
     patch = (f"diff --git a/{path} b/{path}\nnew file mode {mode}\n--- /dev/null\n+++ b/{path}\n"
              "@@ -0,0 +1 @@\n+other\n")
-    p = deliver(tree, DONE, {"outcome": "statement", "note": "done"}, patch=patch)
+    p = deliver(tree, DONE, REPORT, patch=patch)
     assert p.returncode != 0
     assert gh_calls(tree) == []
     assert git(tree / "origin.git", "branch", "--format=%(refname:short)").split() == ["main"]
+
+
+def test_a_referee_cannot_publish_an_edit_or_an_unbound_verdict(tree):
+    repo = tree / "repo"
+    path = repo / "MathFinLibFrontier/Topic.lean"
+    path.parent.mkdir()
+    path.write_text("theorem MathFinLibFrontier.q : True := by sorry\n")
+    catalogue = repo / "docs/research-problems/problems.json"
+    catalogue.write_text(json.dumps({"problems": [{
+        "id": "MF-OP-999", "issue_number": 101, "statement": "q?", "sources": [],
+        "formalization": {"lean_statement": {"status": "stated", "lean": "MathFinLibFrontier.q"}}
+    }]}))
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "question")
+    git(repo, "push", "-q", "origin", "main")
+    report = dict(REPORT, outcome="verdict", note="faithful")
+    comment = tree / "t/catedra-comment.md"
+    comment.write_text("verdict: faithful")
+    args = {"chair": "referee", "target": "MF-OP-999"}
+    assert deliver(tree, DONE, report, edit=True, **args).returncode != 0
+    assert deliver(tree, DONE, report, **args).returncode != 0
+    assert gh_calls(tree) == []
+    packet = subprocess.check_output(
+        ["python3", "-B", "-m", "tools.verify.catedra", "status", args["target"], "--chair", "referee"],
+        cwd=repo, text=True)
+    comment.write_text("verdict: faithful\n" + json.loads(packet)["target_sha256"])
+    p = deliver(tree, DONE, report, **args)
+    assert p.returncode == 0, p.stderr
+    assert gh_calls(tree)[0].startswith("issue comment 101")
 
 
 def test_stale_dispatch_never_posts_or_pushes(tree):
@@ -158,12 +195,12 @@ def test_stale_dispatch_never_posts_or_pushes(tree):
     git(repo, "commit", "--allow-empty", "-qm", "another maintainer")
     git(repo, "push", "-q", "origin", "main")
     git(repo, "checkout", "-q", "--detach", old)
-    p = deliver(tree, DONE, {"outcome": "statement", "note": "done"}, edit=True)
+    p = deliver(tree, DONE, REPORT, edit=True)
     assert p.returncode != 0 and "main moved" in p.stdout and gh_calls(tree) == []
 
 
 def test_no_new_row_can_overwrite_a_concurrent_log_change(tree):
-    assert deliver(tree, DONE, {"outcome": "verdict", "note": "first"}).returncode == 0
+    assert deliver(tree, DONE, dict(REPORT, outcome="verdict", note="first")).returncode == 0
     origin = tree / "origin.git"
     expected = git(origin, "rev-parse", "catedra/log").strip()
     other = git(origin, "rev-parse", "main").strip()
@@ -171,5 +208,5 @@ def test_no_new_row_can_overwrite_a_concurrent_log_change(tree):
     gh.write_text(GH.replace('echo "$*"',
                               f'git --git-dir="{origin}" update-ref refs/heads/catedra/log {other} {expected}\n'
                               'echo "$*"'))
-    p = deliver(tree, DONE, {"outcome": "verdict", "note": "second"})
+    p = deliver(tree, DONE, dict(REPORT, outcome="verdict", note="second"))
     assert p.returncode != 0 and git(origin, "rev-parse", "catedra/log").strip() == other

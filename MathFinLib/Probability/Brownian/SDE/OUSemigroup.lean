@@ -49,9 +49,10 @@ Vasicek short rate).
 
 ## Main results
 
-* `ouSemigroup_zero`, `ouSemigroup_eq_integral`, `ouSemigroup_eq_expectation_of_hasLaw`,
-  `integral_gaussianReal_shift_eq_ouSemigroup`: the identity at time zero, the kernel form, and
-  the expectation form `P_t f(x) = 𝔼[f(X)]` for any `X` with the OU terminal law. The mass of
+* `ouSemigroup_zero`, `ouSemigroup_eq_integral`, `ouSemigroup_eq_integral_gaussianReal`,
+  `ouSemigroup_eq_expectation_of_hasLaw`, `integral_gaussianReal_shift_eq_ouSemigroup`: the
+  identity at time zero, the kernel form, the integral against the normal terminal law, and the
+  expectation form `P_t f(x) = 𝔼[f(X)]` for any `X` with the OU terminal law. The mass of
   the shifted kernel is `FeynmanKacHeatEquation.integral_heatKernel_shift_eq_one`.
 * `ouVar_pos`: the terminal variance is positive for `σ ≠ 0`, `0 < κ`, `0 < t`.
 * `abs_ouSemigroup_le`: `|P_t f| ≤ C` when `f` is measurable with `|f| ≤ C`, at `t > 0`;
@@ -137,50 +138,51 @@ theorem ouVar_pos {σ κ t : ℝ} (hσ : σ ≠ 0) (hκ : 0 < κ) (ht : 0 < t) :
 
 /-! ### The expectation form: `P_t f(x) = 𝔼[f(X_t)]` -/
 
+/-- **The semigroup integrates against the terminal law**:
+`P_t f(x) = ∫ y, f y ∂N(e^{-κt}·x, ouVar σ κ t)` for `σ ≠ 0`, `0 < κ` and `0 < t`. The heat
+kernel is the density of that normal law, so no measurability of `f` is needed; for a measurable
+bounded `f` the integral converges, since the law is a probability. Junk edge: where `f` is not
+integrable, both sides are the Bochner integral's default `0`. -/
+theorem ouSemigroup_eq_integral_gaussianReal (f : ℝ → ℝ) {σ κ t : ℝ} (x : ℝ) (hσ : σ ≠ 0)
+    (hκ : 0 < κ) (ht : 0 < t) :
+    ouSemigroup f σ κ t x
+      = ∫ y, f y ∂(gaussianReal (Real.exp (-(κ * t)) * x) (ouVar σ κ t).toNNReal) := by
+  have hv := ouVar_pos hσ hκ ht
+  rw [ouSemigroup_eq_integral (ht := ht),
+    integral_gaussianReal_eq_integral_smul (Real.toNNReal_pos.mpr hv).ne']
+  simp_rw [heatKernel_shift_eq_gaussianPDFReal hv, smul_eq_mul, mul_comm]
+
 /-- **The expectation form against the terminal law.** Let `X` carry the OU terminal law
 `N(e^{-κt}·x, ouVar σ κ t)` under `μ`, on a measure space `(Ω, μ)`. Then it integrates like
-the semigroup: `∫ f(X) ∂μ = P_t f(x)` for `f` continuous. This is the bridge
+the semigroup: `∫ f(X) ∂μ = P_t f(x)` for `f` measurable under that law. This is the bridge
 from the kernel representation to the process: the Wiener-representation terminal value
 `e^{-κt}·x + σ∫₀ᵗ e^{-κ(t-s)} dB_s` has exactly this Gaussian law, so its expectation is
-`P_t f(x)`. Junk edge: `f` carries no growth bound, and for a continuous `f` whose integral
-does not exist, both sides are the Bochner integral's default `0`. -/
+`P_t f(x)`. Junk edge: `f` carries no growth bound, and where the integral does not exist, both
+sides are the Bochner integral's default `0`. -/
 theorem ouSemigroup_eq_expectation_of_hasLaw {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {X : Ω → ℝ} {f : ℝ → ℝ}
-    (hfc : Continuous f) {σ κ t x : ℝ} (hσ : σ ≠ 0) (hκ : 0 < κ) (ht : 0 < t)
+    {X : Ω → ℝ} {f : ℝ → ℝ} {σ κ t x : ℝ}
+    (hf : AEStronglyMeasurable f (gaussianReal (Real.exp (-(κ * t)) * x) (ouVar σ κ t).toNNReal))
+    (hσ : σ ≠ 0) (hκ : 0 < κ) (ht : 0 < t)
     (hX : HasLaw X (gaussianReal (Real.exp (-(κ * t)) * x) (ouVar σ κ t).toNNReal) μ) :
     ∫ ω, f (X ω) ∂μ = ouSemigroup f σ κ t x := by
-  have hpos : 0 < ouVar σ κ t := ouVar_pos hσ hκ ht
-  have hY := gaussianReal_sub_const hX (Real.exp (-(κ * t)) * x)
-  rw [sub_self] at hY
-  have key : ∫ ω : Ω, f (X ω) ∂μ
-      = ∫ ω : Ω, f (Real.exp (-(κ * t)) * x
-          + (X ω - Real.exp (-(κ * t)) * x)) ∂μ := by
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ ?_)
-    simp
-  rw [ouSemigroup, ite_eq_right ht.ne', key]
-  exact (feynmanU_eq_integral_of_map
-    (B := fun (_ : ℝ) (ω : Ω) ↦ X ω - Real.exp (-(κ * t)) * x)
-    (t := ouVar σ κ t) hY.aemeasurable hY.map_eq hfc hpos (Real.exp (-(κ * t)) * x)).symm
+  rw [ouSemigroup_eq_integral_gaussianReal f x hσ hκ ht]
+  exact hX.integral_comp hf
 
-/-- **The canonical instance** of the expectation form: the integration is against the
-Gaussian measure itself, and `∫ w, f(e^{-κt}·x + w) ∂N(0, ouVar σ κ t) = P_t f(x)` — the
-identity the variable `X_t = e^{-κt}·x + W`, `W ~ N(0, ouVar σ κ t)`, makes concrete. That
-`X_t` has the OU terminal law under this measure is not recorded here. -/
-theorem integral_gaussianReal_shift_eq_ouSemigroup (f : ℝ → ℝ) (hfc : Continuous f)
-    {σ κ t x : ℝ} (hσ : σ ≠ 0) (hκ : 0 < κ) (ht : 0 < t) :
+/-- **The centred form**: `P_t f(x) = ∫ f(e^{-κt}·x + w) dN(0, ouVar σ κ t)(w)` for every `f`. The
+variable `e^{-κt}·x + W` with `W ~ N(0, ouVar σ κ t)` has the OU terminal law, by Mathlib's
+`gaussianReal_map_const_add`, and a translation needs no measurability of `f`. -/
+theorem integral_gaussianReal_shift_eq_ouSemigroup (f : ℝ → ℝ) {σ κ t x : ℝ} (hσ : σ ≠ 0)
+    (hκ : 0 < κ) (ht : 0 < t) :
     ∫ w, f (Real.exp (-(κ * t)) * x + w) ∂(gaussianReal 0 (ouVar σ κ t).toNNReal)
       = ouSemigroup f σ κ t x := by
-  rw [ouSemigroup, ite_eq_right ht.ne']
-  exact (feynmanU_eq_integral_of_map (B := fun (s : ℝ) (w : ℝ) ↦ w) (t := ouVar σ κ t)
-    measurable_id.aemeasurable Measure.map_id hfc (ouVar_pos hσ hκ ht)
-    (Real.exp (-(κ * t)) * x)).symm
+  rw [ouSemigroup_eq_integral_gaussianReal f x hσ hκ ht,
+    ← (measurableEmbedding_addLeft (Real.exp (-(κ * t)) * x)).integral_map,
+    gaussianReal_map_const_add, zero_add]
 
 /-! ### The contraction -/
 
 /-- A measurable bounded payoff times the shifted heat kernel is integrable (`v > 0`).
-Public because both files of the semigroup need it: the contraction below, the slice
-integrability of the composition proof, and the derivative integrals of
-`OUSemigroupGenerator.lean`. -/
+Public because `OUSemigroupGenerator.lean` and `OUDynkin.lean` also use it. -/
 theorem integrable_bdd_mul_shift {f : ℝ → ℝ} (hfc : Measurable f) {C : ℝ}
     (hf : ∀ z, |f z| ≤ C) {v x : ℝ} (hv : 0 < v) :
     Integrable (fun z ↦ f z * heatKernel v (z - x)) volume :=
@@ -247,46 +249,20 @@ theorem eval_ouGen_X_pow (κ σ : ℝ) (n : ℕ) (x : ℝ) :
 
 /-! ### The monomial cases and the first rungs of the moment ladder (eq. (14.2)) -/
 
-/-- The first moment against the shifted kernel: `∫ y, y · K(v, y - m) = m` — the mean of
-`N(m, v)`. -/
-private lemma integral_id_mul_heatKernel_shift_eq {v m : ℝ} (hv : 0 < v) :
-    ∫ y, y * heatKernel v (y - m) ∂volume = m := by
-  have hvN : (v.toNNReal : ℝ≥0) ≠ 0 := (Real.toNNReal_pos.mpr hv).ne'
-  refine Eq.trans (integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_))
-    ((integral_gaussianReal_eq_integral_smul (μ := m) (v := v.toNNReal)
-      (f := fun y : ℝ ↦ y) hvN).symm.trans
-      (integral_id_gaussianReal (μ := m) (v := v.toNNReal)))
-  change y * heatKernel v (y - m) = gaussianPDFReal m v.toNNReal y • y
-  rw [heatKernel_shift_eq_gaussianPDFReal hv m y, smul_eq_mul, mul_comm]
-
-/-- The second moment against the shifted kernel: `∫ y, y² · K(v, y - m) = m² + v` — the
-second moment of `N(m, v)`. -/
-private lemma integral_sq_mul_heatKernel_shift_eq {v m : ℝ} (hv : 0 < v) :
-    ∫ y, y ^ 2 * heatKernel v (y - m) ∂volume = m ^ 2 + v := by
-  have hvN : (v.toNNReal : ℝ≥0) ≠ 0 := (Real.toNNReal_pos.mpr hv).ne'
-  have h1 := integral_sq_of_hasLaw_gaussianReal (μ := gaussianReal m v.toNNReal)
-    (X := (id : ℝ → ℝ)) (ProbabilityTheory.HasLaw.id)
-  rw [Real.coe_toNNReal _ hv.le] at h1
-  refine Eq.trans (integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_))
-    ((integral_gaussianReal_eq_integral_smul (μ := m) (v := v.toNNReal)
-      (f := fun y : ℝ ↦ y ^ 2) hvN).symm.trans h1)
-  change y ^ 2 * heatKernel v (y - m) = gaussianPDFReal m v.toNNReal y • y ^ 2
-  rw [heatKernel_shift_eq_gaussianPDFReal hv m y, smul_eq_mul, mul_comm]
-
 /-- The semigroup on the identity: `P_t (fun y ↦ y) (x) = e^{-κt}·x` — the first rung of the
 moment ladder (14.2): the mean decays at `κ`. -/
 theorem ouSemigroup_id_eq {σ κ t x : ℝ} (hσ : σ ≠ 0) (hκ : 0 < κ) (ht : 0 < t) :
     ouSemigroup (fun y ↦ y) σ κ t x = Real.exp (-(κ * t)) * x := by
-  rw [ouSemigroup_eq_integral (ht := ht)]
-  exact integral_id_mul_heatKernel_shift_eq (ouVar_pos hσ hκ ht)
+  rw [ouSemigroup_eq_integral_gaussianReal _ x hσ hκ ht, integral_id_gaussianReal]
 
 /-- The semigroup on the square: `P_t (fun y ↦ y²) (x) = (e^{-κt}·x)² + ouVar σ κ t` — the
 second rung: the second moment `x₀² e^{-2κt} + (σ²/2κ)(1 - e^{-2κt})` of calculation 14.4. -/
 theorem ouSemigroup_sq_eq {σ κ t x : ℝ} (hσ : σ ≠ 0) (hκ : 0 < κ) (ht : 0 < t) :
     ouSemigroup (fun y ↦ y ^ 2) σ κ t x
       = (Real.exp (-(κ * t)) * x) ^ 2 + ouVar σ κ t := by
-  rw [ouSemigroup_eq_integral (ht := ht)]
-  exact integral_sq_mul_heatKernel_shift_eq (ouVar_pos hσ hκ ht)
+  rw [ouSemigroup_eq_integral_gaussianReal _ x hσ hκ ht]
+  exact (integral_sq_of_hasLaw_gaussianReal HasLaw.id).trans
+    (by rw [Real.coe_toNNReal _ (ouVar_pos hσ hκ ht).le])
 
 /-! ### The semigroup law (proposition 3.5) -/
 
@@ -309,169 +285,12 @@ private lemma ouVar_add {σ κ t s : ℝ} (hκ : κ ≠ 0) :
   field_simp
   ring
 
-/-- **The scaled heat-kernel convolution** (the Chapman–Kolmogorov kernel identity for the
-moving coordinate): for `0 < a`, `0 < b`, `0 < β`,
-`∫ z, K(a, w - βz)·K(b, z - m) dz = K(β²b + a, w - βm)` — the density of `N(βm, β²b + a)`,
-the law of `β·N(m, b) + N(0, a)`. The pointwise identity is the completing of the square: the
-product of the two kernels equals the marginal kernel times a Gaussian density in `z`
-(`K(a)(w-βz)·K(b)(z-m) = K(β²b+a)(w-βm)·pdf_{y*,s}(z)` with `s = ab/(β²b+a)`,
-`y* = (βwb + am)/(β²b+a)`), and that density integrates to one. -/
-private lemma heatKernel_convolution_smul {a b β w m : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (hβ : 0 < β) :
-    ∫ z, heatKernel a (w - β * z) * heatKernel b (z - m) ∂volume
-      = heatKernel (β * β * b + a) (w - β * m) := by
-  have hab : (0 : ℝ) < β * β * b + a := by positivity
-  set sz : ℝ := a * b / (β * β * b + a) with hszdef
-  set ystar : ℝ := (β * w * b + a * m) / (β * β * b + a) with hystardef
-  have hsz : (0 : ℝ) < sz := by rw [hszdef]; positivity
-  have hne : (sz.toNNReal : ℝ≥0) ≠ 0 := (Real.toNNReal_pos.mpr hsz).ne'
-  have hcoef : (Real.sqrt (2 * Real.pi * a))⁻¹ * (Real.sqrt (2 * Real.pi * b))⁻¹
-      = (Real.sqrt (2 * Real.pi * (β * β * b + a)))⁻¹ * (Real.sqrt (2 * Real.pi * sz))⁻¹ := by
-    have h1 : 0 ≤ 2 * Real.pi * a := by positivity
-    have h3 : 0 ≤ 2 * Real.pi * (β * β * b + a) := by positivity
-    rw [← mul_inv (Real.sqrt (2 * Real.pi * a)) (Real.sqrt (2 * Real.pi * b)),
-      ← mul_inv (Real.sqrt (2 * Real.pi * (β * β * b + a))) (Real.sqrt (2 * Real.pi * sz)),
-      ← Real.sqrt_mul h1 (2 * Real.pi * b), ← Real.sqrt_mul h3 (2 * Real.pi * sz)]
-    congr 1
-    rw [hszdef]
-    field_simp
-  have hpt : ∀ z : ℝ, heatKernel a (w - β * z) * heatKernel b (z - m)
-      = heatKernel (β * β * b + a) (w - β * m) * gaussianPDFReal ystar sz.toNNReal z := by
-    intro z
-    have h1 : heatKernel a (w - β * z) * heatKernel b (z - m)
-        = ((Real.sqrt (2 * Real.pi * a))⁻¹ * (Real.sqrt (2 * Real.pi * b))⁻¹)
-          * (Real.exp (-(w - β * z) ^ 2 / (2 * a)) * Real.exp (-(z - m) ^ 2 / (2 * b))) := by
-      rw [heatKernel_real, heatKernel_real]
-      ring
-    have h2 : heatKernel (β * β * b + a) (w - β * m) * gaussianPDFReal ystar sz.toNNReal z
-        = ((Real.sqrt (2 * Real.pi * (β * β * b + a)))⁻¹ * (Real.sqrt (2 * Real.pi * sz))⁻¹)
-          * (Real.exp (-(w - β * m) ^ 2 / (2 * (β * β * b + a)))
-            * Real.exp (-(z - ystar) ^ 2 / (2 * sz))) := by
-      rw [heatKernel_real, gaussianPDFReal_def, Real.coe_toNNReal _ hsz.le]
-      beta_reduce
-      ring
-    have hquad : -(w - β * z) ^ 2 / (2 * a) + (-(z - m) ^ 2 / (2 * b))
-        = -(w - β * m) ^ 2 / (2 * (β * β * b + a)) + (-(z - ystar) ^ 2 / (2 * sz)) := by
-      rw [hszdef, hystardef]
-      have hane : a ≠ 0 := ha.ne'
-      have hbne : b ≠ 0 := hb.ne'
-      have habne : β * β * b + a ≠ 0 := hab.ne'
-      field_simp
-      ring
-    rw [h1, h2, hcoef, ← Real.exp_add, ← Real.exp_add, hquad]
-  rw [integral_congr_ae (Filter.Eventually.of_forall hpt), integral_const_mul,
-    integral_gaussianPDFReal_eq_one ystar hne, mul_one]
-
-/-- The semigroup law with the extra time added in front: `P_t (P_s f) = P_{t+s} f`. Over the
-second step of length `s` (variance `ouVar σ κ s`), the first increment — variance
-`ouVar σ κ t` — is scaled by `e^{-κs}` in its mean and `e^{-2κs}` in its variance:
-`ouVar_add` books the variances and the scaled convolution does the integration. -/
-private theorem ouSemigroup_comp_aux {f : ℝ → ℝ} {C : ℝ} (hfc : Measurable f) (hf : ∀ y, |f y| ≤ C)
-    {σ κ t s x : ℝ} (hσ : σ ≠ 0) (hκ : 0 < κ) (ht : 0 < t) (hs : 0 < s) :
-    ouSemigroup (fun z ↦ ouSemigroup f σ κ s z) σ κ t x = ouSemigroup f σ κ (t + s) x := by
-  set vs := ouVar σ κ s with hvsdef
-  set vt := ouVar σ κ t with hvtdef
-  set βs := Real.exp (-(κ * s)) with hβsdef
-  have hvs : 0 < vs := ouVar_pos hσ hκ hs
-  have hvt : 0 < vt := ouVar_pos hσ hκ ht
-  have hβs : 0 < βs := Real.exp_pos _
-  have hmean : βs * (Real.exp (-(κ * t)) * x) = Real.exp (-(κ * (t + s))) * x := by
-    rw [hβsdef, ← mul_assoc, ← Real.exp_add]
-    congr 1
-    ring_nf
-  have hvar : βs * βs * vt + vs = ouVar σ κ (t + s) := by
-    rw [hvsdef, hvtdef, hβsdef, add_comm, ← pow_two]
-    exact ouVar_add hκ.ne'
-  have hinner : ∀ z : ℝ, ouSemigroup f σ κ s z * heatKernel vt (z - Real.exp (-(κ * t)) * x)
-      = ∫ w, f w
-        * (heatKernel vs (w - βs * z) * heatKernel vt (z - Real.exp (-(κ * t)) * x)) ∂volume := by
-    intro z
-    rw [ouSemigroup_eq_integral (ht := hs)]
-    have hswap : ∫ w : ℝ, f w
-      * (heatKernel vs (w - βs * z) * heatKernel vt (z - Real.exp (-(κ * t)) * x)) ∂volume
-        = (∫ w : ℝ, f w * heatKernel vs (w - βs * z) ∂volume)
-          * heatKernel vt (z - Real.exp (-(κ * t)) * x) := by
-      rw [show (fun w : ℝ ↦ f w
-        * (heatKernel vs (w - βs * z) * heatKernel vt (z - Real.exp (-(κ * t)) * x)))
-          = (fun w : ℝ ↦ heatKernel vt (z - Real.exp (-(κ * t)) * x)
-            • (f w * heatKernel vs (w - βs * z))) from by
-        funext w
-        simp only [smul_eq_mul]
-        rw [← mul_assoc, mul_comm (f w * heatKernel vs (w - βs * z))
-          (heatKernel vt (z - Real.exp (-(κ * t)) * x))],
-        integral_smul]
-      simp only [smul_eq_mul]
-      ring
-    rw [hswap]
-  rw [ouSemigroup_eq_integral (ht := ht), integral_congr_ae (Filter.Eventually.of_forall hinner)]
-  have hc1 : Continuous fun p : ℝ × ℝ ↦ p.2 - βs * p.1 := by fun_prop
-  have hc2 : Continuous fun p : ℝ × ℝ ↦ p.1 - Real.exp (-(κ * t)) * x := by fun_prop
-  have h1 := ((continuous_heatKernel vs).comp hc1).aestronglyMeasurable (μ := volume.prod volume)
-  have h2 := ((continuous_heatKernel vt).comp hc2).aestronglyMeasurable (μ := volume.prod volume)
-  have h3 := (hfc.comp (measurable_snd : Measurable (Prod.snd : ℝ × ℝ → ℝ))).aestronglyMeasurable
-    (μ := volume.prod volume)
-  have hmeas : AEStronglyMeasurable
-      (fun p : ℝ × ℝ ↦ f p.2 * (heatKernel vs (p.2 - βs * p.1)
-        * heatKernel vt (p.1 - Real.exp (-(κ * t)) * x))) (volume.prod volume) := by
-    refine AEStronglyMeasurable.mul h3 ?_
-    exact AEStronglyMeasurable.mul h1 h2
-  have hint : Integrable
-      (fun p : ℝ × ℝ ↦ f p.2 * (heatKernel vs (p.2 - βs * p.1)
-        * heatKernel vt (p.1 - Real.exp (-(κ * t)) * x))) (volume.prod volume) := by
-    rw [integrable_prod_iff hmeas]
-    refine ⟨Filter.Eventually.of_forall fun z ↦ ?_, ?_⟩
-    · refine (integrable_bdd_mul_shift (v := vs) (x := βs * z) hfc hf hvs).mul_const
-        (heatKernel vt (z - Real.exp (-(κ * t)) * x)) |>.congr
-        (Filter.Eventually.of_forall fun w ↦ mul_assoc _ _ _)
-    · have hbound : ∀ z : ℝ, ∫ w : ℝ,
-          ‖f w * (heatKernel vs (w - βs * z) * heatKernel vt (z - Real.exp (-(κ * t)) * x))‖ ∂volume
-          ≤ C * heatKernel vt (z - Real.exp (-(κ * t)) * x) := by
-        intro z
-        have hI := (integrable_bdd_mul_shift (v := vs) (x := βs * z) hfc hf hvs).mul_const
-          (heatKernel vt (z - Real.exp (-(κ * t)) * x))
-        have hInorm : Integrable (fun w : ℝ ↦ ‖f w * (heatKernel vs (w - βs * z)
-            * heatKernel vt (z - Real.exp (-(κ * t)) * x))‖) volume := by
-          refine hI.congr (Filter.Eventually.of_forall fun w ↦ mul_assoc _ _ _) |>.abs.congr ?_
-          refine Filter.Eventually.of_forall fun w ↦ ?_
-          simp only [Real.norm_eq_abs]
-        have hinteg : Integrable (fun w : ℝ ↦ C * (heatKernel vs (w - βs * z)
-            * heatKernel vt (z - Real.exp (-(κ * t)) * x))) volume :=
-          Integrable.const_mul
-            (((integrable_heatKernel hvs).comp_sub_right (βs * z)).mul_const
-              (heatKernel vt (z - Real.exp (-(κ * t)) * x))) C
-        have hmass : ∫ w : ℝ,
-            C * (heatKernel vs (w - βs * z) * heatKernel vt (z - Real.exp (-(κ * t)) * x)) ∂volume
-            = C * heatKernel vt (z - Real.exp (-(κ * t)) * x) := by
-          rw [integral_const_mul,
-            show (fun w : ℝ ↦ heatKernel vs (w - βs * z)
-                * heatKernel vt (z - Real.exp (-(κ * t)) * x))
-                = (fun w : ℝ ↦ heatKernel vt (z - Real.exp (-(κ * t)) * x)
-                  • heatKernel vs (w - βs * z)) from by
-              funext w; simp only [smul_eq_mul, mul_comm], integral_smul, smul_eq_mul,
-              integral_heatKernel_shift_eq_one hvs, mul_one]
-        refine le_trans (integral_mono hInorm hinteg ?_) ?_
-        · intro w
-          change ‖f w * (heatKernel vs (w - βs * z) * heatKernel vt (z - Real.exp (-(κ * t)) * x))‖
-            ≤ C * (heatKernel vs (w - βs * z) * heatKernel vt (z - Real.exp (-(κ * t)) * x))
-          rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (heatKernel_nonneg hvs _),
-            abs_of_nonneg (heatKernel_nonneg hvt _)]
-          exact mul_le_mul_of_nonneg_right (hf w)
-            (mul_nonneg (heatKernel_nonneg hvs _) (heatKernel_nonneg hvt _))
-        · rw [hmass]
-      refine ((((integrable_heatKernel hvt).comp_sub_right (Real.exp (-(κ * t))
-        * x)).const_mul C).mono'
-        (hmeas.norm.integral_prod_right') (Filter.Eventually.of_forall ?_))
-      intro z
-      refine le_trans abs_integral_le_integral_abs ?_
-      simpa using hbound z
-  rw [integral_integral_swap hint, ouSemigroup_eq_integral (ht := add_pos ht hs)]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
-  beta_reduce
-  rw [← hvar, ← hmean, integral_const_mul, ← heatKernel_convolution_smul hvs hvt hβs]
-
 /-- **The semigroup law** (proposition 3.5): `P_{t+s} f(x) = P_s (P_t f)(x)` for bounded
 measurable `f` and `s, t ≥ 0`. This is the source's `P_{t+s} = P_s P_t`, the Chapman–Kolmogorov
-identity of the OU kernel; no process appears in the statement. -/
+identity of the OU kernel; no process appears in the statement. For positive times both sides
+integrate `f` against the law of `e^{-κt}·Z + W`, with `Z` of the terminal law at `s` started at
+`x` and `W ~ N(0, ouVar σ κ t)` independent of `Z`: it is the convolution of two normal laws,
+and `ouVar_add` adds their variances. -/
 theorem ouSemigroup_comp {f : ℝ → ℝ} {C : ℝ} (hfc : Measurable f) (hf : ∀ y, |f y| ≤ C)
     {σ κ t s x : ℝ} (hσ : σ ≠ 0) (hκ : 0 < κ) (ht : 0 ≤ t) (hs : 0 ≤ s) :
     ouSemigroup f σ κ (t + s) x = ouSemigroup (fun z ↦ ouSemigroup f σ κ t z) σ κ s x := by
@@ -479,7 +298,21 @@ theorem ouSemigroup_comp {f : ℝ → ℝ} {C : ℝ} (hfc : Measurable f) (hf : 
   · simp only [zero_add, ouSemigroup_zero]
   rcases hs.eq_or_lt with rfl | hs
   · simp only [add_zero, ouSemigroup_zero]
-  rw [show ouSemigroup f σ κ (t + s) x = ouSemigroup f σ κ (s + t) x by rw [add_comm],
-    ← ouSemigroup_comp_aux hfc hf hσ hκ hs ht]
+  have hvt := ouVar_pos hσ hκ ht
+  have hvs := ouVar_pos hσ hκ hs
+  simp_rw [← integral_gaussianReal_shift_eq_ouSemigroup f hσ hκ ht]
+  rw [ouSemigroup_eq_integral_gaussianReal f x hσ hκ (add_pos ht hs),
+    ouSemigroup_eq_integral_gaussianReal _ x hσ hκ hs,
+    ← (measurableEmbedding_mulLeft₀ (Real.exp_pos (-(κ * t))).ne').integral_map
+      (g := fun u ↦ ∫ w, f (u + w) ∂(gaussianReal 0 (ouVar σ κ t).toNNReal)),
+    ← integral_conv (.of_bound hfc.aestronglyMeasurable C (ae_of_all _ hf)),
+    gaussianReal_map_const_mul, gaussianReal_conv_gaussianReal, add_zero]
+  congr 2
+  · rw [← mul_assoc, ← Real.exp_add]
+    ring_nf
+  · refine NNReal.eq ?_
+    rw [Real.coe_toNNReal _ (ouVar_pos hσ hκ (add_pos ht hs)).le, NNReal.coe_add, NNReal.coe_mul,
+      Real.coe_toNNReal _ hvt.le, Real.coe_toNNReal _ hvs.le, NNReal.coe_mk, add_comm t s,
+      ← ouVar_add hκ.ne', add_comm]
 
 end MathFinLib.OUSemigroup

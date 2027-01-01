@@ -42,34 +42,18 @@ The default compose command runs `benchmarks/cross_validated.json`:
 docker compose -f docker/docker-compose.yml run --rm verify
 ```
 
-Do NOT run `python -m tools.verify ...` against the host toolchain. Always go
-through the docker `verify` service so Mathlib/Lean versions are pinned and
-reproducible.
+For Lean elaboration, use the Docker `verify` service, not an unpinned host toolchain.
+The metadata, source and workflow checks below run on the host.
 
-`-v` enables debug logging. `--parallel` verifies all theorems concurrently
-(otherwise sequential per-theorem; intra-theorem dispatch is governed by the
-router).
+`-v` enables debug logging. The CLI checks a batch in file order on one Lean REPL.
+Set `default_timeout` under `[mathfinlib.lean]` or pass `--timeout` in seconds.
 
-Install (only needed if running outside Docker):
+For Python checks use the pinned host environment in [CONTRIBUTING §7](CONTRIBUTING.md#7-gates).
+For benchmark changes run `python3 -m pytest tests/test_corpus.py tests/test_cli.py -q`
+and `python3 -m tools.verify.coverage_report`. The CLI is an authoring aid; only the
+stateless checker issues ledger receipts.
 
-```bash
-pip install -e ".[all]"                        # adds lean-interact
-pip install -e ".[dev]"                        # pytest
-```
-
-(Core needs only the Python standard library; the extras add lean-interact /
-pytest.)
-
-Fast regression checks (run inside the verify container so versions match):
-
-```bash
-docker compose -f docker/docker-compose.yml run --rm \
-    --entrypoint python3 verify -m pytest tests/test_router.py -q
-docker compose -f docker/docker-compose.yml run --rm \
-    --entrypoint python3 verify -m tools.verify.coverage_report
-```
-
-`tests/test_router.py` enforces Lean-only routing, Lean-only `code` keys (no
+`tests/test_corpus.py` enforces Lean-only `code` keys (no
 dropped-backend residue), no `sorry`/`admit`, a declared
 formalization-faithfulness status for every benchmark theorem, and that every
 `module`-header Lean file carries `@[expose] public section` (without it the
@@ -151,8 +135,8 @@ layer (`tools/verify/layers.py`), `Probability/` → `Contracts/` → `Pricing/`
 reaches another limb only through a declared edge (`layers.EDGES`, each with its reason), and
 the imports against the direction are the ratchet count `layer_violations`, held at 0. A join
 lives in the module that consumes it; there is no `Bridges/` (2026-11-08, the v2 move). Every
-module imports a library module or is imported by one, and
-every module is imported by another or cited by a corpus entry. A module that connects to
+module imports a library module or is imported by one. CI also requires a
+[consumer](docs/architecture.md#module-consumers), not just an import. A module that connects to
 nothing gets a bridge (a proved theorem tying it to the library's objects), never a
 quarantine list (2026-10-21).
 `tests/test_attribution.py` enforces contributor credit from git history (see
@@ -323,7 +307,7 @@ even when another example already covers its area. To check locally after a buil
 ```bash
 lake exe mathfinlib_index decl-index.json
 lake exe mathfinlib_index examples-index.json 1 MathFinLibExamples
-python3 -m tools.verify.downstream check decl-index.json examples-index.json --require-landmarks
+python3 -m tools.verify.downstream check decl-index.json examples-index.json --require-landmarks --require-consumers
 ```
 
 Generate both indexes from the same build. CI stamps them with the source commit and
@@ -499,26 +483,9 @@ MathFinLib proofs, not just upstream BM:
 
 ## Architecture
 
-Single Lean 4 verification backend, driven by a thin Python orchestrator.
-Each theorem in a benchmark JSON file carries a `code` map with a single
-`"lean"` key; the router maps the theorem's `domain` to the Lean backend.
-(The SymPy and Isabelle backends from the early hybrid era have been removed
-entirely.)
-
-**Dispatch flow** (`tools/verify/orchestrator.py`):
-1. `Router.route(domain)` returns a `RoutingDecision` (backend list + parallel flag) — always `[Backend.LEAN]`.
-2. The theorem's `"lean"` code is dispatched to the Lean backend.
-3. The routing/parallel scaffolding is retained from the hybrid era but degenerates to single-backend dispatch.
-4. `compute_overall_confidence` reports the Lean result's confidence.
-
-**Confidence tiers** (`tools/verify/models.py` + scoring in `confidence.py`):
-- L5 = Lean SUCCESS (no sorries)
-- L4 = Lean PARTIAL with ≤1 sorry; L3 = >1 sorry
-- L0 = nothing succeeded
-
-**Routing table** (`router.DEFAULT_ROUTING`) — Lean-only across all domains:
-- `martingales`, `stopping_times`, `brownian_motion`, `measure_theory`, `poisson_processes`, `stochastic_calculus`, `stochastic_differential_equations`, `mathematical_finance`, `markov_chains`, `ergodic_theory`, `central_limit_theorem`.
-- Every benchmark theorem's `code` map has a single `"lean"` key. Run `python3 -m pytest tests/test_router.py` after routing or benchmark-code edits.
+The [benchmark CLI](tools/verify/cli.py) validates the batch before passing each snippet
+to `LeanBackend.verify`. A domain classifies mathematics, not a backend. Only `SUCCESS`
+counts as verified; see `VerificationResult` in `tools/verify/models.py` for diagnostics.
 - Every benchmark theorem must declare `metadata.formalization_status`: `full`, `library_wrapper`, `reduced_core`, or `placeholder`. Delivery claims count only `full + library_wrapper`; see `docs/coverage.md`.
 - Do not tell a collaborator that all course theorems are formally proved. Run `python3 -m tools.verify.coverage_report` for the current `full / library_wrapper / reduced_core / placeholder` split.
 
@@ -549,7 +516,7 @@ header + `public import`s) and **must** put `@[expose] public section` right
 after the module docstring. Without it every declaration is module-private:
 importers see nothing, `lake build` stays green, and only consumers (benchmark
 snippets) break. Enforced by
-`test_router.test_mathfin_module_files_expose_public_section`.
+`test_corpus.test_mathfin_module_files_expose_public_section`.
 
 **Fast authoring iteration via persistent REPL daemon (`docker compose
 service lean-repl`)**. The daemon (`tools/verify/lean_repl.py`) boots a
@@ -600,18 +567,21 @@ private helpers per file) so Lean only re-elaborates the changed file.
 
 **Lean backend is lazily initialized**. `LeanBackend._ensure_server` defers
 the expensive Mathlib bootstrap to the first `verify()` call. It holds a
-`threading.Lock` since `lean-interact`'s server is not thread-safe — async
-`verify()` calls serialize through the lock.
+`threading.Lock` since `lean-interact`'s server is not thread-safe.
 
 **Config** (`tools/verify/config.py`): TOML loader using stdlib `tomllib`
 (Python 3.11+). Searches `mathfinlib.toml` then `pyproject.toml`
 (`[tool.mathfinlib]`). Defaults are baked into the dataclasses, so a
 missing file is fine.
 
-**Models** (`tools/verify/models.py`): `TheoremStatement` is a frozen
-dataclass; `metadata` is a mutable dict by reference. `code` is keyed by the
-`Backend` enum (just `Backend.LEAN`); `from_dict` does the conversion at load
-time.
+**Models** (`tools/verify/models.py`): `TheoremStatement.from_dict` reads the
+Lean source from `code.lean` into `lean` and validates the domain.
+
+**Research work** follows the [catalogue protocol](docs/research-problems/README.md).
+Ordinary proof issues belong to the solver; the catalogue, research and explicit chair
+assignments belong to Cátedra. Do not feed past attempts to the independent referee.
+Regenerate the research table with `python3 -m tools.verify.research_problems render`.
+Check proposed solutions with `python3 -m tools.verify.catedra check --base <base-sha>`.
 
 ## Benchmark JSON shape
 

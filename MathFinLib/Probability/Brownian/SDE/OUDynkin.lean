@@ -89,7 +89,7 @@ theorem continuousOn_ouSemigroup_of_linear_growth {g : ℝ → ℝ} (hg : Contin
   · simp [ouSemigroup_zero, X, ouVar, ouHeatTime]
   · have hl := hasLaw_const_add_mul_of_stdNormal
       (HasLaw.id (μ := gaussianReal 0 1)) (Real.exp (-(κ * t)) * x) (Real.sqrt (ouVar σ κ t))
-    refine (ouSemigroup_eq_expectation_of_hasLaw hg hσ hκ hp
+    refine (ouSemigroup_eq_expectation_of_hasLaw hg.aestronglyMeasurable hσ hκ hp
       (X := X t) (μ := gaussianReal 0 1) ?_).symm
     have hv : (⟨Real.sqrt (ouVar σ κ t) ^ 2, sq_nonneg _⟩ : ℝ≥0) =
         (ouVar σ κ t).toNNReal := by

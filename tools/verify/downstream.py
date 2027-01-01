@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import re
 from collections import defaultdict
+from collections.abc import Iterable
 from pathlib import Path
 
 from tools.formalization_yaml import AXIOMS
@@ -20,13 +21,13 @@ from tools.formalization_yaml import AXIOMS
 from . import library, taxonomy
 from .decl_index import DeclIndex, IndexedDecl
 from .landmarks import LANDMARKS, load_landmarks
-from .mathfinlib_index import strip_comments
+from .mathfinlib_index import cited_theorems, strip_comments
 
 PACKAGE = "MathFinLib"
 APPLICATIONS = "MathFinLibExamples.Applications."
 PROVENANCE = APPLICATIONS + "Provenance"
 # Modules the applications share. They hold inputs, never a worked result, so they count for none.
-SHARED = ("FairCoin", "Provenance")
+SHARED = ("FairCoin", "Provenance", "SpxVixDeskData")
 MODULE_HEADER = re.compile(r"\s*(?:module\b\s*)?(?:prelude\b\s*)?")
 IMPORT = re.compile(r"\s*(?:public\b\s*)?(?:meta\b\s*)?import\b\s*"
                     r"(?:all\b\s*)?(?P<name>\S+)")
@@ -188,8 +189,52 @@ def coverage(lib: DeclIndex, used: dict[str, set[str]]) -> dict[str, set[str]]:
     return areas
 
 
+def module_consumers(lib: DeclIndex, used: dict[str, set[str]], modules: set[str],
+                     snippets: Iterable[str]) -> list[str]:
+    """Account for content modules, separating reuse from a corpus re-export.
+
+    Only public declarations and their reachable helpers can witness a cross-module
+    dependency. A benchmark citation is resolved in source, not a compiled proof edge.
+    """
+    decls = lib.decls
+
+    def crossings(roots: Iterable[str]) -> Iterable[tuple[str, str]]:
+        """First module boundary along each dependency path, including local helpers."""
+        pending = list(roots)
+        seen = set(pending)
+        while pending:
+            d = decls[pending.pop()]
+            for name in d.uses:
+                target = decls[name]
+                if target.module != d.module:
+                    yield d.module, target.module
+                elif name not in seen:
+                    seen.add(name)
+                    pending.append(name)
+
+    public = (n for n, d in decls.items() if not d.private and d.module in modules)
+    reused = {target for _, target in crossings(public)}
+    worked = {decls[n].module for calls in used.values() for n in calls}
+    leaves = modules - reused - worked
+    cited = {n for code in snippets for n in cited_theorems(code)
+             if n in decls and decls[n].module in leaves and decls[n].kind == "theorem"}
+    corpus_only = {decls[n].module for n in cited}
+    print("\n## Module consumers\n")
+    print(f"Of {len(modules)} content modules, {len(modules & reused)} have a cross-module "
+          f"declaration use, {len((modules & worked) - reused)} more have a worked proof, "
+          f"and {len(corpus_only)} more have only a benchmark proof citation.")
+
+    # A module can contain a bridge unrelated to the theorem the corpus actually cites.
+    # Report these for mathematical review, not as proof failures.
+    reached = {home for home, _ in crossings(cited)}
+    for m in sorted(corpus_only - reached):
+        print(f"- Review `{m}`: no cited theorem reaches another library module.")
+    return [f"{m}: no cross-module declaration use, worked proof or benchmark theorem citation"
+            for m in sorted(leaves - corpus_only)]
+
+
 def check(lib: DeclIndex, examples: DeclIndex, root: Path = Path("."), *,
-          require_landmarks: bool = False) -> list[str]:
+          require_landmarks: bool = False, require_consumers: bool = False) -> list[str]:
     errors = source_problems(root)
     try:
         used = applications(lib, examples)
@@ -202,6 +247,12 @@ def check(lib: DeclIndex, examples: DeclIndex, root: Path = Path("."), *,
             errors.append(f"{name}: no public library theorem used in a worked proof")
     for name in sorted(used.keys() - expected):
         errors.append(f"{name}: compiled application missing from source")
+    if require_consumers:
+        from .corpus import iter_entries
+
+        modules = {library.module_name(p) for p in library.modules(root=root)} - {library.INIT}
+        errors.extend(module_consumers(lib, used, modules,
+                                       (entry["code"]["lean"] for _, entry in iter_entries())))
     areas = coverage(lib, used)
     print("## Public applications\n\n| Area | Worked clients |\n|---|---|")
     for cell, witnesses in areas.items():
@@ -234,6 +285,8 @@ def main() -> int:
     validate.add_argument("index", type=Path)
     validate.add_argument("examples", type=Path)
     validate.add_argument("--require-landmarks", action="store_true")
+    validate.add_argument("--require-consumers", action="store_true",
+                          help="check every content module against the library, clients and corpus")
     validate.add_argument("--revision", help="require both indexes to record this source revision")
     args = parser.parse_args()
     if args.cmd == "stage":
@@ -247,7 +300,8 @@ def main() -> int:
         if args.revision:
             lib.require_revision(args.revision)
             examples.require_revision(args.revision)
-        errors = check(lib, examples, require_landmarks=args.require_landmarks)
+        errors = check(lib, examples, require_landmarks=args.require_landmarks,
+                       require_consumers=args.require_consumers)
     except (OSError, ValueError) as e:
         parser.exit(1, f"{e}\n")
     for error in errors:

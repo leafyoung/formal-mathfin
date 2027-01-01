@@ -1,0 +1,11 @@
+name: Replay the changed modules
+description: Send every MathFinLib module changed since BASE_SHA through the kernel again
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        REPLAY_JOBS: '4'
+      run: |
+        git diff --no-renames --name-only -z --diff-filter=ACMT "$BASE_SHA" HEAD -- 'MathFinLib/*.lean' |
+          lake env bash scripts/kernel-replay.sh

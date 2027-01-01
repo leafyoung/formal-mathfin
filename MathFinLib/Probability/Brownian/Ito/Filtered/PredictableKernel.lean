@@ -426,7 +426,7 @@ theorem dense_span_rectangles (T : ℝ≥0) (ℱ : Filtration ℝ≥0 mΩ)
     · rw [Set.Ioc_eq_empty (not_lt.mpr (not_le.1 hab').le), Set.empty_prod, setIntegral_empty]
     have h_inner := h_mem _ (Submodule.subset_span
       ⟨a, min b T, hab', min_le_right _ _, F, hF, rfl⟩)
-    rw [L2.inner_def] at h_inner
+    rw [inner_eq_integral_mul] at h_inner
     rw [← integral_indicator (MeasureTheory.measurableSet_predictable_Ioc_prod
       (𝓕 := ℱ) _ _ hF), ← h_inner]
     refine integral_congr_ae ?_

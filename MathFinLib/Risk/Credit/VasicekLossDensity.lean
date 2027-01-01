@@ -93,7 +93,7 @@ private lemma pdf_mul_deriv_vasicekArg (hρ : ρ ∈ Ioo 0 1) (π x : ℝ) :
     gaussianPDFReal 0 1 ((√(1 - ρ) * PhiInv x - PhiInv π) / √ρ) *
       (√(1 - ρ) * (gaussianPDFReal 0 1 (PhiInv x))⁻¹ / √ρ) = largePoolLossDensity π ρ x := by
   have h2 : √(2 * Real.pi) ≠ 0 := by positivity
-  simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero, largePoolLossDensity,
+  simp only [gaussianPDFReal_zero_one_apply, largePoolLossDensity,
     Real.sqrt_div (sub_pos.2 hρ.2).le, mul_inv, inv_inv, ← Real.exp_neg, div_pow,
     Real.sq_sqrt hρ.1.le, Real.exp_add]
   rw [show -(PhiInv x) ^ 2 / 2 = -(PhiInv x ^ 2 / 2) by ring, neg_neg,

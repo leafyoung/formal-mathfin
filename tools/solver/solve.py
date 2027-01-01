@@ -13,6 +13,7 @@ import tomllib
 import uuid
 
 from tools.verify import blueprint_issues as bi
+from tools.verify import research_problems as rp
 from tools.verify.decl_diff import diff
 from tools.verify.decl_index import DeclIndex
 from tools.verify.mathfinlib_index import strip_comments
@@ -57,11 +58,16 @@ def frontier(text: str) -> dict[str, dict]:
 def assignment(number: int, tree: Path) -> tuple[str, list[str]]:
     """The issue as its people wrote it, with the nodes it names."""
     raw = json.loads(subprocess.check_output(
-        ["gh", "issue", "view", str(number), "--repo", bi.REPO, "--json", "title,body,state,comments"], timeout=120))
+        ["gh", "issue", "view", str(number), "--repo", bi.REPO, "--json",
+         "title,body,state,comments,labels,assignees,author"], timeout=120))
+    issue = bi.Issue(number, raw["title"], raw["state"].lower(), bi.issue_labels(raw["labels"]), raw["body"],
+                     author=(raw["author"] or {}).get("login", ""), assigned=bool(raw["assignees"]))
+    if reason := pick.unavailable(issue, bi.catalogue_issues(rp.load(tree / rp.PROBLEMS_JSON))):
+        raise ValueError(f"#{number} is not free: {reason}")
     nodes = frontier((tree / FRONTIER).read_text())
-    labels = [x for line in re.findall(r"(?m)^Blueprint:(.*)$", raw["body"]) for x in re.findall(r"\w+:[\w-]+", line)]
-    if raw["state"] != "OPEN" or not labels or set(labels) - set(nodes):
-        raise ValueError(f"#{number} is closed, or its blueprint nodes are not on this base's frontier: {labels}")
+    labels = issue.nodes
+    if not labels or any(label not in nodes for label in labels):
+        raise ValueError(f"#{number} has no blueprint nodes or names nodes outside this base's frontier: {labels}")
     said = [f"\n## Comment by {c['author']['login']}\n\n{c['body']}" for c in raw["comments"]
             if not c["author"]["login"].startswith("github-actions")]
     nodes = "\n".join(json.dumps(nodes[label], ensure_ascii=False, indent=1) for label in labels)
@@ -322,17 +328,3 @@ def brief(root: Path, state: dict) -> str:
                            CONTEXT=state["context"], MAINTAINER=MAINTAINER).items():
         text = re.sub(rf"\b{key}\b", str(value), text)
     return f"{text}\n{PULL}\n"
-
-
-def settled(number: int) -> str:
-    """Why nobody should work on this issue now, if so. Others may have solved it meanwhile."""
-    def ask(*cmd):
-        return json.loads(subprocess.check_output(["gh", *cmd, "--repo", bi.REPO], timeout=120))
-    issue = ask("issue", "view", str(number), "--json", "state,assignees,author")
-    if issue["state"] != "OPEN":
-        return "the issue is closed"
-    if (issue.get("author") or {}).get("login") != pick.MAINTAINER or issue["assignees"]:
-        return "the issue must be unassigned and opened by the maintainer"
-    raw = ask("pr", "list", "--state", "open", "--limit", "500", "--json", "number,body")
-    rivals = sorted(p["number"] for p in raw if number in pick.closes(p["body"]))
-    return "closed by " + ", ".join(f"#{n}" for n in rivals) if rivals else ""

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho, axknxla
+Authors: Raphael Coelho, axknxla, Yang Ye
 -/
 module
 
@@ -233,45 +233,44 @@ namespace BrownianReflection
 
 /-- **Independence at a fixed time.** For `F ∈ σ(X_u : u ≤ t₀)`, the event `F` is independent of
 the Brownian increment `X (t₀ + d) − X t₀ ~ N(0, d)`. -/
-lemma measure_inter_increment (hX : IsPreBrownianReal X P) (hm : ∀ t, Measurable (X t))
+lemma measure_inter_increment (hX : IsMeasurablePathPreBrownian X P)
     (t₀ d : ℝ≥0) {F : Set Ω}
-    (hF : MeasurableSet[Filtration.natural X (fun u ↦ (hm u).stronglyMeasurable) t₀] F)
+    (hF : MeasurableSet[Filtration.natural X (fun u ↦ (hX.measurable u).stronglyMeasurable) t₀] F)
     {S : Set ℝ} (hS : MeasurableSet S) :
     P (F ∩ {ω | X (t₀ + d) ω - X t₀ ω ∈ S}) = P F * gaussianReal 0 d S := by
-  have hI := (Indep_iff _ _ _).1 (shift_indep_natural hX hm t₀)
+  have hI := (Indep_iff _ _ _).1 (shift_indep_natural hX t₀)
   have hT : MeasurableSet[MeasurableSpace.comap
       (fun ω (t : ℝ≥0) ↦ X (t₀ + t) ω - X t₀ ω) inferInstance]
       {ω | X (t₀ + d) ω - X t₀ ω ∈ S} :=
     ⟨(fun f : ℝ≥0 → ℝ ↦ f d) ⁻¹' S, measurable_pi_apply d hS, rfl⟩
   have hlaw : P {ω | X (t₀ + d) ω - X t₀ ω ∈ S} = gaussianReal 0 d S := by
-    have h := hasLaw_increment hX (s := t₀) (t := t₀ + d) le_self_add
+    have h := hasLaw_increment hX.toIsPreBrownianReal (s := t₀) (t := t₀ + d) le_self_add
     rw [add_tsub_cancel_left] at h
     exact h.measure_eq (p := (· ∈ S)) hS
   rw [Set.inter_comm, hI _ _ hT hF, hlaw, mul_comm]
 
 /-- **The reflection step.** For `F ∈ σ(X_u : u ≤ t₀)`, reflecting the future increment
 `X (t₀ + d) − X t₀` leaves `P(F ∩ ·)` unchanged: `P(F ∩ {Z < −c}) = P(F ∩ {Z > c})`. -/
-lemma measure_inter_increment_lt_neg_eq (hX : IsPreBrownianReal X P)
-    (hm : ∀ t, Measurable (X t)) (t₀ d : ℝ≥0)
+lemma measure_inter_increment_lt_neg_eq (hX : IsMeasurablePathPreBrownian X P) (t₀ d : ℝ≥0)
     {F : Set Ω}
-    (hF : MeasurableSet[Filtration.natural X (fun u ↦ (hm u).stronglyMeasurable) t₀] F) (c : ℝ) :
+    (hF : MeasurableSet[Filtration.natural X (fun u ↦ (hX.measurable u).stronglyMeasurable) t₀] F)
+    (c : ℝ) :
     P (F ∩ {ω | X (t₀ + d) ω - X t₀ ω < -c}) = P (F ∩ {ω | c < X (t₀ + d) ω - X t₀ ω}) := by
-  have h1 := measure_inter_increment hX hm t₀ d hF (S := Set.Iio (-c)) measurableSet_Iio
-  have h2 := measure_inter_increment hX hm t₀ d hF (S := Set.Ioi c) measurableSet_Ioi
+  have h1 := measure_inter_increment hX t₀ d hF (S := Set.Iio (-c)) measurableSet_Iio
+  have h2 := measure_inter_increment hX t₀ d hF (S := Set.Ioi c) measurableSet_Ioi
   rw [gaussianReal_Iio_neg] at h1
   exact h1.trans h2.symm
 
 /-- The reflection step between the grid times `kτ ≤ nτ`. -/
-lemma measure_inter_grid_increment_lt_neg_eq (hX : IsPreBrownianReal X P)
-    (hm : ∀ t, Measurable (X t)) (τ : ℝ≥0)
+lemma measure_inter_grid_increment_lt_neg_eq (hX : IsMeasurablePathPreBrownian X P) (τ : ℝ≥0)
     {n k : ℕ} (hk : k ≤ n) {F : Set Ω}
-    (hF : MeasurableSet[Filtration.natural X (fun u ↦ (hm u).stronglyMeasurable)
+    (hF : MeasurableSet[Filtration.natural X (fun u ↦ (hX.measurable u).stronglyMeasurable)
       ((k : ℝ≥0) * τ)] F) (c : ℝ) :
     P (F ∩ {ω | X ((n : ℝ≥0) * τ) ω - X ((k : ℝ≥0) * τ) ω < -c})
       = P (F ∩ {ω | c < X ((n : ℝ≥0) * τ) ω - X ((k : ℝ≥0) * τ) ω}) := by
   have hsum : (k : ℝ≥0) * τ + ((n - k : ℕ) : ℝ≥0) * τ = (n : ℝ≥0) * τ := by
     rw [← add_mul, ← Nat.cast_add, Nat.add_sub_of_le hk]
-  have h := measure_inter_increment_lt_neg_eq hX hm ((k : ℝ≥0) * τ) (((n - k : ℕ) : ℝ≥0) * τ) hF c
+  have h := measure_inter_increment_lt_neg_eq hX ((k : ℝ≥0) * τ) (((n - k : ℕ) : ℝ≥0) * τ) hF c
   rwa [hsum] at h
 
 end BrownianReflection
@@ -283,12 +282,12 @@ section Discrete
 /-- **The grid inequality (Lévy), with the endpoint.** Reflecting the future increment at the
 first grid passage of `a` gives
 `P(max_{k ≤ n} X (kτ) ≥ a, X (nτ) < x) ≤ P(X (nτ) > 2a − x)`. -/
-theorem measure_exists_grid_inter_lt_le (hX : IsPreBrownianReal X P) (hm : ∀ t, Measurable (X t))
+theorem measure_exists_grid_inter_lt_le (hX : IsMeasurablePathPreBrownian X P)
     (τ : ℝ≥0) (n : ℕ) (a x : ℝ) :
     P ({ω | ∃ k ≤ n, a ≤ X ((k : ℝ≥0) * τ) ω} ∩ {ω | X ((n : ℝ≥0) * τ) ω < x})
       ≤ P {ω | 2 * a - x < X ((n : ℝ≥0) * τ) ω} := by
   have hG : MeasurableSet {ω | 2 * a - x < X ((n : ℝ≥0) * τ) ω} :=
-    measurableSet_lt measurable_const (hm _)
+    measurableSet_lt measurable_const (hX.measurable _)
   have hk : ∀ k ∈ Finset.range (n + 1),
       P (firstHit X τ a k ∩ {ω | X ((n : ℝ≥0) * τ) ω < x})
         ≤ P (firstHit X τ a k ∩ {ω | 2 * a - x < X ((n : ℝ≥0) * τ) ω}) := by
@@ -304,8 +303,8 @@ theorem measure_exists_grid_inter_lt_le (hX : IsPreBrownianReal X P) (hm : ∀ t
           linarith
       _ = P (firstHit X τ a k
             ∩ {ω | a - x < X ((n : ℝ≥0) * τ) ω - X ((k : ℝ≥0) * τ) ω}) :=
-          measure_inter_grid_increment_lt_neg_eq hX hm τ hkn'
-            (measurableSet_natural_firstHit hm τ a k) (a - x)
+          measure_inter_grid_increment_lt_neg_eq hX τ hkn'
+            (measurableSet_natural_firstHit hX.measurable τ a k) (a - x)
       _ ≤ _ := by
           refine measure_mono fun ω ⟨hE, hZ⟩ ↦ ⟨hE, ?_⟩
           have h2 := (mem_firstHit.1 hE).2
@@ -320,7 +319,7 @@ theorem measure_exists_grid_inter_lt_le (hX : IsPreBrownianReal X P) (hm : ∀ t
         measure_biUnion_finset_le _ _
     _ ≤ ∑ k ∈ Finset.range (n + 1),
           P (firstHit X τ a k ∩ {ω | 2 * a - x < X ((n : ℝ≥0) * τ) ω}) := Finset.sum_le_sum hk
-    _ ≤ _ := sum_firstHit_inter_le hm τ a n hG
+    _ ≤ _ := sum_firstHit_inter_le hX.measurable τ a n hG
 
 /-- The probability that some grid increment exceeds `δ`, or the path starts above `a`, is at
 most `n · 3τ²/δ⁴`. -/
@@ -365,7 +364,7 @@ lemma BrownianReflection.measure_large_grid_increment_le (hX : IsPreBrownianReal
 the overshoot is at most `δ` unless some grid increment exceeds `δ`; reflecting at `δ` gives, for
 `x ≤ a`,
 `P(X (nτ) > 2a − x + 2δ) ≤ P(max_{k ≤ n} X (kτ) ≥ a, X (nτ) < x) + n · 3τ²/δ⁴`. -/
-theorem measure_lt_add_le (hX : IsPreBrownianReal X P) (hm : ∀ t, Measurable (X t))
+theorem measure_lt_add_le (hX : IsMeasurablePathPreBrownian X P)
     (τ : ℝ≥0) (n : ℕ) {a x δ : ℝ} (ha : 0 < a) (hx : x ≤ a) (hδ : 0 < δ) :
     P {ω | 2 * a - x + 2 * δ < X ((n : ℝ≥0) * τ) ω}
       ≤ P ({ω | ∃ k ≤ n, a ≤ X ((k : ℝ≥0) * τ) ω} ∩ {ω | X ((n : ℝ≥0) * τ) ω < x})
@@ -373,13 +372,14 @@ theorem measure_lt_add_le (hX : IsPreBrownianReal X P) (hm : ∀ t, Measurable (
   classical
   -- the sets `W k`: first passage at `k` with overshoot at most `δ`
   let W : ℕ → Set Ω := fun k ↦ firstHit X τ a k ∩ X ((k : ℝ≥0) * τ) ⁻¹' Set.Iic (a + δ)
-  have hWn : ∀ k : ℕ, MeasurableSet[Filtration.natural X (fun u ↦ (hm u).stronglyMeasurable)
+  have hWn : ∀ k : ℕ,
+    MeasurableSet[Filtration.natural X (fun u ↦ (hX.measurable u).stronglyMeasurable)
       ((k : ℝ≥0) * τ)] (W k) := fun k ↦
-    (measurableSet_natural_firstHit hm τ a k).inter
-      (((Filtration.stronglyAdapted_natural (fun u ↦ (hm u).stronglyMeasurable) _).measurable)
-        measurableSet_Iic)
+    (measurableSet_natural_firstHit hX.measurable τ a k).inter
+      (((Filtration.stronglyAdapted_natural
+        (fun u ↦ (hX.measurable u).stronglyMeasurable) _).measurable) measurableSet_Iic)
   have hW : ∀ k, MeasurableSet (W k) := fun k ↦
-    ((Filtration.natural X (fun u ↦ (hm u).stronglyMeasurable)).le _) _ (hWn k)
+    ((Filtration.natural X (fun u ↦ (hX.measurable u).stronglyMeasurable)).le _) _ (hWn k)
   have hWE : ∀ k, W k ⊆ firstHit X τ a k := fun k ↦ Set.inter_subset_left
   -- the bad event
   let Bad : Set Ω := {ω | a ≤ X (((0 : ℕ) : ℝ≥0) * τ) ω}
@@ -393,7 +393,8 @@ theorem measure_lt_add_le (hX : IsPreBrownianReal X P) (hm : ∀ t, Measurable (
         W k ∩ {ω | X ((n : ℝ≥0) * τ) ω - X ((k : ℝ≥0) * τ) ω < -(a - x + δ)})
       (fun k ↦ Set.inter_subset_left.trans (hWE k))
       (fun k ↦ (hW k).inter
-        (measurableSet_lt ((hm _).sub (hm _)) measurable_const)) n).symm.trans_le ?_
+        (measurableSet_lt ((hX.measurable _).sub (hX.measurable _)) measurable_const))
+          n).symm.trans_le ?_
     refine measure_mono (Set.iUnion₂_subset fun k hk ↦ ?_)
     rintro ω ⟨⟨hE, hle⟩, hZ⟩
     have hE' := mem_firstHit.1 hE
@@ -444,18 +445,19 @@ theorem measure_lt_add_le (hX : IsPreBrownianReal X P) (hm : ∀ t, Measurable (
         exact (measure_biUnion_firstHit (f := fun k ↦
             W k ∩ {ω | a - x + δ < X ((n : ℝ≥0) * τ) ω - X ((k : ℝ≥0) * τ) ω})
           (fun k ↦ Set.inter_subset_left.trans (hWE k))
-          (fun k ↦ (hW k).inter (measurableSet_lt measurable_const ((hm _).sub (hm _)))) n).le
+          (fun k ↦ (hW k).inter
+            (measurableSet_lt measurable_const ((hX.measurable _).sub (hX.measurable _)))) n).le
     _ = P Bad + ∑ k ∈ Finset.range (n + 1),
           P (W k ∩ {ω | X ((n : ℝ≥0) * τ) ω - X ((k : ℝ≥0) * τ) ω < -(a - x + δ)}) := by
         congr 1
         refine Finset.sum_congr rfl fun k hk ↦ ?_
-        exact (measure_inter_grid_increment_lt_neg_eq hX hm τ
+        exact (measure_inter_grid_increment_lt_neg_eq hX τ
           (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) (hWn k) (a - x + δ)).symm
     _ ≤ P Bad + P ({ω | ∃ k ≤ n, a ≤ X ((k : ℝ≥0) * τ) ω}
           ∩ {ω | X ((n : ℝ≥0) * τ) ω < x}) := add_le_add le_rfl hRefl
     _ ≤ _ := by
         rw [add_comm]
-        exact add_le_add le_rfl (measure_large_grid_increment_le hX τ n ha hδ)
+        exact add_le_add le_rfl (measure_large_grid_increment_le hX.toIsPreBrownianReal τ n ha hδ)
 
 end Discrete
 
@@ -535,7 +537,7 @@ lemma BrownianReflection.measure_strict_crossing_inter_le (hB : IsBrownianReal X
   have hH : ∀ m, P (H m) ≤ P {ω | 2 * b - x < X t ω} := by
     intro m
     have hn : ((m + 1 : ℕ) : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 (Nat.succ_ne_zero m)
-    have h := measure_exists_grid_inter_lt_le hB.toIsPreBrownianReal hm
+    have h := measure_exists_grid_inter_lt_le ⟨hB.toIsPreBrownianReal, hm⟩
       (t / ((m + 1 : ℕ) : ℝ≥0)) (m + 1) b x
     rw [mul_div_cancel₀ t hn] at h
     exact h
@@ -553,8 +555,8 @@ lemma BrownianReflection.measure_strict_crossing_inter_le (hB : IsBrownianReal X
 /-- **Lower bound for the maximum over `[0, t]`, with the endpoint.** For a pre-Brownian motion
 with measurable sections, `a > 0` and `x ≤ a`,
 `P(2a − x < B_t) ≤ P(∃ s ≤ t, a ≤ B_s, B_t < x)`. -/
-lemma BrownianReflection.measure_lt_le_crossing_inter (hX : IsPreBrownianReal X P)
-    (hm : ∀ t, Measurable (X t)) (t : ℝ≥0) {a x : ℝ} (ha : 0 < a) (hx : x ≤ a) :
+lemma BrownianReflection.measure_lt_le_crossing_inter (hX : IsMeasurablePathPreBrownian X P)
+    (t : ℝ≥0) {a x : ℝ} (ha : 0 < a) (hx : x ≤ a) :
     P {ω | 2 * a - x < X t ω}
       ≤ P ({ω | ∃ s : ℝ≥0, s ≤ t ∧ a ≤ X s ω} ∩ {ω | X t ω < x}) := by
   -- first, for each `δ > 0`, the grid inequality in the limit `n → ∞`
@@ -566,7 +568,7 @@ lemma BrownianReflection.measure_lt_le_crossing_inter (hX : IsPreBrownianReal X 
           + ENNReal.ofReal (3 * (t : ℝ) ^ 2 / δ ^ 4 * (1 / ((m : ℝ) + 1))) := by
       intro m
       have hn : ((m + 1 : ℕ) : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 (Nat.succ_ne_zero m)
-      have h := measure_lt_add_le hX hm (t / ((m + 1 : ℕ) : ℝ≥0)) (m + 1) ha hx hδ
+      have h := measure_lt_add_le hX (t / ((m + 1 : ℕ) : ℝ≥0)) (m + 1) ha hx hδ
       rw [mul_div_cancel₀ t hn] at h
       refine h.trans (add_le_add ?_ ?_)
       · exact measure_mono fun ω ⟨⟨k, hk, hak⟩, hG⟩ ↦
@@ -660,7 +662,7 @@ theorem BrownianReflection.reflection_inter_of_measurable (hB : IsBrownianReal X
     have : (0 : ℝ) < 1 / ((j : ℝ) + 1) := by positivity
     show a - 1 / ((j : ℝ) + 1) < X s ω
     linarith [show a ≤ X s ω from has]
-  · exact measure_lt_le_crossing_inter hB.toIsPreBrownianReal hm t ha hx
+  · exact measure_lt_le_crossing_inter ⟨hB.toIsPreBrownianReal, hm⟩ t ha hx
 
 /-- **The reflection principle, for sections that are measurable.** The case `x = a` of
 `reflection_inter_of_measurable`: a path that ends below `a` after touching it is the reflection

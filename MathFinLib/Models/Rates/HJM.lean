@@ -6,6 +6,7 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Models.Rates.ZCB
+public import MathFinLib.Probability.Brownian.Wiener.WienerMeasurablePath
 public import MathFinLib.Probability.Brownian.Ito.IntegralBase
 public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoIntegralProcess
 
@@ -37,6 +38,8 @@ No dynamics of `P`, no drift condition and no stochastic Fubini interchange is p
 * `HJMModel.bond`, `HJMModel.shortRate`, `HJMModel.integratedRate`,
   `HJMModel.bankAccount`, `HJMModel.discountedBond`,
   `HJMModel.starDrift`, `HJMModel.starVol`: the derived objects.
+* `HJMModel.copy`: the model with its forward curve and drift written in another, equal form
+  (`HJMModel.copy_eq`).
 
 ## Main results
 
@@ -72,7 +75,7 @@ open ItoIntegralL2
 class of `σ(·,T)` (the Itô-integrable realization), and `fwd_ito` is the dynamics
 `f(t,T) = f(0,T) + ∫₀ᵗ α(s,T) ds + ∫₀ᵗ σ(s,T) dB_s` a.s., for `t ≤ T` and `t ≤ H`. -/
 structure HJMModel {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Measure Ω) [IsProbabilityMeasure μ]
-    {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t))
+    {B : ℝ≥0 → Ω → ℝ} (hB : IsMeasurablePathPreBrownian B μ)
     (H : ℝ≥0) where
   /-- The forward-rate curve `f(t,T)`. -/
   fwd : ℝ≥0 → ℝ≥0 → Ω → ℝ
@@ -81,15 +84,15 @@ structure HJMModel {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Measure Ω) [Is
   /-- The forward-rate volatility `σ(s,T)`. -/
   vol : ℝ≥0 → ℝ≥0 → Ω → ℝ
   /-- The `L²(trim_H)` realization of the volatility `σ(·,T)` of maturity `T`. -/
-  volLp : ℝ≥0 → Lp ℝ 2 (trimMeasureT (μ := μ) H (natFiltration hBmeas))
-  volLp_ae : ∀ T, ⇑(volLp T) =ᵐ[trimMeasureT (μ := μ) H (natFiltration hBmeas)] fun z ↦ vol z.1 T
-      z.2
+  volLp : ℝ≥0 → Lp ℝ 2 (trimMeasureT (μ := μ) H (natFiltration hB.measurable))
+  volLp_ae : ∀ T, ⇑(volLp T) =ᵐ[trimMeasureT (μ := μ) H (natFiltration hB.measurable)]
+    fun z ↦ vol z.1 T z.2
   /-- `f(·,T)` is an Itô process: initial value, drift integral and Itô integral. -/
   fwd_ito : ∀ T t, t ≤ T → t ≤ H → fwd t T =ᵐ[μ] fun ω ↦
     fwd 0 T ω + ∫ s in Set.Ioc 0 t, drift s T ω ∂timeMeasure +
-      itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t (volLp T) ω
+      itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H t (volLp T) ω
   fwd_adapted : ∀ t T,
-    StronglyMeasurable[(natFiltration hBmeas t : MeasurableSpace Ω)] (fwd t T)
+    StronglyMeasurable[(natFiltration hB.measurable t : MeasurableSpace Ω)] (fwd t T)
   drift_meas : ∀ ω, Measurable fun p : ℝ≥0 × ℝ≥0 ↦ drift p.1 p.2 ω
   vol_meas : ∀ ω, Measurable fun p : ℝ≥0 × ℝ≥0 ↦ vol p.1 p.2 ω
   drift_integrable : ∀ T ω, IntegrableOn (fun s ↦ drift s T ω) (Set.Ioc 0 H) timeMeasure
@@ -101,8 +104,27 @@ structure HJMModel {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Measure Ω) [Is
 namespace HJMModel
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBmeas : ∀ t, Measurable (B t)} {H : ℝ≥0}
-  (M : HJMModel μ hB hBmeas H)
+  {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ} {H : ℝ≥0}
+  (M : HJMModel μ hB H)
+
+/-- The model with the forward curve and the drift written in another form. It is the same model
+(`copy_eq`). -/
+def copy (fwd drift : ℝ≥0 → ℝ≥0 → Ω → ℝ) (hfwd : fwd = M.fwd) (hdrift : drift = M.drift) :
+    HJMModel μ hB H :=
+  { M with
+    fwd := fwd
+    drift := drift
+    fwd_ito := by rw [hfwd, hdrift]; exact M.fwd_ito
+    fwd_adapted := by rw [hfwd]; exact M.fwd_adapted
+    drift_meas := by rw [hdrift]; exact M.drift_meas
+    drift_integrable := by rw [hdrift]; exact M.drift_integrable
+    fwd_integrable := by rw [hfwd]; exact M.fwd_integrable
+    shortRate_integrable := by rw [hfwd]; exact M.shortRate_integrable }
+
+lemma copy_eq (fwd drift : ℝ≥0 → ℝ≥0 → Ω → ℝ) (hfwd : fwd = M.fwd) (hdrift : drift = M.drift) :
+    M.copy fwd drift hfwd hdrift = M := by
+  subst hfwd hdrift
+  rfl
 
 /-- **The bond price** `P(t,T) = exp(-∫_t^T f(t,u) du)`. -/
 noncomputable def bond (t T : ℝ≥0) (ω : Ω) : ℝ :=

@@ -758,11 +758,11 @@ spot `S + aC`, the call contract at strike `K + bC` has `C`-derivative at zero
 theorem marketPrice_gsProxy {T H : ℝ≥0} (hTH : T ≤ H) {S K r σ : ℝ} (hS : 0 < S)
     (hK : 0 < K) (hσ : 0 < σ) (hT : 0 < (T : ℝ)) (a b : ℝ)
     {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-    {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+    {W : ℝ≥0 → Ω → ℝ} (hW : IsMeasurablePathPreBrownian W μ)
     {m : ℝ} :
     HasDerivAt
-      (fun C : ℝ ↦ MathFinLib.Contracts.BlackScholes.market μ hWmeas (S + a * C) m r σ |>.price
-        (MathFinLib.Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+      (fun C : ℝ ↦ MathFinLib.Contracts.BlackScholes.market μ hW.measurable (S + a * C) m r σ
+        |>.price (MathFinLib.Contracts.BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H)
         (MathFinLib.Contracts.europeanCall (K + b * C) T))
       (Phi (bsd1 S K r σ T) * a - rexp (-(r * T)) * Phi (bsd2 S K r σ T) * b) 0 := by
   have hpt : HasDerivAt
@@ -790,7 +790,7 @@ theorem marketPrice_gsProxy {T H : ℝ≥0} (hTH : T ≤ H) {S K r σ : ℝ} (hS
     exact inter_mem h1 h2
   filter_upwards [hmem] with C hC
   have hC' : 0 < S + a * C ∧ 0 < K + b * C := hC
-  exact MathFinLib.Contracts.BlackScholes.price_europeanCall_eq_bsCallFormula hW hWmeas hTH
+  exact MathFinLib.Contracts.BlackScholes.price_europeanCall_eq_bsCallFormula hW hTH
     hC'.1 hC'.2 hσ hT
 
 /-- **The proxy's first-order dividend sensitivity**: at the closed-form coefficients
@@ -800,23 +800,23 @@ first-order statement. -/
 theorem spotStrikeProxy_firstOrder {T H : ℝ≥0} (hTH : T ≤ H) {S K r σ t : ℝ} (hS : 0 < S)
     (hK : 0 < K) (hσ : 0 < σ) (hT : 0 < (T : ℝ))
     {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-    {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+    {W : ℝ≥0 → Ω → ℝ} (hW : IsMeasurablePathPreBrownian W μ)
     {m : ℝ} :
     HasDerivAt
-      (fun C : ℝ ↦ MathFinLib.Contracts.BlackScholes.market μ hWmeas
+      (fun C : ℝ ↦ MathFinLib.Contracts.BlackScholes.market μ hW.measurable
         (S + gsProxyCoefA S K r σ T t * C) m r σ |>.price
-        (MathFinLib.Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+        (MathFinLib.Contracts.BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H)
         (MathFinLib.Contracts.europeanCall (K + gsProxyCoefB S K r σ T t * C) T))
       (-rexp (-(r * t)) * Phi (gsD S K r σ T t)) 0 := by
   have hmp : HasDerivAt
-      (fun C : ℝ ↦ MathFinLib.Contracts.BlackScholes.market μ hWmeas
+      (fun C : ℝ ↦ MathFinLib.Contracts.BlackScholes.market μ hW.measurable
         (S + gsProxyCoefA S K r σ T t * C) m r σ |>.price
-        (MathFinLib.Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+        (MathFinLib.Contracts.BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H)
         (MathFinLib.Contracts.europeanCall (K + gsProxyCoefB S K r σ T t * C) T))
       (Phi (bsd1 S K r σ T) * gsProxyCoefA S K r σ T t
         - rexp (-(r * T)) * Phi (bsd2 S K r σ T) * gsProxyCoefB S K r σ T t) 0 :=
     marketPrice_gsProxy hTH hS hK hσ hT (gsProxyCoefA S K r σ T t)
-      (gsProxyCoefB S K r σ T t) hW hWmeas
+      (gsProxyCoefB S K r σ T t) hW
   rw [(gsProxyCoef_solve hσ hT).1] at hmp
   exact hmp
 

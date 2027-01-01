@@ -64,7 +64,7 @@ def test_run_raw_timeout_surfaces_cleanly_and_does_not_retry():
     assert len(srv.calls) == 1  # exactly one attempt — no retry-spin
 
 
-@pytest.mark.parametrize("args, budget", [([], 3.5), (["--parallel", "--timeout", "2"], 2)])
+@pytest.mark.parametrize("args, budget", [([], 3.5), (["--timeout", "2"], 2)])
 def test_cli_deadline_reaches_the_repl_and_timeout_is_not_a_proof(tmp_path, monkeypatch, capsys, args, budget):
     def spin(req, timeout):
         raise TimeoutError("no reply")
@@ -74,7 +74,7 @@ def test_cli_deadline_reaches_the_repl_and_timeout_is_not_a_proof(tmp_path, monk
     monkeypatch.setattr(LeanBackend, "is_available", lambda self: True)
     monkeypatch.setattr(cli, "LeanBackend", lambda local_project: _backend_with(server))
     config = tmp_path / "check.toml"
-    config.write_text("[orchestrator]\ndefault_timeout = 3.5\n")
+    config.write_text("[mathfinlib.lean]\ndefault_timeout = 3.5\n")
     path = tmp_path / "bench.json"
     path.write_text(json.dumps([{"id": "t", "name": "spin", "domain": "martingales",
                                  "code": {"lean": "theorem t : False := by nlinarith"}}]))

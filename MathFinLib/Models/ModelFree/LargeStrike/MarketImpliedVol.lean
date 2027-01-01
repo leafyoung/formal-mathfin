@@ -61,6 +61,8 @@ about the implied volatility of a terminal law is a statement about a market.
   `Market.IsStockPriceModel.exists_isLargeStrikeImpliedVol` state that one exists.
 * `Market.limsup_impliedVol_eq`: if the call prices decay like `exp (−ℓ · w K)`, then
   `limsup I K · √(w K) / log K = 1 / √(2 T ℓ)`.
+* `Market.tendsto_impliedVol_mul_sqrt_log_price`: if the calls are worth less than every negative
+  power of the strike, `I K · √(log (1 / C K)) / log K → 1 / √(2T)`, with `C K` the call price.
 * `Market.IsLargeStrikeImpliedVol.eventuallyEq`: two implied volatilities at large strikes agree
   eventually.
 
@@ -69,7 +71,7 @@ about the implied volatility of a terminal law is a statement about a market.
 * [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], 19.10
 * [J. Gatheral, *The Volatility Surface: A Practitioner's Guide*][Gatheral2006]
 * [Gulisashvili, *Asymptotic equivalence in Lee's moment formulas for the implied volatility and
-  Piterbarg's conjecture*][Gulisashvili2010], Sections 1 and 4
+  Piterbarg's conjecture*][Gulisashvili2010], Section 1, formula (22) in Section 2 and Section 4
 * [Lee, *The moment formula for implied volatility at extreme strikes*][Lee2004]
 
 ## Tags
@@ -169,13 +171,8 @@ theorem IsPricingMeasure.existsUnique_impliedVol (hQ : M.IsPricingMeasure T Q)
   have he : 0 < rexp (-(r * T)) := exp_pos _
   have h0 : Q {ω | 0 < M.asset () T ω} ≠ 0 := fun h ↦
     hhi (measure_mono_null (fun ω hω ↦ hK.trans hω) h)
-  -- existence and uniqueness for every price strictly inside the no-arbitrage bounds
-  have key : ∀ {S C : ℝ}, max (S - K * rexp (-(r * T))) 0 < C → C < S →
-      ∃! σ, 0 < σ ∧ bsCallFormula K r σ S T = C := fun {S C} hlo hhi ↦ by
-    obtain ⟨σ, hσ, hC, hu⟩ := MathFinLib.exists_impliedVol_of_lt hK (NNReal.coe_pos.2 hT)
-      ((le_max_right _ _).trans_lt (hlo.trans hhi)) ⟨hlo, hhi⟩
-    exact ⟨σ, ⟨hσ, hC⟩, fun σ' h ↦ hu σ' h.1 h.2⟩
-  refine key (max_lt ?_ ?_) (hQ.price_europeanCall_lt_price_pay_obs hN hnn h0 hK)
+  refine existsUnique_bsCallFormula_eq hK (NNReal.coe_pos.2 hT) (max_lt ?_ ?_)
+    (hQ.price_europeanCall_lt_price_pay_obs hN hnn h0 hK)
   · -- the call is worth more than the forward contract struck at `K`, by the put
     rw [price_pay_obs_of_numeraire_exp hN, price_europeanCall_of_numeraire_exp hN, neg_mul]
     calc rexp (-(r * T)) * ∫ ω, M.asset () T ω ∂Q - K * rexp (-(r * T))
@@ -258,5 +255,20 @@ theorem limsup_impliedVol_eq {w I : ℝ → ℝ} {ℓ : ℝ}
       ∃ᶠ K in atTop, a * rexp (-p * w K) ≤ M.price Q (europeanCall K T)) :
     limsup (fun K ↦ I K * √(w K) / Real.log K) atTop = 1 / √(2 * T * ℓ) :=
   MathFinLib.limsup_impliedVol_eq hw (NNReal.coe_pos.2 hT) hS hℓ hI hle hge
+
+/-- **The implied volatility of a market's calls against their price, at large strikes**
+(Gulisashvili's formula (22) for this regime). Let `C K` be the price of the call struck at `K` and
+paid at `T > 0`, let the asset delivered at `T` have a positive price, and let `I` be an implied
+volatility of the calls at all large strikes. If `log (1 / C K) / log K → ∞`, then
+`I K · √(log (1 / C K)) / log K → 1 / √(2T)`. This is the market reading of
+`MathFinLib.tendsto_impliedVol_mul_sqrt_log_price`; as in `Market.limsup_impliedVol_eq`, `Q` is any
+measure and `r` any rate. -/
+theorem tendsto_impliedVol_mul_sqrt_log_price {I : ℝ → ℝ} (hT : 0 < T)
+    (hS : 0 < M.price Q (.pay T (.obs () T)))
+    (hC : Tendsto (fun K ↦ Real.log (1 / M.price Q (europeanCall K T)) / Real.log K) atTop atTop)
+    (hI : M.IsLargeStrikeImpliedVol Q r T I) :
+    Tendsto (fun K ↦ I K * √(Real.log (1 / M.price Q (europeanCall K T))) / Real.log K) atTop
+      (𝓝 (1 / √(2 * T))) :=
+  MathFinLib.tendsto_impliedVol_mul_sqrt_log_price hC (NNReal.coe_pos.2 hT) hS hI
 
 end MathFinLib.Market

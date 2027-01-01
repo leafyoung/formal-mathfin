@@ -126,13 +126,13 @@ private lemma inner_simpleAssembly_iocSP (a b : ℝ≥0)
     ⟪simpleAssembly (μ := μ) (iocSP a b hF), g⟫_ℝ
       = ∫ z in Set.Ioc a b ×ˢ F, g z ∂((timeMeasure.prod μ).trim ℱ.predictable_le_prod) := by
   let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
-  rw [L2.inner_def]
+  rw [inner_eq_integral_mul]
   have h_coe := MemLp.coeFn_toLp
     (memLp_uncurry_trim (μ := μ) (iocSP a b hF))
   have h_uncurry_eq := uncurry_iocSP_eq a b hF
   have h_ae_eq : ∀ᵐ z ∂((timeMeasure.prod μ).trim ℱ.predictable_le_prod),
-      (⟪(simpleAssembly (μ := μ) (iocSP a b hF) : ℝ≥0 × Ω → ℝ) z,
-        (g : ℝ≥0 × Ω → ℝ) z⟫_ℝ : ℝ)
+      (simpleAssembly (μ := μ) (iocSP a b hF) : ℝ≥0 × Ω → ℝ) z *
+        (g : ℝ≥0 × Ω → ℝ) z
         = (Set.Ioc a b ×ˢ F).indicator (fun z ↦ (g : ℝ≥0 × Ω → ℝ) z) z := by
     filter_upwards [h_coe] with z hz
     have hSA_eq :
@@ -142,11 +142,9 @@ private lemma inner_simpleAssembly_iocSP (a b : ℝ≥0)
           = Function.uncurry ⇑(iocSP a b hF) z := hz
         _ = (Set.Ioc a b ×ˢ F).indicator (fun _ ↦ (1 : ℝ)) z := by rw [h_uncurry_eq]
     rw [hSA_eq]
-    change (g : ℝ≥0 × Ω → ℝ) z * (Set.Ioc a b ×ˢ F).indicator (fun _ ↦ (1 : ℝ)) z
-        = (Set.Ioc a b ×ˢ F).indicator (fun z ↦ (g : ℝ≥0 × Ω → ℝ) z) z
     by_cases hz_in : z ∈ Set.Ioc a b ×ˢ F
-    · rw [Set.indicator_of_mem hz_in, Set.indicator_of_mem hz_in, mul_one]
-    · rw [Set.indicator_of_notMem hz_in, Set.indicator_of_notMem hz_in, mul_zero]
+    · rw [Set.indicator_of_mem hz_in, Set.indicator_of_mem hz_in, one_mul]
+    · rw [Set.indicator_of_notMem hz_in, Set.indicator_of_notMem hz_in, zero_mul]
   rw [integral_congr_ae h_ae_eq]
   exact integral_indicator
     (MeasureTheory.measurableSet_predictable_Ioc_prod

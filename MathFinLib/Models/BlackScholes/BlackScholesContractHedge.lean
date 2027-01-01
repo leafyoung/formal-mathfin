@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -61,7 +61,7 @@ theorem measurable_pathAssets_natFiltration {B : ℝ≥0 → Ω → ℝ} (hBmeas
 by the discounted terminal price, which is square-integrable by the lognormal second moment
 (`memLp_two_bsTerminal`). -/
 theorem memLp_two_europeanCall_pathPV {μ : Measure Ω} [IsProbabilityMeasure μ]
-    {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t))
+    {B : ℝ≥0 → Ω → ℝ} (hB : IsMeasurablePathPreBrownian B μ)
     {T : ℝ≥0} (hT : 0 < (T : ℝ)) {S_0 K r σ : ℝ} (hS₀ : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) :
     MemLp (fun ω ↦ (europeanCall K T).pathPV (fun u ↦ Real.exp (-r * u))
       (scenarioAt (pathAssets S_0 r σ B) ω)) 2 μ := by
@@ -73,15 +73,15 @@ theorem memLp_two_europeanCall_pathPV {μ : Measure Ω} [IsProbabilityMeasure μ
       scenarioAt]
   have hZ : HasLaw (fun ω ↦ B T ω / Real.sqrt T) (gaussianReal 0 1) μ := by
     have hyp : BSCallHyp μ S_0 K r σ T (fun ω ↦ B T ω / Real.sqrt T) := by
-      simpa using BSCallHyp.of_isPreBrownian μ B hB hS₀ hK hσ hT
+      simpa using BSCallHyp.of_isPreBrownian μ B hB.toIsPreBrownianReal hS₀ hK hσ hT
     exact hyp.Z_law
   have hmemS : MemLp (fun ω ↦ pathAssets S_0 r σ B () T ω) 2 μ := by
     simp only [pathAssets_eq_bsTerminal B hT]
     exact memLp_two_bsTerminal hZ S_0 r σ T
   have hmeas := Contract.measurable_pathPV hfix (D := fun u _ ↦ Real.exp (-r * u))
     (fun _ ↦ measurable_const) (X := pathAssets S_0 r σ B)
-    (fun i t ↦ (measurable_pathAssets_natFiltration hBmeas S_0 r σ i t).mono
-      ((natFiltration hBmeas).le t) le_rfl)
+    (fun i t ↦ (measurable_pathAssets_natFiltration hB.measurable S_0 r σ i t).mono
+      ((natFiltration hB.measurable).le t) le_rfl)
   refine MemLp.of_le (g := fun ω ↦ Real.exp (-r * T) * pathAssets S_0 r σ B () T ω)
     (hmemS.const_mul _) hmeas.aestronglyMeasurable (.of_forall fun ω ↦ ?_)
   have hS : 0 ≤ pathAssets S_0 r σ B () T ω := pathAssets_nonneg B hS₀.le r σ T ω

@@ -5,6 +5,7 @@ Authors: Yang Ye
 -/
 module
 
+public import MathFinLib.Models.StochVol.GJRGarch
 public import MathFinLib.Risk.GaussianValueAtRisk
 public import Mathlib.Analysis.Matrix.PosDef
 
@@ -41,6 +42,9 @@ deterministic function of its supplied inputs.
   `ω/(1 − α − β)`, for `α, β ≥ 0` with `α + β < 1`.
 * `archVar_valueAtRisk`: the value-at-risk one day ahead under ARCH(m);
   `archVar_one_eq_garchVar`: ARCH(1) is GARCH(1,1) at `β = 0`.
+* `condVariance_eq_garchVar`: the GJR-GARCH variance without its leverage term is GARCH(1,1);
+  `integral_condVariance_eq_garchForecast`: without that term, and for independent standard normal
+  shocks, its mean is the multi-step forecast.
 * `exp_garchLogLik`: the exponential of the log-likelihood is the product of the conditional
   Gaussian densities, when the variances on the window are positive.
 * `dotProduct_ewmaCov_mulVec`: the portfolio variance under the EWMA covariance matrix is the
@@ -109,6 +113,17 @@ noncomputable def garchVar (r2 : ℕ → ℝ) (om al be v0 : ℝ) : ℕ → ℝ
   | 0 => v0
   | t + 1 => om + al * r2 t + be * garchVar r2 om al be v0 t
 
+/-- **GJR-GARCH without the leverage term is GARCH(1,1).** When `β₃ = 0` the variance
+`GJRGarch.condVariance` is the GARCH(1,1) recursion with `ω = β₀`, `α = β₂` and `β = β₁`, read on
+the squared innovations `h_t e_t²`. -/
+theorem condVariance_eq_garchVar (m : GJRGarch) (h : m.β₃ = 0) (e : ℕ → ℝ) (t : ℕ) :
+    m.condVariance e t = garchVar (fun s ↦ m.condVariance e s * e s ^ 2) m.β₀ m.β₂ m.β₁ m.h₁ t := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [garchVar, ← ih, GJRGarch.condVariance, GJRGarch.varianceFactor, h]
+    ring
+
 /-- The GARCH(1,1) multi-step variance forecast from the current variance `v`: the one-step
 recursion with the unknown future squared return replaced by the forecast itself,
 `fₙ₊₁ = ω + (α + β) fₙ`. The recurrence supplies `fₙ` as a deterministic forecast.
@@ -117,6 +132,22 @@ For `α + β ≠ 1` its fixed point is `ω/(1 − α − β)`, which the forecas
 noncomputable def garchForecast (om al be v : ℝ) : ℕ → ℝ
   | 0 => v
   | n + 1 => om + (al + be) * garchForecast om al be v n
+
+/-- **The multi-step forecast is the mean of the variance without the leverage term.** Let the
+measurable shocks `ε t` be independent and standard normal under the probability measure `P`. When
+`β₃ = 0` the mean under `P` of the variance `GJRGarch.condVariance` at `t` is the `t`-step
+GARCH(1,1) forecast from `h₁`. -/
+theorem integral_condVariance_eq_garchForecast [IsProbabilityMeasure P] (m : GJRGarch)
+    (h : m.β₃ = 0) {ε : ℕ → Ω → ℝ} (hε : ∀ t, Measurable (ε t)) (hind : iIndepFun ε P)
+    (hlaw : ∀ t, HasLaw (ε t) (gaussianReal 0 1) P) (t : ℕ) :
+    ∫ ω, m.condVariance (ε · ω) t ∂P = garchForecast m.β₀ m.β₂ m.β₁ m.h₁ t := by
+  induction t with
+  | zero => simp [GJRGarch.condVariance, garchForecast]
+  | succ t ih =>
+    have := m.integral_condVariance_succ (lam := 0) hε hind hlaw t.lt_succ_self
+    rw [GJRGarch.pricingMeasure_zero, m.persistence_zero, h, ih] at this
+    rw [this, garchForecast]
+    ring
 
 /-- The GARCH(1,1) recursion unrolls geometrically in `β`: the initial variance carries weight
 `βᵗ`, the constant `ω` is multiplied by the truncated geometric series, and the squared return

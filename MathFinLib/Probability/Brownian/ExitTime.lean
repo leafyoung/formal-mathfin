@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho, axknxla
+Authors: Raphael Coelho, axknxla, Yang Ye
 -/
 module
 
@@ -41,6 +41,9 @@ times for any filtration (`isStoppingTime_hittingAfter_of_isClosed`).
   it stayed inside up to `T`.
 * `exitCap_mono`: the exit time grows with the horizon and with the set.
 * `exists_forall_le_exitCap_ball`: the exit times from large balls pass every fixed time.
+* `coe_exitCap_le_hittingAfter`, `exists_hittingAfter_eq`: the exits of a path from `(0, n)` come
+  before its first passage of zero and, if they stay bounded and it starts at or above zero, are
+  that passage time from some `n` on.
 * `measurableSet_forall_mem_of_isOpen`: for such a process and an open set `V`, the event
   `{X_s ∈ V for all s ≤ t}` is known at time `t`.
 * `isStoppingTime_exitTime_of_measurable`, `isLocalizingSequence_exitTime_of_measurable`: the exit
@@ -173,6 +176,43 @@ theorem exists_forall_le_exitCap_ball {E : Type*} [SeminormedAddCommGroup E] {X 
     mem_ball_zero_iff.2 ((hC s ⟨zero_le, hs⟩).trans_lt hr)⟩
 
 end ExitCap
+
+/-! ### The exits from `(0, n)` and the first passage of zero -/
+
+/-- The exit from `(0, n)`, capped at `T`, is not later than the first passage of zero. -/
+theorem coe_exitCap_le_hittingAfter (T : ℝ≥0) (Z : ℝ≥0 → Ω → ℝ) (n : ℝ) (ω : Ω) :
+    (exitCap T Z (Set.Ioo 0 n) ω : WithTop ℝ≥0) ≤ hittingAfter Z {0} 0 ω := by
+  rw [coe_exitCap]
+  exact (min_le_right _ _).trans
+    (hittingAfter_apply_anti Z 0 ω fun x (hx : x = 0) h ↦ h.1.ne' hx)
+
+/-- If the exits of a continuous path from `(0, n)`, capped at `n`, stay bounded as `n` grows and
+the path starts at or above zero, it reaches zero, and they are the passage time from some `n`
+on. -/
+theorem exists_hittingAfter_eq {Z : ℝ≥0 → Ω → ℝ} {ω : Ω} (hc : Continuous fun t ↦ Z t ω)
+    (h0 : 0 ≤ Z 0 ω) (hb : ⨆ n : ℕ, (exitCap n Z (Set.Ioo 0 (n : ℝ)) ω : ℝ≥0∞) ≠ ∞) :
+    ∃ t : ℝ≥0, hittingAfter Z {0} 0 ω = t ∧
+      ∀ᶠ n : ℕ in atTop, exitCap n Z (Set.Ioo 0 (n : ℝ)) ω = t := by
+  set M := (⨆ n : ℕ, (exitCap n Z (Set.Ioo 0 (n : ℝ)) ω : ℝ≥0∞)).toNNReal
+  have hM (n : ℕ) : exitCap n Z (Set.Ioo 0 (n : ℝ)) ω ≤ M := by
+    rw [← ENNReal.coe_le_coe, ENNReal.coe_toNNReal hb]
+    exact le_iSup (fun n : ℕ ↦ (exitCap n Z (Set.Ioo 0 (n : ℝ)) ω : ℝ≥0∞)) n
+  obtain ⟨R, hR⟩ := (isCompact_Icc (a := 0) (b := M)).exists_bound_of_continuousOn hc.continuousOn
+  have hev : ∀ᶠ n : ℕ in atTop, (exitCap n Z (Set.Ioo 0 (n : ℝ)) ω : WithTop ℝ≥0)
+      = hittingAfter Z {0} 0 ω := by
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_gt_atTop M,
+      tendsto_natCast_atTop_atTop.eventually_gt_atTop R] with n h1 h2
+    have h3 : 0 ≤ Z (exitCap n Z (Set.Ioo 0 (n : ℝ)) ω) ω :=
+      mem_of_le_exitCap (K := Set.Ici 0) hc isClosed_Ici
+        (fun x (hx : x ∈ Set.Ioo _ _) ↦ hx.1.le) h0 le_rfl
+    have h4 : Z (exitCap n Z (Set.Ioo 0 (n : ℝ)) ω) ω = 0 := by
+      rcases exitCap_cases (T := (n : ℝ≥0)) (V := Set.Ioo 0 (n : ℝ)) isOpen_Ioo hc with h | h
+      · exact absurd (h.1 ▸ hM n) h1.not_ge
+      · exact (h3.eq_or_lt.resolve_right fun h5 ↦
+          h ⟨h5, ((le_abs_self _).trans (hR _ ⟨zero_le, hM n⟩)).trans_lt h2⟩).symm
+    exact (coe_exitCap_le_hittingAfter n Z n ω).antisymm (hittingAfter_le_of_mem zero_le h4)
+  obtain ⟨N, hN⟩ := hev.exists
+  exact ⟨_, hN.symm, hev.mono fun n hn ↦ WithTop.coe_injective (hn.trans hN.symm)⟩
 
 section ExitRule
 

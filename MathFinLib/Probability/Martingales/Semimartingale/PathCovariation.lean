@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Yang Ye
 -/
 module
 
 public import MathFinLib.Probability.Martingales.Semimartingale.CadlagGrid
 public import MathFinLib.Probability.Martingales.Semimartingale.ElementaryIntegral
+public import MathFinLib.Probability.Martingales.Semimartingale.QuadraticCovariation
 public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
 public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import Mathlib.Order.Interval.Set.Union
@@ -681,6 +682,25 @@ theorem sub_leftLim_eq (hs0 : 0 < s) (hs : s ≤ T)
   exact sub_eq_zero.1 (abs_nonpos_iff.1 h3)
 
 end HasCovariationAlong
+
+/-- A path whose coordinates are continuous and of bounded variation on `[0, T]` has covariation
+zero along all grids whose steps tend to `0`. -/
+theorem hasCovariationAlong_zero_of_boundedVariationOn {g : ℕ → ℕ → ℝ≥0} {n : ℕ → ℕ}
+    (hg : IsGridSequence g n) {T : ℝ≥0} {z : ℝ≥0 → ι → ℝ} (hz : ∀ i, ContinuousOn (z · i) (Icc 0 T))
+    (hv : ∀ i, BoundedVariationOn (z · i) (Icc 0 T)) : HasCovariationAlong g n T z 0 := by
+  -- the paths stopped at `T` have no jumps
+  have hm : MapsTo (fun r : ℝ≥0 ↦ min r T) univ (Icc 0 T) := fun _ _ ↦ ⟨zero_le, min_le_right _ _⟩
+  have hc (i : ι) : Continuous fun r ↦ z (min r T) i := continuousOn_univ.1
+    ((hz i).comp (by fun_prop) hm)
+  have hb (i : ι) : LocallyBoundedVariationOn (fun r ↦ z (min r T) i) univ :=
+    BoundedVariationOn.locallyBoundedVariationOn (ne_top_of_le_ne_top (hv i)
+      (eVariationOn.comp_le_of_monotoneOn (z · i) _ (fun _ _ _ _ h ↦ min_le_min_right _ h) hm))
+  refine ⟨fun i j s hs ↦ ?_, fun i t _ ↦ continuousWithinAt_const⟩
+  have h := (tendsto_pathProductSum_of_boundedVariation (hc j).isCadlag (hb i)
+    (hc i).isCadlag.isRightContinuous hg s).2
+  simp only [(hc _).continuousWithinAt.leftLim_eq, sub_self, mul_zero, tsum_zero] at h
+  refine h.congr fun m ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  simp only [cellProduct, min_assoc, min_eq_left hs]
 
 end Covariation
 

@@ -65,10 +65,10 @@ noncomputable abbrev discount (hB : IsPreBrownianReal B μ) : ℝ≥0 → Ω →
 
 /-- The observed bonds: underlying `i` at time `t` is the price at `t` of the bond maturing at
 `i + 1`. -/
-noncomputable abbrev bonds (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s)) (i : ℕ)
+noncomputable abbrev bonds (hB : IsMeasurablePathPreBrownian B μ) (i : ℕ)
     (t : ℝ≥0) : Ω → ℝ :=
-  bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable) (discount hB) t
-    ((i : ℝ≥0) + 1)
+  bondPrice μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable)
+    (discount hB.toIsPreBrownianReal) t ((i : ℝ≥0) + 1)
 
 /-- The one-into-four payer swaption at 3 %. -/
 noncomputable abbrev swaption : Contract ℕ := payerSwaption id 1 4 1 (3 / 100)
@@ -84,11 +84,12 @@ theorem critical_rate : ∃! r : ℝ, ∑ i ∈ Finset.Icc 1 4, coupon i * strik
     (by norm_num)
 
 /-- **The swaption is four bond puts**, `3 %` of each of the first three and `103 %` of the last. -/
-theorem swaption_eq_four_puts (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s)) {r : ℝ}
+theorem swaption_eq_four_puts (hB : IsMeasurablePathPreBrownian B μ) {r : ℝ}
     (hr : ∑ i ∈ Finset.Icc 1 4, coupon i * strike i r = 1) :
-    swaption.value μ (discount hB) (bonds hB hBm)
-      = ∑ i ∈ Finset.Icc 1 4, coupon i * (put i r).value μ (discount hB) (bonds hB hBm) :=
-  value_payerSwaption_hullWhite hB hBm continuous_const _ _ _ (by norm_num) (by norm_num)
+    swaption.value μ (discount hB.toIsPreBrownianReal) (bonds hB)
+      = ∑ i ∈ Finset.Icc 1 4, coupon i * (put i r).value μ (discount hB.toIsPreBrownianReal)
+      (bonds hB) :=
+  value_payerSwaption_hullWhite hB continuous_const _ _ _ (by norm_num) (by norm_num)
     (fun _ hi ↦ lt_add_of_pos_left 1 (Nat.cast_pos.2 (Finset.mem_Icc.1 hi).1))
     (fun _ _ ↦ ae_of_all _ fun _ ↦ rfl) (by norm_num) hr
 
@@ -104,73 +105,81 @@ theorem last_strike_lt {r : ℝ} (hr : ∑ i ∈ Finset.Icc 1 4, coupon i * stri
   norm_num at hr
   linarith [hpos 1, hpos 2, hpos 3]
 
-private lemma hasBondPrice (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s)) (i : ℕ) :
-    HasBondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable) (discount hB)
-      (bonds hB hBm) i 1 ((i : ℝ≥0) + 1) :=
-  ⟨fun _ ↦ Real.exp_pos _, integrable_shortRateDiscount_hullWhite hB _ _ _ _ _ _,
-    ae_of_all _ fun _ ↦ rfl⟩
+private lemma hasBondPrice (hB : IsMeasurablePathPreBrownian B μ) (i : ℕ) :
+    HasBondPrice μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable)
+      (discount hB.toIsPreBrownianReal) (bonds hB) i 1 ((i : ℝ≥0) + 1) :=
+  ⟨fun _ ↦ Real.exp_pos _, integrable_shortRateDiscount_hullWhite hB.toIsPreBrownianReal _ _ _ _ _
+    _, ae_of_all _ fun _ ↦ rfl⟩
 
 /-- Each put of the decomposition lies between the forward value `X P(0,1) − P(0,i+1)` and the
 discounted strike `X P(0,1)`. -/
-private lemma put_bounds (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s)) {i : ℕ}
+private lemma put_bounds (hB : IsMeasurablePathPreBrownian B μ) {i : ℕ}
     (hi : i ∈ Finset.Icc 1 4) (r : ℝ) :
-    strike i r * zeroCurve μ (discount hB) 1 - zeroCurve μ (discount hB) ((i : ℝ≥0) + 1)
-        ≤ (put i r).value μ (discount hB) (bonds hB hBm)
-      ∧ (put i r).value μ (discount hB) (bonds hB hBm)
-        ≤ strike i r * zeroCurve μ (discount hB) 1 := by
-  have h := hasBondPrice hB hBm i
-  have hD : Integrable (discount hB 1) μ := integrable_shortRateDiscount_hullWhite hB _ _ _ _ _ _
-  have hX : ∀ᵐ ω ∂μ, 0 ≤ bonds hB hBm i 1 ω :=
-    (bondPrice_hullWhite hB hBm continuous_const (1 / 10) (1 / 100) (3 / 100) (by norm_num)
+    strike i r * zeroCurve μ (discount hB.toIsPreBrownianReal) 1 - zeroCurve μ
+        (discount hB.toIsPreBrownianReal) ((i : ℝ≥0) + 1)
+        ≤ (put i r).value μ (discount hB.toIsPreBrownianReal) (bonds hB)
+      ∧ (put i r).value μ (discount hB.toIsPreBrownianReal) (bonds hB)
+        ≤ strike i r * zeroCurve μ (discount hB.toIsPreBrownianReal) 1 := by
+  have h := hasBondPrice hB i
+  have hD : Integrable (discount hB.toIsPreBrownianReal 1) μ :=
+    integrable_shortRateDiscount_hullWhite hB.toIsPreBrownianReal _ _ _ _ _ _
+  have hX : ∀ᵐ ω ∂μ, 0 ≤ bonds hB i 1 ω :=
+    (bondPrice_hullWhite hB continuous_const (1 / 10) (1 / 100) (3 / 100) (by norm_num)
       (lt_add_of_pos_left 1 (Nat.cast_pos.2 (Finset.mem_Icc.1 hi).1)).le).mono fun ω hω ↦ by
         rw [bonds, hω]
         exact (mul_pos (Real.exp_pos _) (Real.exp_pos _)).le
   have hk : 0 ≤ strike i r := (hullWhiteBondOfRate_pos _ _ _ _ _ _).le
-  have hput : (put i r).value μ (discount hB) (bonds hB hBm)
-      = ∫ ω, discount hB 1 ω * max (strike i r - bonds hB hBm i 1 ω) 0 ∂μ := by
+  have hput : (put i r).value μ (discount hB.toIsPreBrownianReal) (bonds hB)
+      = ∫ ω, discount hB.toIsPreBrownianReal 1 ω * max (strike i r - bonds hB i 1 ω) 0 ∂μ := by
     simp [bondPut, Contract.value_pay, Payoff.eval, scenarioAt]
   have hint := h.integrable_discount_mul_bondPut hD hX hk
-  have hZ : zeroCurve μ (discount hB) 1 = ∫ ω, discount hB 1 ω ∂μ := rfl
+  have hZ : zeroCurve μ (discount hB.toIsPreBrownianReal) 1 = ∫ ω, discount hB.toIsPreBrownianReal 1
+    ω ∂μ := rfl
   rw [hput, hZ, ← h.integral_discount, ← integral_const_mul]
   constructor
   · rw [← integral_sub (hD.const_mul _) h.integrable_discount_mul]
     refine integral_mono ((hD.const_mul _).sub h.integrable_discount_mul) hint fun ω ↦ ?_
-    calc strike i r * discount hB 1 ω - discount hB 1 ω * bonds hB hBm i 1 ω
-        = discount hB 1 ω * (strike i r - bonds hB hBm i 1 ω) := by ring
+    calc strike i r * discount hB.toIsPreBrownianReal 1 ω - discount hB.toIsPreBrownianReal 1 ω *
+        bonds hB i 1 ω
+        = discount hB.toIsPreBrownianReal 1 ω * (strike i r - bonds hB i 1 ω) := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_left (le_max_left _ _) (Real.exp_pos _).le
   · refine integral_mono_ae hint (hD.const_mul _) (hX.mono fun ω hω ↦ ?_)
-    calc discount hB 1 ω * max (strike i r - bonds hB hBm i 1 ω) 0
-        ≤ discount hB 1 ω * strike i r :=
+    calc discount hB.toIsPreBrownianReal 1 ω * max (strike i r - bonds hB i 1 ω) 0
+        ≤ discount hB.toIsPreBrownianReal 1 ω * strike i r :=
           mul_le_mul_of_nonneg_left (max_le (sub_le_self _ hω) hk) (Real.exp_pos _).le
-      _ = strike i r * discount hB 1 ω := mul_comm _ _
+      _ = strike i r * discount hB.toIsPreBrownianReal 1 ω := mul_comm _ _
 
 /-- **The swaption is worth at least the forward swap**: the value at `0` of receiving the floating
 leg and paying 3 % from year one, `P(0,1) − ∑ cᵢ P(0, i+1)`. -/
-theorem forward_swap_le_swaption (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s)) :
-    zeroCurve μ (discount hB) 1
-        - ∑ i ∈ Finset.Icc 1 4, coupon i * zeroCurve μ (discount hB) ((i : ℝ≥0) + 1)
-      ≤ swaption.value μ (discount hB) (bonds hB hBm) := by
+theorem forward_swap_le_swaption (hB : IsMeasurablePathPreBrownian B μ) :
+    zeroCurve μ (discount hB.toIsPreBrownianReal) 1
+        - ∑ i ∈ Finset.Icc 1 4, coupon i * zeroCurve μ (discount hB.toIsPreBrownianReal)
+        ((i : ℝ≥0) + 1)
+      ≤ swaption.value μ (discount hB.toIsPreBrownianReal) (bonds hB) := by
   obtain ⟨r, hr, -⟩ := critical_rate
-  have e : zeroCurve μ (discount hB) 1
-        - ∑ i ∈ Finset.Icc 1 4, coupon i * zeroCurve μ (discount hB) ((i : ℝ≥0) + 1)
-      = ∑ i ∈ Finset.Icc 1 4, coupon i * (strike i r * zeroCurve μ (discount hB) 1
-          - zeroCurve μ (discount hB) ((i : ℝ≥0) + 1)) := by
+  have e : zeroCurve μ (discount hB.toIsPreBrownianReal) 1
+        - ∑ i ∈ Finset.Icc 1 4, coupon i * zeroCurve μ (discount hB.toIsPreBrownianReal)
+        ((i : ℝ≥0) + 1)
+      = ∑ i ∈ Finset.Icc 1 4, coupon i * (strike i r * zeroCurve μ (discount hB.toIsPreBrownianReal)
+          1 - zeroCurve μ (discount hB.toIsPreBrownianReal) ((i : ℝ≥0) + 1)) := by
     simp only [mul_sub, Finset.sum_sub_distrib, ← mul_assoc, ← Finset.sum_mul, hr, one_mul]
-  rw [e, swaption_eq_four_puts hB hBm hr]
-  exact Finset.sum_le_sum fun i hi ↦ mul_le_mul_of_nonneg_left (put_bounds hB hBm hi r).1
+  rw [e, swaption_eq_four_puts hB hr]
+  exact Finset.sum_le_sum fun i hi ↦ mul_le_mul_of_nonneg_left (put_bounds hB hi r).1
     (swaptionCoupon_nonneg (by norm_num) _ _)
 
 /-- **The swaption is worth at most the one-year zero-coupon bond**: the four discounted strikes,
 weighted by the coupons, add up to it. -/
-theorem swaption_le_one_year_bond (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s)) :
-    swaption.value μ (discount hB) (bonds hB hBm) ≤ zeroCurve μ (discount hB) 1 := by
+theorem swaption_le_one_year_bond (hB : IsMeasurablePathPreBrownian B μ) :
+    swaption.value μ (discount hB.toIsPreBrownianReal) (bonds hB) ≤ zeroCurve μ
+    (discount hB.toIsPreBrownianReal) 1 := by
   obtain ⟨r, hr, -⟩ := critical_rate
-  have e : zeroCurve μ (discount hB) 1
-      = ∑ i ∈ Finset.Icc 1 4, coupon i * (strike i r * zeroCurve μ (discount hB) 1) := by
+  have e : zeroCurve μ (discount hB.toIsPreBrownianReal) 1
+      = ∑ i ∈ Finset.Icc 1 4, coupon i * (strike i r * zeroCurve μ (discount hB.toIsPreBrownianReal)
+      1) := by
     simp only [← mul_assoc, ← Finset.sum_mul, hr, one_mul]
-  rw [swaption_eq_four_puts hB hBm hr]
+  rw [swaption_eq_four_puts hB hr]
   conv_rhs => rw [e]
-  exact Finset.sum_le_sum fun i hi ↦ mul_le_mul_of_nonneg_left (put_bounds hB hBm hi r).2
+  exact Finset.sum_le_sum fun i hi ↦ mul_le_mul_of_nonneg_left (put_bounds hB hi r).2
     (swaptionCoupon_nonneg (by norm_num) _ _)
 
 end MathFinLib.Examples.OneIntoFourSwaption

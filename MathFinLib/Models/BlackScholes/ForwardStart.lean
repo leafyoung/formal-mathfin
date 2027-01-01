@@ -239,22 +239,22 @@ asset as the risk-neutral path (`value_physical_eq_riskNeutral`), and that value
 spot, strike multiple and volatility), with the reset date `t₁` strictly between now and the
 maturity `T` and a Girsanov horizon covering the maturity. -/
 theorem price_forwardStartCall_constGirsanovMeasure {μ : Measure Ω} [IsProbabilityMeasure μ]
-    {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+    {W : ℝ≥0 → Ω → ℝ} (hW : IsMeasurablePathPreBrownian W μ)
     {S_0 m r σ α : ℝ} {t₁ T H : ℝ≥0} (hTH : T ≤ H) (hS₀ : 0 < S_0)
     (hα : 0 < α) (hσ : 0 < σ) (ht₁ : 0 < (t₁ : ℝ)) (hτ : (t₁ : ℝ) < (T : ℝ)) :
-    (market μ hWmeas S_0 m r σ).price (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+    (market μ hW.measurable S_0 m r σ).price (constGirsanovMeasure hW ((m - r) / σ) H)
         (forwardStartCall α t₁ T)
       = S_0 * bsCallFormula α r σ 1 ((T : ℝ) - (t₁ : ℝ)) := by
-  have hQ : IsProbabilityMeasure (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) :=
-    constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
+  have hQ : IsProbabilityMeasure (constGirsanovMeasure hW ((m - r) / σ) H) :=
+    constGirsanovMeasure_isProbabilityMeasure hW ((m - r) / σ) H
   have hfix : (forwardStartCall α t₁ T).FixedDated := by
     simp [forwardStartCall, Contract.FixedDated]
   have ht₁H : t₁ ≤ H := by exact_mod_cast hτ.le.trans hTH
   have hval : (forwardStartCall α t₁ T).value
-      (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (fun t _ ↦ Real.exp (-r * t))
+      (constGirsanovMeasure hW ((m - r) / σ) H) (fun t _ ↦ Real.exp (-r * t))
       (pathAssets S_0 r σ (girsanovDriver W ((m - r) / σ) H))
       = (forwardStartCall α t₁ T).value
-          (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+          (constGirsanovMeasure hW ((m - r) / σ) H)
           (fun _ _ ↦ Real.exp (-(r * (T : ℝ))))
           (pathAssets S_0 r σ (girsanovDriver W ((m - r) / σ) H)) := by
     simp only [Contract.value_eq_integral]
@@ -262,12 +262,12 @@ theorem price_forwardStartCall_constGirsanovMeasure {μ : Measure Ω} [IsProbabi
       (fun t ht ↦ ?_) fun _ _ ↦ rfl)
     obtain rfl : t = T := by simpa [forwardStartCall, Contract.dates] using ht
     rw [neg_mul]
-  rw [price_market, value_physical_eq_riskNeutral hW hWmeas hσ.ne' H _ hfix fun p hp ↦ by
+  rw [price_market, value_physical_eq_riskNeutral hW hσ.ne' H _ hfix fun p hp ↦ by
     simp only [forwardStartCall, Contract.obsList, Payoff.obsList, List.append_nil,
       List.nil_append, List.mem_append, List.mem_singleton] at hp
     rcases hp with rfl | rfl <;> assumption, hval]
-  exact value_forwardStartCall (isFilteredPreBrownian_girsanovDriver hW hWmeas
-    (hW.isFilteredPreBrownian hWmeas) ((m - r) / σ) H)
+  exact value_forwardStartCall (isFilteredPreBrownian_girsanovDriver hW
+    hW.isFilteredPreBrownian_natural ((m - r) / σ) H)
     hS₀ hα hσ ht₁ hτ
 
 end MathFinLib.Contracts.BlackScholes

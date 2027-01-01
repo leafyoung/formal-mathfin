@@ -410,6 +410,37 @@ private def onTimes (𝓕 : Filtration ℝ≥0 m) (D : Set ℝ≥0) : Filtration
 
 variable {D : Set ℝ≥0} {U : ℕ → ℝ≥0 → Ω → ℝ} {c : ℝ}
 
+/-- Uniformly bounded means of integrable, nonnegative slices over countably many dates
+suffice for a single sequence of forward convex combinations converging simultaneously at
+all the dates. The dates need not have a finite upper bound. -/
+theorem exists_convexHull_tendsto_on_countable_times
+    {P : Measure Ω} [IsFiniteMeasure P] {D : Set ℝ≥0}
+    {U : ℕ → ℝ≥0 → Ω → ℝ} {C : ℝ} (hD : D.Countable)
+    (hmU : ∀ n (d : D), Measurable (U n d)) (hi : ∀ n (d : D), Integrable (U n d) P)
+    (h0 : ∀ n (d : D), 0 ≤ᵐ[P] U n d) (hC : ∀ n (d : D), ∫ ω, U n d ω ∂P ≤ C) :
+    ∃ (g : ℕ → Ω × D → ℝ) (W : Ω × D → ℝ),
+      (∀ n, g n ∈ convexHull ℝ (range fun k ↦ fun z : Ω × D ↦ U (n + k) z.2 z.1)) ∧
+      ∀ᵐ ω ∂P, ∀ d, Tendsto (fun n ↦ g n (ω, d)) atTop (𝓝 (W (ω, d))) := by
+  have : Countable D := hD.to_subtype
+  set ν : Measure D := (Measure.count : Measure D).toFinite with hν
+  let f (n : ℕ) (z : Ω × D) : ℝ := U n z.2 z.1
+  have hm (n : ℕ) : Measurable (f n) := measurable_from_prod_countable_left (hmU n)
+  have hint (n : ℕ) : Integrable (f n) (P.prod ν) := by
+    refine (integrable_prod_iff' (hm n).aestronglyMeasurable).2 ⟨.of_forall (hi n),
+      .of_bound (measurable_of_countable _).aestronglyMeasurable C (.of_forall fun d ↦ ?_)⟩
+    rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _),
+      integral_congr_ae ((h0 n d).mono fun ω h ↦ Real.norm_of_nonneg h)]
+    exact hC n d
+  have hpos (n : ℕ) : 0 ≤ᵐ[P.prod ν] f n :=
+    (Measure.ae_prod_iff_ae_ae (measurableSet_le measurable_const (hm n))).2
+      ((ae_all_iff.2 (h0 n)).mono fun ω h ↦ .of_forall h)
+  have hbound (n : ℕ) : ∫ z, f n z ∂(P.prod ν) ≤ ν.real univ * C := by
+    rw [integral_prod_symm _ (hint n), ← smul_eq_mul, ← integral_const]
+    exact integral_mono (hint n).integral_prod_right (integrable_const _) (hC n)
+  obtain ⟨g, W, hg, -, -, h⟩ := exists_convexHull_tendsto_ae_of_integral_le hpos hint hbound
+  refine ⟨g, W, hg, (Measure.ae_ae_of_ae_prod h).mono fun ω hω ↦ ?_⟩
+  rwa [hν, ae_toFinite, Measure.ae_count_iff] at hω
+
 /-- Let `U n` be supermartingales up to `T` with the same initial value and a common lower bound
 `-c`. Then some forward convex combinations of the functions `U n + c` converge almost surely at all
 times of a countable set `D ⊆ [0, T]`. -/
@@ -419,42 +450,27 @@ theorem exists_convexHull_tendsto_of_supermartingale [IsProbabilityMeasure Q] (h
     ∃ (g : ℕ → Ω × D → ℝ) (W : Ω × D → ℝ),
       (∀ n, g n ∈ convexHull ℝ (range fun k ↦ fun z : Ω × D ↦ U (n + k) z.2 z.1 + c)) ∧
       ∀ᵐ ω ∂Q, ∀ d, Tendsto (fun n ↦ g n (ω, d)) atTop (𝓝 (W (ω, d))) := by
-  have : Countable D := hD.to_subtype
-  set ν : Measure D := (Measure.count : Measure D).toFinite with hν
-  set f : ℕ → Ω × D → ℝ := fun n z ↦ U n z.2 z.1 + c with hf
-  have hi (n) (d : D) : Integrable (U n d) Q ∧ ∫ ω, U n d ω ∂Q ≤ ∫ ω, U n 0 ω ∂Q := by
-    have h1 := (hU n).integrable d
-    have h2 := (hU n).setIntegral_le (zero_le (a := (d : ℝ≥0))) MeasurableSet.univ
-    simp only [min_eq_left (hDT d d.2), min_eq_left (zero_le (a := T)), setIntegral_univ] at h1 h2
-    exact ⟨h1, h2⟩
-  have hm (n) : Measurable (f n) := measurable_from_prod_countable_left fun d ↦ by
+  refine exists_convexHull_tendsto_on_countable_times
+    (U := fun n d ω ↦ U n d ω + c) (C := (∫ ω, V 0 ω ∂Q) + c) hD ?_ ?_ ?_ ?_
+  · intro n d
     have h := (hU n).stronglyAdapted d
     simp only [min_eq_left (hDT d d.2)] at h
     exact (h.mono (𝓕.le d)).measurable.add_const c
-  have h0 (n) (d : D) : ∀ᵐ ω ∂Q, 0 ≤ f n (ω, d) := (hUb n).mono fun ω h ↦ by
-    linarith [h d (hDT d d.2)]
-  have hle (n) (d : D) : ∫ ω, ‖f n (ω, d)‖ ∂Q ≤ ∫ ω, V 0 ω ∂Q + c := by
-    rw [integral_congr_ae ((h0 n d).mono fun ω h ↦ Real.norm_of_nonneg h)]
-    simp only [hf]
-    rw [integral_add (hi n d).1 (integrable_const c), integral_const, probReal_univ, one_smul]
-    exact add_le_add_left ((hi n d).2.trans_eq (integral_congr_ae (hU0 n))) c
-  have hint (n) : Integrable (f n) (Q.prod ν) := by
-    refine (integrable_prod_iff' (hm n).aestronglyMeasurable).2 ⟨.of_forall fun d ↦
-      (hi n d).1.add (integrable_const c), .of_bound ?_ (∫ ω, V 0 ω ∂Q + c) (.of_forall fun d ↦ ?_)⟩
-    · exact (measurable_of_countable _).aestronglyMeasurable
-    · rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
-      exact hle n d
-  have hpos (n) : 0 ≤ᵐ[Q.prod ν] f n :=
-    (Measure.ae_prod_iff_ae_ae (measurableSet_le measurable_const (hm n))).2
-      ((ae_all_iff.2 (h0 n)).mono fun ω h ↦ .of_forall h)
-  have hC (n) : ∫ z, f n z ∂(Q.prod ν) ≤ ν.real univ * (∫ ω, V 0 ω ∂Q + c) := by
-    rw [integral_prod_symm _ (hint n), ← smul_eq_mul, ← integral_const]
-    refine integral_mono (hint n).integral_prod_right (integrable_const _) fun d ↦ ?_
-    exact (integral_mono_of_nonneg (h0 n d) ((hi n d).1.add (integrable_const c)).norm
-      (.of_forall fun ω ↦ le_abs_self _)).trans (hle n d)
-  obtain ⟨g, W, hg, -, -, h⟩ := exists_convexHull_tendsto_ae_of_integral_le hpos hint hC
-  refine ⟨g, W, hg, (Measure.ae_ae_of_ae_prod h).mono fun ω hω ↦ ?_⟩
-  rwa [hν, ae_toFinite, Measure.ae_count_iff] at hω
+  · intro n d
+    have h := (hU n).integrable d
+    simp only [min_eq_left (hDT d d.2)] at h
+    exact h.add (integrable_const c)
+  · intro n d
+    exact (hUb n).mono fun ω h ↦ by
+      change 0 ≤ U n d ω + c
+      linarith only [h d (hDT d d.2)]
+  · intro n d
+    have hi := (hU n).integrable d
+    have hb := (hU n).setIntegral_le (zero_le (a := (d : ℝ≥0))) MeasurableSet.univ
+    simp only [min_eq_left (hDT d d.2), min_eq_left (zero_le (a := T)),
+      setIntegral_univ] at hi hb
+    rw [integral_add hi (integrable_const c), integral_const, probReal_univ, one_smul]
+    exact add_le_add_left (hb.trans_eq (integral_congr_ae (hU0 n))) c
 
 /-- The right limits of a supermartingale along a dense set of times form a supermartingale. -/
 private lemma supermartingale_add_rightValue [IsFiniteMeasure Q] [𝓕.IsRightContinuous] (hT : T ∈ D)

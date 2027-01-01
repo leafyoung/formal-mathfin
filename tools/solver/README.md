@@ -22,8 +22,15 @@ Only the maintainer merges a draft. [CLI budget and resume behavior](https://cod
 python3 -m tools.solver.pick        # the issues it could take now, best first
 ```
 
-It takes only issues the maintainer opened, because anybody can open one and its text goes to an agent. It posts one comment
-when it starts, and passes over an issue that carries that comment already. Name such an issue yourself to try it again.
+The solver takes ordinary `type:proof` issues only. The [cátedra](../../docs/issue-labels.md#who-takes-an-issue)
+owns catalogue issues, research and explicit `chair:` assignments, even when they also carry `type:proof`.
+The solver takes only open, unassigned issues the maintainer opened, because anybody can open one and its text
+goes to an agent. It skips tracking, blocked and in-progress issues. The issue must name frontier nodes that
+do not depend on other unfinished nodes outside the issue. An open pull request closing the issue or naming
+any of its nodes takes it out of the queue.
+
+The solver posts one comment when it starts. The schedule passes over an issue that carries that comment
+already. Naming an issue lets you retry it, without bypassing any of the other checks.
 
 | Ending | What it means |
 | --- | --- |

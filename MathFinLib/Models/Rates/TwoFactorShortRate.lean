@@ -271,26 +271,28 @@ squared norm carries the cross term
 (`integral_smul_add_smul_kernelLp_sq`). -/
 theorem integral_exp_neg_twoFactorIntegratedRate {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {μ : Measure Ω} [IsProbabilityMeasure μ] {B₁ B₂ : ℝ≥0 → Ω → ℝ}
-    (hB₁ : IsPreBrownianReal B₁ μ) (hB₂ : IsPreBrownianReal B₂ μ)
-    (h₁m : ∀ s, Measurable (B₁ s)) (h₂m : ∀ s, Measurable (B₂ s))
+    (hB₁ : IsMeasurablePathPreBrownian B₁ μ) (hB₂ : IsMeasurablePathPreBrownian B₂ μ)
+    
     (hind : IndepFun (fun ω s ↦ B₁ s ω) (fun ω s ↦ B₂ s ω) μ)
     (x₀ θx σx y₀ θy σy ρ : ℝ) {κ₁ κ₂ : ℝ} (hκ₁ : 0 < κ₁) (hκ₂ : 0 < κ₂)
     (T : ℝ≥0) (hρ : ρ ^ 2 ≤ 1) :
-    ∫ ω, Real.exp (-(twoFactorIntegratedRate hB₁ hB₂ x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂ T ω)) ∂μ
-      = twoFactorBondFormula x₀ θx σx y₀ θy σy ρ κ₁ κ₂ (T : ℝ) := by
+    ∫ ω, Real.exp (-(twoFactorIntegratedRate hB₁.toIsPreBrownianReal hB₂.toIsPreBrownianReal x₀ θx
+      σx y₀ θy σy ρ hκ₁ hκ₂ T ω)) ∂μ = twoFactorBondFormula x₀ θx σx y₀ θy σy ρ κ₁ κ₂ (T : ℝ) := by
   have hpt : (fun ω : Ω ↦ Real.exp
-        (-(twoFactorIntegratedRate hB₁ hB₂ x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂ T ω)))
+        (-(twoFactorIntegratedRate hB₁.toIsPreBrownianReal hB₂.toIsPreBrownianReal x₀ θx σx y₀ θy σy
+        ρ hκ₁ hκ₂ T ω)))
       = fun ω : Ω ↦ Real.exp (-(vasicekIntegratedMean x₀ θx κ₁ (T : ℝ)
             + vasicekIntegratedMean y₀ θy κ₂ (T : ℝ)
-            + 1 * (wienerIntegralLp B₁ hB₁ T ((σx • vasicekIntegratedKernelLp hκ₁ T)
+            + 1 * (wienerIntegralLp B₁ hB₁.toIsPreBrownianReal T
+                  ((σx • vasicekIntegratedKernelLp hκ₁ T)
                   + ((ρ * σy) • vasicekIntegratedKernelLp hκ₂ T)) ω)))
-        * Real.exp (-(0 + 1 * (wienerIntegralLp B₂ hB₂ T
+        * Real.exp (-(0 + 1 * (wienerIntegralLp B₂ hB₂.toIsPreBrownianReal T
               ((Real.sqrt (1 - ρ ^ 2) * σy) • vasicekIntegratedKernelLp hκ₂ T)) ω)) := by
     funext ω
     rw [twoFactorIntegratedRate, ← Real.exp_add]
     congr 1
     ring
-  have hindI := indepFun_wienerIntegral_of_indepFun hB₁ hB₂ h₁m h₂m hind T
+  have hindI := indepFun_wienerIntegral_of_indepFun hB₁ hB₂ hind T
     ((σx • vasicekIntegratedKernelLp hκ₁ T)
       + ((ρ * σy) • vasicekIntegratedKernelLp hκ₂ T))
     ((Real.sqrt (1 - ρ ^ 2) * σy) • vasicekIntegratedKernelLp hκ₂ T)
@@ -300,46 +302,49 @@ theorem integral_exp_neg_twoFactorIntegratedRate {Ω : Type*} {mΩ : MeasurableS
     (ψ := fun x : ℝ ↦ Real.exp (-(0 + 1 * x)))
     ((measurable_const.add (measurable_id.const_mul 1)).neg.exp)
     ((measurable_const.add (measurable_id.const_mul 1)).neg.exp)
-  have hW₁aes : AEMeasurable (fun ω ↦ (wienerIntegralLp B₁ hB₁ T
+  have hW₁aes : AEMeasurable (fun ω ↦ (wienerIntegralLp B₁ hB₁.toIsPreBrownianReal T
       ((σx • vasicekIntegratedKernelLp hκ₁ T)
         + ((ρ * σy) • vasicekIntegratedKernelLp hκ₂ T)) ω)) μ :=
-    (Lp.aestronglyMeasurable (wienerIntegralLp B₁ hB₁ T
+    (Lp.aestronglyMeasurable (wienerIntegralLp B₁ hB₁.toIsPreBrownianReal T
       ((σx • vasicekIntegratedKernelLp hκ₁ T)
         + ((ρ * σy) • vasicekIntegratedKernelLp hκ₂ T)))).aemeasurable
-  have hW₂aes : AEMeasurable (fun ω ↦ (wienerIntegralLp B₂ hB₂ T
+  have hW₂aes : AEMeasurable (fun ω ↦ (wienerIntegralLp B₂ hB₂.toIsPreBrownianReal T
       ((Real.sqrt (1 - ρ ^ 2) * σy) • vasicekIntegratedKernelLp hκ₂ T)) ω) μ :=
-    (Lp.aestronglyMeasurable (wienerIntegralLp B₂ hB₂ T
+    (Lp.aestronglyMeasurable (wienerIntegralLp B₂ hB₂.toIsPreBrownianReal T
       ((Real.sqrt (1 - ρ ^ 2) * σy) • vasicekIntegratedKernelLp hκ₂ T))).aemeasurable
   have hXaes : AEStronglyMeasurable
       (fun ω ↦ Real.exp (-(vasicekIntegratedMean x₀ θx κ₁ (T : ℝ)
           + vasicekIntegratedMean y₀ θy κ₂ (T : ℝ)
-          + 1 * (wienerIntegralLp B₁ hB₁ T ((σx • vasicekIntegratedKernelLp hκ₁ T)
+          + 1 * (wienerIntegralLp B₁ hB₁.toIsPreBrownianReal T
+                ((σx • vasicekIntegratedKernelLp hκ₁ T)
                 + ((ρ * σy) • vasicekIntegratedKernelLp hκ₂ T)) ω)))) μ :=
     (((measurable_const.add (measurable_id.const_mul 1)).neg.exp).comp_aemeasurable
       hW₁aes).aestronglyMeasurable
   have hYaes : AEStronglyMeasurable
-      (fun ω ↦ Real.exp (-(0 + 1 * (wienerIntegralLp B₂ hB₂ T
+      (fun ω ↦ Real.exp (-(0 + 1 * (wienerIntegralLp B₂ hB₂.toIsPreBrownianReal T
           ((Real.sqrt (1 - ρ ^ 2) * σy) • vasicekIntegratedKernelLp hκ₂ T)) ω))) μ :=
     (((measurable_const.add (measurable_id.const_mul 1)).neg.exp).comp_aemeasurable
       hW₂aes).aestronglyMeasurable
   have hprod : ∫ ω, Real.exp (-(vasicekIntegratedMean x₀ θx κ₁ (T : ℝ)
           + vasicekIntegratedMean y₀ θy κ₂ (T : ℝ)
-          + 1 * (wienerIntegralLp B₁ hB₁ T ((σx • vasicekIntegratedKernelLp hκ₁ T)
+          + 1 * (wienerIntegralLp B₁ hB₁.toIsPreBrownianReal T
+                ((σx • vasicekIntegratedKernelLp hκ₁ T)
                 + ((ρ * σy) • vasicekIntegratedKernelLp hκ₂ T)) ω)))
-        * Real.exp (-(0 + 1 * (wienerIntegralLp B₂ hB₂ T
+        * Real.exp (-(0 + 1 * (wienerIntegralLp B₂ hB₂.toIsPreBrownianReal T
               ((Real.sqrt (1 - ρ ^ 2) * σy) • vasicekIntegratedKernelLp hκ₂ T)) ω)) ∂μ
       = (∫ ω, Real.exp (-(vasicekIntegratedMean x₀ θx κ₁ (T : ℝ)
             + vasicekIntegratedMean y₀ θy κ₂ (T : ℝ)
-            + 1 * (wienerIntegralLp B₁ hB₁ T ((σx • vasicekIntegratedKernelLp hκ₁ T)
+            + 1 * (wienerIntegralLp B₁ hB₁.toIsPreBrownianReal T
+                  ((σx • vasicekIntegratedKernelLp hκ₁ T)
                   + ((ρ * σy) • vasicekIntegratedKernelLp hκ₂ T)) ω))) ∂μ)
-        * (∫ ω, Real.exp (-(0 + 1 * (wienerIntegralLp B₂ hB₂ T
+        * (∫ ω, Real.exp (-(0 + 1 * (wienerIntegralLp B₂ hB₂.toIsPreBrownianReal T
               ((Real.sqrt (1 - ρ ^ 2) * σy) • vasicekIntegratedKernelLp hκ₂ T)) ω)) ∂μ) :=
     hindExp.integral_mul_eq_mul_integral hXaes hYaes
   rw [hpt, hprod,
-    integral_exp_neg_add_mul_wienerIntegralLp hB₁ T _ 1
+    integral_exp_neg_add_mul_wienerIntegralLp hB₁.toIsPreBrownianReal T _ 1
       ((σx • vasicekIntegratedKernelLp hκ₁ T)
         + ((ρ * σy) • vasicekIntegratedKernelLp hκ₂ T)),
-    integral_exp_neg_add_mul_wienerIntegralLp hB₂ T 0 1
+    integral_exp_neg_add_mul_wienerIntegralLp hB₂.toIsPreBrownianReal T 0 1
       ((Real.sqrt (1 - ρ ^ 2) * σy) • vasicekIntegratedKernelLp hκ₂ T),
     integral_smul_add_smul_kernelLp_sq hκ₁ hκ₂ σx (ρ * σy) T,
     integral_smul_kernelLp_sq hκ₂ (Real.sqrt (1 - ρ ^ 2) * σy) T,
@@ -383,15 +388,16 @@ namespace Contracts
 two-factor discount factor is the closed form at `t`, for every maturity. -/
 theorem twoFactorZeroCurve_eq {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {μ : Measure Ω} [IsProbabilityMeasure μ] {B₁ B₂ : ℝ≥0 → Ω → ℝ}
-    (hB₁ : IsPreBrownianReal B₁ μ) (hB₂ : IsPreBrownianReal B₂ μ)
-    (h₁m : ∀ s, Measurable (B₁ s)) (h₂m : ∀ s, Measurable (B₂ s))
+    (hB₁ : IsMeasurablePathPreBrownian B₁ μ) (hB₂ : IsMeasurablePathPreBrownian B₂ μ)
+    
     (hind : IndepFun (fun ω s ↦ B₁ s ω) (fun ω s ↦ B₂ s ω) μ)
     (x₀ θx σx y₀ θy σy ρ : ℝ) {κ₁ κ₂ : ℝ} (hκ₁ : 0 < κ₁) (hκ₂ : 0 < κ₂)
     (t : ℝ≥0) (hρ : ρ ^ 2 ≤ 1) :
     zeroCurve μ (shortRateDiscount
-        (twoFactorIntegratedRate hB₁ hB₂ x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂)) t
+        (twoFactorIntegratedRate hB₁.toIsPreBrownianReal hB₂.toIsPreBrownianReal x₀ θx σx y₀ θy σy ρ
+        hκ₁ hκ₂)) t
       = twoFactorBondFormula x₀ θx σx y₀ θy σy ρ κ₁ κ₂ (t : ℝ) :=
-  integral_exp_neg_twoFactorIntegratedRate hB₁ hB₂ h₁m h₂m hind x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂ t hρ
+  integral_exp_neg_twoFactorIntegratedRate hB₁ hB₂ hind x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂ t hρ
 
 /-- Value the unit payment under the two-factor stochastic discount. The discount
 depends on the state. The pricing interpretation takes `μ` as the risk-neutral measure. -/
@@ -405,16 +411,16 @@ noncomputable def twoFactorBondPrice {Ω : Type*} [MeasurableSpace Ω] {μ : Mea
 contract price agrees with its exponential-affine formula. -/
 theorem twoFactorBondPrice_eq_formula {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {B₁ B₂ : ℝ≥0 → Ω → ℝ}
-    (hB₁ : IsPreBrownianReal B₁ μ) (hB₂ : IsPreBrownianReal B₂ μ)
-    (h₁m : ∀ s, Measurable (B₁ s)) (h₂m : ∀ s, Measurable (B₂ s))
+    (hB₁ : IsMeasurablePathPreBrownian B₁ μ) (hB₂ : IsMeasurablePathPreBrownian B₂ μ)
+    
     (hind : IndepFun (fun ω s ↦ B₁ s ω) (fun ω s ↦ B₂ s ω) μ)
     (x₀ θx σx y₀ θy σy ρ : ℝ) {κ₁ κ₂ : ℝ} (hκ₁ : 0 < κ₁) (hκ₂ : 0 < κ₂)
     (T : ℝ≥0) (hρ : ρ ^ 2 ≤ 1) :
-    twoFactorBondPrice hB₁ hB₂ x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂ T =
-      twoFactorBondFormula x₀ θx σx y₀ θy σy ρ κ₁ κ₂ T := by
+    twoFactorBondPrice hB₁.toIsPreBrownianReal hB₂.toIsPreBrownianReal x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂ T
+      = twoFactorBondFormula x₀ θx σx y₀ θy σy ρ κ₁ κ₂ T := by
   rw [twoFactorBondPrice, zeroCouponBond, Contract.value_pay]
   simp only [Payoff.eval, mul_one]
-  exact twoFactorZeroCurve_eq hB₁ hB₂ h₁m h₂m hind x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂ T hρ
+  exact twoFactorZeroCurve_eq hB₁ hB₂ hind x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂ T hρ
 
 /-- **A coupon bond in the two-factor Gaussian model**: discounted by
 `exp(−∫₀ᵗ r)` along the two-factor integrated rate, the schedule paying `cᵢ` at
@@ -422,20 +428,21 @@ theorem twoFactorBondPrice_eq_formula {Ω : Type*} [MeasurableSpace Ω] {μ : Me
 contract value, with `μ` read as the pricing measure. -/
 theorem value_fixedFlows_twoFactor {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {μ : Measure Ω} [IsProbabilityMeasure μ] {ι : Type*} {B₁ B₂ : ℝ≥0 → Ω → ℝ}
-    (hB₁ : IsPreBrownianReal B₁ μ) (hB₂ : IsPreBrownianReal B₂ μ)
-    (h₁m : ∀ s, Measurable (B₁ s)) (h₂m : ∀ s, Measurable (B₂ s))
+    (hB₁ : IsMeasurablePathPreBrownian B₁ μ) (hB₂ : IsMeasurablePathPreBrownian B₂ μ)
+    
     (hind : IndepFun (fun ω s ↦ B₁ s ω) (fun ω s ↦ B₂ s ω) μ)
     (x₀ θx σx y₀ θy σy ρ : ℝ) {κ₁ κ₂ : ℝ} (hκ₁ : 0 < κ₁) (hκ₂ : 0 < κ₂)
     (hρ : ρ ^ 2 ≤ 1)
     (X : ι → ℝ≥0 → Ω → ℝ) (t : ℕ → ℝ≥0) (c : ℕ → ℝ) (n : ℕ) :
     (fixedFlows t c n : Contract ι).value μ
         (shortRateDiscount
-          (twoFactorIntegratedRate hB₁ hB₂ x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂)) X
+          (twoFactorIntegratedRate hB₁.toIsPreBrownianReal hB₂.toIsPreBrownianReal x₀ θx σx y₀ θy σy
+          ρ hκ₁ hκ₂)) X
       = ∑ i ∈ Finset.range n,
         twoFactorBondFormula x₀ θx σx y₀ θy σy ρ κ₁ κ₂ (t i) * c i :=
   value_fixedFlows_of_zeroCurve_eq (P := fun s ↦
       twoFactorBondFormula x₀ θx σx y₀ θy σy ρ κ₁ κ₂ s) X t c n
-    (fun i _ ↦ twoFactorZeroCurve_eq hB₁ hB₂ h₁m h₂m hind x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂
+    (fun i _ ↦ twoFactorZeroCurve_eq hB₁ hB₂ hind x₀ θx σx y₀ θy σy ρ hκ₁ hκ₂
       (t i) hρ)
     fun _ _ ↦ (Real.exp_pos _).ne'
 

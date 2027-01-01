@@ -334,7 +334,7 @@ theorem itoIntegralCLM_brownian (T : ℝ≥0) :
   have hrito : Tendsto (fun n ↦ ∫ ω,
       (riemannσ (B := B) B T n ω - (1 / 2 : ℝ) * (B T ω ^ 2 - B 0 ω ^ 2 - (T : ℝ))) ^ 2 ∂μ)
       atTop (𝓝 0) := by
-    have key := itoSquared_L2_tendsto_div2 hB.toIsPreBrownianReal hB.measurable_eval T
+    have key := itoSquared_L2_tendsto_div2 hB.toIsMeasurablePathPreBrownian T
     simpa only [riemannσ] using key
   -- The CLM images `a n = ⟦riemannσ (clampPath B (M n)) T n⟧` converge to
   -- `c = ⟦½(B_T²−B₀²−T)⟧`.

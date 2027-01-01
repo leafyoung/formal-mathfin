@@ -44,17 +44,17 @@ open scoped NNReal Topology
 namespace MathFinLib
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
-  (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+  (hW : IsMeasurablePathPreBrownian W μ)
   {m r σ K S : ℝ} {T H : ℝ≥0}
 
 include hW in
 /-- A call expiring at date zero pays its immediate exercise value. -/
 theorem Contracts.BlackScholes.price_europeanCall_zero {Q : Measure Ω} [IsProbabilityMeasure Q]
     (hQ : Q ≪ μ) :
-    (market μ hWmeas S m r σ).price Q (europeanCall K 0) = max (S - K) 0 := by
-  rw [Market.price_europeanCall_of_numeraire_exp (isMoneyMarket μ hWmeas S m r σ)]
-  have hs : ∀ᵐ ω ∂Q, (market μ hWmeas S m r σ).asset () 0 ω = S :=
-    ae_asset_zero_eq hW hWmeas hQ
+    (market μ hW.measurable S m r σ).price Q (europeanCall K 0) = max (S - K) 0 := by
+  rw [Market.price_europeanCall_of_numeraire_exp (isMoneyMarket μ hW.measurable S m r σ)]
+  have hs : ∀ᵐ ω ∂Q, (market μ hW.measurable S m r σ).asset () 0 ω = S :=
+    ae_asset_zero_eq hW hQ
   rw [integral_congr_ae (hs.mono fun _ hω ↦ by rw [hω]), integral_const]
   simp
 
@@ -64,45 +64,45 @@ variable [IsProbabilityMeasure μ]
 
 private theorem marketPrice_eqOn_bsCallFormula (hTH : T ≤ H) (hK : 0 < K) (hσ : 0 < σ)
     (hT : 0 < (T : ℝ)) :
-    Set.EqOn (fun s ↦ (market μ hWmeas s m r σ).price
-      (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall K T))
+    Set.EqOn (fun s ↦ (market μ hW.measurable s m r σ).price
+      (constGirsanovMeasure hW ((m - r) / σ) H) (europeanCall K T))
       (fun s ↦ bsCallFormula K r σ s T) (Set.Ioi 0) :=
-  fun _ hs ↦ price_europeanCall_eq_bsCallFormula hW hWmeas hTH hs hK hσ hT
+  fun _ hs ↦ price_europeanCall_eq_bsCallFormula hW hTH hs hK hσ hT
 
 /-- The spot derivative of the Black–Scholes market call price is its delta. -/
 theorem hasDerivAt_marketPrice_S (hTH : T ≤ H) (hS : 0 < S) (hK : 0 < K) (hσ : 0 < σ)
     (hT : 0 < (T : ℝ)) :
-    HasDerivAt (fun s ↦ (market μ hWmeas s m r σ).price
-      (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall K T))
+    HasDerivAt (fun s ↦ (market μ hW.measurable s m r σ).price
+      (constGirsanovMeasure hW ((m - r) / σ) H) (europeanCall K T))
       (Phi (bsd1 S K r σ T)) S := by
-  simpa only [price_europeanCall_eq_bsCallPrice hW hWmeas hTH hσ.ne' hT] using
+  simpa only [price_europeanCall_eq_bsCallPrice hW hTH hσ.ne' hT] using
     hasDerivAt_bsCallPrice_S (r := r) hK hσ hS hT
 
 /-- The second spot derivative of the market call price is its gamma. -/
 theorem hasDerivAt_deriv_marketPrice_S (hTH : T ≤ H) (hS : 0 < S) (hK : 0 < K) (hσ : 0 < σ)
     (hT : 0 < (T : ℝ)) :
-    HasDerivAt (deriv fun s ↦ (market μ hWmeas s m r σ).price
-      (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall K T))
+    HasDerivAt (deriv fun s ↦ (market μ hW.measurable s m r σ).price
+      (constGirsanovMeasure hW ((m - r) / σ) H) (europeanCall K T))
       (bsGamma K r S T σ) S := by
-  simpa only [price_europeanCall_eq_bsCallPrice hW hWmeas hTH hσ.ne' hT] using
+  simpa only [price_europeanCall_eq_bsCallPrice hW hTH hσ.ne' hT] using
     hasDerivAt_deriv_bsCallPrice_S (r := r) hK hσ hS hT
 
 /-- The Black–Scholes market call price is strictly convex on positive spots. -/
 theorem strictConvexOn_marketPrice_S (hTH : T ≤ H) (hK : 0 < K) (hσ : 0 < σ)
     (hT : 0 < (T : ℝ)) :
-    StrictConvexOn ℝ (Set.Ioi 0) (fun s ↦ (market μ hWmeas s m r σ).price
-      (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall K T)) :=
+    StrictConvexOn ℝ (Set.Ioi 0) (fun s ↦ (market μ hW.measurable s m r σ).price
+      (constGirsanovMeasure hW ((m - r) / σ) H) (europeanCall K T)) :=
   (strictConvexOn_bsCallFormula_S hK hσ hT).congr
-    (marketPrice_eqOn_bsCallFormula (m := m) (r := r) hW hWmeas hTH hK hσ hT).symm
+    (marketPrice_eqOn_bsCallFormula (m := m) (r := r) hW hTH hK hσ hT).symm
 
 /-- The market call price lies strictly above its delta tangent at other positive spots. -/
 theorem marketPrice_spot_tangent_lt (hTH : T ≤ H) (hK : 0 < K) (hσ : 0 < σ) (hT : 0 < (T : ℝ))
     {s : ℝ} (hS : 0 < S) (hs : 0 < s) (hne : s ≠ S) :
-    (market μ hWmeas S m r σ).price (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+    (market μ hW.measurable S m r σ).price (constGirsanovMeasure hW ((m - r) / σ) H)
         (europeanCall K T) + Phi (bsd1 S K r σ T) * (s - S) <
-      (market μ hWmeas s m r σ).price (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+      (market μ hW.measurable s m r σ).price (constGirsanovMeasure hW ((m - r) / σ) H)
         (europeanCall K T) := by
-  have eqOn := marketPrice_eqOn_bsCallFormula (m := m) (r := r) hW hWmeas hTH hK hσ hT
+  have eqOn := marketPrice_eqOn_bsCallFormula (m := m) (r := r) hW hTH hK hσ hT
   simpa only [← eqOn hS, ← eqOn hs] using bsCallFormula_spot_tangent_lt (r := r) hK hσ hT hS hs hne
 
 end MathFinLib

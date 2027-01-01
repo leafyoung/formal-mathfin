@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 
 from tools.solver.records import SOURCE, derived
+from . import research_problems as catalogue
 
 _CHAIR = re.compile(r"MathFinLibFrontier(?:/\w+)*\.lean|Catedra/\w+/(?:Challenge|Solution)\.lean|"
                     r"comparator/MF-OP-\d+\.json|docs/research-problems/problems\.json|docs/references\.bib")
@@ -55,8 +56,8 @@ def tree(kind: str, patch: Path, base: str) -> str:
     with tempfile.TemporaryDirectory() as temp:
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(temp) / 'index'))
 
-        def git(*args: str) -> bytes:
-            return subprocess.check_output(['git', *args], env=env, timeout=90)
+        def git(*args: str, data: bytes | None = None) -> bytes:
+            return subprocess.check_output(['git', *args], env=env, timeout=90, input=data)
 
         git('read-tree', base)
         if patch.stat().st_size:
@@ -74,6 +75,14 @@ def tree(kind: str, patch: Path, base: str) -> str:
                     raise ValueError(f'binary change in {name}')
                 if kind == 'shake':
                     _imports(name, git('cat-file', 'blob', src), blob)
+                if kind == 'catedra' and name == str(catalogue.PROBLEMS_JSON):
+                    # The chair cannot submit README edits. Render just the derived table
+                    # with the trusted checkout's code and the base's editorial text.
+                    path = str(catalogue.README)
+                    text = git('show', f'{base}:{path}').decode()
+                    rendered = catalogue.catalogue_readme(text, json.loads(blob)['problems'])
+                    oid = git('hash-object', '-w', '--stdin', data=rendered.encode()).decode().strip()
+                    git('update-index', '--cacheinfo', '100644', oid, path)
         if kind == 'solver' and not delta:
             raise ValueError('empty solver proposal')
         return git('write-tree').decode().strip()

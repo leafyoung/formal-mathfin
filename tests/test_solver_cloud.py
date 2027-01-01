@@ -183,13 +183,40 @@ def test_the_schedule_is_one_issue_a_week():
 
 
 def test_the_solver_passes_over_what_it_tried_before(monkeypatch):
-    monkeypatch.setattr(pick, "free", lambda: [(SimpleNamespace(number=n), 0) for n in (5, 6)])
+    bi = cloud.bi
+    rows = [bi.Issue(n, "x", "open", frozenset({"type:proof"}), "Blueprint: thm:a", author=pick.MAINTAINER)
+            for n in (5, 6)]
+    monkeypatch.setattr(bi, "fetch_issues", lambda **kw: rows)
+    monkeypatch.setattr(bi, "load_nodes", lambda: {"thm:a": bi.Node("thm:a", "A", "frontier")})
+    monkeypatch.setattr(pick.rp, "load", lambda: [])
     monkeypatch.setattr(cloud.subprocess, "check_output", lambda cmd, **k: json.dumps(
         dict(comments=[dict(body=cloud.CLAIM if cmd[3] == "5" else "nice")])))
     assert cloud.choose(None) == 6
-    monkeypatch.setattr(solve, "settled", lambda n: "closed by #9")
+    assert cloud.choose(5) == 5
+    rows.append(bi.Issue(9, "pr", "open", frozenset(), "Closes #5, refs #6", is_pr=True))
     with pytest.raises(SystemExit, match="closed by #9"):
         cloud.choose(5)
+    assert cloud.choose(6) == 6
+    rows[1].state = "closed"
+    with pytest.raises(SystemExit, match="not an open issue"):
+        cloud.choose(6)
+
+
+def test_neither_schedule_nor_named_retry_can_take_chair_work(monkeypatch):
+    bi = cloud.bi
+    labels = (["type:proof", "type:research"], ["type:proof", "chair:builder"], ["type:proof", "chair:typo"],
+              ["type:proof", "open-problem"], ["type:proof"], ["type:proof", "status:research"],
+              ["frontier"], ["type:docs"], ["type:proof", "tracking"], ["type:proof", "status:ready"])
+    rows = [bi.Issue(n, "x", "open", frozenset(tags), "Blueprint: thm:a", author=pick.MAINTAINER)
+            for n, tags in enumerate(labels, 1)]
+    monkeypatch.setattr(bi, "fetch_issues", lambda **kw: rows)
+    monkeypatch.setattr(bi, "load_nodes", lambda: {"thm:a": bi.Node("thm:a", "A", "frontier")})
+    monkeypatch.setattr(pick.rp, "load", lambda: [{"issue_number": 5, "mathematical_status": "solved"}])
+    monkeypatch.setattr(cloud.subprocess, "check_output", lambda *a, **kw: '{"comments":[]}')
+    assert cloud.choose(None) == cloud.choose(10) == 10
+    for n in range(1, 10):
+        with pytest.raises(SystemExit, match="cátedra" if n <= 6 else "not a type:proof"):
+            cloud.choose(n)
 
 
 def test_the_claim_is_posted_once_and_with_the_operators_token(monkeypatch):

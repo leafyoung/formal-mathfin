@@ -165,7 +165,7 @@ open scoped NNReal
 open Contracts Contracts.BlackScholes
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ} {μ : Measure Ω}
-  [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+  [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
 
 /-- **The SABR ATM chain-rule Delta is the derivative of the market price.** In the
 Black-Scholes market with spot `s`, rate `0` and the SABR ATM vol `σ_ATM(s)` as its volatility,
@@ -175,8 +175,8 @@ price of risk `m / σ_ATM(s)` (the measure moves with `s`) has, at `s = f`, the 
 (`r = 0`) and the horizon `H ≥ T` is the Girsanov horizon. -/
 theorem sabrATMVol_marketPrice_delta_chainRule {f α β ρ ν m : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
     (hf : 0 < f) (hσ : 0 < sabrATMVol f α β ρ ν T) (hT : 0 < (T : ℝ)) :
-    HasDerivAt (fun s ↦ (market μ hWmeas s m 0 (sabrATMVol s α β ρ ν T)).price
-        (constGirsanovMeasure hW hWmeas ((m - 0) / sabrATMVol s α β ρ ν T) H) (europeanCall f T))
+    HasDerivAt (fun s ↦ (market μ hW.measurable s m 0 (sabrATMVol s α β ρ ν T)).price
+        (constGirsanovMeasure hW ((m - 0) / sabrATMVol s α β ρ ν T) H) (europeanCall f T))
       (Phi (bsd1 f f 0 (sabrATMVol f α β ρ ν T) T)
         + f * gaussianPDFReal 0 1 (bsd1 f f 0 (sabrATMVol f α β ρ ν T) T) * Real.sqrt T *
           deriv (fun x ↦ sabrATMVol x α β ρ ν T) f)
@@ -185,7 +185,7 @@ theorem sabrATMVol_marketPrice_delta_chainRule {f α β ρ ν m : ℝ} {T H : �
   have hc : ContinuousAt (fun x ↦ sabrATMVol x α β ρ ν T) f :=
     (differentiableAt_sabrATMVol_F hf).continuousAt
   filter_upwards [hc.eventually (lt_mem_nhds hσ), lt_mem_nhds hf] with s hs hsf
-  exact price_europeanCall_eq_bsCallFormula hW hWmeas hTH (by linarith) hf hs hT
+  exact price_europeanCall_eq_bsCallFormula hW hTH (by linarith) hf hs hT
 
 /-- **The SABR ATM chain-rule Vega is the derivative of the market price.** In the
 Black-Scholes market with spot `f`, rate `0` and volatility `σ_ATM(a) = sabrATMVol f a ⋯`, the
@@ -194,8 +194,8 @@ of risk `m / σ_ATM(a)` has, at `a = α`, the derivative `Λ_BS · ∂σ_ATM/∂
 `sabrATMVol_bsCallFormula_vega_chainRule`. The price is undiscounted (`r = 0`). -/
 theorem sabrATMVol_marketPrice_vega_chainRule {f α β ρ ν m : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
     (hf : 0 < f) (hσ : 0 < sabrATMVol f α β ρ ν T) (hT : 0 < (T : ℝ)) :
-    HasDerivAt (fun a ↦ (market μ hWmeas f m 0 (sabrATMVol f a β ρ ν T)).price
-        (constGirsanovMeasure hW hWmeas ((m - 0) / sabrATMVol f a β ρ ν T) H) (europeanCall f T))
+    HasDerivAt (fun a ↦ (market μ hW.measurable f m 0 (sabrATMVol f a β ρ ν T)).price
+        (constGirsanovMeasure hW ((m - 0) / sabrATMVol f a β ρ ν T) H) (europeanCall f T))
       (f * gaussianPDFReal 0 1 (bsd1 f f 0 (sabrATMVol f α β ρ ν T) T) * Real.sqrt T *
         deriv (fun a ↦ sabrATMVol f a β ρ ν T) α)
       α := by
@@ -203,7 +203,7 @@ theorem sabrATMVol_marketPrice_vega_chainRule {f α β ρ ν m : ℝ} {T H : ℝ
   have hc : ContinuousAt (fun a ↦ sabrATMVol f a β ρ ν T) α :=
     (differentiableAt_sabrATMVol_alpha α).continuousAt
   filter_upwards [hc.eventually (lt_mem_nhds hσ)] with a ha
-  exact price_europeanCall_eq_bsCallFormula hW hWmeas hTH hf hf ha hT
+  exact price_europeanCall_eq_bsCallFormula hW hTH hf hf ha hT
 
 /-- **The fixed-strike chain-rule Delta is the derivative of the market price.** In the
 Black-Scholes market with spot `s`, rate `0` and the fixed-strike smile
@@ -216,8 +216,8 @@ Girsanov horizon
 theorem sabrImpliedVol_marketPrice_delta_chainRule {K f α β ρ ν m : ℝ} {T H : ℝ≥0}
     (hTH : T ≤ H) (hK : 0 < K) (hf : 0 < f) (hKS : f ≠ K) (hρ1 : |ρ| < 1)
     (hσ : 0 < sabrImpliedVol K f α β ρ ν T) (hT : 0 < (T : ℝ)) :
-    HasDerivAt (fun s ↦ (market μ hWmeas s m 0 (sabrImpliedVol K s α β ρ ν T)).price
-        (constGirsanovMeasure hW hWmeas ((m - 0) / sabrImpliedVol K s α β ρ ν T) H)
+    HasDerivAt (fun s ↦ (market μ hW.measurable s m 0 (sabrImpliedVol K s α β ρ ν T)).price
+        (constGirsanovMeasure hW ((m - 0) / sabrImpliedVol K s α β ρ ν T) H)
         (europeanCall K T))
       (Phi (bsd1 f K 0 (sabrImpliedVol K f α β ρ ν T) T)
         + f * gaussianPDFReal 0 1 (bsd1 f K 0 (sabrImpliedVol K f α β ρ ν T) T) * Real.sqrt T *
@@ -227,7 +227,7 @@ theorem sabrImpliedVol_marketPrice_delta_chainRule {K f α β ρ ν m : ℝ} {T 
   have hc : ContinuousAt (fun x ↦ sabrImpliedVol K x α β ρ ν T) f :=
     (differentiableAt_sabrImpliedVol_F hK hf hKS hρ1).continuousAt
   filter_upwards [hc.eventually (lt_mem_nhds hσ), lt_mem_nhds hf] with s hs hsf
-  exact price_europeanCall_eq_bsCallFormula hW hWmeas hTH hsf hK hs hT
+  exact price_europeanCall_eq_bsCallFormula hW hTH hsf hK hs hT
 
 /-- **The fixed-strike chain-rule Vega is the derivative of the market price.** In the
 Black-Scholes market with spot `f`, rate `0` and volatility `sabrImpliedVol K f a β ρ ν T`
@@ -237,8 +237,8 @@ has, at `a = α`, the derivative of `sabrImpliedVol_bsCallFormula_vega_chainRule
 theorem sabrImpliedVol_marketPrice_vega_chainRule {K f α β ρ ν m : ℝ} {T H : ℝ≥0}
     (hTH : T ≤ H) (hK : 0 < K) (hf : 0 < f) (hKS : f ≠ K) (hρ1 : |ρ| < 1) (hα : α ≠ 0)
     (hσ : 0 < sabrImpliedVol K f α β ρ ν T) (hT : 0 < (T : ℝ)) :
-    HasDerivAt (fun a ↦ (market μ hWmeas f m 0 (sabrImpliedVol K f a β ρ ν T)).price
-        (constGirsanovMeasure hW hWmeas ((m - 0) / sabrImpliedVol K f a β ρ ν T) H)
+    HasDerivAt (fun a ↦ (market μ hW.measurable f m 0 (sabrImpliedVol K f a β ρ ν T)).price
+        (constGirsanovMeasure hW ((m - 0) / sabrImpliedVol K f a β ρ ν T) H)
         (europeanCall K T))
       (f * gaussianPDFReal 0 1 (bsd1 f K 0 (sabrImpliedVol K f α β ρ ν T) T) * Real.sqrt T *
         deriv (fun a ↦ sabrImpliedVol K f a β ρ ν T) α)
@@ -248,7 +248,7 @@ theorem sabrImpliedVol_marketPrice_vega_chainRule {K f α β ρ ν m : ℝ} {T H
   have hc : ContinuousAt (fun a ↦ sabrImpliedVol K f a β ρ ν T) α :=
     (differentiableAt_sabrImpliedVol_alpha hK hf hKS hρ1 hα).continuousAt
   filter_upwards [hc.eventually (lt_mem_nhds hσ)] with a ha
-  exact price_europeanCall_eq_bsCallFormula hW hWmeas hTH hf hK ha hT
+  exact price_europeanCall_eq_bsCallFormula hW hTH hf hK ha hT
 
 end MarketPrice
 

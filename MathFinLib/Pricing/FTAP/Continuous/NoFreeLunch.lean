@@ -144,8 +144,9 @@ theorem exists_equivalent_probability_iff_noFreeLunchVanishingRisk
     rw [← hg.coveredCone_eq_weakStarClosure (h.noSmallLoss hg) h.noCoveredEvent] at hc
     exact h f hf (subset_closure hc)
 
-/-- **Superhedging duality.** Every bound on all equivalent expectations is
-attainable as a covering cost using an admissible limit. -/
+/-- **Superhedging duality**, under no free lunch with vanishing risk. Every bound on the
+expectations under the equivalent laws that price the gains at zero is attainable as a covering cost
+using an admissible limit. -/
 theorem covered_sub_const_iff (hg : IsStableProcessSpace 𝓕 G)
     (h : NoFreeLunchVanishingRisk 𝓕 P G) (f : Lp ℝ ∞ P) (a : ℝ) :
     f - Lp.const ∞ P a ∈ coveredCone 𝓕 P G ↔

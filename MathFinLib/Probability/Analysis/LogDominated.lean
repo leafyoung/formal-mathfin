@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 Pavel Gusev. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Pavel Gusev
+Authors: Pavel Gusev, Yang Ye
 -/
 module
 
 public import MathFinLib.Init
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Scales that dominate the logarithm
@@ -22,6 +23,7 @@ every power.
 ## Main results
 
 * `tendsto_div_log_atTop`: `x / log x → ∞`.
+* `tendsto_rpow_div_log_atTop`: `x ^ γ / log x → ∞` for `γ > 0`.
 * `tendsto_atTop_of_tendsto_div_log`: if `w x / log x → ∞` then `w x → ∞`.
 * `tendsto_log_div_of_tendsto_div_log`: if `w x / log x → ∞` then `log x / w x → 0`.
 * `eventually_pow_le_exp_mul_of_tendsto_div_log`: if `w x / log x → ∞` then
@@ -47,13 +49,18 @@ theorem eventually_le_exp_mul_of_tendsto_atTop {α : Type*} {l : Filter α} {w :
     ∀ᶠ x in l, A ≤ Real.exp (δ * w x) :=
   (Real.tendsto_exp_atTop.comp (hw.const_mul_atTop hδ)).eventually_ge_atTop A
 
+/-- Every positive power dominates the logarithm: `x ^ γ / log x → ∞` for `γ > 0`. -/
+theorem tendsto_rpow_div_log_atTop {γ : ℝ} (hγ : 0 < γ) :
+    Tendsto (fun x : ℝ ↦ x ^ γ / Real.log x) atTop atTop := by
+  have h : Tendsto (fun x : ℝ ↦ Real.log x / x ^ γ) atTop (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨(isLittleO_log_rpow_atTop hγ).tendsto_div_nhds_zero, ?_⟩
+    filter_upwards [eventually_gt_atTop 1] with x hx
+    exact div_pos (Real.log_pos hx) (Real.rpow_pos_of_pos (one_pos.trans hx) γ)
+  exact h.inv_tendsto_nhdsGT_zero.congr fun x ↦ inv_div _ _
+
 /-- The identity dominates the logarithm: `x / log x → ∞`. -/
 theorem tendsto_div_log_atTop : Tendsto (fun x : ℝ ↦ x / Real.log x) atTop atTop := by
-  have hpos : ∀ᶠ x : ℝ in atTop, 0 < Real.log x / x := by
-    filter_upwards [eventually_gt_atTop 1] with x hx
-    exact div_pos (Real.log_pos hx) (by linarith)
-  exact ((tendsto_nhdsWithin_iff.2 ⟨Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero,
-    hpos⟩).inv_tendsto_nhdsGT_zero).congr fun x ↦ by simp [inv_div]
+  simpa only [Real.rpow_one] using tendsto_rpow_div_log_atTop one_pos
 
 variable {w : ℝ → ℝ}
 

@@ -91,8 +91,8 @@ theorem convex_localMartingaleValues
       integral_smul_measure, integral_smul_measure, ENNReal.toReal_ofReal hu,
       ENNReal.toReal_ofReal hv]
 
-/-- Any value strictly between the bounds occurs. The claim only needs to
-be integrable under every law in the nonempty family. -/
+/-- For adapted prices with continuous paths, any value strictly between the bounds occurs. The
+claim only needs to be integrable under every law in the nonempty family. -/
 theorem Ioo_subset_localMartingaleValues
     (ha : ∀ j, StronglyAdapted 𝓕 (S j)) (hc : ∀ j ω, Continuous (fun t ↦ S j t ω))
     (hi : ∀ Q ∈ localMartingaleLaws 𝓕 P S, Integrable f Q)

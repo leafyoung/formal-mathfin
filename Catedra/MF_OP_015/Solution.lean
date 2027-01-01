@@ -47,5 +47,5 @@ theorem MathFinLibFrontier.sabr_rightTail_correction {β ν ρ α f₀ : ℝ} {T
         =o[atTop] fun k ↦ k ^ (3 / 2 : ℝ) := by
   refine ⟨?_, fun h hZc hZc' hF ↦ sabr_right_tail_ge h hZc hZc' hβ hβ1 hρ1 hρ0.le hν hα hf₀ hT hF⟩
   obtain ⟨Ω, mΩ, μ, hμ, ℱ, Z, Z', F, h, hZc, hZc', hF⟩ :=
-    exists_space_isAbsorbedSABR hβ.le hβ1 hρ ν α hf₀ T
+    exists_space_isAbsorbedSABR hβ.le hβ1.le hρ ν α hf₀ T
   exact ⟨Ω, mΩ, μ, hμ, ℱ, Z, Z', F, h, hZc, hZc', hF⟩

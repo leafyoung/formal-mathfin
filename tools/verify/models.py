@@ -1,15 +1,14 @@
-"""Data models for the hybrid verification system."""
+"""Benchmark input and the result of one Lean elaboration."""
 
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Protocol, runtime_checkable
+from typing import Any
 
 
 class Domain(Enum):
-    """Mathematical domain classification for routing."""
+    """Mathematical classification used in the corpus and coverage report."""
     MARKOV_CHAINS = "markov_chains"
     ERGODIC_THEORY = "ergodic_theory"
     CLT = "central_limit_theorem"
@@ -23,109 +22,63 @@ class Domain(Enum):
     POISSON_PROCESSES = "poisson_processes"
 
 
-class Backend(Enum):
-    """Verification backends. Lean is the sole backend."""
-    LEAN = "lean"
-
-
-class ConfidenceLevel(Enum):
-    """Tiered confidence levels L0-L5."""
-    L0 = 0  # No verification attempted or all failed
-    L3 = 3  # Partial formal proof (sorry/admit present)
-    L4 = 4  # Formal proof with caveats (axioms, partial)
-    L5 = 5  # Full machine-checked formal proof
-
-    def __lt__(self, other: ConfidenceLevel) -> bool:
-        return self.value < other.value
-
-    def __le__(self, other: ConfidenceLevel) -> bool:
-        return self.value <= other.value
-
-    def __gt__(self, other: ConfidenceLevel) -> bool:
-        return self.value > other.value
-
-    def __ge__(self, other: ConfidenceLevel) -> bool:
-        return self.value >= other.value
-
-
 class VerificationStatus(Enum):
-    """Outcome of a single backend verification attempt."""
+    """Outcome of checking a Lean snippet."""
     SUCCESS = "success"
     PARTIAL = "partial"       # Proof has sorry/admit
     FAILED = "failed"
     TIMEOUT = "timeout"
-    UNAVAILABLE = "unavailable"  # Backend not installed/reachable
+    UNAVAILABLE = "unavailable"
     NOT_ATTEMPTED = "not_attempted"
 
 
 @dataclass(frozen=True)
 class TheoremStatement:
-    """A theorem to be verified, with code for one or more backends."""
+    """One benchmark entry, with the Lean source extracted from its code map."""
     id: str
     name: str
     description: str
     domain: Domain
-    code: dict[Backend, str] = field(default_factory=dict)
+    lean: str
     metadata: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> TheoremStatement:
-        """Deserialize from a JSON-compatible dict."""
-        domain = Domain(d["domain"])
-        code = {Backend(k): v for k, v in d.get("code", {}).items()}
+        """Reject other languages; absent code is reported as not attempted."""
+        if not isinstance(d, dict):
+            raise ValueError("Expected a theorem object")
+        code = d.get("code", {})
+        if not isinstance(code, dict) or (code and code.keys() != {"lean"}):
+            raise ValueError("Expected a code map with only a 'lean' key")
+        lean = code.get("lean", "")
+        if not isinstance(lean, str):
+            raise ValueError("Expected Lean code to be a string")
         return cls(
             id=d["id"],
             name=d["name"],
             description=d.get("description", ""),
-            domain=domain,
-            code=code,
+            domain=Domain(d["domain"]),
+            lean=lean,
             metadata=d.get("metadata", {}),
         )
 
 
-@dataclass
-class BackendResult:
-    """Result from a single backend verification attempt."""
-    backend: Backend
-    status: VerificationStatus = VerificationStatus.NOT_ATTEMPTED
-    confidence: ConfidenceLevel = ConfidenceLevel.L0
-    raw_output: str = ""
+@dataclass(frozen=True)
+class VerificationResult:
+    status: VerificationStatus
     error_message: str = ""
     sorry_count: int = 0
-    goals_remaining: int = 0
     elapsed_seconds: float = 0.0
-
-
-@dataclass
-class VerificationResult:
-    """Aggregated result across all backends for a single theorem."""
-    theorem: TheoremStatement
-    results: dict[Backend, BackendResult] = field(default_factory=dict)
-    overall_confidence: ConfidenceLevel = ConfidenceLevel.L0
-    timestamp: float = field(default_factory=time.time)
+    raw_output: str = ""
 
     @property
     def is_verified(self) -> bool:
-        """True if any backend achieved SUCCESS status."""
-        return any(
-            r.status == VerificationStatus.SUCCESS
-            for r in self.results.values()
-        )
-
-
-@runtime_checkable
-class VerificationBackend(Protocol):
-    """Protocol that all verification backends must implement."""
+        return self.status == VerificationStatus.SUCCESS
 
     @property
-    def name(self) -> str: ...
-
-    def is_available(self) -> bool: ...
-
-    async def verify(
-        self,
-        theorem: TheoremStatement,
-        timeout: float = 60.0,
-    ) -> BackendResult: ...
-
-    def shutdown(self) -> None: ...
+    def confidence(self) -> int:
+        if self.is_verified:
+            return 5
+        if self.status == VerificationStatus.PARTIAL:
+            return 4 if self.sorry_count <= 1 else 3
+        return 0

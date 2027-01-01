@@ -18,7 +18,9 @@ The same account that marks at the generated wealth integrates its holdings agai
 ## Main results
 
 * `multiplicative_master_equation`: positive relative wealth with predictable self-financing
-  holdings and the log master equation.
+  holdings and the log master equation, when `G(μ₀)` is constant.
+* `functionally_generated_portfolios`: the additive and multiplicative master formulas from
+  the capital `G(μ₀)`, which may be random, for a complete filtration.
 
 ## References
 
@@ -41,13 +43,13 @@ variable {ι Ω : Type*} [Fintype ι] [DecidableEq ι] {m : MeasurableSpace Ω} 
   [IsFiniteMeasure P] {𝓕 : Filtration ℝ≥0 m} [𝓕.IsComplete P] {μ : ι → ℝ≥0 → Ω → ℝ}
 
 private theorem exists_continuous_generatedDrift {D : Set (ι → ℝ)}
-    {G : (ι → ℝ) → ℝ} {φ : ι → ℝ≥0 × Ω → ℝ} {v : ℝ}
+    {G : (ι → ℝ) → ℝ} {φ : ι → ℝ≥0 × Ω → ℝ} {v : Ω → ℝ}
     (hμ : ∀ i, IsSemimartingale 𝓕 P (μ i)) (hc : ∀ i ω, Continuous (μ i · ω))
     (hD : IsOpen D) (hG : ContDiffOn ℝ 2 G D) (hd : ∀ t ω, (μ · t ω) ∈ D)
-    (h0 : ∀ᵐ ω ∂P, G (μ · 0 ω) = v)
+    (h0 : ∀ᵐ ω ∂P, G (μ · 0 ω) = v ω)
     (hY : IsVectorIntegral 𝓕 P μ φ (sumInt 𝓕 P μ (fun i z ↦ pd G i (μ · z.1 z.2))))
     (he : ∀ᵐ ω ∂P, ∀ t,
-      v + sumInt 𝓕 P μ (fun i z ↦ pd G i (μ · z.1 z.2)) t ω =
+      v ω + sumInt 𝓕 P μ (fun i z ↦ pd G i (μ · z.1 z.2)) t ω =
         G (μ · t ω) + generatedDrift 𝓕 P μ G t ω) :
     ∃ Γ, IsFiniteVariationProcess 𝓕 Γ ∧
       ∀ᵐ ω ∂P, ∀ t, generatedDrift 𝓕 P μ G t ω = Γ t ω := by
@@ -76,26 +78,26 @@ private theorem exists_continuous_generatedDrift {D : Set (ι → ℝ)}
   refine ⟨Γ, ⟨⟨ha, fun ω ↦ (hp ω).2.1.isCadlag, fun ω ↦ (hp ω).1, fun ω ↦ (hp ω).2.2⟩,
     fun ω ↦ (hp ω).2.1⟩, ?_⟩
   filter_upwards [hAeq, he, h0, hΓ] with ω h₁ h₂ h₃ h₄ t
-  have h : G (μ · t ω) = v + Y t ω + A t ω := by
+  have h : G (μ · t ω) = v ω + Y t ω + A t ω := by
     simpa only [hl, h₃, Y, sumInt, Finset.sum_apply] using h₁ t
   rw [← h₄ t]
   change _ = (-1 : ℝ) * A t ω
   have he' := h₂ t
-  change v + Y t ω = _ at he'
+  change v ω + Y t ω = _ at he'
   linarith
 
 omit [DecidableEq ι] in
 /-- Compounding the finite-variation correction cancels it from the gain of the product. -/
-private theorem compounded_gain {H : ι → ℝ≥0 × Ω → ℝ} {Y g Γ : ℝ≥0 → Ω → ℝ} {v : ℝ}
+private theorem compounded_gain {H : ι → ℝ≥0 × Ω → ℝ} {Y g Γ : ℝ≥0 → Ω → ℝ} {v : Ω → ℝ}
     (hY : IsVectorIntegral 𝓕 P μ H Y) (hg : StronglyAdapted 𝓕 g)
     (hgc : ∀ ω, Continuous (g · ω)) (hpos : ∀ t ω, 0 < g t ω)
-    (hΓ : IsFiniteVariationProcess 𝓕 Γ)
-    (he : ∀ᵐ ω ∂P, ∀ t, v + Y t ω = g t ω + Γ t ω) :
+    (hΓ : IsFiniteVariationProcess 𝓕 Γ) (hv : StronglyMeasurable[𝓕 0] v)
+    (he : ∀ᵐ ω ∂P, ∀ t, v ω + Y t ω = g t ω + Γ t ω) :
     let K := fun z : ℝ≥0 × Ω ↦ (leftProcess g z)⁻¹
     let A := hΓ.stieltjesOperator K
     let E := fun t ω ↦ Real.exp (A t ω)
     IsFiniteVariationProcess 𝓕 A ∧
-      IsVectorIntegral 𝓕 P μ (fun i ↦ leftProcess E * H i) (fun t ω ↦ E t ω * g t ω - v) ∧
+      IsVectorIntegral 𝓕 P μ (fun i ↦ leftProcess E * H i) (fun t ω ↦ E t ω * g t ω - v ω) ∧
       ∀ᵐ ω ∂P, ∀ t, A t ω = stochInt 𝓕 P Γ K t ω := by
   let K := fun z : ℝ≥0 × Ω ↦ (leftProcess g z)⁻¹
   have hgc' (ω : Ω) := (hgc ω).isCadlag
@@ -156,7 +158,7 @@ private theorem compounded_gain {H : ι → ℝ≥0 × Ω → ℝ} {Y g Γ : ℝ
     change leftProcess g z * leftProcess E z * (leftProcess g z)⁻¹ = leftProcess E z
     field_simp
   have hgain := hY.mul_left hm hb
-  refine ⟨hA, hgain.congr_ae (fun t ↦ ((hEa t).mul (hg t)).sub stronglyMeasurable_const)
+  refine ⟨hA, hgain.congr_ae (fun t ↦ ((hEa t).mul (hg t)).sub (hv.mono (𝓕.mono zero_le)))
     (fun ω ↦ (((hEc ω).mul (hgc ω)).sub continuous_const).isCadlag) ?_,
     hJ.ae_eq hΓ.isIntegrator.isIntegralOperator_stochInt hK hKb⟩
   filter_upwards [hcov, he, hY.zero_ae_eq] with ω h₁ h₂ hz t
@@ -164,17 +166,29 @@ private theorem compounded_gain {H : ι → ℝ≥0 × Ω → ℝ} {Y g Γ : ℝ
   simp only [covariation, hE0, one_mul, hmul, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hp
   linarith [h₂ 0, hΓ.zero ω]
 
-/-- The multiplicatively generated holdings trade self-financing in the market weights. The
-logarithm of their wealth is `log G(μ)` plus the finite-variation integral of `1/G(μ)` against
+omit [DecidableEq ι] [𝓕.IsComplete P] in
+/-- The value of the generator at the starting weights is known at the time `0`. -/
+private theorem stronglyMeasurable_generator_zero {D : Set (ι → ℝ)} {G : (ι → ℝ) → ℝ}
+    (hμ : ∀ i, IsSemimartingale 𝓕 P (μ i)) (hc : ∀ i ω, Continuous (μ i · ω))
+    (hd : ∀ t ω, (μ · t ω) ∈ D) (hG : ContDiffOn ℝ 2 G D) :
+    StronglyMeasurable[𝓕 0] fun ω ↦ G (μ · 0 ω) :=
+    (stronglyAdapted_isCadlag_comp (fun i ↦ (hμ i).isIntegrator.adapted)
+      (fun i ω ↦ (hc i ω).isCadlag)
+      (fun t ω ↦ ⟨hd t ω, by simpa only [leftVector_of_continuous hc] using hd t ω⟩)
+      (φ := fun p ↦ G p.2) (hG.continuousOn.comp continuousOn_snd fun _ h ↦ h.2)).1 0
+
+/-- **The multiplicative master equation from a random start.** The multiplicatively generated
+holdings trade self-financing in the market weights from the capital `G(μ₀)`, which may be random.
+The logarithm of their wealth is `log G(μ)` plus the finite-variation integral of `1/G(μ)` against
 the additive correction. -/
-theorem multiplicative_master_equation
+private theorem multiplicative_master_equation_of_initial
     (hμ : ∀ i, IsSemimartingale 𝓕 P (μ i)) (hc : ∀ i ω, Continuous (μ i · ω))
     (hs : ∀ᵐ ω ∂P, ∀ t, ∑ i, μ i t ω = 1) {D : Set (ι → ℝ)} (hD : IsOpen D)
     (hd : ∀ t ω, (μ · t ω) ∈ D) {G : (ι → ℝ) → ℝ} (hG : ContDiffOn ℝ 2 G D)
-    (hpos : ∀ x ∈ D, 0 < G x) {v : ℝ} (h0 : ∀ᵐ ω ∂P, G (μ · 0 ω) = v) :
+    (hpos : ∀ x ∈ D, 0 < G x) :
     ∃ (Γ A V : ℝ≥0 → Ω → ℝ) (φ : ι → ℝ≥0 × Ω → ℝ),
       IsFiniteVariationProcess 𝓕 Γ ∧ IsFiniteVariationProcess 𝓕 A ∧
-      IsVectorIntegral 𝓕 P μ φ (fun t ω ↦ V t ω - v) ∧
+      IsVectorIntegral 𝓕 P μ φ (fun t ω ↦ V t ω - G (μ · 0 ω)) ∧
       ∀ᵐ ω ∂P, ∀ t,
         Γ t ω = generatedDrift 𝓕 P μ G t ω ∧
         A t ω = stochInt 𝓕 P Γ (fun z ↦ (G (μ · z.1 z.2))⁻¹) t ω ∧
@@ -193,14 +207,17 @@ theorem multiplicative_master_equation
     (stronglyAdapted_isCadlag_comp ha (fun i ω ↦ (hc i ω).isCadlag)
       (fun t ω ↦ ⟨hd t ω, by simpa only [hl] using hd t ω⟩)
       (φ := fun p ↦ G p.2) (hG.continuousOn.comp continuousOn_snd fun _ h ↦ h.2)).1
-  obtain ⟨φ₀, hY, hWe⟩ := additive_master_equation hμ hc hs hD (.of_forall fun ω t ↦ hd t ω) hG h0
-  obtain ⟨Γ, hΓ, hΓe⟩ := exists_continuous_generatedDrift hμ hc hD hG hd h0 hY
+  have hv : StronglyMeasurable[𝓕 0] (g 0) := hg 0
+  obtain ⟨φ₀, hY, hWe⟩ := additive_master_equation_of_initial hμ hc hs hD
+    (.of_forall fun ω t ↦ hd t ω) hG hv (.of_forall fun _ ↦ rfl)
+  obtain ⟨Γ, hΓ, hΓe⟩ := exists_continuous_generatedDrift hμ hc hD hG hd
+    (v := g 0) (.of_forall fun _ ↦ rfl) hY
     (hWe.mono fun ω h t ↦ (h t).2.1)
   let Y := sumInt 𝓕 P μ (fun i z ↦ pd G i (μ · z.1 z.2))
-  have he : ∀ᵐ ω ∂P, ∀ t, v + Y t ω = g t ω + Γ t ω := by
+  have he : ∀ᵐ ω ∂P, ∀ t, g 0 ω + Y t ω = g t ω + Γ t ω := by
     filter_upwards [hWe, hΓe] with ω h₁ h₂ t
     exact ((h₁ t).2.1).trans (congrArg (g t ω + ·) (h₂ t))
-  obtain ⟨hA, hV, hAe⟩ := compounded_gain hY hg hgc hgp hΓ he
+  obtain ⟨hA, hV, hAe⟩ := compounded_gain hY hg hgc hgp hΓ hv he
   let K := fun z : ℝ≥0 × Ω ↦ (leftProcess g z)⁻¹
   let A := hΓ.stieltjesOperator K
   let E := fun t ω ↦ Real.exp (A t ω)
@@ -223,7 +240,7 @@ theorem multiplicative_master_equation
       (pd G i (μ · t ω) + g t ω - ∑ j, μ j t ω * pd G j (μ · t ω)) := by
     have hhold := (h₄ t).2.2 i
     change φ₀ i (t, ω) = pd G i (μ · t ω) +
-      (v + Y t ω - ∑ j, μ j t ω * pd G j (μ · t ω)) at hhold
+      (g 0 ω + Y t ω - ∑ j, μ j t ω * pd G j (μ · t ω)) at hhold
     simp only [φ, k, Pi.add_apply, Pi.mul_apply, leftProcess_of_continuous hEc,
       leftProcess_of_continuous hΓ.continuous, Function.uncurry, hhold, h₅ t]
     ring
@@ -245,5 +262,120 @@ theorem multiplicative_master_equation
       _ = V t ω := by
         simp only [mul_add, sum_add_distrib, ← sum_mul, h₃ t, one_mul, c, V]
         ring
+
+/-- The multiplicatively generated holdings trade self-financing in the market weights. The
+logarithm of their wealth is `log G(μ)` plus the finite-variation integral of `1/G(μ)` against
+the additive correction. -/
+theorem multiplicative_master_equation
+    (hμ : ∀ i, IsSemimartingale 𝓕 P (μ i)) (hc : ∀ i ω, Continuous (μ i · ω))
+    (hs : ∀ᵐ ω ∂P, ∀ t, ∑ i, μ i t ω = 1) {D : Set (ι → ℝ)} (hD : IsOpen D)
+    (hd : ∀ t ω, (μ · t ω) ∈ D) {G : (ι → ℝ) → ℝ} (hG : ContDiffOn ℝ 2 G D)
+    (hpos : ∀ x ∈ D, 0 < G x) {v : ℝ} (h0 : ∀ᵐ ω ∂P, G (μ · 0 ω) = v) :
+    ∃ (Γ A V : ℝ≥0 → Ω → ℝ) (φ : ι → ℝ≥0 × Ω → ℝ),
+      IsFiniteVariationProcess 𝓕 Γ ∧ IsFiniteVariationProcess 𝓕 A ∧
+      IsVectorIntegral 𝓕 P μ φ (fun t ω ↦ V t ω - v) ∧
+      ∀ᵐ ω ∂P, ∀ t,
+        Γ t ω = generatedDrift 𝓕 P μ G t ω ∧
+        A t ω = stochInt 𝓕 P Γ (fun z ↦ (G (μ · z.1 z.2))⁻¹) t ω ∧
+        0 < V t ω ∧ V t ω = G (μ · t ω) * Real.exp (A t ω) ∧
+        Real.log (V t ω) = Real.log (G (μ · t ω)) + A t ω ∧
+        (∑ i, μ i t ω * φ i (t, ω)) = V t ω ∧
+        ∀ i, φ i (t, ω) = Real.exp (A t ω) *
+          (pd G i (μ · t ω) + G (μ · t ω) - ∑ j, μ j t ω * pd G j (μ · t ω)) := by
+  obtain ⟨Γ, A, V, φ, hΓ, hA, hV, h⟩ :=
+    multiplicative_master_equation_of_initial hμ hc hs hD hd hG hpos
+  have hg := stronglyMeasurable_generator_zero hμ hc hd hG
+  refine ⟨Γ, A, V, φ, hΓ, hA, hV.congr_ae (Z := fun t ω ↦ V t ω - v) (fun t ↦ ?_)
+    (fun ω ↦ ?_) ?_, h⟩
+  · have h1 := ((hV.adapted t).add (hg.mono (𝓕.mono zero_le))).sub
+      (stronglyMeasurable_const (b := v))
+    convert h1 using 1
+    funext ω
+    simp
+  · have hVc : (fun t ↦ V t ω - v) = fun t ↦ (V t ω - G (μ · 0 ω)) + (G (μ · 0 ω) - v) := by
+      funext t; ring
+    rw [hVc]
+    exact (hV.cadlag ω).add continuous_const.isCadlag
+  · filter_upwards [h0] with ω h t
+    rw [h]
+
+/-- **Fernholz's master formula**, for continuous semimartingale weights in units of the whole
+market and a complete filtration. The weights sum to one and stay in an open set `D` on which `G`
+is positive and twice continuously differentiable; the open unit simplex with an open
+neighbourhood is the usual case.
+There is a finite-variation version `Γ` of `generatedDrift 𝓕 P μ G`, which is
+`-(1/2) ∑ i j, ∫ D²ᵢⱼ G(μ) d⟨μᵢ, μⱼ⟩`.
+
+The additive holdings `Dᵢ G(μ) + Γ + G(μ) - ∑ j, μⱼ Dⱼ G(μ)` are self-financing with wealth
+`G(μ) + Γ`. There are self-financing holdings `ψ` with positive wealth `V`, portfolio weights
+`μᵢ ψᵢ / V = μᵢ (1 + Dᵢ log G(μ) - ∑ j, μⱼ Dⱼ log G(μ))` and
+`log (V t / V 0) = log (G(μ t) / G(μ 0)) + ∫ dΓ / G(μ)`. -/
+theorem functionally_generated_portfolios
+    (hμ : ∀ i, IsSemimartingale 𝓕 P (μ i)) (hc : ∀ i ω, Continuous (μ i · ω))
+    (hs : ∀ᵐ ω ∂P, ∀ t, ∑ i, μ i t ω = 1) {D : Set (ι → ℝ)} (hD : IsOpen D)
+    (hd : ∀ t ω, (μ · t ω) ∈ D) {G : (ι → ℝ) → ℝ} (hG : ContDiffOn ℝ 2 G D)
+    (hpos : ∀ x ∈ D, 0 < G x) :
+    ∃ Γ : ℝ≥0 → Ω → ℝ, IsFiniteVariationProcess 𝓕 Γ ∧
+    (∀ᵐ ω ∂P, ∀ t, Γ t ω = generatedDrift 𝓕 P μ G t ω) ∧
+    (∃ (φ : ι → ℝ≥0 × Ω → ℝ) (Y : ℝ≥0 → Ω → ℝ), IsVectorIntegral 𝓕 P μ φ Y ∧
+      ∀ᵐ ω ∂P, ∀ t,
+        ∑ i, μ i t ω * φ i (t, ω) = G (μ · 0 ω) + Y t ω ∧
+        G (μ · 0 ω) + Y t ω = G (μ · t ω) + Γ t ω ∧
+        ∀ i, φ i (t, ω) = pd G i (μ · t ω) + Γ t ω + G (μ · t ω)
+          - ∑ j, μ j t ω * pd G j (μ · t ω)) ∧
+    ∃ (ψ : ι → ℝ≥0 × Ω → ℝ) (V : ℝ≥0 → Ω → ℝ),
+      IsVectorIntegral 𝓕 P μ ψ (fun t ω ↦ V t ω - V 0 ω) ∧
+      ∀ᵐ ω ∂P, ∀ t, 0 < V t ω ∧ ∑ i, μ i t ω * ψ i (t, ω) = V t ω ∧
+        (∀ i, μ i t ω * ψ i (t, ω) / V t ω =
+          μ i t ω * (1 + pd (fun x ↦ Real.log (G x)) i (μ · t ω)
+            - ∑ j, μ j t ω * pd (fun x ↦ Real.log (G x)) j (μ · t ω))) ∧
+        Real.log (V t ω / V 0 ω) = Real.log (G (μ · t ω) / G (μ · 0 ω))
+          + stochInt 𝓕 P Γ (fun z ↦ (G (μ · z.1 z.2))⁻¹) t ω := by
+  have hg := stronglyMeasurable_generator_zero hμ hc hd hG
+  obtain ⟨Γ, A, V, ψ, hΓ, hA, hV, h⟩ :=
+    multiplicative_master_equation_of_initial hμ hc hs hD hd hG hpos
+  refine ⟨Γ, hΓ, h.mono fun ω h t ↦ (h t).1, ?_, ψ, V, ?_, ?_⟩
+  · obtain ⟨φ, hφ, hadd⟩ := additive_master_equation_of_initial hμ hc hs hD
+      (.of_forall fun ω t ↦ hd t ω) hG hg (.of_forall fun _ ↦ rfl)
+    refine ⟨φ, _, hφ, ?_⟩
+    filter_upwards [hadd, h] with ω hadd h t
+    rw [(h t).1]
+    refine ⟨(hadd t).1, (hadd t).2.1, fun i ↦ ?_⟩
+    rw [(hadd t).2.2 i, (hadd t).2.1]
+    ring
+  · refine hV.congr_ae (Z := fun t ω ↦ V t ω - V 0 ω) (fun t ↦ ?_) (fun ω ↦ ?_) ?_
+    · have h1 := (hV.adapted t).sub ((hV.adapted 0).mono (𝓕.mono zero_le))
+      convert h1 using 1
+      funext ω
+      simp
+    · have he : (fun t ↦ V t ω - V 0 ω) =
+          fun t ↦ (V t ω - G (μ · 0 ω)) + (G (μ · 0 ω) - V 0 ω) := by funext t; ring
+      rw [he]
+      exact (hV.cadlag ω).add continuous_const.isCadlag
+    · filter_upwards [hV.zero_ae_eq] with ω h0 t
+      linarith
+  · have hlog (x : ι → ℝ) (hx : x ∈ D) (i : ι) :
+        pd (fun y ↦ Real.log (G y)) i x = pd G i x / G x := by
+      have hdiff : DifferentiableAt ℝ G x :=
+        (hG.contDiffAt (hD.mem_nhds hx)).differentiableAt two_ne_zero
+      have hf := (hdiff.hasFDerivAt.log (hpos x hx).ne').fderiv
+      simp only [pd, hf, _root_.smul_apply, smul_eq_mul, inv_mul_eq_div]
+    filter_upwards [h, hs] with ω h hs t
+    have hV0 : V 0 ω = G (μ · 0 ω) := by
+      rw [(h 0).2.2.2.1, hA.zero, Real.exp_zero, mul_one]
+    have hGt := hpos _ (hd t ω)
+    refine ⟨(h t).2.2.1, (h t).2.2.2.2.2.1, fun i ↦ ?_, ?_⟩
+    · have hsum : ∑ j, μ j t ω * pd (fun x ↦ Real.log (G x)) j (μ · t ω) =
+          (∑ j, μ j t ω * pd G j (μ · t ω)) / G (μ · t ω) := by
+        rw [Finset.sum_div]
+        exact Finset.sum_congr rfl fun j _ ↦ by rw [hlog _ (hd t ω), mul_div_assoc]
+      rw [(h t).2.2.2.2.2.2 i, (h t).2.2.2.1, hsum, hlog _ (hd t ω)]
+      have := (Real.exp_pos (A t ω)).ne'
+      have := hGt.ne'
+      field_simp
+      ring
+    · rw [Real.log_div (h t).2.2.1.ne' (h 0).2.2.1.ne', (h t).2.2.2.2.1, hV0,
+        Real.log_div hGt.ne' (hpos _ (hd 0 ω)).ne', (h t).2.1]
+      ring
 
 end MathFinLib

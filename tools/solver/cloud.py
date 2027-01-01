@@ -104,11 +104,9 @@ def room(root: Path, state: dict) -> None:
 
 def choose(number: int | None) -> int:
     """The issue somebody named, or the best free one the solver has not tried before."""
-    if number:
-        if taken := solve.settled(number):
-            raise SystemExit(f"#{number} is not free: {taken}")
-        return number
-    for issue, _ in pick.free():
+    for issue, _ in pick.free(number):
+        if number is not None:
+            return issue.number
         said = json.loads(subprocess.check_output(
             ["gh", "issue", "view", str(issue.number), "--repo", bi.REPO, "--json", "comments"], timeout=120))["comments"]
         if not any(c["body"].strip() == CLAIM for c in said):
@@ -203,7 +201,7 @@ def publish(out: Path, number: int, previous: str = "", pull: str = "") -> tuple
         raise ValueError("the verified main revision moved; refusing a stale proposal")
     title, body = data["title"], data["body"]
     if (not title.strip() or len(title) > 100 or "\n" in title or not body.strip() or len(body) > 60000
-            or pick.closes(body) != ({number} if data["phase"] == "ready" else set())):
+            or bi.closes(body) != ({number} if data["phase"] == "ready" else set())):
         raise ValueError("invalid proposal text or issue reference")
     tree = automation.tree("solver", out / "contribution.patch", base)
     sha = subprocess.check_output(["git", "commit-tree", tree, "-p", base, "-m", f"solver: draft for #{number}"],
@@ -446,7 +444,7 @@ def replay(home: Path, commit: str) -> None:
     (root / "issues.json").write_bytes(workspace.tracker())
     old, new = (solve.frontier(git("show", f"{c}:{solve.FRONTIER}").decode()) for c in (base, commit))
     said = git("log", "-1", "--format=%b", commit).decode()
-    state = dict(issue=min(pick.closes(said), default=0), base=base, labels=sorted(old.keys() - new.keys()), checks=0,
+    state = dict(issue=min(bi.closes(said), default=0), base=base, labels=sorted(old.keys() - new.keys()), checks=0,
                  context=str(workspace.references(home / "refs", parent)))
     began = time.time()
     ok, log = solve.check(root, state, "ready")

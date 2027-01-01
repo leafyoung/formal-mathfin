@@ -34,15 +34,14 @@ def replies(monkeypatch):
     return responses
 
 
-@pytest.mark.parametrize("args", [[], ["--parallel"]])
-def test_only_complete_proofs_exit_successfully(tmp_path, replies, capsys, args):
+def test_only_complete_proofs_exit_successfully(tmp_path, replies, capsys):
     replies["proved"] = SimpleNamespace(messages=[], sorries=[])
     replies["gap"] = SimpleNamespace(messages=[], sorries=[object()])
     replies["gaps"] = SimpleNamespace(messages=[], sorries=[object(), object()])
-    assert cli.main([benchmark(tmp_path, "proved"), *args]) == 0
+    assert cli.main([benchmark(tmp_path, "proved")]) == 0
     out = capsys.readouterr().out
     assert "Verified: True" in out and "[OK] lean: success (confidence=L5" in out
-    assert cli.main([benchmark(tmp_path, "proved", "gap", "gaps"), *args]) == 1
+    assert cli.main([benchmark(tmp_path, "proved", "gap", "gaps")]) == 1
     out = capsys.readouterr().out
     assert "1 verified, 2 partial, 0 failed" in out
     assert "partial (confidence=L4" in out and "Sorries: 1" in out
@@ -82,6 +81,30 @@ def test_unreadable_or_empty_batches_fail(tmp_path, capsys, contents):
         path.write_text(contents)
     assert cli.main([str(path)]) == 1
     assert str(path) in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("invalid", [
+    {"code": {"lean": "proved", "sympy": "True"}},
+    {"code": {"isabelle": "True"}},
+    {"code": {"lean": None}},
+    {"code": "proved"},
+    {"domain": "unknown"},
+])
+def test_rejects_malformed_batches_before_elaboration(tmp_path, replies, capsys, invalid):
+    valid = {"id": "x", "name": "x", "domain": "martingales", "code": {"lean": "proved"}}
+    path = tmp_path / "bench.json"
+    path.write_text(json.dumps([valid, {**valid, "id": "y", **invalid}]))
+    assert cli.main([str(path)]) == 1
+    assert str(path) in capsys.readouterr().err
+
+
+def test_legacy_timeout_cannot_silently_fall_back_to_default(tmp_path, capsys):
+    config = tmp_path / "check.toml"
+    config.write_text("[mathfinlib.orchestrator]\ndefault_timeout = 0.5\n")
+    with pytest.raises(SystemExit) as error:
+        cli.main([benchmark(tmp_path, None), "--config", str(config)])
+    assert error.value.code == 2
+    assert "lean.default_timeout" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("value", ["0", "-1", "nan", "inf"])

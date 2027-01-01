@@ -275,7 +275,7 @@ theorem logRate_ae_eq_wiener (k : Fin n) {t : ℝ≥0} (ht : t ≤ d.payment k) 
     filter_upwards [localItoMod_eq_continuousMod hWn hWc hσn φ
         (processToLp_coeFn _ _ _ _),
       itoContinuousMod_modification hWn d.horizon hWc φ htH] with ω h₁ h₂
-    rw [h₁ t htH, h₂, itoProcessCLM_eq_wiener_of_det hW.toIsPreBrownianReal hWm htH φ
+    rw [h₁ t htH, h₂, itoProcessCLM_eq_wiener_of_det hW.toIsMeasurablePathPreBrownian htH φ
       (d.volKernel k t) (d.volFun k) (d.coeFn_volKernel k t)]
     filter_upwards [processToLp_coeFn (μ := d.paymentMeasure hB k) (ℱ := natFiltration hWm)
       d.horizon (fun _ ↦ stronglyMeasurable_const) (fun (_ : Ω) ↦ d.continuous_volClip k)

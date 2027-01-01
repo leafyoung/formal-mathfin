@@ -53,7 +53,7 @@ Symptom: `lake build` is green, but a benchmark snippet or another module report
 identifier or constant for a declaration in your new module.
 
 Cause: the module lacks `@[expose] public section` after its docstring, so every declaration in it
-is module-private. `tests/test_router.py` fails on this.
+is module-private. `tests/test_corpus.py` fails on this.
 
 Fix: add `@[expose] public section` right after the module docstring, as in
 `MathFinLib/Models/Binomial/Model.lean`. Also check that the module is listed in `MathFinLib.lean` and
@@ -135,6 +135,14 @@ daemon down (`docker compose -f docker/docker-compose.yml down lean-repl`). Do n
 `docker compose build` locally: it repeats the whole Mathlib layer. The image is published by the
 `publish-image.yml` workflow, and locally you only pull it. Corpus-scale sweeps and the
 kernel replay run on CI runners, which have more memory.
+
+### The benchmark CLI rejects `--parallel` or an old timeout setting
+
+Remove `--parallel`. The batch runner checks snippets in file order using one Lean REPL.
+Move `default_timeout` from `[mathfinlib.orchestrator]` into `[mathfinlib.lean]` alongside
+`local_project` and remove the old table. In `pyproject.toml` use `[tool.mathfinlib.lean]`.
+`--timeout` overrides the configured seconds per snippet, excluding initial project setup.
+A successful batch checks elaboration; it does not create strict ledger receipts.
 
 ### "unknown constant" after editing a single-file bind mount
 

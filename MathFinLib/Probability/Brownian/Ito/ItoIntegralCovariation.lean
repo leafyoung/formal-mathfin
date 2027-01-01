@@ -12,7 +12,7 @@ the Itô integral preserves L²-*norms*. A linear norm-isometry between real
 inner-product spaces automatically preserves the *inner product* — the
 polarization identity recovers `⟪x, y⟫` from norms — so the integral preserves
 L²-inner-products too: `⟪∫φ dB, ∫ψ dB⟫ = ⟪φ, ψ⟫`. Unfolding both Hilbert inner
-products as Bochner integrals (`L2.inner_def`; the real inner product on `ℝ` is
+products as Bochner integrals (`inner_eq_integral_mul`; the real inner product on `ℝ` is
 multiplication) this is the **covariation of two Itô integrals**
 
   `𝔼_μ[(∫φ dB)·(∫ψ dB)] = ∫ φ·ψ d(trim)`,

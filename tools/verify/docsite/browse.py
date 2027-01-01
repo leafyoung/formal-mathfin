@@ -84,14 +84,17 @@ def build_contracts(site: Site, out: Path, nodes_json: list[dict], link: Linker)
         apps = "".join(f'<a href="{a.url}">{esc(plain(a.title))}</a>' for a in site.applications
                        if a.compiled and a.uses.intersection(statements + r.get("library", [])))
         targets = " · ".join(node(n) for n in r.get("nodes", []))
-        text = esc(" ".join([r["name"], r["pays"], r["id"], *r.get("lean", []), *statements]))
+        definitions = r.get("lean", [])
+        if cashflow := r.get("cashflow"):
+            definitions = [*definitions, cashflow["type"], cashflow["instance"]]
+        text = esc(" ".join([r["name"], r["pays"], r["id"], *definitions, *statements]))
         tags = " ".join(r["status"] + (["priced"] if cells else []) + [k for k in cells if k != contract_atlas.GENERAL])
         number = len(statements)
         label = f'{number} pricing statement{"s" if number != 1 else ""}' if number else "No pricing match"
         return (f'<details class="bp contract" id="c{r["n"]}" data-text="{text}" data-tags="{esc(tags)}">'
                 f'<summary><span>{esc(r["name"])}<small>{math_text(r["pays"])}</small></span>'
                 f'<span class="badge{" ok" if number else ""}">{label}</span></summary>'
-                f'<p><strong>Language</strong> · {language}</p>{names(r.get("lean", []))}'
+                f'<p><strong>Language</strong> · {language}</p>{names(definitions)}'
                 + (f'<dl>{pricing}</dl>' if pricing else "")
                 + (f'<h3>Worked applications</h3><div class="actions">{apps}</div>' if apps else "")
                 + f'<p><strong>Targets</strong> · {_inline(r["targets"])}</p><p>{targets}</p>'
@@ -107,18 +110,19 @@ def build_contracts(site: Site, out: Path, nodes_json: list[dict], link: Linker)
                       for k, t in used if k != contract_atlas.GENERAL)
     body = f"""<h1>Contract atlas</h1>
 <p class="lede ink2">Compare {summ["rows"]} payoffs across {len(sections)} classes.
-{summ["W"]} have a contract or payoff definition and {summ["priced"]} have a matching pricing statement.
+{summ["W"]} specify how the cash flows are calculated and {summ["priced"]} have a matching pricing statement.
 Open a payoff to see the actual theorems and remaining targets.</p>
 <div class="actions"><a href="build.html">Open the contract builder</a>
 <a href="applications.html">Worked applications</a></div>
 <details><summary>How to read the counts</summary>
-<p>A match names a contract definition and a pricing functional
-(<code>Market.price</code>, <code>Contract.value</code>, <code>priceAt</code> or <code>americanPrice</code>).
-Statements are grouped by the model family of their module. “Every market” groups modules
-outside a specific family. Read the theorem’s hypotheses to see where it applies.
-An empty match can also mean the theorem uses another representation.</p></details>
+<p>A match comes from a compiled theorem conclusion whose price or value uses the contract
+definition or its cashflow interpreter. A price in a hypothesis alone does not count.
+Matches can be bounds or comparisons, not just price formulas.
+“General valuation” groups statements outside a specific model family. Read the theorem’s
+hypotheses to see where it applies. An empty match can also mean the theorem uses another
+representation.</p></details>
 <div class="filter-row js"><select id="atlas-mode" aria-label="Contract coverage">
-<option value="">All contracts</option><option value="W">Written definitions</option>
+<option value="">All contracts</option><option value="W">Written contracts</option>
 <option value="priced">With pricing statements</option>{options}</select>
 <input class="filter" type="search" placeholder="Contract, payoff or Lean name" aria-label="Filter contracts"
  data-filter="#atlas" data-select="atlas-mode"></div>
@@ -301,9 +305,9 @@ def build_llms(site: Site, out: Path, blueprint: list[dict], n_search: int) -> N
 > the build to `propext`, `Classical.choice` and `Quot.sound`.
 
 The library covers stochastic calculus, arbitrage and pricing, term structure and credit, portfolios
-and risk, choice and insurance. It is organized around one object, a price system (positions in a
-market and the pricing measures that price them), and three questions about it: valuation, risk and
-choice. This site is generated from the Lean environment's declaration index.
+and risk, choice and insurance. Dated payoffs and admissible trading gains are the common objects.
+Valuation, risk and choice have distinct dual domains; theorems connect them under stated
+hypotheses. This site is generated from the Lean environment's declaration index.
 
 ## Pins and dependency
 

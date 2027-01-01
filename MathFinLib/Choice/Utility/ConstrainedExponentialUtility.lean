@@ -207,7 +207,7 @@ def constrainedDriver (α : ℝ) (θ : ℝ≥0 → Ω → EuclideanSpace ℝ J)
     - ‖θ t ω‖ ^ 2 / (2 * α)
 
 /-- **Completing the square** in a real inner product space: the value of `a/2 |p - z|² - p · q` in
-terms of the distance of `p` from `z + q/a`, the point where it is smallest. -/
+terms of the distance of `p` from `z + q/a`, the point where it is smallest if `a > 0`. -/
 theorem half_mul_norm_sub_sq_sub_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {a : ℝ} (ha : a ≠ 0) (p z q : E) :
     a / 2 * ‖p - z‖ ^ 2 - ⟪p, q⟫

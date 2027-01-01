@@ -443,17 +443,17 @@ price (`price_europeanCall_constGirsanovMeasure`), so the constructed firm value
 are the ones the market's pricing measure reads the given equity value off, with the volatility
 relation holding. -/
 theorem calibration_exists_market {Ω : Type*} [MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ}
-    {μ : Measure Ω} [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ)
-    (hWmeas : ∀ t, Measurable (W t)) {F m r σ_E E₀ : ℝ} {T H : ℝ≥0}
+    {μ : Measure Ω} [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
+    {F m r σ_E E₀ : ℝ} {T H : ℝ≥0}
     (hTH : T ≤ H) (hF : 0 < F) (hE : 0 < E₀) (hσE : 0 < σ_E) (hT : 0 < (T : ℝ)) :
     ∃ V₀ σ : ℝ, 0 < V₀ ∧ 0 < σ ∧
-      (market μ hWmeas V₀ m r σ).price (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+      (market μ hW.measurable V₀ m r σ).price (constGirsanovMeasure hW ((m - r) / σ) H)
           (europeanCall F T) = E₀ ∧
       σ * V₀ * Phi (bsd1 V₀ F r σ T) = σ_E * E₀ := by
   obtain ⟨V₀, σ, hV₀, hσ, h1, h2⟩ :=
     calibration_exists σ_E E₀ F r (T : ℝ) hσE hE hF hT
   refine ⟨V₀, σ, hV₀, hσ, ?_, h2⟩
-  rw [(merton_market hW hWmeas hTH hV₀ hF hσ hT).2.1]
+  rw [(merton_market hW hTH hV₀ hF hσ hT).2.1]
   exact h1
 
 end MathFinLib.Contracts.Merton

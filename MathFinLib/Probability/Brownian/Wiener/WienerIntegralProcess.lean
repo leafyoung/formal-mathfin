@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Huishu Xue. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Huishu Xue
+Authors: Huishu Xue, Yang Ye
 -/
 module
 
@@ -45,20 +45,21 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilit
 
 /-- If the integrand agrees with a deterministic kernel up to `t`, its Itô integral at `t`
 is the Wiener integral of that kernel on the shorter horizon. -/
-theorem itoProcessCLM_eq_wiener_of_det (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
-    {t H : ℝ≥0} (ht : t ≤ H) (g : Lp ℝ 2 (trimMeasureT (μ := μ) H (natFiltration hBm)))
+theorem itoProcessCLM_eq_wiener_of_det (hB : IsMeasurablePathPreBrownian B μ)
+    {t H : ℝ≥0} (ht : t ≤ H) (g : Lp ℝ 2 (trimMeasureT (μ := μ) H (natFiltration hB.measurable)))
     (f : Lp ℝ 2 (volume.restrict (Ioc (0 : ℝ) t))) (F : ℝ → ℝ)
     (hf : ⇑f =ᵐ[volume.restrict (Ioc (0 : ℝ) t)] F)
-    (hg : ∀ᵐ p ∂(trimMeasureT (μ := μ) H (natFiltration hBm)), p.1 ≤ t → g p = F p.1) :
-    itoProcessCLM (hB.isFilteredPreBrownian hBm) H t g = wienerIntegralLp B hB t f := by
-  have e : detEmbed (μ := μ) t hBm f = restrictKernel ht g := by
+    (hg : ∀ᵐ p ∂(trimMeasureT (μ := μ) H (natFiltration hB.measurable)), p.1 ≤ t → g p = F p.1) :
+    itoProcessCLM hB.isFilteredPreBrownian_natural H t g =
+      wienerIntegralLp B hB.toIsPreBrownianReal t f := by
+  have e : detEmbed (μ := μ) t hB.measurable f = restrictKernel ht g := by
     refine Lp.ext ?_
-    filter_upwards [coeFn_detEmbed (μ := μ) t hBm hf, coeFn_restrictKernel ht g,
+    filter_upwards [coeFn_detEmbed (μ := μ) t hB.measurable hf, coeFn_restrictKernel ht g,
       hg.filter_mono (ae_mono (trimMeasureT_mono ht)),
-      ae_fst_mem_Ioc_trimMeasureT (μ := μ) t (natFiltration hBm)] with p h1 h2 h3 hp
+      ae_fst_mem_Ioc_trimMeasureT (μ := μ) t (natFiltration hB.measurable)] with p h1 h2 h3 hp
     rw [h1, h2, h3 hp.2]
-  rw [wienerIntegralLp_eq_itoIntegralCLM hB t hBm]
-  change _ = itoIntegralCLM (hB.isFilteredPreBrownian hBm) t (detEmbed (μ := μ) t hBm f)
+  rw [wienerIntegralLp_eq_itoIntegralCLM hB t]
+  change _ = itoIntegralCLM hB.isFilteredPreBrownian_natural t (detEmbed (μ := μ) t hB.measurable f)
   rw [e]
   exact (itoIntegralCLM_restrictKernel _ ht g).symm
 

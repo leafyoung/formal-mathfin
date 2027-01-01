@@ -162,7 +162,7 @@ theorem exists_sabr_right_tail (hβ : 0 < β) (hβ1 : β < 1) (hρ1 : -1 < ρ) (
         - (leadingCoeff β ν ρ T * k ^ 2 + singularCoeff β ν ρ T * k ^ (3 / 2 : ℝ)))
       =o[atTop] fun k ↦ k ^ (3 / 2 : ℝ) := by
   obtain ⟨Ω, mΩ, μ, hμ, ℱ, Z, Z', F, h, hZc, hZc', hF⟩ :=
-    exists_space_isAbsorbedSABR hβ.le hβ1 (abs_le.2 ⟨hρ1.le, by linarith⟩ : |ρ| ≤ 1) ν α hf₀ T
+    exists_space_isAbsorbedSABR hβ.le hβ1.le (abs_le.2 ⟨hρ1.le, by linarith⟩ : |ρ| ≤ 1) ν α hf₀ T
   exact ⟨Ω, mΩ, μ, hμ, ℱ, Z, Z', F, h, hZc, hF,
     sabr_right_tail_ge h hZc hZc' hβ hβ1 hρ1 hρ0 hν hα hf₀ hT hF⟩
 

@@ -957,14 +957,14 @@ functional itself, evaluated at the put
 (`Contracts.BlackScholes.price_europeanPut_constGirsanovMeasure`). -/
 theorem bsPutFormula_eq_marketPrice_put {Ω : Type*} [MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ}
     {μ : Measure Ω} [IsProbabilityMeasure μ]
-    (hW : ProbabilityTheory.IsPreBrownianReal W μ) (hWmeas : ∀ t : ℝ≥0, Measurable (W t))
+    (hW : ProbabilityTheory.IsMeasurablePathPreBrownian W μ)
     {S_0 m r σ K : ℝ} {T H : ℝ≥0} (hTH : T ≤ H) (hS_0 : 0 < S_0) (hK : 0 < K)
     (hσ : 0 < σ) (hT : 0 < T) :
-    (Contracts.BlackScholes.market μ hWmeas S_0 m r σ).price
-        (Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+    (Contracts.BlackScholes.market μ hW.measurable S_0 m r σ).price
+        (Contracts.BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H)
         (Contracts.europeanPut K T)
       = bsPutFormula K r σ S_0 T := by
-  rw [Contracts.BlackScholes.price_europeanPut_constGirsanovMeasure hW hWmeas hTH
+  rw [Contracts.BlackScholes.price_europeanPut_constGirsanovMeasure hW hTH
     hS_0 hK hσ hT]
   simp [bsPutFormula, neg_mul]
 

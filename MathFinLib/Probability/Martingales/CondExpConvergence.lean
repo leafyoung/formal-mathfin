@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Probability.Martingale.Basic
+import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # Sequences of conditional expectations
@@ -249,12 +250,12 @@ theorem exists_subseq_tendsto_ae_condExp_iInf {Ω : Type*} {mΩ : MeasurableSpac
     ⟨0, Set.forall_mem_range.2 fun n ↦ integral_nonneg fun ω ↦ mul_self_nonneg _⟩
   set f : ℕ → Lp ℝ 2 P := fun n ↦ (hZ n).toLp (Z n)
   have hf {n k : ℕ} (hnk : n ≤ k) : dist (f n) (f k) ^ 2 = a n - a k := by
-    rw [dist_eq_norm, ← real_inner_self_eq_norm_sq, L2.inner_def, ← hdist hnk]
+    rw [dist_eq_norm, lp_two_norm_sq, ← hdist hnk]
     refine integral_congr_ae ?_
     filter_upwards [Lp.coeFn_sub (f n) (f k), (hZ n).coeFn_toLp, (hZ k).coeFn_toLp]
       with ω h1 h2 h3
-    simp only [f, RCLike.inner_apply, conj_trivial]
-    rw [h1, Pi.sub_apply, h2, h3]
+    simp only [f]
+    rw [h1, Pi.sub_apply, h2, h3, sq]
   have hcau : CauchySeq f := by
     refine Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_
     obtain ⟨N, hN⟩ := (hlim.eventually (gt_mem_nhds

@@ -91,16 +91,16 @@ def value (S₀ m σ r R : ℝ) (W : ℝ≥0 → Ω → ℝ) (φ : Fin 3 → ℝ
 
 /-- The Brownian motion as a family with one member, on its own information with the null events
 added. -/
-theorem isBrownianFamily (hW : IsPreBrownianReal W μ) (hWm : ∀ t, Measurable (W t)) :
-    IsBrownianFamily (fun _ : Unit ↦ W) (nullAugmentation (natFiltration hWm) μ) μ :=
-  (IsBrownianFamily.singleton (hW.isFilteredPreBrownian hWm)).nullAugmentation
+theorem isBrownianFamily (hW : IsMeasurablePathPreBrownian W μ) :
+    IsBrownianFamily (fun _ : Unit ↦ W) (nullAugmentation (natFiltration hW.measurable) μ) μ :=
+  (IsBrownianFamily.singleton hW.isFilteredPreBrownian_natural).nullAugmentation
 
 /-- **A hedge of the claim `ξ` at `T`**: self-financing holdings that never borrow on the lending
 account and never lend on the borrowing account, whose value at `T` covers the claim. The value of
 the portfolio and the amount in the stock are square integrable in time and outcome. -/
-structure IsHedge (hW : IsPreBrownianReal W μ) (hWm : ∀ t, Measurable (W t)) (T : ℝ≥0)
+structure IsHedge (hW : IsMeasurablePathPreBrownian W μ) (T : ℝ≥0)
     (S₀ m σ r R : ℝ) (ξ : Ω → ℝ) (φ : Fin 3 → ℝ≥0 → Ω → ℝ) : Prop where
-  selfFinancing : IsSelfFinancingPortfolio (isBrownianFamily hW hWm) T (prices S₀ m σ r R W) φ
+  selfFinancing : IsSelfFinancingPortfolio (isBrownianFamily hW) T (prices S₀ m σ r R W) φ
   lending : ∀ t ω, 0 ≤ φ 1 t ω
   borrowing : ∀ t ω, φ 2 t ω ≤ 0
   value_sq : ∫⁻ ω, ∫⁻ t in Ioc 0 T, ‖value S₀ m σ r R W φ t ω‖ₑ ^ 2 ∂timeMeasure ∂μ ≠ ∞
@@ -181,17 +181,17 @@ theorem exists_isLipschitzDriver (ℱ : Filtration ℝ≥0 mΩ) (μ : Measure Ω
 /-! ### The prices as Itô processes -/
 
 /-- Exponentials of time have no noise. -/
-theorem hasItoDifferential_prices (hW : IsPreBrownianReal W μ) (hWm : ∀ t, Measurable (W t))
+theorem hasItoDifferential_prices (hW : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun t ↦ W t ω) (T : ℝ≥0) (S₀ m σ r R : ℝ) (i : Fin 3) :
-    HasItoDifferential (isBrownianFamily hW hWm) T (prices S₀ m σ r R W i)
+    HasItoDifferential (isBrownianFamily hW) T (prices S₀ m σ r R W i)
       ((![fun t ω ↦ m * pathAssets S₀ m σ W () t ω, fun t _ ↦ r * Real.exp (r * t),
         fun t _ ↦ R * Real.exp (R * t)] : Fin 3 → ℝ≥0 → Ω → ℝ) i)
       fun _ ↦ (![fun t ω ↦ σ * pathAssets S₀ m σ W () t ω, fun _ _ ↦ 0, fun _ _ ↦ 0] :
         Fin 3 → ℝ≥0 → Ω → ℝ) i := by
   fin_cases i
-  · exact hasItoDifferential_pathAssets ((isBrownianFamily hW hWm).filtered ()) hWc T S₀ m σ
-  · exact .exp_mul (isBrownianFamily hW hWm) (fun _ ↦ hWc) T r
-  · exact .exp_mul (isBrownianFamily hW hWm) (fun _ ↦ hWc) T R
+  · exact hasItoDifferential_pathAssets ((isBrownianFamily hW).filtered ()) hWc T S₀ m σ
+  · exact .exp_mul (isBrownianFamily hW) (fun _ ↦ hWc) T r
+  · exact .exp_mul (isBrownianFamily hW) (fun _ ↦ hWc) T R
 
 /-! ### The hedge from the backward equation -/
 
@@ -228,33 +228,34 @@ theorem value_hedgeHoldings (hS₀ : S₀ ≠ 0) (Y : ℝ≥0 → Ω → ℝ) (Z
 
 /-- **A solution of the backward equation is the value of a hedge.** The hedge covers the claim
 exactly, and its value is `Y` at every time and outcome. -/
-theorem isHedge_hedgeHoldings (hW : IsPreBrownianReal W μ) (hWm : ∀ t, Measurable (W t))
+theorem isHedge_hedgeHoldings (hW : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hσ : σ ≠ 0) (hS₀ : S₀ ≠ 0) {Y : ℝ≥0 → Ω → ℝ}
     {Z : ℝ≥0 → Ω → Unit → ℝ}
-    (h : IsScalarBSDESolution (isBrownianFamily hW hWm) T
+    (h : IsScalarBSDESolution (isBrownianFamily hW) T
       (fun _ _ y z ↦ hedgeDriver m σ r R y (z ())) ξ Y Z) :
-    IsHedge hW hWm T S₀ m σ r R ξ (hedgeHoldings S₀ m σ r R W Y Z) := by
+    IsHedge hW T S₀ m σ r R ξ (hedgeHoldings S₀ m σ r R W Y Z) := by
   obtain ⟨hYa, hYc, hY2, hZ2, -, hZ, heq⟩ := isScalarBSDESolution_iff.1 h
   have hv := value_hedgeHoldings (m := m) (σ := σ) (r := r) (R := R) (W := W) hS₀ Y Z
   have hS1 (t : ℝ≥0) (ω : Ω) : hedgeHoldings S₀ m σ r R W Y Z 0 t ω * pathAssets S₀ m σ W () t ω
       = σ⁻¹ * Z t ω () := by
     simp only [hedgeHoldings, Matrix.cons_val_zero]
     rw [div_mul_cancel₀ _ (pathAssets_ne_zero hS₀ t ω), div_eq_inv_mul]
-  have hYp : IsStronglyPredictable (nullAugmentation (natFiltration hWm) μ) Y :=
+  have hYp : IsStronglyPredictable (nullAugmentation (natFiltration hW.measurable) μ) Y :=
     hYa.isStronglyPredictable_of_leftContinuous fun ω _ ↦ (hYc ω).continuousWithinAt
-  have hSp : IsStronglyPredictable (nullAugmentation (natFiltration hWm) μ)
+  have hSp : IsStronglyPredictable (nullAugmentation (natFiltration hW.measurable) μ)
       (pathAssets S₀ m σ W ()) :=
-    isStronglyPredictable_pathAssets ((isBrownianFamily hW hWm).filtered ()).stronglyAdapted hWc
+    isStronglyPredictable_pathAssets ((isBrownianFamily hW).filtered ()).stronglyAdapted hWc
       S₀ m σ
   have hZp := (hZ ()).predictable
-  have hexp (a : ℝ) : IsStronglyPredictable (nullAugmentation (natFiltration hWm) μ)
+  have hexp (a : ℝ) : IsStronglyPredictable (nullAugmentation (natFiltration hW.measurable) μ)
       fun (t : ℝ≥0) (_ : Ω) ↦ Real.exp (a * t) :=
     StronglyAdapted.isStronglyPredictable_of_leftContinuous (fun _ ↦ stronglyMeasurable_const)
       fun _ _ ↦ (by fun_prop : Continuous fun t : ℝ≥0 ↦ Real.exp (a * t)).continuousWithinAt
   refine ⟨(isSelfFinancingPortfolio_iff (fun _ ↦ hWc)
-    (hasItoDifferential_prices hW hWm hWc T S₀ m σ r R)).2 ⟨fun i ↦ ?_, ?_⟩, fun t ω ↦ ?_,
+    (hasItoDifferential_prices hW hWc T S₀ m σ r R)).2 ⟨fun i ↦ ?_, ?_⟩, fun t ω ↦ ?_,
     fun t ω ↦ ?_, by simpa only [hv] using hY2, ?_, ?_⟩
-  · let : MeasurableSpace (ℝ≥0 × Ω) := (nullAugmentation (natFiltration hWm) μ).predictable
+  · let : MeasurableSpace (ℝ≥0 × Ω) := (nullAugmentation (natFiltration hW.measurable)
+    μ).predictable
     have h1 : Measurable (Function.uncurry Y) := hYp.measurable
     have h2 : Measurable fun p : ℝ≥0 × Ω ↦ Z p.1 p.2 () := hZp.measurable
     have h3 : Measurable (Function.uncurry (pathAssets S₀ m σ W ())) := hSp.measurable
@@ -292,25 +293,26 @@ theorem isHedge_hedgeHoldings (hW : IsPreBrownianReal W μ) (hWm : ∀ t, Measur
 
 /-- **No hedge is cheaper**: at every time up to `T`, the value of a hedge is at least the solution
 of the backward equation, almost surely. -/
-theorem IsHedge.le_value {hW : IsPreBrownianReal W μ} {hWm : ∀ t, Measurable (W t)}
+theorem IsHedge.le_value {hW : IsMeasurablePathPreBrownian W μ}
     (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hσ : σ ≠ 0) (hrR : r ≤ R)
-    {φ : Fin 3 → ℝ≥0 → Ω → ℝ} (hφ : IsHedge hW hWm T S₀ m σ r R ξ φ) {Y : ℝ≥0 → Ω → ℝ}
+    {φ : Fin 3 → ℝ≥0 → Ω → ℝ} (hφ : IsHedge hW T S₀ m σ r R ξ φ) {Y : ℝ≥0 → Ω → ℝ}
     {Z : ℝ≥0 → Ω → Unit → ℝ}
-    (h : IsScalarBSDESolution (isBrownianFamily hW hWm) T
+    (h : IsScalarBSDESolution (isBrownianFamily hW) T
       (fun _ _ y z ↦ hedgeDriver m σ r R y (z ())) ξ Y Z) :
     ∀ᵐ ω ∂μ, ∀ t ≤ T, Y t ω ≤ value S₀ m σ r R W φ t ω := by
   obtain ⟨-, -, hY2, hZ2, -, _, heq⟩ := isScalarBSDESolution_iff.1 h
   obtain ⟨hφp, hV⟩ := (isSelfFinancingPortfolio_iff (fun _ ↦ hWc)
-    (hasItoDifferential_prices hW hWm hWc T S₀ m σ r R)).1 hφ.selfFinancing
-  obtain ⟨K, hK⟩ := exists_isLipschitzDriver (nullAugmentation (natFiltration hWm) μ) μ T m σ r R
+    (hasItoDifferential_prices hW hWc T S₀ m σ r R)).1 hφ.selfFinancing
+  obtain ⟨K, hK⟩ := exists_isLipschitzDriver (nullAugmentation (natFiltration hW.measurable) μ)
+    μ T m σ r R
   let V := value S₀ m σ r R W φ
   let p (t : ℝ≥0) (ω : Ω) : ℝ := φ 0 t ω * pathAssets S₀ m σ W () t ω
   let D (t : ℝ≥0) (ω : Ω) : ℝ := -φ 2 t ω * Real.exp (R * t)
-  have hSp : IsStronglyPredictable (nullAugmentation (natFiltration hWm) μ)
+  have hSp : IsStronglyPredictable (nullAugmentation (natFiltration hW.measurable) μ)
       (pathAssets S₀ m σ W ()) :=
-    isStronglyPredictable_pathAssets ((isBrownianFamily hW hWm).filtered ()).stronglyAdapted hWc
+    isStronglyPredictable_pathAssets ((isBrownianFamily hW).filtered ()).stronglyAdapted hWc
       S₀ m σ
-  have hle := (nullAugmentation (natFiltration hWm) μ).predictable_le_prod
+  have hle := (nullAugmentation (natFiltration hW.measurable) μ).predictable_le_prod
   have hφm (i : Fin 3) : Measurable fun q : ℝ≥0 × Ω ↦ φ i q.1 q.2 := ((hφp i).mono hle).measurable
   have hSm : Measurable fun q : ℝ≥0 × Ω ↦ pathAssets S₀ m σ W () q.1 q.2 :=
     (hSp.mono hle).measurable
@@ -319,7 +321,7 @@ theorem IsHedge.le_value {hW : IsPreBrownianReal W μ} {hWm : ∀ t, Measurable 
       Matrix.cons_val_one, Matrix.cons_val]
     ring
   -- the difference of the solution and the value of the hedge
-  have hX : HasItoDifferential (isBrownianFamily hW hWm) T (fun t ω ↦ Y t ω - V t ω)
+  have hX : HasItoDifferential (isBrownianFamily hW) T (fun t ω ↦ Y t ω - V t ω)
       (fun t ω ↦ -(hedgeDriver m σ r R (Y t ω) (Z t ω ()) + (m * p t ω
         + r * (φ 1 t ω * Real.exp (r * t)) - R * D t ω)))
       fun j t ω ↦ Z t ω j - σ * p t ω := by
@@ -378,59 +380,27 @@ theorem IsHedge.le_value {hW : IsPreBrownianReal W μ} {hWm : ∀ t, Measurable 
 
 /-! ### The price with one rate -/
 
-omit [IsProbabilityMeasure μ] in
-/-- Second moments of a geometric Brownian motion are bounded up to `T`. -/
-private lemma lintegral_sq_pathAssets_le (hW : IsPreBrownianReal W μ) (a b : ℝ) {s : ℝ≥0}
-    (hs : s ≤ T) : ∫⁻ ω, ‖pathAssets 1 a b W () s ω‖ₑ ^ 2 ∂μ
-      ≤ ENNReal.ofReal (Real.exp (|2 * a + b ^ 2| * T)) := by
-  have hlaw := hW.hasLaw_eval s
-  have hint : Integrable (fun ω ↦ Real.exp ((2 * b) * W s ω)) μ := by
-    refine Integrable.comp_aemeasurable (g := fun x ↦ Real.exp ((2 * b) * x)) ?_ hlaw.aemeasurable
-    rw [hlaw.map_eq]
-    exact integrable_exp_mul_gaussianReal _
-  have hmgf : ∫ ω, Real.exp ((2 * b) * W s ω) ∂μ
-      = Real.exp (0 * (2 * b) + (s : ℝ) * (2 * b) ^ 2 / 2) := mgf_gaussianReal hlaw (2 * b)
-  have h1 (ω : Ω) : ‖pathAssets 1 a b W () s ω‖ₑ ^ 2
-      = ENNReal.ofReal (Real.exp ((2 * a - b ^ 2) * s) * Real.exp ((2 * b) * W s ω)) := by
-    have h2 := pathAssets_nonneg W zero_le_one a b s ω
-    rw [Real.eNorm_of_nonneg h2, ← ENNReal.ofReal_pow h2]
-    simp only [pathAssets, one_mul]
-    rw [sq, ← Real.exp_add, ← Real.exp_add]
-    congr 2
-    ring
-  simp only [h1]
-  rw [← ofReal_integral_eq_lintegral_ofReal (hint.const_mul _)
-    (ae_of_all _ fun _ ↦ by positivity), integral_const_mul, hmgf, ← Real.exp_add]
-  refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
-  calc (2 * a - b ^ 2) * s + (0 * (2 * b) + s * (2 * b) ^ 2 / 2)
-    _ = (2 * a + b ^ 2) * s := by ring
-    _ ≤ |2 * a + b ^ 2| * T := mul_le_mul (le_abs_self _) hs s.coe_nonneg (abs_nonneg _)
-
 /-- The maximum of a state-price density has a second moment. -/
-theorem lintegral_iSup_stateDensity_sq_ne_top (hW : IsPreBrownianReal W μ)
-    (hWm : ∀ t, Measurable (W t)) (hWc : ∀ ω, Continuous fun t ↦ W t ω) (T : ℝ≥0) (m σ ρ : ℝ) :
+theorem lintegral_iSup_stateDensity_sq_ne_top (hW : IsMeasurablePathPreBrownian W μ)
+    (hWc : ∀ ω, Continuous fun t ↦ W t ω) (T : ℝ≥0) (m σ ρ : ℝ) :
     ∫⁻ ω, (⨆ t ≤ T, ‖stateDensity m σ ρ W t ω‖ₑ) ^ 2 ∂μ ≠ ∞ := by
   let θ := -((m - ρ) / σ)
   let H := stateDensity m σ ρ W
-  have hH := hasItoDifferential_prices hW hWm hWc T 1 (-ρ) θ 0 0 0
-  have hHm : Measurable fun q : ℝ≥0 × Ω ↦ ‖H q.1 q.2‖ₑ :=
-    ((isStronglyPredictable_pathAssets (hW.isFilteredPreBrownian hWm).stronglyAdapted hWc 1 (-ρ)
-      θ).mono (natFiltration hWm).predictable_le_prod).measurable.eNorm
+  have hH := hasItoDifferential_prices hW hWc T 1 (-ρ) θ 0 0 0
+  have hB := hW.isFilteredPreBrownian_natural
   have hE : ∫⁻ ω, ∫⁻ s in Ioc 0 T, ‖H s ω‖ₑ ^ 2 ∂timeMeasure ∂μ ≠ ∞ := by
-    rw [lintegral_lintegral_swap
-      (by exact ((hHm.pow_const 2).comp measurable_swap).aemeasurable)]
-    refine ne_top_of_le_ne_top (b := ∫⁻ _ in Ioc 0 T,
-      ENNReal.ofReal (Real.exp (|2 * -ρ + θ ^ 2| * T)) ∂timeMeasure) ?_
-      (setLIntegral_mono' measurableSet_Ioc fun s hs ↦ lintegral_sq_pathAssets_le hW _ _ hs.2)
-    rw [setLIntegral_const, timeMeasure_Ioc]
-    finiteness
+    have h := memLp_trimMeasureT_gbmValue hB hWc T 1 (-ρ) θ
+    have h2 := (memLp_two_iff_lintegral h.aestronglyMeasurable).1 h
+    rwa [LocalIto.lintegral_trimMeasureT ((isStronglyPredictable_gbmValue hB.stronglyAdapted hWc 1
+      (-ρ) θ).eNorm.pow_const 2)] at h2
   have hcE (a : ℝ) : ∫⁻ ω, ∫⁻ s in Ioc 0 T, ‖a * H s ω‖ₑ ^ 2 ∂timeMeasure ∂μ ≠ ∞ := by
     simp only [eNorm_mul, mul_pow, lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)]
     exact ENNReal.mul_ne_top (by finiteness) hE
   refine ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.add_ne_top.2
     ⟨ENNReal.add_ne_top.2 ⟨?_, ?_⟩, ENNReal.sum_ne_top.2 fun j _ ↦ ?_⟩))
     (hH.lintegral_runningSup_sq_le fun _ ↦ hWc)
-  · exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (lintegral_sq_pathAssets_le hW _ _ le_rfl)
+  · have h := memLp_two_gbmValue hW.toIsPreBrownianReal 1 (-ρ) θ T
+    exact (memLp_two_iff_lintegral h.aestronglyMeasurable).1 h
   · refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := T)) (hcE (-ρ))) ?_
     rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
     exact lintegral_mono fun ω ↦ sq_setLIntegral_timeMeasure_le
@@ -438,25 +408,26 @@ theorem lintegral_iSup_stateDensity_sq_ne_top (hW : IsPreBrownianReal W μ)
 
 /-- **With one rate the solution of the backward equation is the price under the state-price
 density.** The model is the case `σ ≠ 0`; for `σ = 0` the market price of risk is read as `0`. -/
-theorem ae_eq_singleRatePrice (hW : IsPreBrownianReal W μ) (hWm : ∀ t, Measurable (W t))
+theorem ae_eq_singleRatePrice (hW : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hξ : MemLp ξ 2 μ) {Y : ℝ≥0 → Ω → ℝ}
     {Z : ℝ≥0 → Ω → Unit → ℝ}
-    (h : IsScalarBSDESolution (isBrownianFamily hW hWm) T
+    (h : IsScalarBSDESolution (isBrownianFamily hW) T
       (fun _ _ y z ↦ hedgeDriver m σ ρ ρ y (z ())) ξ Y Z) {t : ℝ≥0} (ht : t ≤ T) :
-    Y t =ᵐ[μ] singleRatePrice μ hWm T m σ ρ ξ t := by
+    Y t =ᵐ[μ] singleRatePrice μ hW.measurable T m σ ρ ξ t := by
   have hd : (fun (_ : ℝ≥0) (_ : Ω) (y : ℝ) (z : Unit → ℝ) ↦ hedgeDriver m σ ρ ρ y (z ()))
       = fun _ _ y z ↦ -ρ * y + ∑ j, (fun _ ↦ -((m - ρ) / σ) : Unit → ℝ) j * z j + 0 := by
     funext _ _ y z
     simp only [hedgeDriver, Finset.univ_unique, Finset.sum_singleton, PUnit.default_eq_unit]
     ring
-  obtain ⟨K, hK⟩ := exists_isLipschitzDriver (nullAugmentation (natFiltration hWm) μ) μ T m σ ρ ρ
+  obtain ⟨K, hK⟩ := exists_isLipschitzDriver (nullAugmentation (natFiltration hW.measurable) μ)
+    μ T m σ ρ ρ
   rw [hd] at h hK
   have key := h.mul_ae_eq_condExp (Γ := stateDensity m σ ρ W) (β := fun _ _ ↦ -ρ)
     (γ := fun _ _ _ ↦ -((m - ρ) / σ)) (φ := fun _ _ ↦ 0) (fun _ ↦ hWc) hK hξ
-    (hasItoDifferential_prices hW hWm hWc T 1 (-ρ) (-((m - ρ) / σ)) 0 0 0)
-    (isStronglyPredictable_pathAssets ((isBrownianFamily hW hWm).filtered ()).stronglyAdapted hWc 1
+    (hasItoDifferential_prices hW hWc T 1 (-ρ) (-((m - ρ) / σ)) 0 0 0)
+    (isStronglyPredictable_pathAssets ((isBrownianFamily hW).filtered ()).stronglyAdapted hWc 1
       (-ρ) (-((m - ρ) / σ))).stronglyAdapted
-    (lintegral_iSup_stateDensity_sq_ne_top hW hWm hWc T m σ ρ) ht
+    (lintegral_iSup_stateDensity_sq_ne_top hW hWc T m σ ρ) ht
   filter_upwards [key] with ω h1
   have h2 : stateDensity m σ ρ W t ω ≠ 0 := pathAssets_ne_zero one_ne_zero t ω
   simp only [mul_zero, integral_zero, add_zero] at h1
@@ -474,27 +445,30 @@ backward equation with the driver `hedgeDriver`, and
 * `Y` is at least the price of the claim with any single rate between `r` and `R`
   (`singleRatePrice`), at each time up to `T`, almost surely; in particular with either of the two
   rates. -/
-theorem exists_least_hedge (hW : IsPreBrownianReal W μ) (hWm : ∀ t, Measurable (W t))
+theorem exists_least_hedge (hW : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hσ : σ ≠ 0) (hS₀ : S₀ ≠ 0) (hrR : r ≤ R)
-    (hξ : AEStronglyMeasurable[nullAugmentation (natFiltration hWm) μ T] ξ μ) (hξ2 : MemLp ξ 2 μ) :
+    (hξ : AEStronglyMeasurable[nullAugmentation (natFiltration hW.measurable) μ T] ξ μ)
+    (hξ2 : MemLp ξ 2 μ) :
     ∃ (Y : ℝ≥0 → Ω → ℝ) (Z : ℝ≥0 → Ω → Unit → ℝ),
-      IsScalarBSDESolution (isBrownianFamily hW hWm) T
+      IsScalarBSDESolution (isBrownianFamily hW) T
         (fun _ _ y z ↦ hedgeDriver m σ r R y (z ())) ξ Y Z ∧
-      (∃ φ, IsHedge hW hWm T S₀ m σ r R ξ φ ∧ ∀ t ω, value S₀ m σ r R W φ t ω = Y t ω) ∧
-      (∀ φ, IsHedge hW hWm T S₀ m σ r R ξ φ →
+      (∃ φ, IsHedge hW T S₀ m σ r R ξ φ ∧ ∀ t ω, value S₀ m σ r R W φ t ω = Y t ω) ∧
+      (∀ φ, IsHedge hW T S₀ m σ r R ξ φ →
         ∀ᵐ ω ∂μ, ∀ t ≤ T, Y t ω ≤ value S₀ m σ r R W φ t ω) ∧
-      ∀ ρ ∈ Icc r R, ∀ t ≤ T, singleRatePrice μ hWm T m σ ρ ξ t ≤ᵐ[μ] Y t := by
-  have hrep := (hasPredictableRepresentation_natFiltration hW hWm hWc T).nullAugmentation
-  have h0 : nullsAlg mΩ μ ≤ nullAugmentation (natFiltration hWm) μ 0 := le_sup_right
-  obtain ⟨K, hK⟩ := exists_isLipschitzDriver (nullAugmentation (natFiltration hWm) μ) μ T m σ r R
+      ∀ ρ ∈ Icc r R, ∀ t ≤ T, singleRatePrice μ hW.measurable T m σ ρ ξ t ≤ᵐ[μ] Y t := by
+  have hrep := (hasPredictableRepresentation_natFiltration hW hWc T).nullAugmentation
+  have h0 : nullsAlg mΩ μ ≤ nullAugmentation (natFiltration hW.measurable) μ 0 := le_sup_right
+  obtain ⟨K, hK⟩ := exists_isLipschitzDriver (nullAugmentation (natFiltration hW.measurable) μ)
+    μ T m σ r R
   obtain ⟨Y, Z, h, -⟩ :=
     hK.exists_unique_isScalarBSDESolution hrep h0 (fun _ ↦ hWc) hξ hξ2
-  refine ⟨Y, Z, h, ⟨_, isHedge_hedgeHoldings hW hWm hWc hσ hS₀ h, value_hedgeHoldings hS₀ Y Z⟩,
+  refine ⟨Y, Z, h, ⟨_, isHedge_hedgeHoldings hW hWc hσ hS₀ h, value_hedgeHoldings hS₀ Y Z⟩,
     fun φ hφ ↦ hφ.le_value hWc hσ hrR h, fun ρ hρ t ht ↦ ?_⟩
-  obtain ⟨K', hK'⟩ := exists_isLipschitzDriver (nullAugmentation (natFiltration hWm) μ) μ T m σ ρ ρ
+  obtain ⟨K', hK'⟩ := exists_isLipschitzDriver (nullAugmentation (natFiltration hW.measurable) μ) μ
+    T m σ ρ ρ
   obtain ⟨Y', Z', h', -⟩ :=
     hK'.exists_unique_isScalarBSDESolution hrep h0 (fun _ ↦ hWc) hξ hξ2
-  filter_upwards [ae_eq_singleRatePrice hW hWm hWc hξ2 h' ht, h'.ae_le (fun _ ↦ hWc) hK'.lipschitz h
+  filter_upwards [ae_eq_singleRatePrice hW hWc hξ2 h' ht, h'.ae_le (fun _ ↦ hWc) hK'.lipschitz h
     (ae_of_all _ fun _ ↦ le_rfl) (ae_of_all _ fun ω ↦ ae_of_all _ fun s ↦
       hedgeDriver_self_le hρ _ _)] with ω h1 h2
   exact h1.ge.trans (h2 t ht)

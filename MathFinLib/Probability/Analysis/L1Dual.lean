@@ -14,6 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # Bounded representatives of continuous linear functionals on real L¹
@@ -110,12 +111,11 @@ theorem exists_bounded_dual (F : Lp ℝ 1 Q →L[ℝ] ℝ) :
   have hG (g : Lp ℝ 1 Q) : G g = ∫ ω, z ω * g ω ∂Q :=
     (ContinuousLinearMap.mul ℝ ℝ).lpPairing_eq_integral z g
   have h2 (g : Lp ℝ 2 Q) : F (toL1OfProb 2 g) = G (toL1OfProb 2 g) := by
-    rw [hZ, L2.inner_def, hG]
+    rw [hZ, MathFinLib.inner_eq_integral_mul, hG]
     refine integral_congr_ae ?_
     filter_upwards [hz] with ω hω
     rw [hω]
-    change g ω * Z ω = Z ω * g ω
-    exact mul_comm _ _
+    rfl
   refine ⟨z, ?_, fun f ↦ ?_⟩
   · filter_upwards [hz, hb] with ω hω h
     rwa [hω]

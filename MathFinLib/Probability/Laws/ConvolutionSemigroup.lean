@@ -16,9 +16,11 @@ public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 # A process with independent increments from a convolution semigroup
 
 A family of laws `μ : ℝ≥0 → Measure ℝ` with `μ 0 = δ₀` and `μ s ∗ μ t = μ (s + t)` is a convolution
-semigroup (`IsConvolutionSemigroup`). The Kolmogorov extension theorem builds from it a process
-`X` on the path space `ℝ≥0 → ℝ` whose increment `X_t − X_s` has the law `μ (t − s)` and which has
-independent increments in Mathlib's sense (`exists_hasIndepIncrements`): a Lévy process in law.
+semigroup (`IsConvolutionSemigroup`). The Kolmogorov extension theorem builds from it a process `X`
+on the path space `ℝ≥0 → ℝ` whose increment `X_t − X_s` has the law `μ (t − s)` and which has
+independent increments in Mathlib's sense (`exists_hasIndepIncrements`): a process with stationary
+independent increments. Stochastic continuity, the further property of a Lévy process in law, is
+neither assumed nor proved.
 
 The construction is the one `BrownianMotion` uses for pre-Brownian motion, with the covariance
 `min s t` replaced by the semigroup. The finite-dimensional law at a finite set `I` of times is

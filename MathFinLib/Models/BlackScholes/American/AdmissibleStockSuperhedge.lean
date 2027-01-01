@@ -78,20 +78,20 @@ noncomputable def admissibleStockHedgeCapitals (P : Measure Ω) (hm : ∀ t, Mea
 /-- At positive volatility and spot, the American put stopping value is the least capital
 among all admissible predictable gains in the discounted stock. -/
 theorem americanPut_isLeast_admissible_stock_hedge [IsProbabilityMeasure P] [P.IsComplete]
-    (hB : IsPreBrownianReal B P) (hm : ∀ t, Measurable (B t))
+    (hB : IsMeasurablePathPreBrownian B P)
     (hc : ∀ ω, Continuous (B · ω)) (hK : 0 < K) (hr : 0 ≤ r) (hσ : 0 < σ) (hS : 0 < S)
-    (T : ℝ≥0) : IsLeast (admissibleStockHedgeCapitals P hm K r σ S T)
-      (americanPutValue P (natFiltration hm) B K r 0 σ S T) := by
-  let F := natFiltration hm
+    (T : ℝ≥0) : IsLeast (admissibleStockHedgeCapitals P hB.measurable K r σ S T)
+      (americanPutValue P (natFiltration hB.measurable) B K r 0 σ S T) := by
+  let F := natFiltration hB.measurable
   let G := nullAugmentation F P
   let A := pathAssets S 0 σ B
   let v := fun t ω ↦ σ * A () t ω
   let price := americanPutValue P F B K r 0 σ S T
-  have hF := hB.isFilteredPreBrownian hm
+  have hF := hB.isFilteredPreBrownian_natural
   have hG := (IsBrownianFamily.singleton hF).nullAugmentation.filtered ()
   have : G.IsComplete P := isComplete_nullAugmentation F
   have hA (i : Unit) : StronglyAdapted G (A i) :=
-    fun t ↦ ((measurable_pathAssets_natFiltration hm S 0 σ i t).mono
+    fun t ↦ ((measurable_pathAssets_natFiltration hB.measurable S 0 σ i t).mono
       (show F t ≤ G t from le_sup_left) le_rfl).stronglyMeasurable
   have hAc (ω : Ω) : Continuous (A () · ω) := continuous_pathAssets hc S 0 σ ω
   have hd (u : ℝ≥0) : HasItoDifferential (.singleton hG) u (A ())
@@ -113,9 +113,9 @@ theorem americanPut_isLeast_admissible_stock_hedge [IsProbabilityMeasure P] [P.I
       filter_upwards [ae_all_iff.2 he] with ω h t
       obtain ⟨n, hn⟩ := exists_nat_ge t
       exact h n t hn
-    obtain ⟨ψ, X, hX, hXc, hX0, -, hh⟩ := americanPut_stock_superhedge hB hm hc hK hr hσ hS T
+    obtain ⟨ψ, X, hX, hXc, hX0, -, hh⟩ := americanPut_stock_superhedge hB hc hK hr hσ hS T
     let φ := mulLI (trimMeasureT (μ := P) T F)
-      (Lp.stronglyMeasurable (stockVol hB hm hc T S σ)).measurable ψ
+      (Lp.stronglyMeasurable (stockVol hB hc T S σ)).measurable ψ
     let f := fun t ω ↦ φ (t, ω)
     have hf : MemLp (Function.uncurry f) 2 (trimMeasureT (μ := P) T F) := Lp.memLp φ
     have hf' : hf.toLp (Function.uncurry f) = φ := Lp.toLp_coeFn φ hf
@@ -167,7 +167,7 @@ theorem americanPut_isLeast_admissible_stock_hedge [IsProbabilityMeasure P] [P.I
       rw [h₂ t ht]
       exact h₁ t ht
   · rintro x ⟨a, Y, hY, hh⟩
-    have hBm := measurable_uncurry_of_continuous_of_measurable hc hm
+    have hBm := measurable_uncurry_of_continuous_of_measurable hc hB.measurable
     change stoppingValue P F (putRewardAt B K r 0 σ S) T ≤ x
     apply stoppingValue_le univ_nonempty
     intro θ _
