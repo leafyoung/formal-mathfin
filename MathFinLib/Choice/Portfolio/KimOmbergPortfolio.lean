@@ -499,9 +499,13 @@ def sliceDT (κ θ ξ ρ γ r : ℝ) (τ : ℝ) (y : Fin 2 → ℝ) : ℝ :=
 def valueT (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
   -sliceDT κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2
 
-/-- The derivative of the value function in the wealth coordinate. -/
+/-- The derivative of the value function in the wealth coordinate: the marginal utility of the
+discounted wealth, times the exponential quadratic factor. -/
 def valueW (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
-  (1 - γ) * valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 / p.2 0
+  (p.2 0 * Real.exp (r * ((T : ℝ) - p.1))) ^ (-γ) * Real.exp (r * ((T : ℝ) - p.1))
+    * Real.exp (kimOmbergA κ θ ξ ρ γ ((T : ℝ) - p.1)
+      + kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1) * p.2 1
+      + kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1) * p.2 1 ^ 2 / 2)
 
 /-- The derivative of the value function in the price of risk. -/
 def valueX (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
@@ -510,11 +514,11 @@ def valueX (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) :
 
 /-- The second derivative of the value function in the wealth coordinate. -/
 def valueWW (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
-  -(γ * (1 - γ)) * valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 / p.2 0 ^ 2
+  -γ * valueW κ θ ξ ρ γ r T p / p.2 0
 
 /-- The mixed second derivative of the value function. -/
 def valueWX (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
-  (1 - γ) * valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 / p.2 0
+  valueW κ θ ξ ρ γ r T p
     * (kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1) + kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1) * p.2 1)
 
 /-- The second derivative of the value function in the price of risk. -/
@@ -676,5 +680,34 @@ theorem hasLineDerivAt_value_time (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| �
   simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one,
     Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_zero, add_zero]
   rw [show ((T : ℝ) - (p.1 + s) : ℝ) = ((T : ℝ) - p.1 - s) from by ring]
+
+/-- The wealth-direction line derivative of the value function. -/
+theorem hasLineDerivAt_value_w (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {T : ℝ≥0}
+    (p : ℝ × (Fin 2 → ℝ)) (hy0 : 0 < p.2 0) :
+    HasLineDerivAt ℝ (value κ θ ξ ρ γ r T) (valueW κ θ ξ ρ γ r T p) p (0, Pi.single 0 1) := by
+  have hw := hasDerivAt_slice_w (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (r := r)
+      (τ := ((T : ℝ) - p.1)) hγ p.2 hy0
+  simp only [HasLineDerivAt, value]
+  refine hw.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)
+  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one,
+    mul_zero, add_zero, Pi.add_apply, Pi.smul_apply]
+  congr 2
+  funext i
+  fin_cases i <;>
+    simp [Function.update, Pi.single_apply, valueW]
+
+/-- The price-of-risk-direction line derivative of the value function. -/
+theorem hasLineDerivAt_value_x {T : ℝ≥0} (p : ℝ × (Fin 2 → ℝ)) :
+    HasLineDerivAt ℝ (value κ θ ξ ρ γ r T) (valueX κ θ ξ ρ γ r T p) p (0, Pi.single 1 1) := by
+  have hx := hasDerivAt_slice_x (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (γ := γ) (r := r)
+      (τ := ((T : ℝ) - p.1)) p.2
+  simp only [HasLineDerivAt, value]
+  refine hx.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)
+  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one,
+    mul_zero, add_zero, Pi.add_apply, Pi.smul_apply]
+  congr 2
+  funext i
+  fin_cases i <;>
+    simp [Function.update, Pi.single_apply, valueX]
 
 end MathFinLib.KimOmbergPortfolio
