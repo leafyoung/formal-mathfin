@@ -7,6 +7,7 @@ module
 
 public import MathFinLib.Choice.Portfolio.MertonPortfolio
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Kim and Omberg's portfolio problem with a mean-reverting price of risk
@@ -89,7 +90,7 @@ is negative. -/
 def riccatiCurv (κ ξ ρ γ : ℝ) : ℝ :=
   Real.sqrt (riccatiLin κ ξ ρ γ ^ 2 - riccatiQuad ξ ρ γ * riccatiConst γ)
 
-variable {κ ξ ρ γ : ℝ}
+variable {κ θ ξ ρ γ : ℝ}
 
 /-- The quadratic coefficient of the Riccati equation is positive. -/
 theorem riccatiQuad_pos (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) : 0 < riccatiQuad ξ ρ γ := by
@@ -290,5 +291,184 @@ theorem kimOmbergC_neg (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {τ : 
   have hc := riccatiConst_neg hγ
   rw [kimOmbergC]
   exact div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos hc hsn) (kimOmbergC_den_pos hγ hξ hρ τ)
+
+/-! ### The linear coefficients B and A -/
+
+/-- The rate of the linear equation of `kimOmbergB`: `riccatiLin + ξ² · C`. -/
+def kimOmbergRate (κ ξ ρ γ : ℝ) (τ : ℝ) : ℝ :=
+  riccatiLin κ ξ ρ γ + ξ ^ 2 * kimOmbergC κ ξ ρ γ τ
+
+/-- The integrating factor of the linear equation: the exponential of the integral of the rate. -/
+def kimOmbergFactor (κ ξ ρ γ : ℝ) (τ : ℝ) : ℝ :=
+  Real.exp (∫ x in 0..τ, kimOmbergRate κ ξ ρ γ x)
+
+/-- The linear coefficient `B` of the Kim-Omberg value function, as a function of the time `τ`
+to the horizon: the solution of `B' = kimOmbergRate · B + κ θ C`, `B 0 = 0`, by the
+integrating-factor construction. -/
+def kimOmbergB (κ θ ξ ρ γ : ℝ) (τ : ℝ) : ℝ :=
+  kimOmbergFactor κ ξ ρ γ τ
+    * (κ * θ * ∫ x in 0..τ, (kimOmbergFactor κ ξ ρ γ x)⁻¹ * kimOmbergC κ ξ ρ γ x)
+
+/-- The constant coefficient `A` of the Kim-Omberg value function, as a function of the time `τ`
+to the horizon: the integral of the terms of the Hamilton-Jacobi-Bellman equation without
+derivatives. -/
+def kimOmbergA (κ θ ξ ρ γ : ℝ) (τ : ℝ) : ℝ :=
+  ∫ x in 0..τ, (1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ) * kimOmbergB κ θ ξ ρ γ x ^ 2
+    + κ * θ * kimOmbergB κ θ ξ ρ γ x
+    + ξ ^ 2 / 2 * (kimOmbergC κ ξ ρ γ x + kimOmbergB κ θ ξ ρ γ x ^ 2)
+
+/-- The Riccati coefficient is continuous. -/
+theorem continuous_kimOmbergC (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    Continuous (kimOmbergC κ ξ ρ γ ·) := by
+  have hden : Continuous fun τ : ℝ ↦ riccatiCurv κ ξ ρ γ * Real.cosh (riccatiCurv κ ξ ρ γ * τ)
+      - riccatiLin κ ξ ρ γ * Real.sinh (riccatiCurv κ ξ ρ γ * τ) := by fun_prop
+  refine Continuous.div ?_ hden fun τ => ne_of_gt (kimOmbergC_den_pos hγ hξ hρ τ)
+  fun_prop
+
+/-- The rate of the linear equation is continuous. -/
+theorem continuous_kimOmbergRate (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    Continuous (kimOmbergRate κ ξ ρ γ ·) :=
+  continuous_const.add (continuous_const.mul (continuous_kimOmbergC hγ hξ hρ))
+
+/-- The Riccati coefficient starts at zero, and so do `B` and `A`. -/
+theorem kimOmbergBA_zero (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    kimOmbergC κ ξ ρ γ 0 = 0 ∧ kimOmbergB κ θ ξ ρ γ 0 = 0 ∧ kimOmbergA κ θ ξ ρ γ 0 = 0 := by
+  refine ⟨kimOmbergC_zero hγ hξ hρ, ?_, ?_⟩
+  · rw [kimOmbergB, intervalIntegral.integral_same, mul_zero, mul_zero]
+  · rw [kimOmbergA, intervalIntegral.integral_same]
+
+/-- Strong measurability at `𝓝 τ` from continuity on a compact interval reaching past `τ`. -/
+private theorem smaf_of_continuousOn_Icc_ge {f : ℝ → ℝ} {τ : ℝ} (hτ : 0 < τ)
+    (hf : ContinuousOn f (Set.Icc 0 (τ + 1))) : StronglyMeasurableAtFilter f (𝓝 τ) := by
+  have hsub : Set.Ioc (τ / 2) (τ + 1) ⊆ Set.Icc 0 (τ + 1) := fun x hx ↦
+    ⟨le_of_lt (lt_of_le_of_lt (div_nonneg hτ.le (by norm_num)) hx.1), hx.2⟩
+  have hmem : Set.Ioc (τ / 2) (τ + 1) ∈ 𝓝 τ :=
+    mem_nhds_iff.2 ⟨Set.Ioo (τ / 2) (τ + 1),
+      fun x hx ↦ ⟨hx.1, le_of_lt hx.2⟩, isOpen_Ioo, ⟨by linarith, by linarith⟩⟩
+  exact AEStronglyMeasurable.stronglyMeasurableAtFilter_of_mem
+    ((hf.mono hsub).aestronglyMeasurable measurableSet_Ioc) hmem
+
+/-- The derivative of the integrating factor. -/
+theorem hasDerivAt_kimOmbergFactor (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) (τ : ℝ) :
+    HasDerivAt (kimOmbergFactor κ ξ ρ γ)
+      (kimOmbergRate κ ξ ρ γ τ * kimOmbergFactor κ ξ ρ γ τ) τ := by
+  have hcont := continuous_kimOmbergRate (κ := κ) hγ hξ hρ
+  have hint : IntervalIntegrable (kimOmbergRate κ ξ ρ γ) volume 0 τ :=
+    hcont.intervalIntegrable 0 τ
+  have hmeas : StronglyMeasurableAtFilter (kimOmbergRate κ ξ ρ γ) (𝓝 τ) :=
+    (hcont.measurable.aestronglyMeasurable).stronglyMeasurableAtFilter
+  have hRAt : ContinuousAt (kimOmbergRate κ ξ ρ γ) τ :=
+    (((hasDerivAt_const τ (riccatiLin κ ξ ρ γ)).add
+      ((hasDerivAt_const τ (ξ ^ 2)).mul
+        (hasDerivAt_kimOmbergC (κ := κ) hγ hξ hρ τ))).continuousAt)
+  refine (((intervalIntegral.integral_hasDerivAt_right hint hmeas hRAt).exp
+    ).congr_deriv (by rw [kimOmbergFactor]; ring))
+
+/-- The derivative of the linear coefficient `B`: the linear equation
+`B' = kimOmbergRate · B + κ θ C`. -/
+theorem hasDerivAt_kimOmbergB (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {τ : ℝ} (hτ : 0 < τ) :
+    HasDerivAt (kimOmbergB κ θ ξ ρ γ)
+      (kimOmbergRate κ ξ ρ γ τ * kimOmbergB κ θ ξ ρ γ τ + κ * θ * kimOmbergC κ ξ ρ γ τ) τ := by
+  have hFd := hasDerivAt_kimOmbergFactor (κ := κ) hγ hξ hρ τ
+  have hFne : kimOmbergFactor κ ξ ρ γ τ ≠ 0 := Real.exp_ne_zero _
+  have hCAt := (hasDerivAt_kimOmbergC (κ := κ) hγ hξ hρ τ).continuousAt
+  have hIintegrand : ContinuousAt (fun x : ℝ ↦ (kimOmbergFactor κ ξ ρ γ x)⁻¹
+      * kimOmbergC κ ξ ρ γ x) τ :=
+    (hFd.continuousAt.inv₀ hFne).mul hCAt
+  have hT1 : (0 : ℝ) ≤ τ + 1 := by linarith
+  have hFon : ContinuousOn (kimOmbergFactor κ ξ ρ γ ·) (Set.Icc 0 (τ + 1)) := by
+    have h : ContinuousOn (fun x : ℝ ↦ kimOmbergFactor κ ξ ρ γ x) (Set.uIcc 0 (τ + 1)) :=
+      Real.continuous_exp.comp_continuousOn
+        (intervalIntegral.continuousOn_primitive_interval'
+          ((continuous_kimOmbergRate (κ := κ) hγ hξ hρ).continuousOn
+            (s := Set.uIcc 0 (τ + 1))).intervalIntegrable Set.left_mem_uIcc)
+    rwa [Set.uIcc_of_le hT1] at h
+  have hC : ContinuousOn (kimOmbergC κ ξ ρ γ) Set.univ :=
+    (continuous_kimOmbergC (κ := κ) hγ hξ hρ).continuousOn (s := Set.univ)
+  have hBint : ContinuousOn (fun x : ℝ ↦ (kimOmbergFactor κ ξ ρ γ x)⁻¹
+      * kimOmbergC κ ξ ρ γ x) (Set.Icc 0 (τ + 1)) :=
+    (ContinuousOn.inv₀ hFon fun x _ => ne_of_gt (Real.exp_pos _)).mul
+      (hC.mono fun x _ ↦ Set.mem_univ x)
+  have hsub2 : ContinuousOn (fun x : ℝ ↦ (kimOmbergFactor κ ξ ρ γ x)⁻¹
+      * kimOmbergC κ ξ ρ γ x) (Set.uIcc 0 τ) := by
+    rw [Set.uIcc_of_le hτ.le]
+    exact hBint.mono (Set.Icc_subset_Icc le_rfl (by linarith))
+  have hint := hsub2.intervalIntegrable (μ := volume)
+  have hmeas : StronglyMeasurableAtFilter (fun x : ℝ ↦ (kimOmbergFactor κ ξ ρ γ x)⁻¹
+      * kimOmbergC κ ξ ρ γ x) (𝓝 τ) := smaf_of_continuousOn_Icc_ge hτ hBint
+  have hI : HasDerivAt (fun u : ℝ ↦ ∫ x in 0..u,
+      (kimOmbergFactor κ ξ ρ γ x)⁻¹ * kimOmbergC κ ξ ρ γ x)
+      ((kimOmbergFactor κ ξ ρ γ τ)⁻¹ * kimOmbergC κ ξ ρ γ τ) τ :=
+    intervalIntegral.integral_hasDerivAt_right hint hmeas hIintegrand
+  refine (hFd.mul (hI.const_mul (κ * θ))).congr_deriv ?_
+  simp only [kimOmbergB]
+  field_simp
+
+/-- The derivative of the constant coefficient `A`. -/
+theorem hasDerivAt_kimOmbergA (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {τ : ℝ} (hτ : 0 < τ) :
+    HasDerivAt (kimOmbergA κ θ ξ ρ γ)
+      ((1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ) * kimOmbergB κ θ ξ ρ γ τ ^ 2
+        + κ * θ * kimOmbergB κ θ ξ ρ γ τ
+        + ξ ^ 2 / 2 * (kimOmbergC κ ξ ρ γ τ + kimOmbergB κ θ ξ ρ γ τ ^ 2)) τ := by
+  have hBAt := (hasDerivAt_kimOmbergB (κ := κ) (θ := θ) hγ hξ hρ hτ).continuousAt
+  have hT1 : (0 : ℝ) ≤ τ + 1 := by linarith
+  have hFon : ContinuousOn (kimOmbergFactor κ ξ ρ γ ·) (Set.Icc 0 (τ + 1)) := by
+    have h : ContinuousOn (fun x : ℝ ↦ kimOmbergFactor κ ξ ρ γ x) (Set.uIcc 0 (τ + 1)) :=
+      Real.continuous_exp.comp_continuousOn
+        (intervalIntegral.continuousOn_primitive_interval'
+          ((continuous_kimOmbergRate (κ := κ) hγ hξ hρ).continuousOn
+            (s := Set.uIcc 0 (τ + 1))).intervalIntegrable Set.left_mem_uIcc)
+    rwa [Set.uIcc_of_le hT1] at h
+  have hC : ContinuousOn (kimOmbergC κ ξ ρ γ) Set.univ :=
+    (continuous_kimOmbergC (κ := κ) hγ hξ hρ).continuousOn (s := Set.univ)
+  have hBint : ContinuousOn (fun x : ℝ ↦ (kimOmbergFactor κ ξ ρ γ x)⁻¹
+      * kimOmbergC κ ξ ρ γ x) (Set.Icc 0 (τ + 1)) :=
+    (ContinuousOn.inv₀ hFon fun x _ => ne_of_gt (Real.exp_pos _)).mul
+      (hC.mono fun x _ ↦ Set.mem_univ x)
+  have hBintU : ContinuousOn (fun x : ℝ ↦ (kimOmbergFactor κ ξ ρ γ x)⁻¹
+      * kimOmbergC κ ξ ρ γ x) (Set.uIcc 0 (τ + 1)) := by
+    rw [Set.uIcc_of_le hT1]
+    exact hBint
+  have hJon : ContinuousOn (fun u : ℝ ↦ ∫ x in 0..u,
+      (kimOmbergFactor κ ξ ρ γ x)⁻¹ * kimOmbergC κ ξ ρ γ x) (Set.Icc 0 (τ + 1)) := by
+    have h : ContinuousOn (fun u : ℝ ↦ ∫ x in 0..u,
+        (kimOmbergFactor κ ξ ρ γ x)⁻¹ * kimOmbergC κ ξ ρ γ x) (Set.uIcc 0 (τ + 1)) :=
+      intervalIntegral.continuousOn_primitive_interval' (hBintU.intervalIntegrable (μ := volume))
+        Set.left_mem_uIcc
+    rwa [Set.uIcc_of_le hT1] at h
+  have hBcOn : ContinuousOn (kimOmbergB κ θ ξ ρ γ ·) (Set.Icc 0 (τ + 1)) := by
+    have h1 : ContinuousOn (fun u : ℝ ↦ kimOmbergFactor κ ξ ρ γ u
+        * (κ * θ * ∫ x in 0..u, (kimOmbergFactor κ ξ ρ γ x)⁻¹ * kimOmbergC κ ξ ρ γ x))
+        (Set.Icc 0 (τ + 1)) :=
+      hFon.mul (hJon.const_mul (κ * θ))
+    exact h1.congr fun u _ => rfl
+  have hCcon : ContinuousOn (kimOmbergC κ ξ ρ γ ·) (Set.Icc 0 (τ + 1)) := by
+    exact ((continuous_kimOmbergC (κ := κ) hγ hξ hρ).continuousOn (s := Set.univ)).mono
+      fun x _ ↦ Set.mem_univ x
+  have hintegrand : ContinuousOn (fun x : ℝ ↦ (1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ)
+      * kimOmbergB κ θ ξ ρ γ x ^ 2 + κ * θ * kimOmbergB κ θ ξ ρ γ x
+      + ξ ^ 2 / 2 * (kimOmbergC κ ξ ρ γ x + kimOmbergB κ θ ξ ρ γ x ^ 2))
+      (Set.Icc 0 (τ + 1)) :=
+    ContinuousOn.add
+      (ContinuousOn.add ((hBcOn.pow 2).const_mul ((1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ)))
+        (hBcOn.const_mul (κ * θ)))
+      ((hCcon.add (hBcOn.pow 2)).const_mul (ξ ^ 2 / 2))
+  have hintegrandU : ContinuousOn (fun x : ℝ ↦ (1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ)
+      * kimOmbergB κ θ ξ ρ γ x ^ 2 + κ * θ * kimOmbergB κ θ ξ ρ γ x
+      + ξ ^ 2 / 2 * (kimOmbergC κ ξ ρ γ x + kimOmbergB κ θ ξ ρ γ x ^ 2)) (Set.uIcc 0 τ) := by
+    rw [Set.uIcc_of_le hτ.le]
+    exact hintegrand.mono (Set.Icc_subset_Icc le_rfl (by linarith))
+  have hint := hintegrandU.intervalIntegrable (μ := volume)
+  have hmeas := smaf_of_continuousOn_Icc_ge hτ hintegrand
+  have hCcAt : ContinuousAt (fun x : ℝ ↦ kimOmbergC κ ξ ρ γ x) τ :=
+    (continuous_kimOmbergC (κ := κ) hγ hξ hρ).continuousAt
+  have hintegrandAt : ContinuousAt (fun x : ℝ ↦ (1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ)
+      * kimOmbergB κ θ ξ ρ γ x ^ 2 + κ * θ * kimOmbergB κ θ ξ ρ γ x
+      + ξ ^ 2 / 2 * (kimOmbergC κ ξ ρ γ x + kimOmbergB κ θ ξ ρ γ x ^ 2)) τ :=
+    ContinuousAt.add
+      (ContinuousAt.add (ContinuousAt.const_mul (hBAt.pow 2) _)
+        (ContinuousAt.const_mul hBAt _))
+      (ContinuousAt.const_mul (hCcAt.add (hBAt.pow 2)) _)
+  exact intervalIntegral.integral_hasDerivAt_right hint hmeas hintegrandAt
 
 end MathFinLib.KimOmbergPortfolio
