@@ -28,6 +28,9 @@ of the library are built from:
 * `integrable_pow_mul_gaussianPDFReal_m_volume`, `integral_gaussianPDFReal_m_Ioi` and the
   centred partial moments of orders two, three and four of `N(m, 1)` over `(a, ∞)`
   (`integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi` and its `cube` and `pow_four` siblings).
+* `integrable_eval_mul_gaussianPDFReal`: a polynomial times a normal density is integrable.
+* `integral_he3_gaussianPDFReal_Ioi`, `integral_he4_gaussianPDFReal_Ioi`: the partial moments of
+  the Hermite polynomials of orders three and four.
 
 The Bachelier call (`Models/Bachelier/Bachelier`), the Rockafellar–Uryasev characterisation of
 Gaussian CVaR (`Risk/RockafellarUryasev`) and the normal tail bounds
@@ -357,7 +360,7 @@ theorem gaussian_put_formula {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measur
 /-- `x^j · ϕ(0,1,x)` vanishes at `+∞` for every fixed power `j`: the Gaussian decay dominates
 any polynomial. The boundary term of every higher partial moment (the general-power sibling of
 `tendsto_id_mul_gaussianPDFReal_atTop`). -/
-private lemma tendsto_pow_mul_gaussianPDFReal_atTop (j : ℕ) :
+lemma tendsto_pow_mul_gaussianPDFReal_atTop (j : ℕ) :
     Tendsto (fun x : ℝ ↦ x ^ j * gaussianPDFReal 0 1 x) atTop (𝓝 0) := by
   have h := (rpow_mul_exp_neg_mul_sq_isLittleO_exp_neg
     (by norm_num : (0 : ℝ) < 1 / 2) (j : ℝ)).tendsto_zero_of_tendsto
@@ -398,7 +401,7 @@ lemma integrable_pow_mul_gaussianPDFReal_m_volume (m : ℝ) (j : ℕ) :
 /-- The derivative of the general-mean Gaussian density: `ϕ(m,1,·)' = −(z−m)·ϕ(m,1,z)`, the
 composition of `hasDerivAt_gaussianPDFReal_zero_one` with the shift (the un-negged sibling of
 `hasDerivAt_neg_gaussianPDFReal_at`). -/
-private lemma hasDerivAt_gaussianPDFReal_m (m x : ℝ) :
+lemma hasDerivAt_gaussianPDFReal_m (m x : ℝ) :
     HasDerivAt (fun z' : ℝ ↦ gaussianPDFReal m 1 z')
       (-(x - m) * gaussianPDFReal m 1 x) x := by
   have h1 := (hasDerivAt_gaussianPDFReal_zero_one (x - m)).comp x
@@ -416,7 +419,7 @@ private lemma hasDerivAt_gaussianPDFReal_m (m x : ℝ) :
   exact h1
 
 /-- `(z − m)^j · ϕ(m,1,z)` vanishes at `+∞`: the shift of the standard-normal boundary fact. -/
-private lemma tendsto_sub_id_pow_mul_gaussianPDFReal_m_atTop (m : ℝ) (j : ℕ) :
+lemma tendsto_sub_id_pow_mul_gaussianPDFReal_m_atTop (m : ℝ) (j : ℕ) :
     Tendsto (fun z : ℝ ↦ (z - m) ^ j * gaussianPDFReal m 1 z) atTop (𝓝 0) := by
   have hshift : (fun z : ℝ ↦ (z - m) ^ j * gaussianPDFReal m 1 z)
       = (fun z : ℝ ↦ (z - m) ^ j * gaussianPDFReal 0 1 (z - m)) := by
@@ -680,5 +683,122 @@ lemma integral_sub_id_pow_four_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
         = fun z : ℝ ↦ 3 * ((z - m) ^ 2 * gaussianPDFReal m 1 z) from by funext z; ring,
       integral_const_mul, integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi]
   linarith
+
+/-! ### Polynomial weights against a Gaussian density -/
+
+/-- A polynomial times the density of `N(m, 1)` is integrable. -/
+lemma integrable_eval_mul_gaussianPDFReal (p : Polynomial ℝ) (m : ℝ) :
+    Integrable (fun z : ℝ ↦ p.eval z * gaussianPDFReal m 1 z) volume := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => exact (hp.add hq).congr (ae_of_all _ fun z ↦ by simp [add_mul])
+  | monomial n a =>
+    exact ((integrable_pow_mul_gaussianPDFReal_m_volume m n).const_mul a).congr
+      (ae_of_all _ fun z ↦ by simp [mul_assoc])
+
+/-- `e^{σz}` times a polynomial times the standard normal density is integrable: completing the
+square shifts the mean to `σ`. -/
+lemma integrable_exp_mul_eval_mul_gaussianPDFReal (p : Polynomial ℝ) (σ : ℝ) :
+    Integrable (fun z : ℝ ↦ Real.exp (σ * z) * (p.eval z * gaussianPDFReal 0 1 z)) volume :=
+  ((integrable_eval_mul_gaussianPDFReal p σ).const_mul (Real.exp (σ ^ 2 / 2))).congr
+    (ae_of_all _ fun z ↦ by
+      linear_combination -(p.eval z) * exp_mul_gaussianPDFReal_zero_one σ z)
+
+/-- A quartic times the density of `N(m, 1)` is integrable. -/
+lemma integrable_quartic_gaussianPDFReal_m (m c4 c3 c2 c1 c0 : ℝ) :
+    Integrable (fun z : ℝ ↦ (c4 * z ^ 4 + c3 * z ^ 3 + c2 * z ^ 2 + c1 * z + c0)
+        * gaussianPDFReal m 1 z) volume :=
+  (integrable_eval_mul_gaussianPDFReal (Polynomial.C c4 * Polynomial.X ^ 4
+    + Polynomial.C c3 * Polynomial.X ^ 3 + Polynomial.C c2 * Polynomial.X ^ 2
+    + Polynomial.C c1 * Polynomial.X + Polynomial.C c0) m).congr
+    (ae_of_all _ fun z ↦ by simp)
+
+/-- The shifted density at the threshold: `ϕ(σ,1,σ − d) = ϕ(d)` — the completed square
+`(σ − d) − σ = −d` and the evenness of the exponential. -/
+lemma gaussianPDFReal_shift_self (σ d : ℝ) :
+    gaussianPDFReal σ 1 (σ - d) = gaussianPDFReal 0 1 d := by
+  unfold gaussianPDFReal
+  simp only [NNReal.coe_one, mul_one, sub_zero]
+  rw [show (σ - d - σ) ^ 2 = d ^ 2 from by ring]
+
+/-- `∫_(a,∞) z³·ϕ(z) dz = (a²+2)·ϕ(a)` — the centered third partial moment at mean zero. -/
+lemma integral_cube_mul_gaussianPDFReal_Ioi (a : ℝ) :
+    ∫ z in Set.Ioi a, z ^ 3 * gaussianPDFReal 0 1 z
+      = (a ^ 2 + 2) * gaussianPDFReal 0 1 a := by
+  have heq : (fun z : ℝ ↦ (z - 0) ^ 3 * gaussianPDFReal 0 1 z)
+      = fun z : ℝ ↦ z ^ 3 * gaussianPDFReal 0 1 z := by
+    funext z; simp
+  rw [← heq, integral_sub_id_cube_mul_gaussianPDFReal_m_Ioi 0 a]
+  simp
+
+/-- `∫_(a,∞) z⁴·ϕ(z) dz = (a³+3a)·ϕ(a) + 3·Φ(−a)` — the centered fourth partial moment at
+mean zero. -/
+private lemma integral_pow_four_mul_gaussianPDFReal_Ioi (a : ℝ) :
+    ∫ z in Set.Ioi a, z ^ 4 * gaussianPDFReal 0 1 z
+      = (a ^ 3 + 3 * a) * gaussianPDFReal 0 1 a + 3 * Phi (-a) := by
+  have heq : (fun z : ℝ ↦ (z - 0) ^ 4 * gaussianPDFReal 0 1 z)
+      = fun z : ℝ ↦ z ^ 4 * gaussianPDFReal 0 1 z := by
+    funext z; simp
+  rw [← heq, integral_sub_id_pow_four_mul_gaussianPDFReal_m_Ioi 0 a]
+  simp
+
+/-- `∫_(a,∞) z²·ϕ(z) dz = a·ϕ(a) + Φ(−a)` — the centered second partial moment at mean zero,
+in the tail form. -/
+private lemma integral_sq_mul_gaussianPDFReal_Ioi_tail (a : ℝ) :
+    ∫ z in Set.Ioi a, z ^ 2 * gaussianPDFReal 0 1 z
+      = a * gaussianPDFReal 0 1 a + Phi (-a) := by
+  rw [integral_sq_mul_gaussianPDFReal_Ioi, Phi_neg]
+  ring
+
+/-- Partial moment of `He₃` against the standard normal: `∫_(a,∞) (z³−3z)·ϕ(z) dz = (a²−1)·ϕ(a)`
+(the centered third partial moment at mean zero minus three times the first). -/
+lemma integral_he3_gaussianPDFReal_Ioi (a : ℝ) :
+    ∫ z in Set.Ioi a, (z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z
+      = (a ^ 2 - 1) * gaussianPDFReal 0 1 a := by
+  have hfun : (fun z : ℝ ↦ (z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)
+      = fun z : ℝ ↦ z ^ 3 * gaussianPDFReal 0 1 z - 3 * (z * gaussianPDFReal 0 1 z) := by
+    funext z; ring
+  have hint2 : IntegrableOn (fun z : ℝ ↦ 3 * (z * gaussianPDFReal 0 1 z)) (Set.Ioi a) volume := by
+    have h1 : (fun z : ℝ ↦ 3 * (z * gaussianPDFReal 0 1 z))
+        = fun z : ℝ ↦ 3 * (z ^ 1 * gaussianPDFReal 0 1 z) := by
+      funext z; rw [pow_one]
+    rw [h1]
+    exact ((integrable_pow_mul_gaussianPDFReal_m_volume 0 1).const_mul 3).integrableOn
+  rw [hfun, integral_sub
+    ((integrable_pow_mul_gaussianPDFReal_m_volume 0 3).integrableOn) hint2,
+    integral_cube_mul_gaussianPDFReal_Ioi, integral_const_mul,
+    integral_id_mul_gaussianPDFReal_Ioi]
+  ring
+
+/-- Partial moment of `He₄` against the standard normal: `∫_(a,∞) (z⁴−6z²+3)·ϕ(z) dz
+= (a³−3a)·ϕ(a)` — the fourth partial moment at mean zero, with the `Φ(−a)` terms cancelling. -/
+lemma integral_he4_gaussianPDFReal_Ioi (a : ℝ) :
+    ∫ z in Set.Ioi a, (z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z
+      = (a ^ 3 - 3 * a) * gaussianPDFReal 0 1 a := by
+  have hfun : (fun z : ℝ ↦ (z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)
+      = fun z : ℝ ↦ z ^ 4 * gaussianPDFReal 0 1 z
+        - (6 * (z ^ 2 * gaussianPDFReal 0 1 z) - 3 * gaussianPDFReal 0 1 z) := by
+    funext z; ring
+  have hint1 : IntegrableOn (fun z : ℝ ↦ z ^ 4 * gaussianPDFReal 0 1 z) (Set.Ioi a) volume :=
+    (integrable_pow_mul_gaussianPDFReal_m_volume 0 4).integrableOn
+  have hintq : IntegrableOn (fun z : ℝ ↦ 6 * (z ^ 2 * gaussianPDFReal 0 1 z)
+      - 3 * gaussianPDFReal 0 1 z) (Set.Ioi a) volume := by
+    have h2 : (fun z : ℝ ↦ 6 * (z ^ 2 * gaussianPDFReal 0 1 z) - 3 * gaussianPDFReal 0 1 z)
+        = fun z : ℝ ↦ (6 * z ^ 2 - 3) * gaussianPDFReal 0 1 z := by
+      funext z; ring
+    have h3 : (fun z : ℝ ↦ (6 * z ^ 2 - 3) * gaussianPDFReal 0 1 z)
+        = fun z : ℝ ↦ (0 * z ^ 4 + 0 * z ^ 3 + 6 * z ^ 2 + 0 * z + -3)
+            * gaussianPDFReal 0 1 z := by
+      funext z; ring
+    rw [h2, h3]
+    exact (integrable_quartic_gaussianPDFReal_m 0 0 0 6 0 (-3)).integrableOn
+  have hintsq : IntegrableOn (fun z : ℝ ↦ 6 * (z ^ 2 * gaussianPDFReal 0 1 z)) (Set.Ioi a) volume :=
+    ((integrable_pow_mul_gaussianPDFReal_m_volume 0 2).const_mul 6).integrableOn
+  have hintc : IntegrableOn (fun z : ℝ ↦ 3 * gaussianPDFReal 0 1 z) (Set.Ioi a) volume :=
+    ((integrable_gaussianPDFReal 0 1).const_mul 3).integrableOn
+  rw [hfun, integral_sub hint1 hintq, integral_sub hintsq hintc,
+    integral_pow_four_mul_gaussianPDFReal_Ioi, integral_const_mul,
+    integral_sq_mul_gaussianPDFReal_Ioi_tail, integral_const_mul,
+    integral_gaussianPDFReal_m_Ioi]
+  ring_nf
 
 end MathFinLib

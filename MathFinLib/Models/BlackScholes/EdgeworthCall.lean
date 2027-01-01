@@ -35,14 +35,14 @@ conversion `K·ϕ(d̃−σ) = S₀·e^{μ+σ²/2}·ϕ(d̃)`.
 
 The density is signed, so the moment statements (mass one, mean zero, variance one, third
 moment `κ₃`, fourth moment `κ₄`) hold unconditionally, while the market statement
-(`exists_isStockPriceModel_price_eq_edgeworthCallPrice`) needs the weight to be nonnegative and
+(`exists_isStockPriceModel_price_eq_edgeworthCallIntegral`) needs the weight to be nonnegative and
 the discounted price to have mean `S₀`.
 
 ## Main definitions
 
 * `edgeworthWeight`, `edgeworthDensity` — the correction weight and the corrected density.
 * `edgeworthDelta`, `edgeworthDtilde` — the drift correction `δ` and the moneyness argument `d̃`.
-* `edgeworthCallPrice` — the discounted payoff against the corrected density.
+* `edgeworthCallIntegral` — the discounted payoff against the corrected density.
 * `edgeworthCallBase`, `edgeworthCallSkewTerm`, `edgeworthCallKurtTerm` — `C`, `A₃`, `A₄`.
 
 ## Main results
@@ -50,10 +50,11 @@ the discounted price to have mean `S₀`.
 * `integral_edgeworthDensity_eq_one`, `integral_id_mul_edgeworthDensity`,
   `integral_sq_mul_edgeworthDensity`, `integral_cube_mul_edgeworthDensity`,
   `integral_pow_four_mul_edgeworthDensity` — the density's moments `1, 0, 1, κ₃, κ₄`.
-* `edgeworthCallPrice_eq` — the exact three-term decomposition.
+* `edgeworthCallIntegral_eq` — the exact three-term decomposition.
 * `edgeworthMeanCondition_iff` — the discounted price has mean `S₀` exactly when
   `e^{δσ}·(1 + κ₃σ³/6 + (κ₄−3)σ⁴/24) = 1`.
-* `exists_isStockPriceModel_price_eq_edgeworthCallPrice` — where the weight is nonnegative and the
+* `exists_isStockPriceModel_price_eq_edgeworthCallIntegral` — where the weight is nonnegative and
+  the
   mean condition holds, a stock-price market whose call price is the integral above.
 
 ## References
@@ -93,7 +94,7 @@ noncomputable def edgeworthWeight (k3 k4 z : ℝ) : ℝ :=
 /-- The Edgeworth-corrected Gaussian density `ϕ(z)·(1 + κ₃/6·He₃(z) + (κ₄−3)/24·He₄(z))`.
 It is a *signed* density: the weight can be negative (for `κ₄ < 3` it is eventually negative),
 so this is a probability density only under a nonnegativity hypothesis
-(`exists_isStockPriceModel_price_eq_edgeworthCallPrice`). -/
+(`exists_isStockPriceModel_price_eq_edgeworthCallIntegral`). -/
 noncomputable def edgeworthDensity (k3 k4 z : ℝ) : ℝ :=
   gaussianPDFReal 0 1 z * edgeworthWeight k3 k4 z
 
@@ -106,10 +107,10 @@ argument of the base integral (`bs_call_formula` at `T = 1` and rate `μ + σ²/
 `bsd1` at these parameters), so that the exercise threshold is `σ − d̃`. -/
 noncomputable def edgeworthDtilde (S_0 K μ σ : ℝ) : ℝ := (Real.log (S_0 / K) + μ + σ ^ 2) / σ
 
-/-- The call price under the corrected density: the discounted expectation of the European
+/-- The call integral under the corrected density: the discounted integral of the European
 call payoff `max(S₀·e^{μ+σz} − K, 0)` against `edgeworthDensity` (a Lebesgue integral against
 the signed density). -/
-noncomputable def edgeworthCallPrice (S_0 K μ σ r T k3 k4 : ℝ) : ℝ :=
+noncomputable def edgeworthCallIntegral (S_0 K μ σ r T k3 k4 : ℝ) : ℝ :=
   Real.exp (-r * T) * ∫ z : ℝ,
     max (S_0 * Real.exp (μ + σ * z) - K) 0 * edgeworthDensity k3 k4 z
 
@@ -120,7 +121,7 @@ noncomputable def edgeworthCallBase (S_0 K μ σ r T : ℝ) : ℝ :=
     - K * Real.exp (-r * T) * Phi (edgeworthDtilde S_0 K μ σ - σ)
 
 /-- The skew correction `A₃ = (1/3!)·S₀·e^{δσ}·σ·((2σ − d̃)·ϕ(d̃) + σ²·Φ(d̃))`. The sign of the
-`σ²·Φ(d̃)` term is the one the integral gives (`edgeworthCallPrice_eq`). -/
+`σ²·Φ(d̃)` term is the one the integral gives (`edgeworthCallIntegral_eq`). -/
 noncomputable def edgeworthCallSkewTerm (S_0 K μ σ r T : ℝ) : ℝ :=
   1 / 6 * (S_0 * Real.exp (edgeworthDelta μ r σ T * σ) * σ
     * ((2 * σ - edgeworthDtilde S_0 K μ σ)
@@ -206,44 +207,7 @@ private lemma max_payoff_eq_indicator' {S_0 K μ σ z : ℝ} (hS_0 : 0 < S_0) (h
       exact h ((terminal_gt_K_iff hS_0 hK hσ).mp (not_le.mp hcontra))
     exact max_eq_right (sub_nonpos.mpr hST_le)
 
-/-- The shifted density at the threshold: `ϕ(σ,1,σ − d) = ϕ(d)` — the completed square
-`(σ − d) − σ = −d` and the evenness of the exponential. -/
-private lemma gaussianPDFReal_shift_self (σ d : ℝ) :
-    gaussianPDFReal σ 1 (σ - d) = gaussianPDFReal 0 1 d := by
-  unfold gaussianPDFReal
-  simp only [NNReal.coe_one, mul_one, sub_zero]
-  rw [show (σ - d - σ) ^ 2 = d ^ 2 from by ring]
-
 /-! ### Integrability and the base integral -/
-
-/-- A quartic polynomial times a Gaussian density is integrable on `ℝ`: linearity over the
-power moments (`integrable_pow_mul_gaussianPDFReal_m_volume`). -/
-private lemma integrable_quartic_gaussianPDFReal_m (m c4 c3 c2 c1 c0 : ℝ) :
-    Integrable (fun z : ℝ ↦ (c4 * z ^ 4 + c3 * z ^ 3 + c2 * z ^ 2 + c1 * z + c0)
-        * gaussianPDFReal m 1 z) volume := by
-  have hexp : (fun z : ℝ ↦ (c4 * z ^ 4 + c3 * z ^ 3 + c2 * z ^ 2 + c1 * z + c0)
-        * gaussianPDFReal m 1 z)
-      = fun z : ℝ ↦ c4 * (z ^ 4 * gaussianPDFReal m 1 z)
-        + c3 * (z ^ 3 * gaussianPDFReal m 1 z) + c2 * (z ^ 2 * gaussianPDFReal m 1 z)
-        + c1 * (z * gaussianPDFReal m 1 z) + c0 * gaussianPDFReal m 1 z := by
-    funext z; ring
-  have h := (((((integrable_pow_mul_gaussianPDFReal_m_volume m 4).const_mul c4).add
-    ((integrable_pow_mul_gaussianPDFReal_m_volume m 3).const_mul c3)).add
-    ((integrable_pow_mul_gaussianPDFReal_m_volume m 2).const_mul c2)).add
-    ((integrable_pow_mul_gaussianPDFReal_m_volume m 1).const_mul c1)).add
-    ((integrable_gaussianPDFReal m 1).const_mul c0)
-  have hcongr : ((((((fun x : ℝ ↦ c4 * (x ^ 4 * gaussianPDFReal m 1 x))
-        + fun x : ℝ ↦ c3 * (x ^ 3 * gaussianPDFReal m 1 x))
-      + fun x : ℝ ↦ c2 * (x ^ 2 * gaussianPDFReal m 1 x))
-    + fun x : ℝ ↦ c1 * (x ^ 1 * gaussianPDFReal m 1 x))
-  + fun x : ℝ ↦ c0 * gaussianPDFReal m 1 x))
-      =ᵐ[volume] fun z : ℝ ↦ c4 * (z ^ 4 * gaussianPDFReal m 1 z)
-        + c3 * (z ^ 3 * gaussianPDFReal m 1 z) + c2 * (z ^ 2 * gaussianPDFReal m 1 z)
-        + c1 * (z * gaussianPDFReal m 1 z) + c0 * gaussianPDFReal m 1 z := by
-    filter_upwards with z
-    simp only [Pi.add_apply, pow_one]
-  rw [hexp]
-  exact h.congr hcongr
 
 /-- The strike-weight conversion `K·ϕ(d̃ − σ) = S₀·e^{μ+σ²/2}·ϕ(d̃)`: the exponential factor
 `e^{σ·d̃} = (S₀/K)·e^{μ+σ²}` from the definition of `d̃` absorbs the strike, and is what makes
@@ -328,87 +292,6 @@ private lemma baseIntegral_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ :
         simp only [mul_assoc, mul_left_comm, mul_comm, hA0, mul_one]
 
 /-! ### Standard-normal partial moments of the Hermite polynomials -/
-
-/-- `∫_(a,∞) z³·ϕ(z) dz = (a²+2)·ϕ(a)` — the centered third partial moment at mean zero. -/
-private lemma integral_cube_mul_gaussianPDFReal_Ioi (a : ℝ) :
-    ∫ z in Set.Ioi a, z ^ 3 * gaussianPDFReal 0 1 z
-      = (a ^ 2 + 2) * gaussianPDFReal 0 1 a := by
-  have heq : (fun z : ℝ ↦ (z - 0) ^ 3 * gaussianPDFReal 0 1 z)
-      = fun z : ℝ ↦ z ^ 3 * gaussianPDFReal 0 1 z := by
-    funext z; simp
-  rw [← heq, integral_sub_id_cube_mul_gaussianPDFReal_m_Ioi 0 a]
-  simp
-
-/-- `∫_(a,∞) z⁴·ϕ(z) dz = (a³+3a)·ϕ(a) + 3·Φ(−a)` — the centered fourth partial moment at
-mean zero. -/
-private lemma integral_pow_four_mul_gaussianPDFReal_Ioi (a : ℝ) :
-    ∫ z in Set.Ioi a, z ^ 4 * gaussianPDFReal 0 1 z
-      = (a ^ 3 + 3 * a) * gaussianPDFReal 0 1 a + 3 * Phi (-a) := by
-  have heq : (fun z : ℝ ↦ (z - 0) ^ 4 * gaussianPDFReal 0 1 z)
-      = fun z : ℝ ↦ z ^ 4 * gaussianPDFReal 0 1 z := by
-    funext z; simp
-  rw [← heq, integral_sub_id_pow_four_mul_gaussianPDFReal_m_Ioi 0 a]
-  simp
-
-/-- `∫_(a,∞) z²·ϕ(z) dz = a·ϕ(a) + Φ(−a)` — the centered second partial moment at mean zero,
-in the tail form. -/
-private lemma integral_sq_mul_gaussianPDFReal_Ioi_tail (a : ℝ) :
-    ∫ z in Set.Ioi a, z ^ 2 * gaussianPDFReal 0 1 z
-      = a * gaussianPDFReal 0 1 a + Phi (-a) := by
-  rw [integral_sq_mul_gaussianPDFReal_Ioi, Phi_neg]
-  ring
-
-/-- Partial moment of `He₃` against the standard normal: `∫_(a,∞) (z³−3z)·ϕ(z) dz = (a²−1)·ϕ(a)`
-(the centered third partial moment at mean zero minus three times the first). -/
-private lemma integral_he3_gaussianPDFReal_Ioi (a : ℝ) :
-    ∫ z in Set.Ioi a, (z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z
-      = (a ^ 2 - 1) * gaussianPDFReal 0 1 a := by
-  have hfun : (fun z : ℝ ↦ (z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)
-      = fun z : ℝ ↦ z ^ 3 * gaussianPDFReal 0 1 z - 3 * (z * gaussianPDFReal 0 1 z) := by
-    funext z; ring
-  have hint2 : IntegrableOn (fun z : ℝ ↦ 3 * (z * gaussianPDFReal 0 1 z)) (Set.Ioi a) volume := by
-    have h1 : (fun z : ℝ ↦ 3 * (z * gaussianPDFReal 0 1 z))
-        = fun z : ℝ ↦ 3 * (z ^ 1 * gaussianPDFReal 0 1 z) := by
-      funext z; rw [pow_one]
-    rw [h1]
-    exact ((integrable_pow_mul_gaussianPDFReal_m_volume 0 1).const_mul 3).integrableOn
-  rw [hfun, integral_sub
-    ((integrable_pow_mul_gaussianPDFReal_m_volume 0 3).integrableOn) hint2,
-    integral_cube_mul_gaussianPDFReal_Ioi, integral_const_mul,
-    integral_id_mul_gaussianPDFReal_Ioi]
-  ring
-
-/-- Partial moment of `He₄` against the standard normal: `∫_(a,∞) (z⁴−6z²+3)·ϕ(z) dz
-= (a³−3a)·ϕ(a)` — the fourth partial moment at mean zero, with the `Φ(−a)` terms cancelling. -/
-private lemma integral_he4_gaussianPDFReal_Ioi (a : ℝ) :
-    ∫ z in Set.Ioi a, (z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z
-      = (a ^ 3 - 3 * a) * gaussianPDFReal 0 1 a := by
-  have hfun : (fun z : ℝ ↦ (z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)
-      = fun z : ℝ ↦ z ^ 4 * gaussianPDFReal 0 1 z
-        - (6 * (z ^ 2 * gaussianPDFReal 0 1 z) - 3 * gaussianPDFReal 0 1 z) := by
-    funext z; ring
-  have hint1 : IntegrableOn (fun z : ℝ ↦ z ^ 4 * gaussianPDFReal 0 1 z) (Set.Ioi a) volume :=
-    (integrable_pow_mul_gaussianPDFReal_m_volume 0 4).integrableOn
-  have hintq : IntegrableOn (fun z : ℝ ↦ 6 * (z ^ 2 * gaussianPDFReal 0 1 z)
-      - 3 * gaussianPDFReal 0 1 z) (Set.Ioi a) volume := by
-    have h2 : (fun z : ℝ ↦ 6 * (z ^ 2 * gaussianPDFReal 0 1 z) - 3 * gaussianPDFReal 0 1 z)
-        = fun z : ℝ ↦ (6 * z ^ 2 - 3) * gaussianPDFReal 0 1 z := by
-      funext z; ring
-    have h3 : (fun z : ℝ ↦ (6 * z ^ 2 - 3) * gaussianPDFReal 0 1 z)
-        = fun z : ℝ ↦ (0 * z ^ 4 + 0 * z ^ 3 + 6 * z ^ 2 + 0 * z + -3)
-            * gaussianPDFReal 0 1 z := by
-      funext z; ring
-    rw [h2, h3]
-    exact (integrable_quartic_gaussianPDFReal_m 0 0 0 6 0 (-3)).integrableOn
-  have hintsq : IntegrableOn (fun z : ℝ ↦ 6 * (z ^ 2 * gaussianPDFReal 0 1 z)) (Set.Ioi a) volume :=
-    ((integrable_pow_mul_gaussianPDFReal_m_volume 0 2).const_mul 6).integrableOn
-  have hintc : IntegrableOn (fun z : ℝ ↦ 3 * gaussianPDFReal 0 1 z) (Set.Ioi a) volume :=
-    ((integrable_gaussianPDFReal 0 1).const_mul 3).integrableOn
-  rw [hfun, integral_sub hint1 hintq, integral_sub hintsq hintc,
-    integral_pow_four_mul_gaussianPDFReal_Ioi, integral_const_mul,
-    integral_sq_mul_gaussianPDFReal_Ioi_tail, integral_const_mul,
-    integral_gaussianPDFReal_m_Ioi]
-  ring_nf
 
 /-! ### Completion-of-square weighted partial moments -/
 
@@ -752,20 +635,6 @@ private lemma measurable_edgeworthWeight (k3 k4 : ℝ) : Measurable (edgeworthWe
   rw [← funext (eval_weightPoly k3 k4)]
   exact (weightPoly k3 k4).continuous.measurable
 
-private lemma integrable_eval_mul_gaussianPDFReal (p : Polynomial ℝ) (m : ℝ) :
-    Integrable (fun z : ℝ ↦ p.eval z * gaussianPDFReal m 1 z) volume := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => exact (hp.add hq).congr (ae_of_all _ fun z ↦ by simp [add_mul])
-  | monomial n a =>
-    exact ((integrable_pow_mul_gaussianPDFReal_m_volume m n).const_mul a).congr
-      (ae_of_all _ fun z ↦ by simp [mul_assoc])
-
-private lemma integrable_exp_mul_eval_mul_gaussianPDFReal (p : Polynomial ℝ) (σ : ℝ) :
-    Integrable (fun z : ℝ ↦ Real.exp (σ * z) * (p.eval z * gaussianPDFReal 0 1 z)) volume :=
-  ((integrable_eval_mul_gaussianPDFReal p σ).const_mul (Real.exp (σ ^ 2 / 2))).congr
-    (ae_of_all _ fun z ↦ by
-      linear_combination -(p.eval z) * exp_mul_gaussianPDFReal_zero_one σ z)
-
 private lemma integral_mul_edgeworthDensity (g : ℝ → ℝ) (k3 k4 : ℝ) :
     ∫ z, g z * edgeworthDensity k3 k4 z
       = ∫ z, g z * edgeworthWeight k3 k4 z ∂gaussianReal 0 1 := by
@@ -875,20 +744,6 @@ theorem integral_pow_four_mul_edgeworthDensity (k3 k4 : ℝ) :
 
 /-! ### The three-term decomposition -/
 
-private lemma integrable_payoff_mul (p : Polynomial ℝ) (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ)
-    (μ : ℝ) :
-    Integrable (fun z ↦ max (S_0 * Real.exp (μ + σ * z) - K) 0
-      * (p.eval z * gaussianPDFReal 0 1 z)) volume := by
-  have h : Integrable (fun z ↦ (S_0 * Real.exp (μ + σ * z) - K)
-      * (p.eval z * gaussianPDFReal 0 1 z)) volume :=
-    (((integrable_exp_mul_eval_mul_gaussianPDFReal p σ).const_mul (S_0 * Real.exp μ)).sub
-      ((integrable_eval_mul_gaussianPDFReal p 0).const_mul K)).congr
-      (ae_of_all _ fun z ↦ by simp only [Pi.sub_apply, Real.exp_add]; ring)
-  refine (h.indicator (s := Set.Ioi (σ - edgeworthDtilde S_0 K μ σ)) measurableSet_Ioi).congr
-    (ae_of_all _ fun z ↦ ?_)
-  simp only [max_payoff_eq_indicator' hS_0 hK hσ]
-  exact Set.indicator_mul_left _ _ _
-
 private lemma integral_payoff_mul (f : ℝ → ℝ) (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ : ℝ) :
     ∫ z, max (S_0 * Real.exp (μ + σ * z) - K) 0 * f z
       = ∫ z in Set.Ioi (σ - edgeworthDtilde S_0 K μ σ), (S_0 * Real.exp (μ + σ * z) - K) * f z := by
@@ -907,13 +762,24 @@ private lemma exp_discount_mul {μ r σ T : ℝ} (hσ : σ ≠ 0) :
 moneyness plus a skewness and a kurtosis term, exactly:
 `e^{−rT}·∫(S₀e^{μ+σz} − K)⁺ q(z) dz = C + κ₃·A₃ + (κ₄ − 3)·A₄`. The density `q` is signed; no
 positivity of the weight is assumed. -/
-theorem edgeworthCallPrice_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ r T k3 k4 : ℝ) :
-    edgeworthCallPrice S_0 K μ σ r T k3 k4
+theorem edgeworthCallIntegral_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ r T k3 k4 : ℝ) :
+    edgeworthCallIntegral S_0 K μ σ r T k3 k4
       = edgeworthCallBase S_0 K μ σ r T + k3 * edgeworthCallSkewTerm S_0 K μ σ r T
         + (k4 - 3) * edgeworthCallKurtTerm S_0 K μ σ r T := by
-  have h0 := integrable_payoff_mul 1 hS_0 hK hσ μ
-  have h3 := integrable_payoff_mul (OUSpectral.hermiteReal 3) hS_0 hK hσ μ
-  have h4 := integrable_payoff_mul (OUSpectral.hermiteReal 4) hS_0 hK hσ μ
+  have hint (p : Polynomial ℝ) : Integrable (fun z ↦ max (S_0 * Real.exp (μ + σ * z) - K) 0
+      * (p.eval z * gaussianPDFReal 0 1 z)) volume := by
+    have h : Integrable (fun z ↦ (S_0 * Real.exp (μ + σ * z) - K)
+        * (p.eval z * gaussianPDFReal 0 1 z)) volume :=
+      (((integrable_exp_mul_eval_mul_gaussianPDFReal p σ).const_mul (S_0 * Real.exp μ)).sub
+        ((integrable_eval_mul_gaussianPDFReal p 0).const_mul K)).congr
+        (ae_of_all _ fun z ↦ by simp only [Pi.sub_apply, Real.exp_add]; ring)
+    refine (h.indicator (s := Set.Ioi (σ - edgeworthDtilde S_0 K μ σ)) measurableSet_Ioi).congr
+      (ae_of_all _ fun z ↦ ?_)
+    simp only [max_payoff_eq_indicator' hS_0 hK hσ]
+    exact Set.indicator_mul_left _ _ _
+  have h0 := hint 1
+  have h3 := hint (OUSpectral.hermiteReal 3)
+  have h4 := hint (OUSpectral.hermiteReal 4)
   simp only [Polynomial.eval_one, one_mul, eval_hermiteReal_three, eval_hermiteReal_four]
     at h0 h3 h4
   have hfun : (fun z ↦ max (S_0 * Real.exp (μ + σ * z) - K) 0 * edgeworthDensity k3 k4 z)
@@ -925,7 +791,7 @@ theorem edgeworthCallPrice_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ r
     funext z
     rw [edgeworthDensity, edgeworthWeight_eq]
     ring
-  rw [edgeworthCallPrice, hfun, integral_add (h0.fun_add (h3.const_mul _)) (h4.const_mul _),
+  rw [edgeworthCallIntegral, hfun, integral_add (h0.fun_add (h3.const_mul _)) (h4.const_mul _),
     integral_add h0 (h3.const_mul _), integral_const_mul, integral_const_mul,
     baseIntegral_eq hS_0 hK hσ, integral_payoff_mul _ hS_0 hK hσ,
     integral_payoff_mul _ hS_0 hK hσ, skewIntegral_eq hS_0 hK hσ, kurtIntegral_eq hS_0 hK hσ,
@@ -1000,8 +866,8 @@ theorem edgeworthMeanCondition_iff (hS_0 : S_0 ≠ 0) (hσ : σ ≠ 0) (μ r T k
 /-- **The corrected integral is a call price.** Where the weight is nonnegative and the mean
 condition holds, there is a stock-price model at the rate `r` starting at `S₀`, whose time-`T`
 asset has the law of `S₀·e^{μ+σZ}` for `Z` with the corrected density, and in which the price of
-the call struck at `K` is `edgeworthCallPrice`. -/
-theorem exists_isStockPriceModel_price_eq_edgeworthCallPrice (hS_0 : 0 < S_0) (hσ : 0 < σ)
+the call struck at `K` is `edgeworthCallIntegral`. -/
+theorem exists_isStockPriceModel_price_eq_edgeworthCallIntegral (hS_0 : 0 < S_0) (hσ : 0 < σ)
     {μ r k3 k4 : ℝ} {T : ℝ≥0} (hT : 0 < T) (hw : ∀ z, 0 ≤ edgeworthWeight k3 k4 z)
     (hmean : Real.exp (edgeworthDelta μ r σ T * σ)
       * (1 + k3 * σ ^ 3 / 6 + (k4 - 3) * σ ^ 4 / 24) = 1) (K : ℝ) :
@@ -1010,7 +876,7 @@ theorem exists_isStockPriceModel_price_eq_edgeworthCallPrice (hS_0 : 0 < S_0) (h
       Q.map (M.asset () T) = ((gaussianReal 0 1).withDensity
         fun z ↦ ENNReal.ofReal (edgeworthWeight k3 k4 z)).map
           (fun z ↦ S_0 * Real.exp (μ + σ * z)) ∧
-      M.price Q (Contracts.europeanCall K T) = edgeworthCallPrice S_0 K μ σ r T k3 k4 := by
+      M.price Q (Contracts.europeanCall K T) = edgeworthCallIntegral S_0 K μ σ r T k3 k4 := by
   set ν := (gaussianReal 0 1).withDensity
     fun z ↦ ENNReal.ofReal (edgeworthWeight k3 k4 z) with hν
   set f : ℝ → ℝ := fun z ↦ S_0 * Real.exp (μ + σ * z) with hf
@@ -1085,6 +951,6 @@ theorem exists_isStockPriceModel_price_eq_edgeworthCallPrice (hS_0 : 0 < S_0) (h
     exact (edgeworthMeanCondition_iff hS_0.ne' hσ.ne' μ r T k3 k4).2 hmean
   refine ⟨M, Q, hx₀ ▸ hM, hlaw, ?_⟩
   rw [Market.price_europeanCall_eq_integral_map hM.isMoneyMarket, hlaw,
-    hint (fun x ↦ max (x - K) 0) (by fun_prop), edgeworthCallPrice]
+    hint (fun x ↦ max (x - K) 0) (by fun_prop), edgeworthCallIntegral]
 
 end MathFinLib

@@ -13113,19 +13113,19 @@ geometric Brownian motion of Black and Scholes, and there it exists without the 
 
 /-! ## The Edgeworth-corrected call price -/
 
-/-- info: 'MathFinLib.edgeworthCallPrice_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathFinLib.edgeworthCallIntegral_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms MathFinLib.edgeworthCallPrice_eq
+#print axioms MathFinLib.edgeworthCallIntegral_eq
 
 /-- info: 'MathFinLib.edgeworthMeanCondition_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms MathFinLib.edgeworthMeanCondition_iff
 
-/-- info: 'MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallPrice' depends on axioms: [propext,
+/-- info: 'MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallIntegral' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in
-#print axioms MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallPrice
+#print axioms MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallIntegral
 
 /-- info: 'MathFinLib.integral_pow_four_mul_edgeworthDensity' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

@@ -14,8 +14,8 @@ The question: Black-Scholes takes the fourth moment of the standardised log-retu
 it to be `4`, with no skew. Is there still a stock-price market, and what does a call cost in it?
 
 The corrected density is nonnegative, so it is a law. With the drift chosen so that the mean
-condition holds, `exists_isStockPriceModel_price_eq_edgeworthCallPrice` builds the market and
-`edgeworthCallPrice_eq` reads its call price: the base term plus the kurtosis term
+condition holds, `exists_isStockPriceModel_price_eq_edgeworthCallIntegral` builds the market and
+`edgeworthCallIntegral_eq` reads its call price: the base term plus the kurtosis term
 (`exists_market_fatTailedCall`). The volatility, rate and maturity are inputs. The density is an
 assumption about the log-return, not a consequence of any price dynamics.
 
@@ -56,9 +56,9 @@ theorem exists_market_fatTailedCall {S₀ K σ r : ℝ} {T : ℝ≥0} (hS₀ : 0
     rw [edgeworthWeight_eq]
     nlinarith [sq_nonneg (z ^ 2 - 3)]
   obtain ⟨M, Q, hM, -, hprice⟩ :=
-    exists_isStockPriceModel_price_eq_edgeworthCallPrice hS₀ hσ hT hw hmean K
+    exists_isStockPriceModel_price_eq_edgeworthCallIntegral hS₀ hσ hT hw hmean K
   refine ⟨μ, M, Q, hM, ?_⟩
-  rw [hprice, edgeworthCallPrice_eq hS₀ hK hσ]
+  rw [hprice, edgeworthCallIntegral_eq hS₀ hK hσ]
   ring
 
 end MathFinLib.Examples.FatTailedCall
