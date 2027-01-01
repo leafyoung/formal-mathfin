@@ -13,14 +13,14 @@ public import MathFinLib.Pricing.RevealedMarket
 public import MathFinLib.Probability.Brownian.SDE.OUHermiteBasis
 
 /-!
-# The call price under an Edgeworth-corrected normal density
+# The call under an Edgeworth-corrected normal density
 
 The Gram-Charlier / Edgeworth correction of the Black-Scholes lognormal density: the terminal
 log-return is `μ + σ·z` with `z` given the *signed* density
 `ϕ(z)·(1 + κ₃/6·He₃(z) + (κ₄−3)/24·He₄(z))`, where `He₃, He₄` are the probabilists' Hermite
 polynomials (`hermiteReal`), `κ₃` the skewness and `κ₄ − 3` the excess kurtosis parameters.
 
-The exact decomposition of the discounted call price into the Black-Scholes base plus the two
+The exact decomposition of the discounted call integral into the Black-Scholes base plus the two
 Hermite corrections is proved as an integral identity:
 `e^{−rT}·∫(S₀e^{μ+σz}−K)⁺·q(z)dz = C + κ₃·A₃ + (κ₄−3)·A₄`, with `C` the Black-Scholes call at
 the adjusted moneyness `d̃ = (log(S₀/K)+μ+σ²)/σ`, and
@@ -66,7 +66,7 @@ the discounted price to have mean `S₀`.
   three-term formula. The statements here were read from the 3 February 2004 working-paper
   version, §2.2, equations (9) to (15); the published version was not consulted. That version
   prints `−σ²Φ(d̃)` in equation (11). The integral gives `+σ²Φ(d̃)`, which is what is proved here.
-  Nothing is proved about the distance from these prices to those of a GARCH model.
+  Nothing is proved about the distance from these values to those of a GARCH model.
 
 ## Tags
 
@@ -669,7 +669,8 @@ private lemma exp_discount_mul {μ r σ T : ℝ} (hσ : σ ≠ 0) :
   rw [← Real.exp_add, edgeworthDelta, div_mul_cancel₀ _ hσ]
   ring_nf
 
-/-- **The call price under the corrected density** is the Black-Scholes call at the adjusted
+/-- **The discounted call integral under the corrected density** is the Black-Scholes call at
+the adjusted
 moneyness plus a skewness and a kurtosis term, exactly:
 `e^{−rT}·∫(S₀e^{μ+σz} − K)⁺ q(z) dz = C + κ₃·A₃ + (κ₄ − 3)·A₄`. The density `q` is signed; no
 positivity of the weight is assumed. -/

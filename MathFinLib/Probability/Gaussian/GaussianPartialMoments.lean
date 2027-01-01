@@ -60,32 +60,53 @@ namespace MathFinLib
 open MeasureTheory ProbabilityTheory Real Filter
 open scoped NNReal ENNReal Topology
 
-/-! ### Integrability of `z ↦ z · ϕ(0, 1, z)` -/
+/-! ### Powers against the Gaussian density -/
 
-/-- The function `z ↦ z · ϕ(0, 1, z)` is integrable on `ℝ` (against Lebesgue).
-Derived by transferring `Integrable id (gaussianReal 0 1)` (the existence of the
-first moment of `N(0, 1)`) through the withDensity identification of
-`gaussianReal`. -/
-lemma integrable_id_mul_gaussianPDFReal_volume :
-    Integrable (fun z : ℝ ↦ z * gaussianPDFReal 0 1 z) volume := by
-  have h_id_integrable : Integrable (id : ℝ → ℝ) (gaussianReal (0 : ℝ) 1) := by
-    have h_memLp : MemLp (id : ℝ → ℝ) 2 (gaussianReal (0 : ℝ) 1) := memLp_id_gaussianReal 2
-    exact (h_memLp.mono_exponent (by norm_num : (1 : ℝ≥0∞) ≤ 2)).integrable le_rfl
-  rw [gaussianReal_of_var_ne_zero (0 : ℝ) (one_ne_zero : (1 : ℝ≥0) ≠ 0)] at h_id_integrable
-  have h_pdf_meas : Measurable (gaussianPDF (0 : ℝ) 1) := by
+/-- `x^j · ϕ(0,1,x)` vanishes at `+∞` for every fixed power `j`: the Gaussian decay dominates
+any polynomial. The boundary term of every partial moment (the first of which is
+`tendsto_id_mul_gaussianPDFReal_atTop`). -/
+lemma tendsto_pow_mul_gaussianPDFReal_atTop (j : ℕ) :
+    Tendsto (fun x : ℝ ↦ x ^ j * gaussianPDFReal 0 1 x) atTop (𝓝 0) := by
+  have h := (rpow_mul_exp_neg_mul_sq_isLittleO_exp_neg
+    (by norm_num : (0 : ℝ) < 1 / 2) (j : ℝ)).tendsto_zero_of_tendsto
+      (Real.tendsto_exp_atBot.comp
+        (tendsto_id.const_mul_atTop_of_neg (by norm_num : -((1 : ℝ) / 2) < 0)))
+  have hc := h.const_mul (Real.sqrt (2 * Real.pi))⁻¹
+  simp only [mul_zero] at hc
+  convert hc using 1
+  funext x
+  simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero, Real.rpow_natCast]
+  rw [show -(x ^ 2) / 2 = -((1 : ℝ) / 2) * x ^ 2 by ring]
+  ring
+
+/-- `z^j · ϕ(m,1,z)` is integrable on `ℝ` for every power `j` and every mean `m`: the
+polynomial moments of `N(m,1)` (`integrable_eval_gaussianReal`), read against its density. -/
+lemma integrable_pow_mul_gaussianPDFReal_m_volume (m : ℝ) (j : ℕ) :
+    Integrable (fun z : ℝ ↦ z ^ j * gaussianPDFReal m 1 z) volume := by
+  have h3 : Integrable (fun x : ℝ ↦ x ^ j) (gaussianReal m 1) := by
+    simpa using integrable_eval_gaussianReal (Polynomial.X ^ j) m 1
+  rw [gaussianReal_of_var_ne_zero m (one_ne_zero : (1 : ℝ≥0) ≠ 0)] at h3
+  have hpdfm : Measurable (gaussianPDF m 1) := by
     unfold gaussianPDF; fun_prop
-  have h_pdf_lt_top : ∀ᵐ z ∂(volume : Measure ℝ), gaussianPDF (0 : ℝ) 1 z < ∞ := by
+  have htop : ∀ᵐ z ∂(volume : Measure ℝ), gaussianPDF m 1 z < ∞ := by
     refine ae_of_all _ (fun z ↦ ?_)
-    unfold gaussianPDF; exact ENNReal.ofReal_lt_top
-  rw [integrable_withDensity_iff_integrable_smul' h_pdf_meas h_pdf_lt_top] at h_id_integrable
-  have h_eq : (fun z : ℝ ↦ (gaussianPDF (0 : ℝ) 1 z).toReal • id z)
-            = (fun z : ℝ ↦ z * gaussianPDFReal 0 1 z) := by
+    unfold gaussianPDF
+    exact ENNReal.ofReal_lt_top
+  rw [integrable_withDensity_iff_integrable_smul' hpdfm htop] at h3
+  have h_eq : (fun z : ℝ ↦ (gaussianPDF m 1 z).toReal • z ^ j)
+      = fun z : ℝ ↦ z ^ j * gaussianPDFReal m 1 z := by
     funext z
-    change (gaussianPDF (0 : ℝ) 1 z).toReal • z = z * gaussianPDFReal 0 1 z
     unfold gaussianPDF
     rw [ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _)]
     simp [smul_eq_mul, mul_comm]
-  rwa [h_eq] at h_id_integrable
+  rwa [h_eq] at h3
+
+/-! ### Integrability of `z ↦ z · ϕ(0, 1, z)` -/
+
+/-- The function `z ↦ z · ϕ(0, 1, z)` is integrable on `ℝ`. -/
+lemma integrable_id_mul_gaussianPDFReal_volume :
+    Integrable (fun z : ℝ ↦ z * gaussianPDFReal 0 1 z) volume := by
+  simpa using integrable_pow_mul_gaussianPDFReal_m_volume 0 1
 
 /-! ### Truncated first moment of the standard normal -/
 
@@ -130,30 +151,10 @@ lemma integral_id_mul_gaussianPDFReal_Ioi (a : ℝ) :
   linarith [hres]
 
 
-/-- The first moment of `z ↦ z·ϕ(m,1,z)` exists against Lebesgue: `Integrable id` under
-`N(m,1)`, transferred through the withDensity identification (the general-mean sibling of
-`integrable_id_mul_gaussianPDFReal_volume`). -/
+/-- The function `z ↦ z · ϕ(m, 1, z)` is integrable on `ℝ`. -/
 lemma integrable_id_mul_gaussianPDFReal_m_volume (m : ℝ) :
     Integrable (fun z : ℝ ↦ z * gaussianPDFReal m 1 z) volume := by
-  have h1 : Integrable (id : ℝ → ℝ) (gaussianReal m 1) := by
-    have h2 := memLp_id_gaussianReal (2 : ℝ≥0) (μ := m) (v := 1)
-    exact h2.mono_exponent (by norm_num : (1 : ℝ≥0∞) ≤ 2) |>.integrable le_rfl
-  rw [gaussianReal_of_var_ne_zero m (one_ne_zero : (1 : ℝ≥0) ≠ 0)] at h1
-  have hpdfm : Measurable (gaussianPDF m 1) := by
-    unfold gaussianPDF; fun_prop
-  have htop : ∀ᵐ z ∂(volume : Measure ℝ), gaussianPDF m 1 z < ∞ := by
-    refine ae_of_all _ (fun z ↦ ?_)
-    unfold gaussianPDF
-    exact ENNReal.ofReal_lt_top
-  rw [integrable_withDensity_iff_integrable_smul' hpdfm htop] at h1
-  have h_eq : (fun z : ℝ ↦ (gaussianPDF m 1 z).toReal • id z)
-            = (fun z : ℝ ↦ z * gaussianPDFReal m 1 z) := by
-    funext z
-    change (gaussianPDF m 1 z).toReal • z = z * gaussianPDFReal m 1 z
-    unfold gaussianPDF
-    rw [ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _)]
-    simp [smul_eq_mul, mul_comm]
-  rwa [h_eq] at h1
+  simpa using integrable_pow_mul_gaussianPDFReal_m_volume m 1
 
 
 /-- The centered truncated first moment of `N(m,1)`: `∫_(a,∞) (z−m)·ϕ(m,1,z) dz = ϕ(m,1,a)`,
@@ -227,17 +228,7 @@ theorem integrable_sq_mul_gaussianPDFReal_volume :
 /-- The polynomial factor in the first density-weighted moment still vanishes at infinity. -/
 theorem tendsto_id_mul_gaussianPDFReal_atTop :
     Tendsto (fun x : ℝ ↦ x * gaussianPDFReal 0 1 x) atTop (𝓝 0) := by
-  have h := (rpow_mul_exp_neg_mul_sq_isLittleO_exp_neg
-    (by norm_num : (0 : ℝ) < 1 / 2) 1).tendsto_zero_of_tendsto
-      (Real.tendsto_exp_atBot.comp
-        (tendsto_id.const_mul_atTop_of_neg (by norm_num : -((1 : ℝ) / 2) < 0)))
-  have hc := h.const_mul (Real.sqrt (2 * Real.pi))⁻¹
-  simp only [mul_zero] at hc
-  convert hc using 1
-  funext x
-  simp only [gaussianPDFReal_zero_one_apply, Real.rpow_one]
-  rw [show -(x ^ 2) / 2 = -((1 : ℝ) / 2) * x ^ 2 by ring]
-  ring
+  simpa using tendsto_pow_mul_gaussianPDFReal_atTop 1
 
 /-- The second standard-normal tail moment, obtained by differentiating `Φ(x) − xϕ(x)`. -/
 theorem integral_sq_mul_gaussianPDFReal_Ioi (a : ℝ) :
@@ -356,45 +347,6 @@ theorem gaussian_put_formula {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measur
   exact hcall
 
 /-! ### Centered partial moments of `N(m, 1)` -/
-
-/-- `x^j · ϕ(0,1,x)` vanishes at `+∞` for every fixed power `j`: the Gaussian decay dominates
-any polynomial. The boundary term of every higher partial moment (the general-power sibling of
-`tendsto_id_mul_gaussianPDFReal_atTop`). -/
-lemma tendsto_pow_mul_gaussianPDFReal_atTop (j : ℕ) :
-    Tendsto (fun x : ℝ ↦ x ^ j * gaussianPDFReal 0 1 x) atTop (𝓝 0) := by
-  have h := (rpow_mul_exp_neg_mul_sq_isLittleO_exp_neg
-    (by norm_num : (0 : ℝ) < 1 / 2) (j : ℝ)).tendsto_zero_of_tendsto
-      (Real.tendsto_exp_atBot.comp
-        (tendsto_id.const_mul_atTop_of_neg (by norm_num : -((1 : ℝ) / 2) < 0)))
-  have hc := h.const_mul (Real.sqrt (2 * Real.pi))⁻¹
-  simp only [mul_zero] at hc
-  convert hc using 1
-  funext x
-  simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero, Real.rpow_natCast]
-  rw [show -(x ^ 2) / 2 = -((1 : ℝ) / 2) * x ^ 2 by ring]
-  ring
-
-/-- `z^j · ϕ(m,1,z)` is integrable on `ℝ` for every power `j` and every mean `m`: the
-polynomial moments of `N(m,1)` (`integrable_eval_gaussianReal`), read against its density. -/
-lemma integrable_pow_mul_gaussianPDFReal_m_volume (m : ℝ) (j : ℕ) :
-    Integrable (fun z : ℝ ↦ z ^ j * gaussianPDFReal m 1 z) volume := by
-  have h3 : Integrable (fun x : ℝ ↦ x ^ j) (gaussianReal m 1) := by
-    simpa using integrable_eval_gaussianReal (Polynomial.X ^ j) m 1
-  rw [gaussianReal_of_var_ne_zero m (one_ne_zero : (1 : ℝ≥0) ≠ 0)] at h3
-  have hpdfm : Measurable (gaussianPDF m 1) := by
-    unfold gaussianPDF; fun_prop
-  have htop : ∀ᵐ z ∂(volume : Measure ℝ), gaussianPDF m 1 z < ∞ := by
-    refine ae_of_all _ (fun z ↦ ?_)
-    unfold gaussianPDF
-    exact ENNReal.ofReal_lt_top
-  rw [integrable_withDensity_iff_integrable_smul' hpdfm htop] at h3
-  have h_eq : (fun z : ℝ ↦ (gaussianPDF m 1 z).toReal • z ^ j)
-      = fun z : ℝ ↦ z ^ j * gaussianPDFReal m 1 z := by
-    funext z
-    unfold gaussianPDF
-    rw [ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _)]
-    simp [smul_eq_mul, mul_comm]
-  rwa [h_eq] at h3
 
 /-- `(z − m)^j · ϕ(m,1,z)` vanishes at `+∞`: the shift of the standard-normal boundary fact. -/
 lemma tendsto_sub_id_pow_mul_gaussianPDFReal_m_atTop (m : ℝ) (j : ℕ) :
