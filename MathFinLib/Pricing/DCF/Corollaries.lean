@@ -40,8 +40,8 @@ namespace MathFinLib.DCF
 variable {Ω : Type*} [m : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {F : Filtration ℕ m} {CF V : ℕ → Ω → ℝ} {k : ℕ → ℝ} {T : ℕ}
 
-/-- With trivial initial information the value equals a deterministic sum of
-discounted unconditional expectations, almost surely. -/
+/-- With trivial initial information and terminal value zero, the value equals a deterministic sum
+of discounted unconditional expectations, almost surely. -/
 theorem valuation_under_subjective_measure_zero (h : ValuationInputs P F CF V k T)
     (hterminal : V T =ᵐ[P] 0) (hinitial : F 0 = ⊥) :
     V 0 =ᵐ[P] fun _ => ∑ s ∈ Finset.Ioc 0 T, (∫ ω, CF s ω ∂P) / discountDenom k 0 s := by

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Alfredo Garcia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Alfredo Garcia, axknxla
+Authors: Alfredo Garcia, axknxla, Yang Ye
 -/
 module
 
@@ -174,7 +174,7 @@ lemma hasDerivAt_integral_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}
     ((integrable_abs_add_mul_abs_add_mul_exp_neg_sq 1 1).comp_sub_right x₀).const_mul (K * B)
   have hρb : ∀ y x, |x - x₀| ≤ 1 → ρ (y - x) ≤ K * Real.exp (-(y - x₀) ^ 2 / 4) := by
     intro y x hx
-    simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one, hK]
+    simp only [gaussianPDFReal_zero_one_apply, hK]
     rw [mul_assoc, ← Real.exp_add]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity)
     have : (x - x₀) ^ 2 ≤ 1 := by rw [← sq_abs]; nlinarith [abs_nonneg (x - x₀)]

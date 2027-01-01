@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Huishu Xue. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Huishu Xue, axknxla
+Authors: Huishu Xue, axknxla, Yang Ye
 -/
 module
 
@@ -179,9 +179,8 @@ theorem tendsto_log_Phi_neg_div_sq :
         div_le_iff₀ hx0]
       nlinarith [Real.add_one_le_exp (2 * x)]
     have hpdf : gaussianPDFReal 0 1 x = Real.exp (-C - x ^ 2 / 2) := by
-      rw [gaussianPDFReal_def, sub_eq_add_neg, Real.exp_add, Real.exp_neg, hC,
+      rw [gaussianPDFReal_zero_one_apply, sub_eq_add_neg, Real.exp_add, Real.exp_neg, hC,
         Real.exp_log (by positivity), ← neg_div]
-      simp only [NNReal.coe_one, mul_one, sub_zero]
     have h : Real.exp (-(2 * x) + (-C - x ^ 2 / 2)) ≤ Phi (-x) := by
       rw [Real.exp_add, ← hpdf]
       exact (mul_le_mul_of_nonneg_right hr (gaussianPDFReal_nonneg _ _ _)).trans

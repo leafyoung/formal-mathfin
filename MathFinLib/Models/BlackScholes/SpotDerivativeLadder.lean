@@ -616,17 +616,17 @@ the same closed form as the ladder for the formula
 the price is the Black–Scholes formula at the horizon `T` at every positive spot
 (`price_europeanCall_constGirsanovMeasure`), so the ladder transports to the price verbatim. -/
 theorem iteratedDeriv_add_two_price_eq_spotPoly {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W μ)
-    (hWmeas : ∀ t, Measurable (W t)) {m r σ K : ℝ} (hK : 0 < K) (hσ : 0 < σ)
+    [IsProbabilityMeasure μ] {W : ℝ≥0 → Ω → ℝ} (hW : IsMeasurablePathPreBrownian W μ)
+    {m r σ K : ℝ} (hK : 0 < K) (hσ : 0 < σ)
     {T H : ℝ≥0} (hTH : T ≤ H) (hT : 0 < (T : ℝ)) (k : ℕ) {S₀ : ℝ} (hS₀ : 0 < S₀) :
     iteratedDeriv (k + 2)
-        (fun S ↦ (Contracts.BlackScholes.market μ hWmeas S m r σ).price
-          (Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+        (fun S ↦ (Contracts.BlackScholes.market μ hW.measurable S m r σ).price
+          (Contracts.BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H)
           (Contracts.europeanCall K T)) S₀
       = gaussianPDFReal 0 1 (bsd1 S₀ K r σ T)
           * (bsSpotPoly k (σ * Real.sqrt T)).eval (bsd1 S₀ K r σ T)
           / (S₀ * σ * Real.sqrt T) ^ (k + 1) :=
   iteratedDeriv_add_two_eq_form hK hσ hT
-    (fun _y hy ↦ hasDerivAt_marketPrice_S hW hWmeas hTH hy hK hσ hT) k S₀ hS₀
+    (fun _y hy ↦ hasDerivAt_marketPrice_S hW hTH hy hK hσ hT) k S₀ hS₀
 
 end MathFinLib

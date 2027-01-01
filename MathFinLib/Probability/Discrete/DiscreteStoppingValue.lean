@@ -50,7 +50,7 @@ variable {Ω : Type*} [MeasurableSpace Ω]
 /-- The Snell first-contact time of `Z`, packaged as a discrete rule with horizon `N`. -/
 noncomputable def snellRule {P : Measure Ω} {𝓕 : Filtration ℕ ‹MeasurableSpace Ω›}
     {Z : ℕ → Ω → ℝ} (ha : Adapted 𝓕 Z) (N : ℕ) : StoppingRule 𝓕 N :=
-  ⟨snellContact P 𝓕 Z N,snellContact_stopping ha N,snellContact_le N⟩
+  ⟨snellContactOn P 𝓕 Set.univ Z N,snellContactOn_stopping ha N,snellContactOn_le N⟩
 
 theorem stoppingValue_eq_integral_snellEnvelope {P : Measure Ω} [IsProbabilityMeasure P]
     {𝓕 : Filtration ℕ ‹MeasurableSpace Ω›} {Z : ℕ → Ω → ℝ}
@@ -59,9 +59,10 @@ theorem stoppingValue_eq_integral_snellEnvelope {P : Measure Ω} [IsProbabilityM
   have hle (θ : StoppingRule 𝓕 N) :
       (∫ ω, Z (θ.time ω) ω ∂P) ≤ ∫ ω, snellEnvelope P 𝓕 Set.univ Z N 0 ω ∂P :=
     expected_discrete_payoff_le_snellEnvelope ha hi θ.stopping θ.le_horizon
+      fun _ ↦ .inl (mem_univ _)
   apply le_antisymm
   · exact stoppingValue_le univ_nonempty fun θ _ ↦ hle θ
-  · rw [← snellContact_expected_payoff ha hi N]
+  · rw [← snellContactOn_expected_payoff ha hi N]
     exact integral_le_stoppingValue (fun θ _ ↦ hle θ) (mem_univ (snellRule ha N))
 
 theorem snellRule_attains_value {P : Measure Ω} [IsProbabilityMeasure P]
@@ -69,7 +70,7 @@ theorem snellRule_attains_value {P : Measure Ω} [IsProbabilityMeasure P]
     (ha : Adapted 𝓕 Z) (hi : ∀ i, Integrable (Z i) P) (N : ℕ) :
     (∫ ω, Z ((snellRule (P := P) ha N).time ω) ω ∂P) = stoppingValue P 𝓕 Z N := by
   rw [stoppingValue_eq_integral_snellEnvelope ha hi N]
-  exact snellContact_expected_payoff ha hi N
+  exact snellContactOn_expected_payoff ha hi N
 
 /-- **Snell's theorem.** For an adapted integrable reward `Z` with horizon `N`, exercisable at every
 date, the Snell envelope is a supermartingale, it lies almost surely below every supermartingale

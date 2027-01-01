@@ -416,12 +416,11 @@ private theorem isLocalMartingale_mul_of_mem_orthogonal
       rw [h3, h4, min_eq_left (le_max_right _ _), min_eq_left (hst.trans (le_max_right _ _))]
       by_cases hω : ω ∈ A <;> simp [hω]
     have h5 := (Submodule.mem_orthogonal _ _).1 hz _ hmem
-    rw [L2.inner_def] at h5
+    rw [inner_eq_integral_mul] at h5
     rw [← h5]
     refine integral_congr_ae ?_
     filter_upwards [h2.coeFn_toLp] with ω h3
     rw [h3]
-    simp [mul_comm]
   have hLX : Martingale (fun t ω ↦ L t ω * X t ω) 𝓕 P := by
     refine martingale_iff_setIntegral_eq.2 ⟨fun t ↦ (hLa t).mul (hXs.martingale.stronglyAdapted t),
       fun t ↦ (hLs.memLp_two t).integrable_mul (hXs.memLp_two t), fun s t hst A hA ↦ ?_⟩

@@ -6,6 +6,7 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Insurance.CramerLundberg
+public import MathFinLib.Probability.Jumps.CompoundSum
 public import MathFinLib.Probability.Jumps.PoissonCounting
 public import Mathlib.Probability.Moments.MGFAnalytic
 

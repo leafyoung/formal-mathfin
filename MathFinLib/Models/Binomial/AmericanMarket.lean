@@ -21,7 +21,8 @@ coin flips is the binomial American price `americanPrice u d ρ G N S₀` of the
 with `N = ⌊T / h⌋₊`. Three identities chain:
 
 * the deflated exercise value is the discounted payoff `e^{−ρ n} G(Sₙ)`
-  (`binomialExerciseReward`) read on the grid (`exerciseValue_market`);
+  (`binomialExerciseReward`, `Models/Binomial/PathMeasure.lean`) read on the grid
+  (`exerciseValue_market`);
 * stopping on the grid is discrete stopping (`stoppingValue_comp_floorDiv`);
 * the discrete stopping value is the expectation of the Snell envelope at `0`
   (`stoppingValue_eq_integral_snellEnvelope`), which is almost surely the Bellman price
@@ -34,10 +35,6 @@ Let `S₀ > 0`, let the tree admit no arbitrage and let `T` be a date of the gri
 measure of the market is then the risk-neutral law on the flips made by the horizon
 (`trim_eq_of_isPricingMeasure`), and the stopping value sees only these flips. So every pricing
 measure gives the same American price.
-
-## Main definitions
-
-* `binomialExerciseReward`: the discounted exercise payoff along a binomial path.
 
 ## Main results
 
@@ -67,16 +64,6 @@ open MeasureTheory
 open scoped NNReal
 
 namespace MathFinLib
-
-/-- The payoff from exercise at a tree date, in initial money-market units. -/
-noncomputable def binomialExerciseReward (S₀ u d r : ℝ) (g : ℝ → ℝ)
-    (n : ℕ) (ω : ℕ → Bool) : ℝ := Real.exp (-r * n) * g (spotPath S₀ u d n ω)
-
-/-- The discounted exercise reward at a tree date depends only on the observed flips. -/
-theorem binomialExerciseReward_pathAdaptedAt (S₀ u d r : ℝ) (g : ℝ → ℝ) (n : ℕ) :
-    PathAdaptedAt n (binomialExerciseReward S₀ u d r g n) := by
-  intro ω ω' h
-  simp only [binomialExerciseReward, pathAdaptedAt_spotPath S₀ u d n ω ω' h]
 
 namespace Contracts.Binomial
 

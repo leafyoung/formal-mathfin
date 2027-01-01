@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Topology.Sion
+import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # Weights for convex sets which are bounded in probability
@@ -62,7 +63,7 @@ private lemma integral_repr_mul (φ : WeakDual ℝ (Lp ℝ 2 P)) {ξ : Ω → �
     ∫ ω, repr φ ω * ξ ω ∂P = φ (hξ.toLp ξ) := by
   have h : ⟪repr φ, hξ.toLp ξ⟫_ℝ = φ (hξ.toLp ξ) :=
     InnerProductSpace.toDual_symm_apply (y := WeakDual.toStrongDual φ)
-  rw [← h, L2.inner_def]
+  rw [← h, inner_eq_integral_mul]
   refine integral_congr_ae (hξ.coeFn_toLp.mono fun ω hω ↦ ?_)
   simp [hω, mul_comm]
 

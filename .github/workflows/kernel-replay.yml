@@ -1,49 +1,37 @@
 name: kernel-replay
 
-# Defense in depth below the elaborator: replay every MathFinLib content module's declarations
-# through the Lean kernel with the toolchain's `leanchecker`, so an elaborator bug or an
-# environment hack cannot slip past. The enforced floor stays build.yml (a green `lake build`
-# and AxiomAudit's `#guard_msgs`-pinned axioms); this is the layer under it.
-#
-# History. From 2026-06-07 the replay could not finish on a 16 GB hosted runner: every module
-# imported Mathlib whole, so each `leanchecker` loaded the full environment (~14 GB) and was
-# OOM-killed inside the first batch at any cgroup cap. Once the library's imports were narrowed
-# (docs/specs/2026-11-05-library-practices-design.md §6c, `whole_mathlib_imports` 0), the
-# 2026-11-07 run on main replayed 62 batches of 8 modules at about a minute each with at least
-# 5.6 GB free throughout, and stopped only at the 60-minute limit. That run led to
-# splitting the library across six parallel shards.
-#
-# Each shard takes every SHARDS-th module and runs a separate checker process for each.
-# Lean 4.36.0's import cache can outlive the environment it refers to when a checker
-# processes several modules (leanprover/lean4#16320). Keep the cgroup cap as a backstop.
-#
-# Excluded: modules that re-export the whole library and declare no proof content (`Examples`,
-# `AxiomAudit*`, `Blueprint`). Every theorem they mention is replayed in its declaring module.
-#
-# Run on dependency updates, monthly, and on demand.
-
+# One process per module: Lean 4.36 import cache lifetime (leanprover/lean4#16320).
 on:
-  pull_request:
-    paths:
-      - 'lean-toolchain'
-      - 'lake-manifest.json'
-      - 'lakefile.lean'
-      - '.github/workflows/kernel-replay.yml'
-      - 'scripts/kernel-replay.sh'
-      - 'scripts/replay-module.lean'
+  workflow_call:
+    inputs:
+      prebuilt:
+        type: boolean
+        default: false
   workflow_dispatch:
   schedule:
-    - cron: "17 5 1 * *"   # the 1st of each month, 05:17 UTC
+    - cron: '17 5 1 * *'
 
-concurrency:
-  group: kernel-replay-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
-  kernel-replay:
-    name: leanchecker kernel replay (shard ${{ matrix.shard }}/6)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+  compile:
+    if: '!inputs.prebuilt'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/lean-setup
+      - run: lake build
+      - uses: ./.github/actions/save-build
+
+  replay:
+    needs: compile
+    if: ${{ !cancelled() && (inputs.prebuilt || needs.compile.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -51,31 +39,45 @@ jobs:
     env:
       SHARDS: 6
       SHARD: ${{ matrix.shard }}
+      REPLAY_JOBS: 4
+      REPLAY_RECEIPT: ${{ github.workspace }}/modules.txt
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Lean, Mathlib and the compiled library
-        uses: ./.github/actions/lean-setup
-
-      # On a hit `lake build` has nothing to do and leanchecker only pays import loads. The linter
-      # runs in build.yml: a lint finding must not stop the replay.
-      - name: Build
-        uses: leanprover/lean-action@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          lint: "false"
-          use-mathlib-cache: "false"
-          use-github-cache: "false"
-
-      - name: Replay this shard's modules through the kernel
+          persist-credentials: false
+      - uses: ./.github/actions/restore-build
+      - name: Replay the declarations in each assigned module
+        shell: bash
         run: |
-          set -euo pipefail
-          echo "== runner resources =="; free -h; df -h /
           sudo mkdir -p /sys/fs/cgroup/leancheck
           echo $$ | sudo tee /sys/fs/cgroup/leancheck/cgroup.procs > /dev/null
-          echo 12G | sudo tee /sys/fs/cgroup/leancheck/memory.high  > /dev/null
-          echo 13G | sudo tee /sys/fs/cgroup/leancheck/memory.max   > /dev/null
-          ( while true; do free -m | awk '/^Mem/{print strftime("%T"), "avail:", $7, "MB"}'; sleep 15; done ) &
-          TICKER=$!
-          trap 'kill "$TICKER" 2>/dev/null || true' EXIT
+          echo 12G | sudo tee /sys/fs/cgroup/leancheck/memory.high > /dev/null
+          echo 13G | sudo tee /sys/fs/cgroup/leancheck/memory.max > /dev/null
           git ls-files -z -- 'MathFinLib/*.lean' | lake env bash scripts/kernel-replay.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replay-shard-${{ matrix.shard }}
+          path: modules.txt
+          if-no-files-found: error
+          overwrite: true
+
+  reconcile:
+    needs: replay
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test '${{ needs.replay.result }}' = success
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: replay-shard-*
+          path: replayed
+      - run: python3 -m tools.verify.ci_evidence replay
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replay-evidence
+          path: replay.json
+          if-no-files-found: error
+          overwrite: true

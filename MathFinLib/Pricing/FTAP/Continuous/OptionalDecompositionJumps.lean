@@ -73,6 +73,8 @@ the gain `0` less `2 r t`, and it is also the gain `S t` less `N t + r t` (not p
   every separating law.
 * `MathFinLib.IsVectorIntegral.supermartingale_of_neg_le`: so is an integral with a lower bound
   which is known at the time `0` and has a mean.
+* `MathFinLib.exists_separatingLaw_paste`: follow one separating law up to a date and the
+  conditional continuation of another law thereafter.
 * `MathFinLib.exists_isVectorIntegral_ae_eq_of_tendstoEmery`: limits of integrals in the
   semimartingale topology are integrals.
 * `MathFinLib.supermartingale_of_optionalDecomposition`: a process with a decomposition is a
@@ -426,6 +428,16 @@ private lemma exists_pastedLaw (hsT : s ≤ T)
   have h5 := h3.2
   rw [integral_add h4 (integrable_const a), integral_const, probReal_univ, one_smul] at h5
   linarith
+
+/-- Pasting two separating laws at a date preserves separation. The density relative to the
+continuation law is known at the pasting date, where the pasted law agrees with `Q`. -/
+theorem exists_separatingLaw_paste (hS : ∀ i, IsIntegrator 𝓕 P (S i)) (hsT : s ≤ T)
+    (hQ : Q ∈ Payoff.separatingLaws P (admissibleGains 𝓕 P S T))
+    (hR : R ∈ Payoff.separatingLaws P (admissibleGains 𝓕 P S T)) :
+    ∃ Z : Ω → ℝ≥0∞, Measurable[𝓕 s] Z ∧ (∀ᵐ ω ∂R, Z ω ≠ 0 ∧ Z ω ≠ ∞) ∧
+      (∀ A, MeasurableSet[𝓕 s] A → R.withDensity Z A = Q A) ∧
+      R.withDensity Z ∈ Payoff.separatingLaws P (admissibleGains 𝓕 P S T) :=
+  exists_pastedLaw hsT hQ ⟨hR.1, fun g hg ↦ hR.2 g (admissibleGains_pricesAfter_subset hS s T hg)⟩
 
 /-! ### The hedge over one period -/
 

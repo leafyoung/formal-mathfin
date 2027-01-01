@@ -473,7 +473,7 @@ lemma ae_eq_of_ae_le_of_map_eq {Ω' : Type*} {m' : MeasurableSpace Ω'} {Q : Mea
 
 /-- **Sklar's theorem for arbitrary margins, existence of the copula.** For every random vector `X`
 there is a copula `C` with `P(X ≤ x) = C(F₁(x₁), …, F_d(x_d))` for all `x`, where `Fᵢ` is the CDF of
-the `i`-th coordinate. The margins may have atoms, in which case the copula is not unique.
+the `i`-th coordinate. The margins may have atoms.
 
 The copula is the law of the *distributional transform* `Uᵢ = (1 - Vᵢ) Fᵢ(Xᵢ-) + Vᵢ Fᵢ(Xᵢ)` of the
 coordinates, with `V` an independent vector of uniforms on `(0, 1)`, built on the product space.

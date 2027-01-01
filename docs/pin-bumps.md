@@ -35,25 +35,20 @@ includes a compatible port.
 
 ## What has to be true before it merges
 
-The order is the one described in the header of
-[`.github/workflows/pin-bump.yml`](../.github/workflows/pin-bump.yml):
-
-1. **The library builds at the new pins.** The `pin-bump build` workflow runs on any pull request
-   that changes a pin file, and does nothing else. A green run means there is something worth
-   verifying, not that the corpus is verified. Locally, `lake build && lake lint` must exit
-   cleanly.
+1. **The library builds at the new pins.** The regular `build` workflow compiles and lints the
+   library once, then shares the identified build with kernel replay and the benchmark sweep.
+   `pin-bump.yml` is a manual build diagnostic, not authorization to merge.
 2. **The axiom audit is regenerated.** Run `python3 -m tools.verify.axiom_audit_gen --write` and
    commit the result, so that `MathFinLib/AxiomAuditGen.lean` is byte-fresh
    (`tests/test_values.py` checks it) and every cited theorem still depends only on `propext`,
    `Classical.choice` and `Quot.sound`.
 3. **The whole corpus is re-verified.** A pin bump changes the pin part of every entry's input
-   hash, so every row of `verification_ledger.json` goes stale. The `ledger sweep` workflow does
-   this on a runner for pull requests that change a pin file, in up to twelve parallel shards, where
-   one machine would take many hours. It
-   commits the refreshed ledger to the branch. Do not use `ledger rebase-pins` instead: it is not a
-   shortcut after a substantive bump. `python3 -m tools.verify.ledger status` must exit 0.
-4. **The repository checks pass.** `python3 -m pytest tests/ -q`, then the `build` workflow, which
-   runs these gates before the Lean build.
+   hash. CI verifies the entire inventory, balances shards by observed duration and rejects
+   missing, duplicate or stale receipts. A fresh PR head must pass after any bot commit.
+   `python3 -m tools.verify.ledger status --strict` must exit 0. Never transfer results by
+   changing a pin hash.
+4. **The repository checks pass.** Follow [the gates](../CONTRIBUTING.md#7-gates). Check the
+   Doppio binary, exporter version and negative controls against the new toolchain before release.
 
 ## Re-test the automation at each bump
 

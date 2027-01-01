@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho, axknxla
+Authors: Raphael Coelho, axknxla, Yang Ye
 -/
 module
 
@@ -48,9 +48,9 @@ jump-diffusion prices of `Models/Jumps/JumpDiffusionOptionPrices.lean`).
 
 ## Main results
 
-* `integrable_comp_prodMk_iff_of_indepFun`: `g(X, Y)` is integrable exactly when `g` is
-  integrable against the product of the laws.
-* `integral_comp_prodMk_of_indepFun`: the freezing lemma.
+* `integrable_comp_prodMk_iff_of_indepFun`: for `HasLaw X ν P` and `HasLaw Y μ P`, `g(X, Y)` is
+  integrable exactly when `g` is integrable against `ν × μ`.
+* `integral_comp_prodMk_of_indepFun`: the freezing lemma, `𝔼[g(X, Y)] = ∫ x, ∫ y, g(x, y) dμ dν`.
 * `integrable_prod_map_of_countable`: for a countable-valued `X`, integrability against the
   product of the laws is checked one value of `X` at a time.
 * `integral_comp_prodMk_of_indepFun_of_countable`: the freezing lemma for a countable-valued `X`
@@ -60,7 +60,8 @@ jump-diffusion prices of `Models/Jumps/JumpDiffusionOptionPrices.lean`).
   `c a = 𝔼[F(a, Y)]` are finite and integrable against `ν`, `𝔼[F(X, Y)] = ∫ a, c a ∂ν`. With
   `ν = Poisson(Λ)` this is the Poisson-mixture step.
 * `condExp_comp_prodMk_of_indep`: the conditional freezing lemma (Shreve's independence lemma),
-  `𝔼[g(X, Y) | 𝓜] = G(X)` for `X` measurable for `𝓜` and `Y` independent of `𝓜`.
+  `𝔼[g(X, Y) | 𝓜] = G(X)` for `X` measurable for `𝓜` and `Y` independent of `𝓜`, where
+  `G(x) = ∫ g(x, y) dμ(y)` and `μ` is the law of `Y`.
 * `condExp_mul_of_indep`: `𝔼[X·Y | m] = X·𝔼[Y]` for `X` measurable for `m` and `Y` for a σ-algebra
   independent of `m`.
 * `indepFun_prodMk_of_indepFun_prodMk`: if `X` is independent of `(Y, W)` and `Y` of `W`, then
@@ -93,21 +94,25 @@ variable {Ω α β E : Type*} {m mΩ : MeasurableSpace Ω} {mα : MeasurableSpac
   {mβ : MeasurableSpace β} [NormedAddCommGroup E]
   {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}
 
-/-- For independent `X` and `Y`, `g(X, Y)` is integrable exactly when `g` is integrable against
-the product of the laws of `X` and `Y`. -/
-theorem integrable_comp_prodMk_iff_of_indepFun (hXY : X ⟂ᵢ[P] Y) (hX : AEMeasurable X P)
-    (hY : AEMeasurable Y P) {g : α × β → E}
-    (hg : AEStronglyMeasurable g ((P.map X).prod (P.map Y))) :
-    Integrable (fun ω ↦ g (X ω, Y ω)) P ↔ Integrable g ((P.map X).prod (P.map Y)) := by
+/-- For independent `X` and `Y` with laws `ν` and `μ`, `g(X, Y)` is integrable exactly when `g` is
+integrable against the product `ν × μ`. -/
+theorem integrable_comp_prodMk_iff_of_indepFun (hXY : X ⟂ᵢ[P] Y) {ν : Measure α} {μ : Measure β}
+    (hX : HasLaw X ν P) (hY : HasLaw Y μ P) {g : α × β → E}
+    (hg : AEStronglyMeasurable g (ν.prod μ)) :
+    Integrable (fun ω ↦ g (X ω, Y ω)) P ↔ Integrable g (ν.prod μ) := by
+  obtain ⟨hX, rfl⟩ := hX
+  obtain ⟨hY, rfl⟩ := hY
   rw [← hXY.map_prod_eq_prod_map_map hX hY] at hg ⊢
   exact (integrable_map_measure hg (hX.prodMk hY)).symm
 
-/-- **The freezing lemma.** For independent `X` and `Y`, and `g` integrable against the product
-of their laws, `𝔼[g(X, Y)] = ∫ x, 𝔼[g(x, Y)] d(law X)`. -/
-theorem integral_comp_prodMk_of_indepFun [NormedSpace ℝ E] (hXY : X ⟂ᵢ[P] Y)
-    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) {g : α × β → E}
-    (hg : Integrable g ((P.map X).prod (P.map Y))) :
-    ∫ ω, g (X ω, Y ω) ∂P = ∫ x, ∫ ω, g (x, Y ω) ∂P ∂(P.map X) := by
+/-- **The freezing lemma.** For independent `X` and `Y` with laws `ν` and `μ`, and `g` integrable
+against `ν × μ`, `𝔼[g(X, Y)] = ∫ x, ∫ y, g(x, y) dμ(y) dν(x)`. -/
+theorem integral_comp_prodMk_of_indepFun [NormedSpace ℝ E] (hXY : X ⟂ᵢ[P] Y) {ν : Measure α}
+    {μ : Measure β} (hX : HasLaw X ν P) (hY : HasLaw Y μ P) {g : α × β → E}
+    (hg : Integrable g (ν.prod μ)) :
+    ∫ ω, g (X ω, Y ω) ∂P = ∫ x, ∫ y, g (x, y) ∂μ ∂ν := by
+  obtain ⟨hX, rfl⟩ := hX
+  obtain ⟨hY, rfl⟩ := hY
   have hmap := hXY.map_prod_eq_prod_map_map hX hY
   have hgm : AEStronglyMeasurable g (P.map fun ω ↦ (X ω, Y ω)) := by
     rw [hmap]
@@ -115,9 +120,6 @@ theorem integral_comp_prodMk_of_indepFun [NormedSpace ℝ E] (hXY : X ⟂ᵢ[P] 
   calc ∫ ω, g (X ω, Y ω) ∂P = ∫ p, g p ∂(P.map fun ω ↦ (X ω, Y ω)) :=
         (integral_map (hX.prodMk hY) hgm).symm
     _ = ∫ x, ∫ y, g (x, y) ∂(P.map Y) ∂(P.map X) := by rw [hmap, integral_prod g hg]
-    _ = ∫ x, ∫ ω, g (x, Y ω) ∂P ∂(P.map X) := integral_congr_ae <| by
-        filter_upwards [hg.prod_right_ae] with x hx
-        exact integral_map hY hx.aestronglyMeasurable
 
 /-- For a countable-valued `X`, integrability of `g` against the product of the laws is checked
 one value of `X` at a time: each `g(a, Y)` integrable, and `a ↦ 𝔼‖g(a, Y)‖` integrable against
@@ -142,9 +144,11 @@ theorem integral_comp_prodMk_of_indepFun_of_countable [Countable α]
     (hg0 : ∀ p, 0 ≤ g p) (hint : ∀ a, Integrable (fun ω ↦ g (a, Y ω)) P)
     (hint' : Integrable (fun a ↦ ∫ ω, g (a, Y ω) ∂P) (P.map X)) :
     ∫ ω, g (X ω, Y ω) ∂P = ∫ a, ∫ ω, g (a, Y ω) ∂P ∂(P.map X) :=
-  integral_comp_prodMk_of_indepFun hXY hX hY <| integrable_prod_map_of_countable hY hgm hint <|
-    hint'.congr <| ae_of_all _ fun a ↦ integral_congr_ae <| ae_of_all _ fun ω ↦
-      (Real.norm_of_nonneg (hg0 (a, Y ω))).symm
+  (integral_comp_prodMk_of_indepFun hXY ⟨hX, rfl⟩ ⟨hY, rfl⟩ <|
+    integrable_prod_map_of_countable hY hgm hint <|
+      hint'.congr <| ae_of_all _ fun a ↦ integral_congr_ae <| ae_of_all _ fun ω ↦
+        (Real.norm_of_nonneg (hg0 (a, Y ω))).symm).trans <|
+    integral_congr_ae <| ae_of_all _ fun a ↦ integral_map hY (hgm a).aestronglyMeasurable
 
 /-- **Integrating out a countable variable.** For `X` with a countable law `ν`, independent of
 `Y`, and a nonnegative `F`, if each `F(a, Y)` is integrable with expectation `c a` and `c` is
@@ -185,14 +189,16 @@ theorem map_restrict_prodMk_of_indep (hm : m ≤ mΩ) (hX : Measurable[m] X) (hY
 
 /-- **The conditional freezing lemma** (Shreve's independence lemma). If `X` is measurable for a
 σ-algebra `m` and `Y` is independent of `m`, then `𝔼[g(X, Y) | m] = G(X)` almost surely, with
-`G(x) = ∫ g(x, y) d(law Y)(y)`, for `g` strongly measurable and `g(X, Y)` integrable: given `m`,
-`X` is known and `Y` keeps its law. On each event of `m` the joint law of `(X, Y)` is a product
-(`map_restrict_prodMk_of_indep`), so both sides have the same integral over it. -/
+`G(x) = ∫ g(x, y) dμ(y)` for `μ` the law of `Y`, for `g` strongly measurable and `g(X, Y)`
+integrable: given `m`, `X` is known and `Y` keeps its law. On each event of `m` the joint law of
+`(X, Y)` is a product (`map_restrict_prodMk_of_indep`), so both sides have the same
+integral over it. -/
 theorem condExp_comp_prodMk_of_indep [NormedSpace ℝ E] [CompleteSpace E] (hm : m ≤ mΩ)
-    (hX : Measurable[m] X) (hY : AEMeasurable Y P)
+    (hX : Measurable[m] X) {μ : Measure β} (hY : HasLaw Y μ P)
     (hi : Indep (MeasurableSpace.comap Y mβ) m P) {g : α × β → E} (hg : StronglyMeasurable g)
     (hgi : Integrable (fun ω ↦ g (X ω, Y ω)) P) :
-    P[fun ω ↦ g (X ω, Y ω) | m] =ᵐ[P] fun ω ↦ ∫ y, g (X ω, y) ∂(P.map Y) := by
+    P[fun ω ↦ g (X ω, Y ω) | m] =ᵐ[P] fun ω ↦ ∫ y, g (X ω, y) ∂μ := by
+  obtain ⟨hY, rfl⟩ := hY
   have hX' : Measurable X := hX.mono hm le_rfl
   have hG : StronglyMeasurable fun x ↦ ∫ y, g (x, y) ∂(P.map Y) := hg.integral_prod_right'
   -- on each event of `m`, `g` is integrable against the product law

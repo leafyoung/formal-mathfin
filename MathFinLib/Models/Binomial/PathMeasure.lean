@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -39,6 +39,7 @@ library's other probabilistic form of the price, `binomialPrice_eq_integral_conv
 * `coinFlipMeasure`: the law of i.i.d. `Bernoulli(q)` flips on `ℕ → Bool`, the infinite product of
   `coinMeasure`.
 * `flips`: the first `N` flips of a path.
+* `binomialExerciseReward`: the discounted exercise payoff along a binomial path.
 * `flipFiltration`: the natural filtration of the coin flips, `ℱₙ = σ(ω₀, …, ω_{n−1})`.
 
 ## Main results
@@ -59,6 +60,9 @@ library's other probabilistic form of the price, `binomialPrice_eq_integral_conv
 * `martingale_of_oneStep` — a path process adapted to the flips whose node averages
   `q M_{n+1}(…,↑) + (1 − q) M_{n+1}(…,↓) = M_n` close up is a Mathlib `Martingale` under
   `coinFlipMeasure q`; the independence of the flips comes from `iIndepFun_infinitePi`.
+* `supermartingale_of_oneStep` — a path process adapted to the flips up to `N` whose node averages
+  do not increase before `N`, frozen at `N`, is a Mathlib `Supermartingale` under
+  `coinFlipMeasure q`.
 * `martingale_discountedSpot`, `martingale_discountedTreeValue` — the discounted CRR spot and
   the discounted tree price are Mathlib martingales under `coinFlipMeasure (crrUpProb …)`.
 * `snell_ae_eq_snellEnvelope` — the tree's pathwise Snell envelope `snell` is, almost surely and
@@ -68,6 +72,15 @@ library's other probabilistic form of the price, `binomialPrice_eq_integral_conv
   expectation (`condExp_flipFiltration_succ`).
 * `supermartingale_snell` — the pathwise `snell`, frozen at the horizon, is a Mathlib
   `Supermartingale` for `flipFiltration` under `coinFlipMeasure`.
+* `snell_le_of_supermartingale` — for `0 < q < 1` and an adapted payoff, `snell` lies, on every path
+  and at times `k ≤ N`, below every Mathlib `Supermartingale` for `flipFiltration` that dominates
+  the payoff almost surely at the exercise times and at the horizon: an instance of
+  `snellEnvelope_le_supermartingale`.
+* `bermudanPrice_snell_minimal` — the same for the discounted `bermudanPrice` and the discounted
+  payoff, under `BinomialNoArb` and `q = crrUpProb u d r`.
+* `bermudanPrice_le_of_supermartingale_dominating`, `bermudanPrice_is_snell_envelope` — under
+  `BinomialNoArb`, `bermudanPrice E` is the smallest function of the steps to go and the spot that
+  dominates the payoff at the exercise dates and at maturity and is a one-step supermartingale.
 * `snellEnvelope_discounted_bermudanPrice` — the Snell envelope of the discounted payoff
   `e^{−rn} g(Sₙ)` is, at every time `k ≤ N` and almost surely, the discounted `bermudanPrice`.
 
@@ -204,6 +217,14 @@ theorem PathAdaptedAt.eq_of_ae_eq {q : ℝ≥0} (hq0 : 0 < q) (hq1 : q < 1) {n :
   rw [hf ω' ω hagree, hg ω' ω hagree]
   exact hne
 
+/-- An almost-sure inequality between functions of the first `n` flips holds on every path, for
+`0 < q < 1`. -/
+private lemma PathAdaptedAt.le_of_ae_le {q : ℝ≥0} (hq0 : 0 < q) (hq1 : q < 1) {n : ℕ}
+    {f g : (ℕ → Bool) → ℝ} (hf : PathAdaptedAt n f) (hg : PathAdaptedAt n g)
+    (h : f ≤ᵐ[coinFlipMeasure q hq1.le] g) (ω : ℕ → Bool) : f ω ≤ g ω :=
+  max_eq_right_iff.1 <| PathAdaptedAt.eq_of_ae_eq (f := fun ω ↦ max (f ω) (g ω)) hq0 hq1
+    (fun ω ω' hω ↦ by simp only [hf ω ω' hω, hg ω ω' hω]) hg (h.mono fun _ ↦ max_eq_right) ω
+
 /-- **Integrals of functions of finitely many flips are finite sums.** For any
 `F : (Fin N → Bool) → ℝ`, the expectation of `F` of the first `N` flips is the sum over the
 `2^N` flip sequences `x` of `F x` weighted by `∏ᵢ Bernoulli(q)(xᵢ)`. -/
@@ -314,6 +335,28 @@ theorem martingale_of_oneStep {M : ℕ → (ℕ → Bool) → ℝ} (hM : ∀ n, 
     (fun n ↦ (hM n).integrable (coinFlipMeasure q hq)) fun n ↦
       ((condExp_flipFiltration_succ hq (hM (n + 1))).trans (ae_of_all _ (hstep n))).symm
 
+/-- **One-step node averages make a supermartingale.** Let `Uₙ` depend only on the first `n` flips
+for `n ≤ N`, and let its node averages not increase before `N`:
+`q Uₙ₊₁(ω, flip n up) + (1 − q) Uₙ₊₁(ω, flip n down) ≤ Uₙ(ω)` for `n < N`. Then `U` frozen at the
+horizon, `n ↦ U (min n N)`, is a Mathlib `Supermartingale` for the flip filtration under i.i.d.
+`Bernoulli(q)` flips. -/
+theorem supermartingale_of_oneStep {N : ℕ} {U : ℕ → (ℕ → Bool) → ℝ}
+    (hU : ∀ n ≤ N, PathAdaptedAt n (U n))
+    (hstep : ∀ n < N, ∀ ω, (q : ℝ) * U (n + 1) (Function.update ω n true)
+      + (1 - q) * U (n + 1) (Function.update ω n false) ≤ U n ω) :
+    Supermartingale (fun n ↦ U (min n N)) flipFiltration (coinFlipMeasure q hq) := by
+  have had (n : ℕ) : PathAdaptedAt n (U (min n N)) :=
+    (hU _ (min_le_right n N)).mono (min_le_left n N)
+  refine supermartingale_nat (fun n ↦ stronglyMeasurable_flipFiltration_iff.2 (had n))
+    (fun n ↦ (had n).integrable (coinFlipMeasure q hq)) fun n ↦
+      (condExp_flipFiltration_succ hq (had (n + 1))).trans_le (ae_of_all _ fun ω ↦ ?_)
+  rcases lt_or_ge n N with hn | hn
+  · simpa only [min_eq_left hn.le, min_eq_left (Nat.succ_le_of_lt hn)] using hstep n hn ω
+  · have hflip (b : Bool) : U N (Function.update ω n b) = U N ω :=
+      hU N le_rfl _ _ fun i hi ↦ Function.update_of_ne (by omega) _ _
+    simp only [min_eq_right hn, min_eq_right (hn.trans n.le_succ), hflip]
+    linarith
+
 /-- **A process adapted to the flips is a martingale exactly when its node averages close up**,
 for `0 < q < 1` (every node has positive probability, so the almost-sure identity holds at
 every path). The converse of `martingale_of_oneStep`. -/
@@ -385,8 +428,7 @@ theorem snellAux_ae_eq_snellEnvelopeAux (hZ : ∀ n, PathAdaptedAt n (Z n)) (N :
 the flips, `snell E q Z N k` is, almost surely under `coinFlipMeasure q` and for `k ≤ N`, the Snell
 envelope `snellEnvelope` of `Z` for the flip filtration with horizon `N`, exercisable at the times
 `i` with `N - i ∈ E` (`E` counts the steps still to go). `snell` is its explicit form: the
-conditional expectations are node averages, which is what makes the pathwise minimality
-`snellAux_le_of_supermartingale_of_ge` hold at every path. -/
+conditional expectations are node averages. -/
 theorem snell_ae_eq_snellEnvelope (hZ : ∀ n, PathAdaptedAt n (Z n)) {N k : ℕ} (hk : k ≤ N) :
     snell E (q : ℝ) Z N k =ᵐ[coinFlipMeasure q hq]
       snellEnvelope (coinFlipMeasure q hq) flipFiltration {i | N - i ∈ E} Z N k := by
@@ -421,6 +463,33 @@ theorem supermartingale_snell (hZ : ∀ n, PathAdaptedAt n (Z n)) (N : ℕ) :
   · exact (condExp_congr_ae (key j)).trans_le ((hsuper.2.1 i j hij).trans_eq (key i).symm)
   · exact (hsuper.integrable k).congr (key k).symm
 
+/-- **Minimality of the tree's Snell envelope.** Let `0 < q < 1` and let `Z` be adapted to the
+flips. A Mathlib `Supermartingale` `U` for `flipFiltration` under `coinFlipMeasure q` that dominates
+`Z` almost surely at the horizon `N` and at the exercise times `k ≤ N` (those with `N - k ∈ E`)
+dominates `snell E q Z N k` at every `k ≤ N` and on **every** path. It is
+`snellEnvelope_le_supermartingale` for the flip filtration. The bound holds at every path because
+both sides depend on the first `k` flips only, and every node has positive probability. -/
+theorem snell_le_of_supermartingale (hq0 : 0 < q) (hq1 : q < 1)
+    (hZ : ∀ n, PathAdaptedAt n (Z n)) {N : ℕ} {U : ℕ → (ℕ → Bool) → ℝ}
+    (hU : Supermartingale U flipFiltration (coinFlipMeasure q hq1.le))
+    (hdom : ∀ k ≤ N, (N - k = 0 ∨ N - k ∈ E) → Z k ≤ᵐ[coinFlipMeasure q hq1.le] U k)
+    {k : ℕ} (hk : k ≤ N) (ω : ℕ → Bool) : snell E (q : ℝ) Z N k ω ≤ U k ω :=
+  PathAdaptedAt.le_of_ae_le hq0 hq1 (pathAdaptedAt_snellAux hZ (N - k) k)
+    (stronglyMeasurable_flipFiltration_iff.1 (hU.stronglyAdapted k))
+    ((snell_ae_eq_snellEnvelope hq1.le hZ hk).trans_le <|
+      snellEnvelope_le_supermartingale hU (fun n ↦ (hZ n).integrable (coinFlipMeasure q hq1.le))
+        (fun j hj h ↦ hdom j hj (h.symm.imp_left fun h ↦ by omega)) hk) ω
+
+/-- The payoff from exercise at a tree date, in initial money-market units. -/
+noncomputable def binomialExerciseReward (S₀ u d r : ℝ) (g : ℝ → ℝ)
+    (n : ℕ) (ω : ℕ → Bool) : ℝ := Real.exp (-r * n) * g (spotPath S₀ u d n ω)
+
+/-- The discounted exercise reward at a tree date depends only on the observed flips. -/
+theorem binomialExerciseReward_pathAdaptedAt (S₀ u d r : ℝ) (g : ℝ → ℝ) (n : ℕ) :
+    PathAdaptedAt n (binomialExerciseReward S₀ u d r g n) := by
+  intro ω ω' h
+  simp only [binomialExerciseReward, pathAdaptedAt_spotPath S₀ u d n ω ω' h]
+
 /-- **The Bermudan price is the Snell envelope of the discounted payoff.** Under i.i.d.
 `Bernoulli(crrUpProb u d r)` flips, the Snell envelope (`snellEnvelope`) of the discounted
 payoff `e^{−rn} g(Sₙ)` for the flip filtration, exercisable at the times `i` with `N - i ∈ E`, is
@@ -431,10 +500,84 @@ theorem snellEnvelope_discounted_bermudanPrice (u d r : ℝ) (g : ℝ → ℝ) (
         (fun n ω ↦ Real.exp (-r * n) * g (spotPath S₀ u d n ω)) N k
       =ᵐ[coinFlipMeasure q hq] fun ω ↦
         Real.exp (-r * k) * bermudanPrice E u d r g (N - k) (spotPath S₀ u d k ω) := by
-  have hZ (n : ℕ) : PathAdaptedAt n fun ω ↦ Real.exp (-r * n) * g (spotPath S₀ u d n ω) :=
-    fun ω ω' h ↦ by simp only [pathAdaptedAt_spotPath S₀ u d n ω ω' h]
-  refine (snell_ae_eq_snellEnvelope hq (E := E) hZ hk).symm.trans (ae_of_all _ fun ω ↦ ?_)
-  rw [snell, ← hqcrr, snellAux_eq_discounted_bermudanPrice]
+  refine (snell_ae_eq_snellEnvelope hq (E := E) (binomialExerciseReward_pathAdaptedAt S₀ u d r g)
+    hk).symm.trans (ae_of_all _ fun ω ↦ ?_)
+  rw [snell, ← hqcrr]
+  exact snellAux_eq_discounted_bermudanPrice E u d r g S₀ (N - k) k ω
+
+/-- **Snell minimality at the price.** Under `BinomialNoArb` and `q = crrUpProb u d r`, a Mathlib
+`Supermartingale` `U` for `flipFiltration` under `coinFlipMeasure q` that dominates the discounted
+payoff `e^{−rk} g(S_k)` almost surely at the horizon `N` and at the exercise times `k ≤ N` (those
+with `N - k ∈ E`) dominates the discounted price `e^{−rk} · bermudanPrice E` with `N - k` steps to
+go, at every `k ≤ N` and on every path. It is `snell_le_of_supermartingale` for the discounted
+payoff. -/
+theorem bermudanPrice_snell_minimal (E : Set ℕ) (u d r : ℝ) (g : ℝ → ℝ) (S₀ : ℝ)
+    (hna : BinomialNoArb u d r) (hqcrr : crrUpProb u d r = q) {N : ℕ}
+    {U : ℕ → (ℕ → Bool) → ℝ} (hU : Supermartingale U flipFiltration (coinFlipMeasure q hq))
+    (hU_ge : ∀ k ≤ N, (N - k = 0 ∨ N - k ∈ E) →
+      (fun ω ↦ Real.exp (-r * k) * g (spotPath S₀ u d k ω)) ≤ᵐ[coinFlipMeasure q hq] U k)
+    {k : ℕ} (hk : k ≤ N) (ω : ℕ → Bool) :
+    Real.exp (-r * k) * bermudanPrice E u d r g (N - k) (spotPath S₀ u d k ω) ≤ U k ω := by
+  obtain ⟨hq0, hq1⟩ := hqcrr ▸ crrUpProb_mem_Ioo hna
+  rw [← snellAux_eq_discounted_bermudanPrice, hqcrr]
+  exact snell_le_of_supermartingale (by exact_mod_cast hq0) (by exact_mod_cast hq1)
+    (binomialExerciseReward_pathAdaptedAt S₀ u d r g) hU hU_ge hk ω
+
+/-- **Snell envelope upper bound (Markov form).** Under `BinomialNoArb`, any function
+`V : ℕ → ℝ → ℝ` that dominates the payoff at maturity and at the exercise dates (`hV_g`) and
+satisfies the one-step supermartingale condition (`hV_super`) is bounded below by `bermudanPrice E`
+at every step and spot. It is `bermudanPrice_snell_minimal` at time `0` for the discounted process
+`U_k(ω) = e^{−rk}·V_{n−k}(S_k(ω))` along the spot path from `S`, frozen at the horizon `n`, which is
+a supermartingale by `supermartingale_of_oneStep`: its node average is `hV_super`
+(`crrUpProb_average_discounted`). -/
+theorem bermudanPrice_le_of_supermartingale_dominating
+    {u d r : ℝ} (h : BinomialNoArb u d r) (E : Set ℕ) (g : ℝ → ℝ) (V : ℕ → ℝ → ℝ)
+    (hV_g : ∀ n, (n = 0 ∨ n ∈ E) → ∀ S, g S ≤ V n S)
+    (hV_super : ∀ n S,
+      binomialOptionPriceOnePeriod u d r (V n (S * u)) (V n (S * d)) ≤
+        V (n + 1) S) :
+    ∀ n S, bermudanPrice E u d r g n S ≤ V n S := by
+  intro n S
+  obtain ⟨hq0, hq1⟩ := crrUpProb_mem_Ioo h
+  obtain ⟨p, hp⟩ : ∃ p : ℝ≥0, crrUpProb u d r = p := ⟨⟨_, hq0.le⟩, rfl⟩
+  have hp1 : p ≤ 1 := by exact_mod_cast hp ▸ hq1.le
+  have hU := supermartingale_of_oneStep hp1 (N := n)
+    (U := fun k ω ↦ Real.exp (-r * k) * V (n - k) (spotPath S u d k ω))
+    (fun k _ ω ω' hω ↦ by simp only [pathAdaptedAt_spotPath S u d k ω ω' hω])
+    fun k hk ω ↦ by
+      rw [← hp, spotPath_update_succ_true, spotPath_update_succ_false,
+        crrUpProb_average_discounted, show n - k = (n - (k + 1)) + 1 by omega]
+      exact mul_le_mul_of_nonneg_left (hV_super _ _) (Real.exp_pos _).le
+  have key := bermudanPrice_snell_minimal hp1 E u d r g S h hp hU
+    (fun k hk hkE ↦ ae_of_all _ fun ω ↦ by
+      simpa only [min_eq_left hk] using
+        mul_le_mul_of_nonneg_left (hV_g _ hkE _) (Real.exp_pos _).le)
+    n.zero_le fun _ ↦ true
+  simpa [spotPath] using key
+
+/-- **Snell envelope theorem (packaged form)**: under `BinomialNoArb`, `bermudanPrice E u d r g` is
+the smallest function `V : ℕ → ℝ → ℝ` that simultaneously dominates the
+payoff at maturity and at the exercise dates and satisfies the one-step supermartingale
+property.
+
+The statement makes the universal characterization visible: for *any* V
+satisfying the two properties, `bermudanPrice E ≤ V`. -/
+theorem bermudanPrice_is_snell_envelope
+    {u d r : ℝ} (h : BinomialNoArb u d r) (E : Set ℕ) (g : ℝ → ℝ) :
+    (∀ n, (n = 0 ∨ n ∈ E) → ∀ S, g S ≤ bermudanPrice E u d r g n S) ∧
+    (∀ n S,
+      binomialOptionPriceOnePeriod u d r
+        (bermudanPrice E u d r g n (S * u)) (bermudanPrice E u d r g n (S * d)) ≤
+      bermudanPrice E u d r g (n + 1) S) ∧
+    (∀ (V : ℕ → ℝ → ℝ),
+      (∀ n, (n = 0 ∨ n ∈ E) → ∀ S, g S ≤ V n S) →
+      (∀ n S,
+        binomialOptionPriceOnePeriod u d r (V n (S * u)) (V n (S * d)) ≤
+          V (n + 1) S) →
+      ∀ n S, bermudanPrice E u d r g n S ≤ V n S) :=
+  ⟨fun _ hn S ↦ le_bermudanPrice hn u d r g S,
+   bermudanPrice_supermartingale E u d r g,
+   bermudanPrice_le_of_supermartingale_dominating h E g⟩
 
 end Snell
 

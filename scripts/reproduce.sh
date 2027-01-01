@@ -7,21 +7,27 @@
 # `lake build` checks every proof in MathFinLib/ and, through MathFinLib/AxiomAudit.lean and
 # MathFinLib/AxiomAuditGen.lean, pins the axioms of every headline theorem and of every library
 # constant a benchmark entry cites: a `sorry` or a non-standard axiom fails the build. The corpus
-# pass runs `lake env lean` on each of the benchmark snippets in turn (about a minute each, so
+# pass audits each snippet against the compiled library in turn (about a minute each, so
 # hours in all; CI shards it across runners in ledger-sweep.yml) and exits non-zero if any fails.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 lake exe cache get
 lake build
+lake lint
+lake build mathfinlib_index mathfinlib_proof_integrity
 
-# Host-side gates (pure Python, no Lean): no sorry in the sources, a declared status for every
-# entry, prose that does not outrun the statements, fresh generated audits and ledger hashes.
-python3 -c "import pytest" 2>/dev/null \
-  || { echo "install the test extras first: pip install -e '.[dev]'" >&2; exit 2; }
-python3 -m pytest -q tests
-python3 -m tools.verify.ledger status
+# Use a full checkout and the Python 3.12 environment in CONTRIBUTING, section 7.
+python3 -m pytest -q tests -m 'not compiled' --strict-skips
+python3 -m tools.verify.ledger status --strict
+export MATHFINLIB_TEST_INDEX_COMMAND="$PWD/.lake/build/bin/mathfinlib_index"
+export MATHFINLIB_TEST_PROOF_INTEGRITY_COMMAND="$PWD/.lake/build/bin/mathfinlib_proof_integrity"
+lake env python3 -m pytest -q -m compiled --strict-skips tests/test_downstream_compiled.py \
+  tests/test_proof_integrity.py tests/test_public_api.py tests/test_ledger*.py
 
 if [[ "${1:-}" == "--corpus" ]]; then
-  LEDGER_EXEC_LOCAL=1 python3 -m tools.verify.ledger verify --all --exec --timeout 600
+  directory=$(mktemp -d)
+  trap 'rm -rf "$directory"' EXIT
+  LEDGER_EXEC_LOCAL=1 python3 -m tools.verify.ledger verify --all --exec --timeout 600 --fragment "$directory/rows.json"
+  python3 -m tools.verify.ledger merge-fragments --scope all --output "$directory/checked.json" "$directory/rows.json"
 fi

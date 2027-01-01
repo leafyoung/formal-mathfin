@@ -56,10 +56,10 @@ SABR model, digital call, far strikes, tail asymptotics, MSC 91G20, JEL G13
 @[expose] public section
 
 open MeasureTheory Filter Asymptotics
-open MathFinLib MathFinLib.Contracts MathFinLib.SABR MathFinLib.FilteredIto.CommonNoise
+open MathFinLib MathFinLib.Contracts MathFinLib.SABR MathFinLib.FilteredIto
 open scoped NNReal
 
-namespace MathFinLibExamples.FarStrikeDigital
+namespace MathFinLib.Examples.FarStrikeDigital
 
 /-- The proxy for the digital call with strike `f₀ eᵏ`: the leading term of the tail alone. -/
 noncomputable def leadingWing (β ν ρ T k : ℝ) : ℝ := Real.exp (-(leadingCoeff β ν ρ T * k ^ 2))
@@ -196,4 +196,4 @@ theorem desk_checked :
   convert hk using 2
   ring
 
-end MathFinLibExamples.FarStrikeDigital
+end MathFinLib.Examples.FarStrikeDigital

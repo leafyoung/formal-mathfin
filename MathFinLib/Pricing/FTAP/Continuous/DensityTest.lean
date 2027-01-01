@@ -7,6 +7,7 @@ module
 
 public import MathFinLib.Pricing.FTAP.Continuous.PricingLaw
 public import MathFinLib.Probability.Martingales.CompletedFiltration
+import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # Testing uniqueness of a martingale law on densities
@@ -105,11 +106,10 @@ theorem integral_eq_inner_density {D : Lp ℝ 2 μ} (hD : ∀ᵐ ω ∂μ, 0 ≤
     ∫ ω, (X : Ω → ℝ) ω ∂Q = ⟪D, X⟫_ℝ := by
   rw [hQ, integral_withDensity_eq_integral_toReal_smul
     (Lp.stronglyMeasurable D).measurable.ennreal_ofReal
-    (Eventually.of_forall fun ω ↦ ENNReal.ofReal_lt_top), L2.inner_def]
+    (Eventually.of_forall fun ω ↦ ENNReal.ofReal_lt_top), inner_eq_integral_mul]
   refine integral_congr_ae ?_
   filter_upwards [hD] with ω hω
-  simp only [smul_eq_mul, ENNReal.toReal_ofReal hω, RCLike.inner_apply, conj_trivial]
-  ring
+  simp only [smul_eq_mul, ENNReal.toReal_ofReal hω]
 
 omit [IsProbabilityMeasure μ] in
 /-- `Q`-integrability of a square-integrable variable, from the same identity. -/

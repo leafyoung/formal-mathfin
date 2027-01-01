@@ -8,10 +8,10 @@ the live backlog is the issue tracker, indexed in [`status.md`](status.md).
 
 A place to learn, use and extend mathematical finance in Lean, on Mathlib and Degenne's
 BrownianMotion and nothing else, organized as the field organizes itself
-([`organization.md`](organization.md)): one object, a price system; three questions asked of it,
-valuation, risk and choice; the model families as a second axis; probability and statistics as
-the tools. A result is worth adding when it turns a hypothesis somewhere in the library into a
-theorem, or when it connects two parts of the library that were apart.
+([`organization.md`](organization.md)): dated payoffs and trading gains at the center; valuation,
+risk and choice with distinct dual domains; the model families as a second axis; probability and
+statistics as the tools. A result is worth adding when it turns a hypothesis somewhere in the
+library into a theorem, or when it connects two parts of the library that were apart.
 
 What the library is not trying to be: the largest theorem count, or a catalogue of closed forms.
 
@@ -34,8 +34,7 @@ Every module connects to the library (`tests/test_architecture.py`):
 * A formula the library can derive is derived, not posited. A cost-of-carry forward comes from
   `forward_price_from_no_arbitrage`; a bond price comes from a pricing measure the library
   constructs.
-* A module is imported by another module or cited by a corpus entry. A result that nothing uses
-  and nothing cites is a claim nobody checks.
+* A module has a [consumer](architecture.md#module-consumers). An import alone does not count.
 * Imports follow the layers of [`architecture.md`](architecture.md), and a join lives in the module
   that consumes it.
 
@@ -59,9 +58,10 @@ The next rungs, each carried by an open issue; the blueprint's
   with jumps, with σ-martingale laws if the jumps are not locally bounded. A next step is an
   infinite horizon.
 * **Interest rates.** The Heath–Jarrow–Morton drift condition is proved for regular models with one
-  driver, and the CMS convexity adjustment in the linear terminal swap-rate model. Next are several
-  drivers, the change from the physical to a pricing measure, the equation of the short rate and the
-  Musiela parametrization ([#138](https://github.com/formal-applied-math/mathfinlib/issues/138);
+  driver, and the CMS convexity adjustment in the linear terminal swap-rate model. The
+  equation of the short rate `f(t,t)` is proved for one driver, coefficients that are absolutely
+  continuous in the maturity and a short rate with continuous paths. Next are several drivers, the
+  change from the physical to a pricing measure and the Musiela parametrization ([#138](https://github.com/formal-applied-math/mathfinlib/issues/138);
   [`hjm-program.md`](hjm-program.md#what-is-open)).
 * **Jumps.** The compound-Poisson jump-diffusion ([#305](https://github.com/formal-applied-math/mathfinlib/issues/305))
   is in the library with càdlàg paths (`exists_jumpDiffusionDrivers`), and its price solves
@@ -69,8 +69,10 @@ The next rungs, each carried by an open issue; the blueprint's
   coefficients it satisfies the Itô–Lévy formula and, for a bounded `σ`, a bounded `f'` and a bounded
   jump term, solves the martingale problem of its generator
   (`JumpDiffusionDrivers.ito_levy_formula_jumps`, `JumpDiffusionDrivers.martingale_generator`); the
-  general form covers infinitely many jumps of finite variation (`IsItoLevyProcess.ito_levy_formula`). Next is
-  the pricing PIDE ([#133](https://github.com/formal-applied-math/mathfinlib/issues/133)). The formula
+  general form covers infinitely many jumps of finite variation (`IsItoLevyProcess.ito_levy_formula`). The
+  Merton call price solves the pricing PIDE, by differentiation of its Poisson series
+  (`mertonCallPrice_satisfies_pide`). Next is the PIDE from the martingale property of the discounted price
+  ([#1582](https://github.com/formal-applied-math/mathfinlib/issues/1582)). The formula
   with compensated small jumps is open.
 * **Coherence.** The [pricing trunk](architecture.md#the-pricing-trunk) now connects each
   price in the audited inventory to the shared pricing functional. Connect corpus results to
@@ -121,8 +123,8 @@ theorem.
 * Consumption and an infinite horizon: `thm:hjb-verification-infinite-horizon` →
   `thm:merton-consumption` → `thm:davis-norman`, the first one proved.
 * Duality: `def:utility-conjugate` → `thm:abstract-utility-duality` → `thm:kramkov-schachermayer`,
-  and → `thm:robust-utility-duality`, all four proved. The same abstract theorem gives
-  `thm:transaction-cost-duality`.
+  and → `thm:robust-utility-duality`, all four proved. The same abstract theorem should give
+  `thm:transaction-cost-duality`, which is not proved yet.
 * Exponential utility: `thm:minimal-entropy-martingale-measure` → `thm:exponential-entropy-duality`
   → `thm:indifference-price-superhedging-limit`, all three proved.
 * Backward equations: `thm:bsde-lipschitz` → `thm:bsde-comparison`, and `thm:bsde-quadratic` →
@@ -184,7 +186,8 @@ embedding of laws in Brownian motion.
   `thm:american-superhedging-duality` → `thm:american-put-superhedging-price`, and
   `thm:american-obstacle-viscosity`.
 * Bounds from the law at maturity: `thm:azema-yor-lookback-bound`,
-  `thm:root-rost-variance-bound`, `thm:martingale-transport-duality`.
+  `thm:root-rost-variance-bound`. The duality for marginals at several dates is proved
+  (`thm:martingale-transport-duality`).
 * Simulation: `thm:euler-maruyama-rates`, `thm:bismut-elworthy-li`,
   `thm:binomial-american-put-rate`.
 
@@ -201,6 +204,103 @@ the integral against a semimartingale.
 
 One more closes a gap in the control part: `thm:hjb-value-viscosity`, the value function as the
 viscosity solution of its equation, where the verification theorem needs a smooth one.
+
+## Portfolio choice, from the papers (2026-12-25)
+
+The roads above came from textbooks and from the best-known papers. This part was read the other
+way round: the stated theorems of the 342 arXiv papers on dynamic portfolio choice whose text the
+corpus has, sorted into families, and each family compared with what the library has or plans. What
+was missing is 68 planned results in 55 issues. Papers that vary a result already planned are listed
+in the issue of that result. An arrow means that the second result is proved with the first.
+
+* Duality beyond nonnegative wealth and one date: `thm:utility-duality-bounded-endowment`,
+  `thm:utility-duality-whole-line`, `thm:consumption-investment-duality` →
+  `thm:opportunity-process`, `thm:utility-maximisation-stability`.
+* A stochastic factor and long horizons: `thm:power-utility-distortion`,
+  `thm:long-run-power-utility`, `thm:portfolio-turnpike`, `thm:long-run-outperformance`,
+  `def:forward-performance` → `thm:time-monotone-forward-performance`.
+* What the investor knows: `thm:innovation-brownian-motion` → `thm:kalman-bucy-drift-filter` and
+  `thm:wonham-filter`; `thm:jacod-initial-enlargement` → `thm:insider-log-utility`.
+* What the investor fears or likes: `thm:robust-merton-saddle-point`, `def:prospect-theory-value` →
+  `thm:prospect-theory-well-posedness`, `thm:epstein-zin-utility` → `thm:epstein-zin-merton`.
+* Constraints: `thm:mean-variance-cone`, `thm:mean-variance-no-bankruptcy`,
+  `thm:power-utility-constraints`, and the maximum principle, `thm:stochastic-maximum-principle`.
+* Preferences that change over time: `thm:extended-hjb-verification` →
+  `thm:non-exponential-discounting-merton`.
+* Costs: `thm:singular-tracking-band` → `thm:small-cost-consumption-expansion`,
+  `thm:small-cost-cara-ito-price`, `thm:small-price-impact-tracking`.
+* Pushing, switching and stopping: `thm:singular-verification`, `thm:reflected-bsde` →
+  `thm:optimal-switching`, and `def:irreversible-investment-problem` →
+  `thm:irreversible-investment-first-order` → `thm:irreversible-investment-base-capacity`.
+
+## Six more areas, from the papers (2026-12-25)
+
+The same reading for the 625 arXiv papers on volatility models, no-arbitrage, general pricing,
+American options, risk measures and trading: 159 planned results in 130 issues. Papers that vary a
+planned result are listed in its issue; more general forms of theorems already proved are in five
+issues of their own, one for each area.
+
+* The smile at its edges: `def:large-deviation-principle` → `thm:freidlin-wentzell` →
+  `thm:short-maturity-stochastic-vol`, `thm:rough-volatility-short-time-ldp` →
+  `thm:short-maturity-atm-skew`; `thm:gartner-ellis` → `thm:long-maturity-smile`; all through
+  `thm:implied-vol-price-asymptotics`.
+* Volatility models: `thm:stochastic-volatility-mixing`, `thm:option-price-decomposition`,
+  `thm:fast-mean-reversion-price`, `thm:hawkes-rough-heston-limit`,
+  `thm:affine-sv-moment-explosion`.
+* Between arbitrage and none: `def:no-arbitrage-first-kind` →
+  `thm:nupbr-sigma-martingale-deflator` → `thm:numeraire-portfolio-existence`,
+  `thm:absolutely-continuous-change-arbitrage`; with a random time,
+  `thm:jeulin-progressive-enlargement` → `thm:nupbr-before-random-time`,
+  `thm:honest-time-arbitrage`; with infinitely many assets, `thm:large-market-contiguity` and
+  `thm:large-market-ftap`; without short sales, `thm:short-sale-ftap`.
+* Costs in the fundamental theorem: `def:convex-trading-costs` → `thm:convex-cost-ftap`,
+  `thm:convex-cost-superhedging`; `thm:bid-ask-ftap` → `thm:bid-ask-second-kind`;
+  `def:conditional-full-support` → `thm:sticky-consistent-price-system`,
+  `thm:fixed-cost-buy-and-hold`.
+* Pricing without one model: `thm:robust-ftap-nondominated`,
+  `thm:pointwise-superhedging-duality` → `thm:pointwise-ftap`,
+  `thm:pathwise-superhedging-duality`, `thm:skorokhod-embedding-duality`,
+  `thm:uncertain-volatility-superhedging`.
+* Incomplete markets: `thm:good-deal-bounds`, `thm:indifference-price-nontraded-asset` →
+  `thm:large-position-indifference-price`, `thm:facelift-superreplication`.
+* Stopping: `thm:diffusion-stopping-concave-majorant`, `thm:levy-perpetual-stopping`,
+  `thm:dynkin-game-value` → `thm:binomial-game-option`, `thm:multiple-stopping-snell` →
+  `thm:multiple-stopping-dual`, `thm:lower-snell-envelope`.
+* Risk functionals: `thm:lebesgue-property` → `thm:inf-convolution-penalty`,
+  `thm:monotone-convex-continuity` → `thm:law-invariant-lp-continuity`,
+  `def:utility-shortfall-risk` → `thm:convex-level-sets-shortfall`,
+  `thm:comonotone-additive-coherent-risk`, `thm:osband-principle`.
+* Capital, time and systems: `def:capital-requirement` → `thm:capital-requirement-duality`,
+  `def:set-valued-risk-measure` → `thm:multiportfolio-time-consistency`,
+  `thm:systemic-risk-aggregation` → `thm:systemic-risk-duality`,
+  `thm:markov-risk-dynamic-programming`.
+* Execution: `thm:impact-game-equilibrium` → `thm:impact-game-continuous-time`,
+  `thm:execution-time-varying-resilience`, `thm:execution-with-price-drift`,
+  `thm:dark-pool-liquidation`, `thm:trade-crowding-mean-field`.
+* The order book and the informed trader: `thm:queue-depletion-time`,
+  `thm:price-limit-markov-renewal`, `thm:order-book-ergodicity`,
+  `def:multivariate-hawkes-process` → `thm:hawkes-covariance`, `thm:hawkes-limit-theorems`,
+  `thm:kyle-dynamic-information`, `thm:glosten-milgrom-insider-equilibrium`.
+
+## Transport and the stability of model-free bounds (2026-12-26)
+
+The duality for marginals at several dates (`thm:martingale-transport-duality`) gives the price
+bounds when the calls are known exactly. The results below say what happens around it.
+
+* Slightly wrong call prices: on the line the bounds change little
+  (`thm:martingale-transport-stability`, proved). In two or more dimensions the statement is false (Brückerhoff and Juillet, arXiv:2101.06964).
+* A slightly wrong model: a distance between laws of price paths that respects what is known at each
+  date bounds the change of the hedging error of a Lipschitz claim with bounded holdings, for
+  finitely many dates
+  (`thm:adapted-wasserstein-hedging`, proved). It adds up the differences of the prices, so the bound
+  gets worse with more trading dates. The version that compares martingale
+  parts by their quadratic variation holds in continuous time
+  (`thm:adapted-wasserstein-semimartingale`, proved).
+* Costs that depend on the conditional law of the next price: existence and duality are proved
+  (`thm:weak-transport-duality`). For two laws with second moments that
+  are in convex order and irreducible on an interval, they give the martingale with these laws at
+  two dates that has the greatest mean exposure `E ∫ σ dt` to a Brownian motion
+  (`thm:bass-martingale`, proved).
 
 ## What stays out
 

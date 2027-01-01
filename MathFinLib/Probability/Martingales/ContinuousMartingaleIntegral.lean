@@ -7,7 +7,7 @@ module
 
 public import MathFinLib.Probability.Martingales.ContinuousBracket
 public import MathFinLib.Probability.Brownian.BrownianMartingale
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonIntegral
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoIntegral
 public import MathFinLib.Probability.Martingales.Semimartingale.SubmartingaleDoleans
 
 /-!
@@ -48,7 +48,7 @@ stochastic integral, continuous martingale, Itô isometry, predictable process, 
 namespace MathFinLib
 
 open MeasureTheory ProbabilityTheory Filter Set
-open MathFinLib.FilteredIto.CommonPredictable
+open MathFinLib.FilteredIto
 open scoped NNReal ENNReal Topology InnerProductSpace
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ℝ≥0 mΩ}
@@ -195,20 +195,16 @@ theorem isFiniteMeasure_doleans_of_memLp [IsFiniteMeasure P] (hL2 : ∀ t, MemLp
 theorem norm_simpleTerminal (V : TBoundedSP T 𝓕)
     [IsFiniteMeasure (hA.doleans T P)] :
     ‖simpleTerminal hL2 T V‖ = ‖simpleAssemblyOfMeasure T 𝓕 (hA.doleans T P) V‖ := by
-  have h (ρ : Type _) [MeasurableSpace ρ] (μ : Measure ρ) (f : Lp ℝ 2 μ) :
-      ‖f‖ ^ 2 = ∫ x, (f x) ^ 2 ∂μ := by
-    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-    exact integral_congr_ae (.of_forall fun x ↦ by simp [sq])
   have h2 : ‖simpleAssemblyOfMeasure T 𝓕 (hA.doleans T P) V‖ ^ 2
       = ∫ z, (V.val z.1 z.2) ^ 2 ∂hA.doleans T P := by
-    rw [@h (ℝ≥0 × Ω) 𝓕.predictable]
+    rw [lp_two_norm_sq]
     exact integral_congr_ae ((coeFn_simpleAssemblyOfMeasure T 𝓕 _ V).mono fun z hz ↦ by
       change _ ^ 2 = _ ^ 2
       rw [hz]
       rfl)
   have h1 : ‖simpleTerminal hL2 T V‖ ^ 2
       = ∫ ω, (SimpleProcess.integral (ContinuousLinearMap.mul ℝ ℝ) V.val M T ω) ^ 2 ∂P := by
-    rw [h]
+    rw [lp_two_norm_sq]
     exact integral_congr_ae ((memLp_simpleInt hL2 V.val T).coeFn_toLp.mono fun ω hω ↦ by
       change ((memLp_simpleInt hL2 V.val T).toLp _ ω) ^ 2 = _
       rw [hω])
@@ -280,12 +276,11 @@ theorem exists_integralProcess (H : Lp ℝ 2 (hA.doleans T P)) :
         = simpleTerminal hL2 T (V n) - simpleTerminal hL2 T (V m) := map_sub _ _ _
     have h1 : ∫ ω, (X n T ω - X m T ω) ^ 2 ∂P
         = ‖simpleTerminal hL2 T (V n - V m)‖ ^ 2 := by
-      rw [← real_inner_self_eq_norm_sq, L2.inner_def, hd]
+      rw [lp_two_norm_sq, hd]
       refine integral_congr_ae ?_
       filter_upwards [hXT n, hXT m, Lp.coeFn_sub (simpleTerminal hL2 T (V n))
         (simpleTerminal hL2 T (V m))] with ω h1 h2 h3
       rw [h3, Pi.sub_apply, h1, h2]
-      simp [sq]
     rw [h1, hA.norm_simpleTerminal hM hL2 T, hβ, map_sub]
     refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
     refine (norm_sub_le_norm_sub_add_norm_sub _ H _).trans ?_
@@ -380,27 +375,27 @@ theorem integralCLM_brownian [IsProbabilityMeasure P] (hB : IsFilteredPreBrownia
     (H : Lp ℝ 2 ((isBracket_brownian hB).doleans T P))
     (H' : Lp ℝ 2 (trimMeasureT (μ := P) T 𝓕)) (h : ⇑H =ᵐ[(isBracket_brownian hB).doleans T P] ⇑H') :
     (isBracket_brownian hB).integralCLM hL2 T H
-      = FilteredIto.CommonIntegral.itoIntegralCLM hB T H' := by
+      = FilteredIto.itoIntegralCLM hB T H' := by
   have hν : (isBracket_brownian hB).doleans T P = trimMeasureT (μ := P) T 𝓕 :=
     (isBracket_brownian hB).doleans_eq_trimMeasureT T fun _ _ ↦ rfl
   have key : ∀ (ν : @Measure (ℝ≥0 × Ω) 𝓕.predictable) (e : ν = trimMeasureT (μ := P) T 𝓕)
       (I : Lp ℝ 2 ν →L[ℝ] Lp ℝ 2 P) [IsFiniteMeasure ν],
       (∀ V : TBoundedSP T 𝓕, I (simpleAssemblyOfMeasure T 𝓕 ν V)
-        = FilteredIto.CommonIntegral.itoIntegralCLM hB T (simpleAssemblyT (μ := P) T 𝓕 V)) →
+        = FilteredIto.itoIntegralCLM hB T (simpleAssemblyT (μ := P) T 𝓕 V)) →
       DenseRange (simpleAssemblyOfMeasure T 𝓕 ν) → ∀ (G : Lp ℝ 2 ν), ⇑G =ᵐ[ν] ⇑H' →
-      I G = FilteredIto.CommonIntegral.itoIntegralCLM hB T H' := by
+      I G = FilteredIto.itoIntegralCLM hB T H' := by
     rintro ν rfl I _ hI hd G hG
     obtain rfl : G = H' := Lp.ext hG
-    have : I = FilteredIto.CommonIntegral.itoIntegralCLM hB T :=
+    have : I = FilteredIto.itoIntegralCLM hB T :=
       ContinuousLinearMap.coeFn_injective
-        (hd.equalizer I.continuous (FilteredIto.CommonIntegral.itoIntegralCLM hB T).continuous
+        (hd.equalizer I.continuous (FilteredIto.itoIntegralCLM hB T).continuous
           (funext hI))
     rw [this]
   have := (isBracket_brownian hB).isFiniteMeasure_doleans_of_memLp T hL2
   refine key _ hν _ (fun V ↦ ?_) ((isBracket_brownian hB).denseRange_simple T) H h
   refine Lp.ext (((isBracket_brownian hB).integralCLM_simple hBm hL2 T V).trans ?_)
-  rw [FilteredIto.CommonIntegral.itoIntegralCLM_simpleAssembly]
-  refine (EventuallyEq.trans ?_ (FilteredIto.CommonL2.memLp_itoSimple hB
+  rw [FilteredIto.itoIntegralCLM_simpleAssembly]
+  refine (EventuallyEq.trans ?_ (FilteredIto.memLp_itoSimple hB
     V.val).coeFn_toLp.symm)
   refine .of_forall fun ω ↦ ?_
   rw [simpleIntegral_horizon]

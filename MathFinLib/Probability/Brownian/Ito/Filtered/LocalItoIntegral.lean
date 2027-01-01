@@ -5,12 +5,13 @@ Authors: Raphael Coelho
 -/
 module
 
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonStopping
+public import MathFinLib.Probability.Brownian.Ito.Filtered.StoppedIntegral
 public import MathFinLib.Probability.Brownian.ExitTime
 public import MathFinLib.Probability.Martingales.MartingaleFrozen
 public import MathFinLib.Probability.Martingales.StoppedProcessPaths
 public import Mathlib.MeasureTheory.Function.Floor
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonPredictableProcess
+public import MathFinLib.Probability.Brownian.Ito.Filtered.PredictableVersion
+public import MathFinLib.Probability.Martingales.DriftUniqueness
 import MathFinLib.Probability.Brownian.Ito.AdaptedDrift
 
 /-!
@@ -54,8 +55,6 @@ noncomputable section
 namespace MathFinLib.FilteredIto.LocalIto
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
-open MathFinLib.FilteredIto.CommonPredictable MathFinLib.FilteredIto.CommonStopping
-  MathFinLib.FilteredIto.CommonContinuous
 open MathFinLib.ItoIntegralL2 (timeMeasure timeMeasure_singleton)
 open MathFinLib.LocalisationInMeasure (measurable_apply_countable)
 open scoped NNReal ENNReal Topology
@@ -119,9 +118,11 @@ theorem energy_zero (ω : Ω) : energy T σ 0 ω = 0 := by
 
 theorem energy_monotone (hσ : PathwiseSquareIntegrable ℱ T σ) (ω : Ω) :
     Monotone fun t ↦ energy T σ t ω := by
-  intro s t hst
-  exact setIntegral_mono_set (hσ.integrable_sq ω).integrableOn
-    (ae_of_all _ fun u ↦ sq_nonneg (σ u ω)) (ae_of_all _ fun _ h ↦ h.trans hst)
+  have hi : IntegrableOn (fun s ↦ σ s ω ^ 2) (Set.Ioc 0 T) timeMeasure := hσ.integrable_sq ω
+  simpa only [energy_eq] using DriftUniqueness.monotone_setIntegral_Ioc
+    (f := fun s ↦ σ s ω ^ 2) (τ := fun t ↦ min t T) (fun _ _ h ↦ min_le_min_right T h)
+    (fun t ↦ hi.mono_set (Set.Ioc_subset_Ioc_right (min_le_right t T)))
+    fun s ↦ sq_nonneg (σ s ω)
 
 theorem energy_stronglyAdapted (hσ : PathwiseSquareIntegrable ℱ T σ) :
     StronglyAdapted ℱ (energy T σ) := by
@@ -163,7 +164,9 @@ theorem energy_energyStop_le (hσ : PathwiseSquareIntegrable ℱ T σ) (n : ℕ)
   mem_Iic.1 <| mem_of_le_exitCap (energy_continuous hσ ω) isClosed_Iic Iio_subset_Iic_self
     (mem_Iic.2 (by rw [energy_zero]; positivity)) le_rfl
 
-/-- The integrand switched off after its `n`th energy stop. -/
+/-- The integrand switched off after its `n`th energy stop: it is kept on `⟦0, τ⟧`, the time `0`
+included, so that the cut-off integrand starts at the value of `σ`; the cut-off `cutIoc` of the
+general integral is the one to `⟧0, τ⟧`. -/
 def energyTrunc (T : ℝ≥0) (σ : ℝ≥0 → Ω → ℝ) (n : ℕ) : ℝ≥0 × Ω → ℝ :=
   (stochIcc 0 fun ω ↦ (energyStop T σ n ω : WithTop ℝ≥0)).indicator (Function.uncurry σ)
 
@@ -292,7 +295,7 @@ theorem localItoMod_zero_ae (hB : IsFilteredPreBrownian B ℱ μ)
     localItoMod hB hσ 0 =ᵐ[μ] 0 := by
   have hMod := itoContinuousMod_modification hB T hBc
     (energyKernel (μ := μ) hσ 0) (t := 0) zero_le
-  rw [CommonProcessGeneral.itoProcessCLM_zero_time] at hMod
+  rw [itoProcessCLM_zero_time] at hMod
   filter_upwards [hMod, Lp.coeFn_zero ℝ 2 μ, localItoMod_eq_energyMod hB hBc hσ]
     with ω hRep hZero hLoc
   exact (hLoc 0 0 zero_le zero_le).trans (hRep.trans hZero)
@@ -306,13 +309,13 @@ theorem martingale_stoppedLocalItoMod_of_le_energyStop (hB : IsFilteredPreBrowni
   let φ := energyKernel (μ := μ) hσ n
   let ψ := stopKernel T hτ φ
   have hMart := martingale_min_of_martingale
-    (CommonProcessGeneral.itoProcess_martingale hB T ψ) T
+    (itoProcess_martingale hB T ψ) T
   refine hMart.congr (IsStronglyProgressive.stronglyAdapted_stoppedProcess
     (localItoMod_isStronglyPredictable hB hBc hσ).isStronglyProgressive hτ.isStoppingTime)
     fun t ↦ ?_
   let r := min t T
   have hr : r ≤ T := min_le_right _ _
-  filter_upwards [CommonProcessGeneral.itoProcess_ae_eq hB T ψ r,
+  filter_upwards [itoProcess_ae_eq hB T ψ r,
     itoContinuousMod_modification hB T hBc ψ hr,
     itoContinuousMod_stopKernel hB T hBc hτ φ,
     localItoMod_eq_energyMod hB hBc hσ] with ω hRep hVer hStop hLoc

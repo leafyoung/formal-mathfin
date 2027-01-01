@@ -45,8 +45,7 @@ constraint on `σ`, `δ`, `r`.
 
 ## References
 
-* [R. C. Merton, *Option pricing when underlying stock returns are discontinuous*][Merton1976], eq.
-  (16)
+* [R. C. Merton, *Option pricing when underlying stock returns are discontinuous*][Merton1976]
 
 ## Tags
 

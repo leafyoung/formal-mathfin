@@ -118,7 +118,7 @@ services:
     # overriding the entrypoint, so version drift (Python 3.12, pytest, etc.)
     # is impossible across machines:
     #   docker compose -f docker/docker-compose.yml run --rm \
-    #       --entrypoint python3 verify -m pytest tests/test_router.py -q
+    #       --entrypoint python3 verify -m pytest tests/test_corpus.py -q
     #   docker compose -f docker/docker-compose.yml run --rm \
     #       --entrypoint python3 verify -m tools.verify.coverage_report
 

@@ -10,8 +10,8 @@ public import MathFinLib.Models.BlackScholes.American.Stopping.Smoothness.Tempor
 /-!
 # Continuity of the put time derivative at contact
 
-The time derivative is zero on the exercise side. Its continuation-side bound
-tends to zero as the state approaches contact.
+For `0 < k`, `0 ≤ h ≤ k` and `t > 0`, the time derivative is zero on the exercise side. Its
+continuation-side bound tends to zero as the state approaches contact.
 
 ## Main results
 

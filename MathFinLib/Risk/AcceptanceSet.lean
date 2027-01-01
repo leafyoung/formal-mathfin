@@ -26,8 +26,9 @@ overhead.
 
 The state space carries any finite measure `P`: the axioms are required on `P`-integrable losses
 and almost surely, and on a finite space that implies the pointwise order, which is all the
-separation uses. The representing vectors `q` are scenarios and need not be absolutely continuous
-with respect to `P` in any sense the statement tracks.
+separation uses. The representing vectors `q` are scenarios. Since the risk measure does not see
+`P`-null losses, each `q` vanishes on the atoms `P` does not charge, which the statement does not
+record.
 
 ## Main definitions
 

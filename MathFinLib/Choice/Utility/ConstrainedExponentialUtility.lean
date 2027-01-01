@@ -92,8 +92,7 @@ open MeasureTheory ProbabilityTheory Filter Topology Set Metric
 open MathFinLib.ItoIntegralL2 (timeMeasure timeMeasure_Ioc)
 open MathFinLib.ItoLocalMartingale (nullsAlg nullAugmentation)
 open MathFinLib.AdaptedDrift (driftPath)
-open MathFinLib.FilteredIto MathFinLib.FilteredIto.CommonNoise MathFinLib.FilteredIto.LocalIto
-open MathFinLib.FilteredIto.CommonPredictable (timeMeasureT)
+open MathFinLib.FilteredIto MathFinLib.FilteredIto.LocalIto
 open scoped NNReal ENNReal RealInnerProductSpace Matrix
 
 namespace MathFinLib
@@ -208,7 +207,7 @@ def constrainedDriver (α : ℝ) (θ : ℝ≥0 → Ω → EuclideanSpace ℝ J)
     - ‖θ t ω‖ ^ 2 / (2 * α)
 
 /-- **Completing the square** in a real inner product space: the value of `a/2 |p - z|² - p · q` in
-terms of the distance of `p` from `z + q/a`, the point where it is smallest. -/
+terms of the distance of `p` from `z + q/a`, the point where it is smallest if `a > 0`. -/
 theorem half_mul_norm_sub_sq_sub_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {a : ℝ} (ha : a ≠ 0) (p z q : E) :
     a / 2 * ‖p - z‖ ^ 2 - ⟪p, q⟫
@@ -817,7 +816,7 @@ theorem isScalarBSDESolution_of_deterministic (hBc : ∀ j ω, Continuous fun t 
       exact ENNReal.mul_ne_top (by finiteness) (measure_ne_top (timeMeasureT T) univ)
     · gcongr
       exact eNorm_le_iff_norm_le.2 ((hYb t).trans (le_abs_self D))
-  · filter_upwards [ae_all_iff.2 fun j ↦ CommonIto.localItoMod_eq_zero (hB.filtered j) (hBc j)
+  · filter_upwards [ae_all_iff.2 fun j ↦ FilteredIto.localItoMod_eq_zero (hB.filtered j) (hBc j)
       (hz j)] with ω h1 t ht
     simp only [h1 _ _ ht, h1 _ _ le_rfl, sub_zero, Finset.sum_const_zero]
     exact congrArg _ (setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ (hg s hs.2 ω _).symm)

@@ -51,34 +51,34 @@ namespace Contracts.BlackScholes
 open AsianAverageStrike ItoIntegralL2
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W μ) (hm : ∀ t, Measurable (W t))
+  {W : ℝ≥0 → Ω → ℝ} (hW : IsMeasurablePathPreBrownian W μ)
 
 include hW
 
 /-- The original probability prices the market when the asset grows at the short rate. -/
 theorem isPricingMeasure_riskNeutral (S r σ : ℝ) (T : ℝ≥0) :
-    (market μ hm S r r σ).IsPricingMeasure T μ := by
-  have := hW.isFilteredPreBrownian hm
+    (market μ hW.measurable S r r σ).IsPricingMeasure T μ := by
+  have := hW.isFilteredPreBrownian_natural
   refine .of_isEquivProbMeasure ⟨inferInstance, .rfl, .rfl⟩ fun i ↦ ?_
-  have he : (market μ hm S r r σ).deflated i =
+  have he : (market μ hW.measurable S r r σ).deflated i =
       fun (t : ℝ≥0) ω ↦ Real.exp (-r * t) * (S * Real.exp ((r - σ ^ 2 / 2) * t + σ * W t ω)) := by
     funext t ω
     simp only [Market.deflated, market, pathAssets, neg_mul, Real.exp_neg, div_eq_mul_inv]
     exact mul_comm _ _
   rw [he]
   exact martingale_min_of_martingale
-    (discountedGBM_isMartingale (𝓕 := natFiltration hm) (X := W) S r σ) T
+    (discountedGBM_isMartingale (𝓕 := natFiltration hW.measurable) (X := W) S r σ) T
 
 /-- AM–GM lower bound in the pricing measure, with the same maturity in both prices. -/
 theorem geomAsian_le_arithAsian_price {T : ℝ≥0} {n : ℕ} (hn : 0 < n) (τ : Fin n → ℝ≥0)
     (hτ : ∀ i, τ i ≤ T) {S K r σ : ℝ} (hS : 0 < S) (hK : 0 < K) (hσ : 0 < σ)
     (hT : 0 < (T : ℝ)) (hV : 0 < geomAsianVar τ) :
     bsCallPrice K r (geomAsianEffVol σ T τ) (geomAsianEffSpot S r σ T τ) T ≤
-      (market μ hm S r r σ).price μ (arithAsianCall K T τ) := by
+      (market μ hW.measurable S r r σ).price μ (arithAsianCall K T τ) := by
   rw [price_market, arithAsianCall, Contract.value_pay]
   simp only [Payoff.eval, Payoff.eval_arithmeticMean, scenarioAt, pathAssets, one_div,
     inv_mul_eq_div]
-  exact geomAsianN_bsCallPrice_le_arith hW T hn τ hτ S K r σ T hS hK hσ hT hV
+  exact geomAsianN_bsCallPrice_le_arith hW.toIsPreBrownianReal T hn τ hτ S K r σ T hS hK hσ hT hV
 
 /-- For at least one strictly earlier fixing, the price lies above the conditioning
 bound and twice the gap is at most the discounted L¹ error of the Gaussian regression. -/
@@ -93,31 +93,33 @@ theorem averageStrike_price_bounds {S σ : ℝ} (r : ℝ) (hS : 0 < S) (hσ : 0 
     let sd := Real.sqrt (∑ i, ∑ j, u i * u j * (σ ^ 2 * min (ts i : ℝ) (ts j)))
     let Z := fun ω ↦ σ / sd * ∑ j, u j * W (ts j) ω
     let X := fun ω ↦ ∑ j, u j * pathAssets S r σ W () (ts j) ω
-    let V := (market μ hm S r r σ).price μ (averageStrikeCall T fun i : Fin n ↦ ts i.castSucc)
+    let V := (market μ hW.measurable S r r σ).price μ
+      (averageStrikeCall T fun i : Fin n ↦ ts i.castSucc)
     ∃ z, (∀ y, 0 < expSum u d c y ↔ z < y) ∧ condBoundCall D u d c z ≤ V ∧
       2 * (V - condBoundCall D u d c z) ≤ D * ∫ ω, |X ω - expSum u d c (Z ω)| ∂μ := by
   intro T u c d D sd Z X V
   have hD : 0 ≤ D := (Real.exp_pos _).le
   have hV : V = D * ∫ ω, max (X ω) 0 ∂μ := by
     unfold V
-    rw [averageStrikeCall, Market.price_pay_of_numeraire_exp (isMoneyMarket μ hm S r r σ)]
+    rw [averageStrikeCall, Market.price_pay_of_numeraire_exp
+      (isMoneyMarket μ hW.measurable S r r σ)]
     congr 1
     refine integral_congr_ae (.of_forall fun ω ↦ ?_)
     simp only [Payoff.eval, Payoff.eval_arithmeticMean, scenarioAt, X, u, sum_avgStrikeWeight_mul]
     rfl
-  obtain ⟨z, hz, hb⟩ := condBoundCall_le_avgStrike_call hW hm S r σ hS hσ n ts hle hlt D hD
+  obtain ⟨z, hz, hb⟩ := condBoundCall_le_avgStrike_call hW S r σ hS hσ n ts hle hlt D hD
   refine ⟨z, hz, ?_, ?_⟩
   · rw [hV]
     simp only [X, u, sum_avgStrikeWeight_mul]
     exact hb
   · have hlaw : HasLaw Z (gaussianReal 0 1) μ :=
-      (brownian_regression hW hm ts u σ (avgStrike_var_pos n ts σ hσ hle hlt)).1
+      (brownian_regression hW ts u σ (avgStrike_var_pos n ts σ hσ hle hlt)).1
     have hX : Integrable X μ := integrable_finsetSum _ fun i _ ↦
-      ((isPricingMeasure_riskNeutral hW hm S r σ (ts i)).integrable_asset_of_numeraire_exp
-        (isMoneyMarket μ hm S r r σ)).const_mul (u i)
+      ((isPricingMeasure_riskNeutral hW S r σ (ts i)).integrable_asset_of_numeraire_exp
+        (isMoneyMarket μ hW.measurable S r r σ)).const_mul (u i)
     have hmean : (∫ ω, expSum u d c (Z ω) ∂μ) = ∫ ω, X ω ∂μ := by
-      simpa only [setIntegral_univ] using! setIntegral_expSum_eq_of_preBrownian hW hm S r σ
-        hS ts u (avgStrike_var_pos n ts σ hσ hle hlt) Set.univ MeasurableSet.univ
+      simpa only [setIntegral_univ] using! setIntegral_expSum_eq_of_preBrownian
+        hW S r σ hS ts u (avgStrike_var_pos n ts σ hσ hle hlt) Set.univ MeasurableSet.univ
     rw [hV, condBoundCall, ← integral_max_expSum_hasLaw hlaw u d c z hz, ← mul_sub,
       mul_left_comm (2 : ℝ) D]
     exact mul_le_mul_of_nonneg_left
@@ -134,10 +136,10 @@ theorem averageStrike_price_one_fixing {S σ : ℝ} (r : ℝ) {t T : ℝ≥0}
     let d := condShift F c
     let z := σ * Real.sqrt (T - t) / 2 - r * (T - t) / (σ * Real.sqrt (T - t))
     condBoundCall (Real.exp (-(r * T))) u d c z =
-      (market μ hm S r r σ).price μ (averageStrikeCall T ![t]) := by
+      (market μ hW.measurable S r r σ).price μ (averageStrikeCall T ![t]) := by
   exact (condBoundCall_one_fixing S r σ t T hS hσ htT).2.trans (by
     rw [price_market, averageStrikeCall, Contract.value_pay]
-    have hf := value_forwardStartCall (hW.isFilteredPreBrownian hm)
+    have hf := value_forwardStartCall hW.isFilteredPreBrownian_natural
       (r := r) hS zero_lt_one hσ ht htT
     simpa [forwardStartCall, Contract.value_pay, Payoff.eval_arithmeticMean, Payoff.eval,
       neg_mul] using hf.symm)

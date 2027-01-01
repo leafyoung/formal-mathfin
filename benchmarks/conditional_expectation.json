@@ -4,7 +4,7 @@
     {
       "id": "ce-prop-2.1.5-linearity",
       "name": "Linearity of Conditional Expectation",
-      "description": "Proposition 2.1.5(2): E[αX + Y | G] = αE[X|G] + E[Y|G] a.s.",
+      "description": "Proposition 2.1.5(2): for integrable X and Y, E[αX + Y | G] = αE[X|G] + E[Y|G] a.s.",
       "domain": "measure_theory",
       "code": {
         "lean": "import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic\n\nopen MeasureTheory\n\n-- Linearity of conditional expectation: μ[c•f + g | m] =ᵐ[μ] c•μ[f|m] + μ[g|m]\n-- Uses Mathlib's `condExp_add` and `condExp_smul`.\ntheorem condexp_linear {α : Type*} {m m₀ : MeasurableSpace α} {μ : Measure α}\n    (f g : α → ℝ) (c : ℝ)\n    (hf : Integrable f μ) (hg : Integrable g μ) :\n    μ[c • f + g | m] =ᵐ[μ] c • μ[f | m] + μ[g | m] := by\n  have h1 : μ[c • f + g | m] =ᵐ[μ] μ[c • f | m] + μ[g | m] :=\n    condExp_add (hf.smul c) hg m\n  have h2 : μ[c • f | m] =ᵐ[μ] c • μ[f | m] := condExp_smul c f m\n  filter_upwards [h1, h2] with x hx1 hx2\n  rw [hx1, Pi.add_apply, hx2]\n  rfl"
@@ -48,7 +48,7 @@
     {
       "id": "ce-prop-2.1.11-pull-out",
       "name": "Pulling Out What's Known",
-      "description": "Proposition 2.1.11(7): If Y is G-measurable and XY ∈ L¹, then E[XY | G] = Y · E[X | G]",
+      "description": "Proposition 2.1.11(7): If X ∈ L¹, Y is G-measurable and XY ∈ L¹, then E[XY | G] = Y · E[X | G]",
       "domain": "measure_theory",
       "code": {
         "lean": "import Mathlib\n\nopen MeasureTheory\n\n-- Pulling out a known factor: μ[f * g | m] =ᵐ[μ] f * μ[g | m]\n-- when f is m-strongly-measurable. Uses Mathlib's `condExp_mul_of_stronglyMeasurable_left`.\ntheorem condexp_pull_out {α : Type*} {m m₀ : MeasurableSpace α} {μ : Measure α}\n    {f g : α → ℝ}\n    (hf : StronglyMeasurable[m] f) (hfg : Integrable (f * g) μ) (hg : Integrable g μ) :\n    μ[f * g | m] =ᵐ[μ] f * μ[g | m] :=\n  condExp_mul_of_stronglyMeasurable_left hf hfg hg"
@@ -92,7 +92,7 @@
     {
       "id": "ce-prop-2.1.11-jensen",
       "name": "Conditional Jensen's Inequality",
-      "description": "Proposition 2.1.11(9): For convex φ: ℝ → ℝ, E[φ(X) | G] ≥ φ(E[X | G]) a.s.",
+      "description": "Proposition 2.1.11(9): For convex φ: ℝ → ℝ with X and φ(X) integrable, E[φ(X) | G] ≥ φ(E[X | G]) a.s.",
       "domain": "measure_theory",
       "code": {
         "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- Proposition 2.1.11(9), conditional Jensen's inequality: for convex\n    `φ : ℝ → ℝ` with `X` and `φ ∘ X` integrable,\n    `φ(E[X | m]) ≤ᵐ E[φ(X) | m]`. Direct invocation of Mathlib's\n    `ConvexOn.map_condExp_le_of_finiteDimensional` at `E = ℝ` — bare convexity\n    suffices (convex functions on a finite-dimensional space are continuous,\n    hence lower-semicontinuous); Mathlib does the real work. -/\ntheorem conditional_jensen_inequality\n    {α : Type*} {m₀ : MeasurableSpace α} {μ : Measure α} [IsFiniteMeasure μ]\n    {m : MeasurableSpace α} (hm : m ≤ m₀) {φ : ℝ → ℝ} {X : α → ℝ}\n    (hφ_cvx : ConvexOn ℝ Set.univ φ)\n    (hX_int : Integrable X μ)\n    (hφX_int : Integrable (φ ∘ X) μ) :\n    φ ∘ μ[X | m] ≤ᵐ[μ] μ[φ ∘ X | m] := by\n  have : SigmaFinite (μ.trim hm) := inferInstance\n  exact hφ_cvx.map_condExp_le_of_finiteDimensional hm hX_int hφX_int\n"
@@ -116,10 +116,10 @@
     {
       "id": "ce-freezing-lemma",
       "name": "The Freezing Lemma (Independence Lemma, Unconditional Form)",
-      "description": "For independent random variables X and Y on a finite measure space and g integrable against the product of their laws, E[g(X, Y)] = ∫ E[g(x, Y)] d(law X)(x): X can be frozen at a value x, g(x, Y) averaged over Y alone, and the result averaged over the law of X. This is the unconditional form; the conditional statement E[g(X, Y) | 𝒢] = G(X), for X 𝒢-measurable and Y independent of 𝒢, is ce-conditional-freezing-lemma.",
+      "description": "For independent random variables X and Y on a finite measure space and g integrable against the product of their laws, E[g(X, Y)] = ∫∫ g(x, y) d(law Y)(y) d(law X)(x): X can be frozen at a value x, g(x, Y) averaged over Y alone, and the result averaged over the law of X. This is the unconditional form; the conditional statement E[g(X, Y) | 𝒢] = G(X), for X 𝒢-measurable and Y independent of 𝒢, is ce-conditional-freezing-lemma.",
       "domain": "measure_theory",
       "code": {
-        "lean": "import MathFinLib.Probability.Analysis.IndepFreezing\n\nopen MeasureTheory ProbabilityTheory\n\n/-- **The freezing lemma.** For independent `X` and `Y` and `g` integrable against the product\nof their laws, `𝔼[g(X, Y)] = ∫ x, 𝔼[g(x, Y)] d(law X)`. -/\ntheorem freezing_lemma_thm {Ω α β : Type*} {mΩ : MeasurableSpace Ω} {mα : MeasurableSpace α}\n    {mβ : MeasurableSpace β} {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}\n    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P) {g : α × β → ℝ}\n    (hg : Integrable g ((P.map X).prod (P.map Y))) :\n    ∫ ω, g (X ω, Y ω) ∂P = ∫ x, ∫ ω, g (x, Y ω) ∂P ∂(P.map X) :=\n  MathFinLib.integral_comp_prodMk_of_indepFun hXY hX hY hg\n"
+        "lean": "import MathFinLib.Probability.Analysis.IndepFreezing\n\nopen MeasureTheory ProbabilityTheory\n\n/-- **The freezing lemma.** For independent `X` and `Y` and `g` integrable against the product\nof their laws `ν` and `μ`, `𝔼[g(X, Y)] = ∫ x, ∫ y, g(x, y) dμ dν`. -/\ntheorem freezing_lemma_thm {Ω α β : Type*} {mΩ : MeasurableSpace Ω} {mα : MeasurableSpace α}\n    {mβ : MeasurableSpace β} {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}\n    (hXY : IndepFun X Y P) {ν : Measure α} {μ : Measure β} (hX : HasLaw X ν P) (hY : HasLaw Y μ P)\n    {g : α × β → ℝ} (hg : Integrable g (ν.prod μ)) :\n    ∫ ω, g (X ω, Y ω) ∂P = ∫ x, ∫ y, g (x, y) ∂μ ∂ν :=\n  MathFinLib.integral_comp_prodMk_of_indepFun hXY hX hY hg\n"
       },
       "metadata": {
         "chapter": 2,
@@ -132,7 +132,7 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof: independence makes the joint law the product of the marginal laws (Mathlib's IndepFun.map_prod_eq_prod_map_map), then the integral against the product measure is an iterated integral (integral_prod), and the inner integral is transported back along Y (integral_map). Holds for any value space of X; integrable_prod_map_of_countable checks the product integrability one value at a time when X is countable-valued. The conditional form is ce-conditional-freezing-lemma. Lives in MathFinLib/Probability/Analysis/IndepFreezing.lean. Axioms-clean."
+        "formalization_scope": "Full formal proof: independence makes the joint law the product of the marginal laws (Mathlib's IndepFun.map_prod_eq_prod_map_map), then the integral against the product measure is an iterated integral (integral_prod). The laws enter as HasLaw hypotheses. Holds for any value space of X; integrable_prod_map_of_countable checks the product integrability one value at a time when X is countable-valued. The conditional form is ce-conditional-freezing-lemma. Lives in MathFinLib/Probability/Analysis/IndepFreezing.lean. Axioms-clean."
       }
     },
     {
@@ -141,7 +141,7 @@
       "description": "Let 𝒢 be a sub-σ-algebra, X a 𝒢-measurable random variable with values in a measurable space, and Y a random variable independent of 𝒢 (a.e.-measurable, with values in another measurable space), on a finite measure space. For g strongly measurable, with values in a Banach space, and g(X, Y) integrable, E[g(X, Y) | 𝒢] = G(X) almost surely, where G(x) = ∫ g(x, y) d(law Y)(y): given 𝒢, X is known and Y keeps its law. With vector-valued X and Y this is Shreve's independence lemma. It is the step that prices an option at an intermediate date: the state is known, and the increment to maturity is independent of the past (the American put's Brownian transitions, and the jump-diffusion prices of mf-jump-diffusion-payoff-every-date).",
       "domain": "measure_theory",
       "code": {
-        "lean": "import MathFinLib.Probability.Analysis.IndepFreezing\n\nopen MeasureTheory ProbabilityTheory\n\n/-- **The independence lemma** (conditional freezing lemma): for `X` measurable for `m` and `Y`\nindependent of `m`, `𝔼[g(X, Y) | m] = G(X)` with `G(x) = ∫ g(x, y) d(law Y)(y)`. -/\ntheorem conditional_freezing_lemma_thm {Ω α β E : Type*} {m mΩ : MeasurableSpace Ω}\n    {mα : MeasurableSpace α} {mβ : MeasurableSpace β} [NormedAddCommGroup E] [NormedSpace ℝ E]\n    [CompleteSpace E] {P : Measure Ω} [IsFiniteMeasure P] (hm : m ≤ mΩ) {X : Ω → α} {Y : Ω → β}\n    (hX : Measurable[m] X) (hY : AEMeasurable Y P)\n    (hi : Indep (MeasurableSpace.comap Y mβ) m P) {g : α × β → E} (hg : StronglyMeasurable g)\n    (hgi : Integrable (fun ω ↦ g (X ω, Y ω)) P) :\n    P[fun ω ↦ g (X ω, Y ω) | m] =ᵐ[P] fun ω ↦ ∫ y, g (X ω, y) ∂(P.map Y) :=\n  MathFinLib.condExp_comp_prodMk_of_indep hm hX hY hi hg hgi\n"
+        "lean": "import MathFinLib.Probability.Analysis.IndepFreezing\n\nopen MeasureTheory ProbabilityTheory\n\n/-- **The independence lemma** (conditional freezing lemma): for `X` measurable for `m` and `Y`\nindependent of `m`, `𝔼[g(X, Y) | m] = G(X)` with `G(x) = ∫ g(x, y) dμ(y)`, `μ` the law of `Y`. -/\ntheorem conditional_freezing_lemma_thm {Ω α β E : Type*} {m mΩ : MeasurableSpace Ω}\n    {mα : MeasurableSpace α} {mβ : MeasurableSpace β} [NormedAddCommGroup E] [NormedSpace ℝ E]\n    [CompleteSpace E] {P : Measure Ω} [IsFiniteMeasure P] (hm : m ≤ mΩ) {X : Ω → α} {Y : Ω → β}\n    (hX : Measurable[m] X) {μ : Measure β} (hY : HasLaw Y μ P)\n    (hi : Indep (MeasurableSpace.comap Y mβ) m P) {g : α × β → E} (hg : StronglyMeasurable g)\n    (hgi : Integrable (fun ω ↦ g (X ω, Y ω)) P) :\n    P[fun ω ↦ g (X ω, Y ω) | m] =ᵐ[P] fun ω ↦ ∫ y, g (X ω, y) ∂μ :=\n  MathFinLib.condExp_comp_prodMk_of_indep hm hX hY hi hg hgi\n"
       },
       "metadata": {
         "chapter": 2,

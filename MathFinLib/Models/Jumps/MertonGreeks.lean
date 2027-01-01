@@ -284,6 +284,28 @@ theorem hasDerivAt_deriv_mertonCallFormula_spot (hK : 0 < K) (hσ : 0 < σ) (hT 
     ((eventually_gt_nhds hS).mono fun _ hy ↦ hasDerivAt_mertonCallFormula_spot hK hσ hT hk hy)
     (hasDerivAt_mertonDelta hK hσ hT hk hS)
 
+/-- The gamma series converges at every `S > 0`: its terms lie between `0` and
+`wₙcₙ/(S σ √T)`. -/
+lemma summable_mertonGamma_terms (hσ : 0 < σ) (hT : 0 < T) (hk : -1 < k) {S : ℝ} (hS : 0 < S) :
+    Summable fun n : ℕ ↦ rexp (-(Λ : ℝ)) * (Λ : ℝ) ^ n / n ! *
+      (mertonSpot 1 k Λ n
+          * gaussianPDFReal 0 1 (bsd1 (mertonSpot S k Λ n) K r (mertonVol σ δ T n) T)
+        / (S * mertonVol σ δ T n * Real.sqrt T)) := by
+  refine Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (by positivity)
+    (div_nonneg (mul_nonneg (mertonSpot_pos one_pos hk Λ n).le (gaussianPDFReal_nonneg 0 1 _))
+      (mul_pos (mul_pos hS (mertonVol_pos hσ hT n)) (Real.sqrt_pos.mpr hT)).le)) (fun n ↦ ?_)
+    ((hasSum_weights_mul_mertonSpot_one k Λ).summable.mul_right (S * σ * Real.sqrt T)⁻¹)
+  calc rexp (-(Λ : ℝ)) * (Λ : ℝ) ^ n / n ! *
+        (mertonSpot 1 k Λ n
+            * gaussianPDFReal 0 1 (bsd1 (mertonSpot S k Λ n) K r (mertonVol σ δ T n) T)
+          / (S * mertonVol σ δ T n * Real.sqrt T))
+      ≤ rexp (-(Λ : ℝ)) * (Λ : ℝ) ^ n / n ! * (mertonSpot 1 k Λ n / (S * σ * Real.sqrt T)) :=
+        mul_le_mul_of_nonneg_left
+          (mertonGamma_summand_le (Λ := Λ) δ K r hσ hT hk hS le_rfl n) (by positivity)
+    _ = rexp (-(Λ : ℝ)) * (Λ : ℝ) ^ n / n ! * mertonSpot 1 k Λ n
+        * (S * σ * Real.sqrt T)⁻¹ := by
+        ring
+
 /-- **The Merton gamma is positive.** Every term is nonnegative and the no-jump term is
 positive. -/
 theorem mertonGamma_pos (hσ : 0 < σ) (hT : 0 < T) (hk : -1 < k) {S : ℝ} (hS : 0 < S) :
@@ -291,29 +313,9 @@ theorem mertonGamma_pos (hσ : 0 < σ) (hT : 0 < T) (hk : -1 < k) {S : ℝ} (hS 
   have hc (n : ℕ) : 0 < mertonSpot 1 k Λ n := mertonSpot_pos one_pos hk Λ n
   have hden (n : ℕ) : 0 < S * mertonVol σ δ T n * Real.sqrt T :=
     mul_pos (mul_pos hS (mertonVol_pos hσ hT n)) (Real.sqrt_pos.mpr hT)
-  have hterm (n : ℕ) : 0 ≤ rexp (-(Λ : ℝ)) * (Λ : ℝ) ^ n / n ! *
-      (mertonSpot 1 k Λ n
-          * gaussianPDFReal 0 1 (bsd1 (mertonSpot S k Λ n) K r (mertonVol σ δ T n) T)
-        / (S * mertonVol σ δ T n * Real.sqrt T)) :=
-    mul_nonneg (by positivity)
-      (div_nonneg (mul_nonneg (hc n).le (gaussianPDFReal_nonneg 0 1 _)) (hden n).le)
-  have hsum : Summable fun n : ℕ ↦ rexp (-(Λ : ℝ)) * (Λ : ℝ) ^ n / n ! *
-      (mertonSpot 1 k Λ n
-          * gaussianPDFReal 0 1 (bsd1 (mertonSpot S k Λ n) K r (mertonVol σ δ T n) T)
-        / (S * mertonVol σ δ T n * Real.sqrt T)) := by
-    refine Summable.of_nonneg_of_le hterm (fun n ↦ ?_)
-      ((hasSum_weights_mul_mertonSpot_one k Λ).summable.mul_right (S * σ * Real.sqrt T)⁻¹)
-    calc rexp (-(Λ : ℝ)) * (Λ : ℝ) ^ n / n ! *
-          (mertonSpot 1 k Λ n
-              * gaussianPDFReal 0 1 (bsd1 (mertonSpot S k Λ n) K r (mertonVol σ δ T n) T)
-            / (S * mertonVol σ δ T n * Real.sqrt T))
-        ≤ rexp (-(Λ : ℝ)) * (Λ : ℝ) ^ n / n ! * (mertonSpot 1 k Λ n / (S * σ * Real.sqrt T)) :=
-          mul_le_mul_of_nonneg_left
-            (mertonGamma_summand_le (Λ := Λ) δ K r hσ hT hk hS le_rfl n) (by positivity)
-      _ = rexp (-(Λ : ℝ)) * (Λ : ℝ) ^ n / n ! * mertonSpot 1 k Λ n
-          * (S * σ * Real.sqrt T)⁻¹ := by
-          ring
-  refine hsum.tsum_pos hterm 0 ?_
+  refine (summable_mertonGamma_terms hσ hT hk hS).tsum_pos
+    (fun n ↦ mul_nonneg (by positivity)
+      (div_nonneg (mul_nonneg (hc n).le (gaussianPDFReal_nonneg 0 1 _)) (hden n).le)) 0 ?_
   rw [pow_zero, Nat.factorial_zero, Nat.cast_one, mul_one, div_one]
   exact mul_pos (Real.exp_pos _)
     (div_pos (mul_pos (hc 0) (gaussianPDFReal_pos 0 1 _ one_ne_zero)) (hden 0))

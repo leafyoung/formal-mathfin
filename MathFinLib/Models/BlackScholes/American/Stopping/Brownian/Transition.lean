@@ -92,19 +92,19 @@ theorem condExp_transition (hW : IsFilteredPreBrownian W 𝓕 P) {f : ℝ → �
     {X : Ω → ℝ} (hX : Measurable[𝓕 i] X) (σ : ℝ) :
     P[fun ω => f (X ω+σ*(W j ω-W i ω)) | 𝓕 i] =ᵐ[P]
       fun ω => brownianHeatFlow f (σ^2*((j : ℝ)-(i : ℝ))).toNNReal (X ω) := by
-  have hY : AEMeasurable (fun ω => W j ω-W i ω) P := (hW.hasLaw_sub j i).aemeasurable
+  have hY : HasLaw (fun ω => W j ω-W i ω) _ P := hW.hasLaw_sub j i
   have hH : Continuous (fun z : ℝ × ℝ => f (z.1+σ*z.2)) := by fun_prop
   have hint : Integrable (fun ω => f (X ω+σ*(W j ω-W i ω))) P :=
     (integrable_const C).mono' (hH.measurable.comp_aemeasurable
-      ((hX.mono (𝓕.le i) le_rfl).aemeasurable.prodMk hY)).aestronglyMeasurable
+      ((hX.mono (𝓕.le i) le_rfl).aemeasurable.prodMk hY.aemeasurable)).aestronglyMeasurable
       (Eventually.of_forall fun ω => hb _)
   have he := condExp_comp_prodMk_of_indep (𝓕.le i) hX hY (hW.indep i j hij)
     hH.stronglyMeasurable hint
   filter_upwards [he] with ω hω
   rw [hω]
-  have hmap := integral_map (μ := P) hY
+  have hmap := hY.integral_comp
     (hf.comp (show Continuous (fun y : ℝ => X ω+σ*y) by fun_prop)).aestronglyMeasurable
-  exact hmap.trans (scaled_increment_heatFlow hW.toIsPreBrownianReal hf hij σ (X ω))
+  exact hmap.symm.trans (scaled_increment_heatFlow hW.toIsPreBrownianReal hf hij σ (X ω))
 
 /-- A filtered pre-Brownian motion has a Gaussian Markov log state, whatever its probability
 space and filtration. -/

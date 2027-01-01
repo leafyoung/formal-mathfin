@@ -108,8 +108,9 @@ available.
   `expMomentIndex ρ w = tailExpMomentIndex ρ w`.
 * `Market.not_piterbargFormula_of_lt`: it fails when `expMomentIndex ρ w < tailExpMomentIndex ρ w`,
   under weaker hypotheses on the measure.
-* `Market.piterbargFormula_of_hasNoSharpRises`, `Market.piterbargFormula_id`: it holds for a scale
-  with no sharp rises, for instance for `w x = x`, when the asset at the maturity is nonnegative
+* `Market.piterbargFormula_of_hasNoSharpRises`, `Market.piterbargFormula_id`,
+  `Market.piterbargFormula_rpow`: it holds for a scale with no sharp rises, for instance for
+  `w x = x` or any power `w x = x ^ γ` of it, `γ > 0`, when the asset at the maturity is nonnegative
   and, delivered at the maturity, has a positive price.
 * `exists_market_not_piterbargFormula_of_lt`: for a scale that is nondecreasing on `(0, ∞)` with
   `w K / log K → ∞`, a law on the nonnegative reals with a finite mean, unbounded support and
@@ -320,6 +321,17 @@ theorem piterbargFormula_of_hasNoSharpRises {w I : ℝ → ℝ}
     (le_antisymm (expMomentIndex_le_tailExpMomentIndex hmono hw)
       (tailExpMomentIndex_le_expMomentIndex hmono hw hρ h57))
 
+/-- **Piterbarg's formula holds in the scale `w x = x ^ γ`**, `γ > 0`: a power scale has no sharp
+rises (`hasNoSharpRises_rpow`) and dominates the logarithm (`tendsto_rpow_div_log_atTop`). The
+hypotheses on the market are those of `Market.piterbargFormula_id`, the case `γ = 1`. -/
+theorem piterbargFormula_rpow {γ : ℝ} (hγ : 0 < γ) {I : ℝ → ℝ} (hN : M.IsMoneyMarket r)
+    (hQ : M.IsPricingMeasure T Q) (hT : 0 < T) (hnn : ∀ᵐ ω ∂Q, 0 ≤ M.asset () T ω)
+    (hS : 0 < M.price Q (.pay T (.obs () T))) (hI : M.IsLargeStrikeImpliedVol Q r T I) :
+    M.PiterbargFormula Q (fun K ↦ K ^ γ) T I :=
+  piterbargFormula_of_hasNoSharpRises hN hQ
+    ((Real.monotoneOn_rpow_Ici_of_exponent_nonneg hγ.le).mono Ioi_subset_Ici_self)
+    (tendsto_rpow_div_log_atTop hγ) (hasNoSharpRises_rpow hγ) hT hnn hS hI
+
 /-- **Piterbarg's formula holds in the scale of exponential tails**, `w x = x`: the identity has
 no sharp rises (`hasNoSharpRises_id`). In a market with the money-market numéraire and a pricing
 measure up to `T > 0`, let the asset at `T` be nonnegative almost surely and let the asset
@@ -329,9 +341,9 @@ strikes has `limsup I K · √K / log K = 1 / √(2 T p̃)`, where `p̃` is the 
 theorem piterbargFormula_id {I : ℝ → ℝ} (hN : M.IsMoneyMarket r)
     (hQ : M.IsPricingMeasure T Q) (hT : 0 < T) (hnn : ∀ᵐ ω ∂Q, 0 ≤ M.asset () T ω)
     (hS : 0 < M.price Q (.pay T (.obs () T))) (hI : M.IsLargeStrikeImpliedVol Q r T I) :
-    M.PiterbargFormula Q id T I :=
-  piterbargFormula_of_hasNoSharpRises hN hQ (monotone_id.monotoneOn _) tendsto_div_log_atTop
-    hasNoSharpRises_id hT hnn hS hI
+    M.PiterbargFormula Q id T I := by
+  simpa only [Real.rpow_one, Function.id_def] using
+    piterbargFormula_rpow one_pos hN hQ hT hnn hS hI
 
 end Market
 

@@ -41,11 +41,13 @@ drift estimator `(X_T − X_0)/T` of `X_t = μt + σB_t` has law `N(μ, σ²/T)`
 
 ## Scope
 
-Not proved here: the sequential-test delay `ln(1/α)/D` itself (only `D` is formalised); the
-identification of the stated `∫ llr` with Mathlib's `InformationTheory.klDiv` (it needs absolute
-continuity and integrability of `llr`, `InformationTheory.toReal_klDiv`); the large-`n`
-expansion `1 − 1/(4n)` of the square-root bias factor; and noise-robust estimators such as
-two-scale realised variance.
+The mean delay of the sequential test, at least `ln(1/α)/D` and equal to it to leading order as
+`α → 0`, is in `SequentialVarianceTest.lean`; only `D` is here. Two estimators that remove the
+growing noise bias, the two-scale realised variance among them, are in
+`Probability/Brownian/TwoScaleRealisedVariance.lean`. Not proved here: the identification of the
+stated `∫ llr` with Mathlib's `InformationTheory.klDiv` (it needs absolute continuity and
+integrability of `llr`, `InformationTheory.toReal_klDiv`), and the large-`n` expansion
+`1 − 1/(4n)` of the square-root bias factor.
 The drift statements here take a single `B_T ∼ N(0, T)` and the endpoint estimator
 `(μT + σB_T)/T` as given, so `n` does not appear in them; that the `n`-sample estimator of a
 pre-Brownian motion with drift, on an equally spaced grid, reduces to this endpoint form is
@@ -55,6 +57,8 @@ pre-Brownian motion with drift, on an equally spaced grid, reduces to this endpo
 
 * `kl_gaussianReal_var_ratio`: the integral of the log-likelihood ratio `llr` of `N(0, r·v)` against
   `N(0, v)`, taken under `N(0, r·v)`, is `(r − 1 − ln r) / 2`, for `v ≠ 0` and `r ≠ 0`.
+* `llr_gaussianReal_var_ratio_ae_eq`: under `N(0, r·v)` that log-likelihood ratio is almost surely
+  the logarithm of the ratio of the densities.
 * `abs_klVarRatio_sub_sq_le`: for `|r − 1| ≤ 1/2`, `(r − 1 − ln r)/2` differs from
   `(r − 1)²/4` by at most `|r − 1|³`.
 * `integral_sum_sq_noisy_increments`: with increments of second moment `σ²·Δt` observed through
@@ -154,17 +158,13 @@ lemma log_ratio_gaussianPDFReal_eq {r v : ℝ≥0} (hv : v ≠ 0) (hr : r ≠ 0)
           field_simp
         rw [hx1]
 
-/-- **The D-term.** `KL(N(0, r·v) ‖ N(0, v))` — the integral of the log
-likelihood ratio `llr` against `N(0, r·v)` (the high-variance law when `r > 1`) — is
-`½(r − 1 − ln r)`, the denominator of Wald's sequential-test delay `≈ ln(1/α)/D`
-observations (the delay itself is not proved here).
-The proof writes both laws in `withDensity` form, computes the RN derivative as the
-pdf ratio via `Measure.rnDeriv_withDensity_right` and `Measure.rnDeriv_withDensity`,
-and integrates the resulting quadratic termwise with the second moment
-`MathFinLib.integral_sq_gaussianReal`. -/
-theorem kl_gaussianReal_var_ratio {r v : ℝ≥0} (hv : v ≠ 0) (hr : r ≠ 0) :
-    ∫ x, llr (gaussianReal 0 (r * v)) (gaussianReal 0 v) x ∂(gaussianReal 0 (r * v)) =
-      ((r : ℝ) - 1 - Real.log (r : ℝ)) / 2 := by
+/-- Under `N(0, r·v)` the log-likelihood ratio `llr` of `N(0, r·v)` against `N(0, v)` is almost
+surely the logarithm of the ratio of the two densities, for `v ≠ 0` and `r ≠ 0`. Both laws are
+written in `withDensity` form and the Radon–Nikodym derivative is the ratio of the densities
+(`Measure.rnDeriv_withDensity_right`, `Measure.rnDeriv_withDensity`). -/
+lemma llr_gaussianReal_var_ratio_ae_eq {r v : ℝ≥0} (hv : v ≠ 0) (hr : r ≠ 0) :
+    llr (gaussianReal 0 (r * v)) (gaussianReal 0 v) =ᵐ[gaussianReal 0 (r * v)]
+      fun x ↦ Real.log (gaussianPDFReal 0 (r * v) x / gaussianPDFReal 0 v x) := by
   have hrv : r * v ≠ 0 := mul_ne_zero hr hv
   have hP : gaussianReal 0 (r * v) = volume.withDensity (gaussianPDF 0 (r * v)) :=
     gaussianReal_of_var_ne_zero _ hrv
@@ -209,11 +209,23 @@ theorem kl_gaussianReal_var_ratio {r v : ℝ≥0} (hv : v ≠ 0) (hr : r ≠ 0) 
       ENNReal.toReal_ofReal
         (div_nonneg (gaussianPDFReal_nonneg _ _ x) (gaussianPDFReal_nonneg _ _ x))]
   have hPac : gaussianReal 0 (r * v) ≪ volume := gaussianReal_absolutelyContinuous _ hrv
+  exact hPac.ae_le hllr
+
+/-- **The D-term.** `KL(N(0, r·v) ‖ N(0, v))` — the integral of the log
+likelihood ratio `llr` against `N(0, r·v)` (the high-variance law when `r > 1`) — is
+`½(r − 1 − ln r)`, the denominator of Wald's sequential-test delay `≈ ln(1/α)/D`
+observations (`tendsto_integral_varianceTestTime_mul_div`, `SequentialVarianceTest.lean`).
+The integrand is the logarithm of the density ratio (`llr_gaussianReal_var_ratio_ae_eq`), a
+quadratic (`log_ratio_gaussianPDFReal_eq`), integrated termwise with the second moment
+`MathFinLib.integral_sq_gaussianReal`. -/
+theorem kl_gaussianReal_var_ratio {r v : ℝ≥0} (hv : v ≠ 0) (hr : r ≠ 0) :
+    ∫ x, llr (gaussianReal 0 (r * v)) (gaussianReal 0 v) x ∂(gaussianReal 0 (r * v)) =
+      ((r : ℝ) - 1 - Real.log (r : ℝ)) / 2 := by
   have hllr' : llr (gaussianReal 0 (r * v)) (gaussianReal 0 v)
       =ᵐ[gaussianReal 0 (r * v)] fun x ↦
-        -(Real.log (r : ℝ)) / 2 + x ^ 2 * ((r : ℝ) - 1) / (2 * (r : ℝ) * (v : ℝ)) := by
-    filter_upwards [hPac.ae_le hllr] with x hx
-    rw [hx, log_ratio_gaussianPDFReal_eq hv hr]
+        -(Real.log (r : ℝ)) / 2 + x ^ 2 * ((r : ℝ) - 1) / (2 * (r : ℝ) * (v : ℝ)) :=
+    (llr_gaussianReal_var_ratio_ae_eq hv hr).trans
+      (ae_of_all _ (log_ratio_gaussianPDFReal_eq hv hr))
   rw [integral_congr_ae hllr']
   have hsplit : ∫ x : ℝ, -(Real.log (r : ℝ)) / 2 + x ^ 2 * ((r : ℝ) - 1) / (2 * (r : ℝ) * (v : ℝ))
         ∂(gaussianReal 0 (r * v))

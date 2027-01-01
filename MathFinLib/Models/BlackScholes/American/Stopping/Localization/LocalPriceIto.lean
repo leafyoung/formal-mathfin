@@ -79,7 +79,7 @@ theorem brownianPriceKernel_localization_zero_drift {p : ℝ → ℝ → ℝ} {b
 
 theorem local_price_ito {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {W : ℝ≥0 → Ω → ℝ}
-    (hW : IsPreBrownianReal W P) (hmeas : ∀ s, Measurable (W s))
+    (hW : IsMeasurablePathPreBrownian W P)
     (hpaths : ∀ ω, Continuous (fun s => W s ω))
     {p : ℝ → ℝ → ℝ} {b : ℝ → ℝ} {K r q σ x₀ T t w : ℝ}
     (hp : DividendPutSolution (normalizedRate r σ) (normalizedRate q σ) p b)
@@ -89,13 +89,13 @@ theorem local_price_ito {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
       G =ᶠ[𝓝 (t,w)] (fun z => brownianPriceKernel p K r q σ x₀ T z.1 z.2) ∧
       (∀ᶠ z in 𝓝 (t,w), planeGenerator G z = 0) ∧
       ∃ M : ℝ≥0 → Ω → ℝ, (∀ ω, Continuous (fun s => M s ω)) ∧
-        IsLocalMartingale M (MathFinLib.ItoIntegralL2.natFiltration hmeas) P ∧
+        IsLocalMartingale M (MathFinLib.ItoIntegralL2.natFiltration hW.measurable) P ∧
         ∀ s : ℝ≥0, (fun ω => G (s,W s ω)-G (0,W 0 ω)) =ᵐ[P]
           (fun ω => M s ω + ∫ u in Set.Ioc 0 s,
             planeGenerator G (u,W u ω) ∂MathFinLib.ItoIntegralL2.timeMeasure) := by
   obtain ⟨G,hG,hcompact,heq,hzero⟩ :=
       brownianPriceKernel_localization_zero_drift (K := K) hp hσ ht hx
   exact ⟨G,hG,hcompact,heq,hzero,
-    plane_ito_localMartingale (hW.isFilteredPreBrownian hmeas) hpaths hG⟩
+    plane_ito_localMartingale hW.isFilteredPreBrownian_natural hpaths hG⟩
 
 end MathFinLib.BlackScholes.AmericanPut.Stopping

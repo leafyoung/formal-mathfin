@@ -43,18 +43,17 @@ JEL G13
 
 @[expose] public section
 
-open MathFinLib.FilteredIto.CommonProcessGeneral (itoProcessCLM)
+open MathFinLib.FilteredIto (itoProcessCLM IsBrownianFamily isBrownianFamily_natFiltration)
 
 open MeasureTheory ProbabilityTheory Set
 open MathFinLib MathFinLib.Contracts MathFinLib.Contracts.BlackScholes
   MathFinLib.ContinuousMarket MathFinLib.ItoIntegralL2 MathFinLib.ItoIntegralAgainstMartingale
 
-open MathFinLib.FilteredIto.CommonNoise (IsBrownianFamily isBrownianFamily_natFiltration)
 open scoped NNReal InnerProductSpace
 
 namespace MathFinLib.Examples.ContinuousTrading
 
-local notation "hBrownian" => isBrownianReal_brownian.toIsPreBrownianReal
+local notation "hBrownian" => isMeasurablePathPreBrownian_brownian
 
 /-- The one-stock market under the pricing law. -/
 noncomputable def pricingMarket : Market Unit (ℝ≥0 → ℝ) :=
@@ -68,7 +67,7 @@ noncomputable def physicalMarket : Market Unit (ℝ≥0 → ℝ) :=
 theorem driver : IsBrownianFamily (fun _ : Unit ↦ brownian)
     (ItoLocalMartingale.nullAugmentation (natFiltration measurable_brownian) gaussianLimit)
     gaussianLimit :=
-  (isBrownianFamily_natFiltration hBrownian measurable_brownian).nullAugmentation
+  (isBrownianFamily_natFiltration hBrownian).nullAugmentation
 
 /-- The shares of the hedge: the delta of the call along the stock. -/
 noncomputable def callShares : ℝ≥0 → (ℝ≥0 → ℝ) → ℝ :=
@@ -82,7 +81,8 @@ private theorem call_initialPrice :
     pricingMarket.price gaussianLimit (europeanCall 100 1)
       = bsCallPrice 100 0.05 0.2 100 (1 : ℝ≥0) :=
   (price_market gaussianLimit measurable_brownian 100 0.05 0.05 0.2 gaussianLimit
-    (europeanCall 100 1)).trans (value_europeanCall_pathAssets hBrownian (by norm_num))
+    (europeanCall 100 1)).trans
+      (value_europeanCall_pathAssets (hBrownian).toIsPreBrownianReal (by norm_num))
 
 private theorem portfolioValue_callHedge (t : ℝ≥0) (ω : ℝ≥0 → ℝ) :
     portfolioValue pricingMarket (fun _ ↦ callShares) callUnits t ω
@@ -110,7 +110,7 @@ theorem callHedge_mark {Q : Measure (ℝ≥0 → ℝ)} (hQ : pricingMarket.IsPri
     pricingMarket.priceAt Q t (europeanCall 100 1) =ᵐ[Q]
       portfolioValue pricingMarket (fun _ ↦ callShares) callUnits t := by
   have h := priceAt_europeanCall_of_isPricingMeasure (S_0 := 100) (m := 0.05) (r := 0.05)
-    (K := 100) (σ := 0.2) hBrownian measurable_brownian continuous_brownian
+    (K := 100) (σ := 0.2) hBrownian continuous_brownian
     (by norm_num) (by norm_num) (by norm_num) ht hQ
   refine h.trans (ae_of_all _ fun ω ↦ ?_)
   have hS : 0 < pathAssets 100 0.05 0.2 brownian () t ω :=
@@ -125,11 +125,11 @@ theorem callHedge_discounted_liquidation {t : ℝ≥0} (ht : t ≤ 1) :
     (fun ω ↦ portfolioValue pricingMarket (fun _ ↦ callShares) callUnits t ω
         / pricingMarket.numeraire t ω) =ᵐ[gaussianLimit]
       fun ω ↦ pricingMarket.price gaussianLimit (europeanCall 100 1)
-        + itoProcessCLM ((hBrownian).isFilteredPreBrownian measurable_brownian) 1 t
+        + itoProcessCLM ((hBrownian).isFilteredPreBrownian_natural) 1 t
           (deltaHedgeLp hBrownian
-            measurable_brownian continuous_brownian 1 100 0.05 0.2 100) ω := by
+            continuous_brownian 1 100 0.05 0.2 100) ω := by
   filter_upwards [discounted_bsCallPrice_ae_eq (T := 1) (S_0 := 100) (K := 100) (r := 0.05)
-    (σ := 0.2) hBrownian measurable_brownian continuous_brownian (by norm_num) (by norm_num)
+    (σ := 0.2) hBrownian continuous_brownian (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) ht] with ω h
   change _ / Real.exp (0.05 * t) = _
   rw [portfolioValue_callHedge, div_eq_inv_mul, ← Real.exp_neg, ← neg_mul, call_initialPrice]
@@ -142,13 +142,13 @@ theorem twoCalls_closeout_cost {t : ℝ≥0} (ht : t ≤ 1) :
     (∫ ω, 2 * (portfolioValue pricingMarket (fun _ ↦ callShares) callUnits t ω
         / pricingMarket.numeraire t ω) ∂gaussianLimit)
       = 2 * pricingMarket.price gaussianLimit (europeanCall 100 1) := by
-  let I := itoProcessCLM ((hBrownian).isFilteredPreBrownian measurable_brownian) 1 t
-    (deltaHedgeLp hBrownian measurable_brownian continuous_brownian 1 100 0.05 0.2 100)
+  let I := itoProcessCLM ((hBrownian).isFilteredPreBrownian_natural) 1 t
+    (deltaHedgeLp hBrownian continuous_brownian 1 100 0.05 0.2 100)
   let c := pricingMarket.price gaussianLimit (europeanCall 100 1)
   rw [integral_const_mul, integral_congr_ae (callHedge_discounted_liquidation ht)]
   change 2 * (∫ ω, c + I ω ∂gaussianLimit) = 2 * c
   have hmean : ∫ ω, I ω ∂gaussianLimit = 0 :=
-    FilteredIto.CommonProcessGeneral.integral_itoProcessCLM _ 1 t _
+    FilteredIto.integral_itoProcessCLM _ 1 t _
   rw [integral_add (integrable_const _) ((Lp.memLp I).integrable one_le_two),
     integral_const, hmean]
   simp
@@ -156,20 +156,21 @@ theorem twoCalls_closeout_cost {t : ℝ≥0} (ht : t ≤ 1) :
 /-- At the price of two calls, replication forces a stock holding to be twice the delta
 almost everywhere for the discounted stock's bracket measure. -/
 theorem twoCalls_stockHolding :
-    let v := stockVol hBrownian measurable_brownian continuous_brownian 1 100 0.2
+    let v := stockVol hBrownian continuous_brownian 1 100 0.2
     let β := bracketMeasure 1 v
     ∀ η : Lp ℝ 2 β,
       (fun ω ↦ 2 * (europeanCall 100 1).pathPV (fun u ↦ Real.exp (-0.05 * u))
           (scenarioAt (pathAssets 100 0.05 0.2 brownian) ω)) =ᵐ[gaussianLimit]
         (fun ω ↦ 2 * pricingMarket.price gaussianLimit (europeanCall 100 1)
-          + itoIntegralAgainstCLM ((hBrownian).isFilteredPreBrownian measurable_brownian) 1 v η ω) →
+          + itoIntegralAgainstCLM ((hBrownian).isFilteredPreBrownian_natural) 1 v η ω) →
       ⇑η =ᵐ[β] fun z ↦ 2 * callShares z.1 z.2 := by
   intro v β η hη
-  obtain ⟨δ, ⟨hgain, hdelta⟩, _⟩ := europeanCall_hedge_in_stock_eq_delta
+  obtain ⟨⟨δ, hgain, _⟩, hall⟩ := europeanCall_hedge_in_stock_eq_delta
     (T := 1) (S_0 := 100) (K := 100) (r := 0.05) (σ := 0.2)
-    hBrownian measurable_brownian continuous_brownian
+    hBrownian continuous_brownian
     (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  let I := itoIntegralAgainstCLM ((hBrownian).isFilteredPreBrownian measurable_brownian) 1 v
+  have hdelta := hall δ hgain
+  let I := itoIntegralAgainstCLM ((hBrownian).isFilteredPreBrownian_natural) 1 v
   have hI : I η = I ((2 : ℝ) • δ) := by
     rw [map_smul]
     refine Lp.ext ?_
@@ -181,7 +182,7 @@ theorem twoCalls_stockHolding :
     linarith
   have hz : I (η - (2 : ℝ) • δ) = 0 := by rw [map_sub, hI, sub_self]
   have hn := norm_itoIntegralAgainstCLM
-    (hB := (hBrownian).isFilteredPreBrownian measurable_brownian) 1 v (η - (2 : ℝ) • δ)
+    (hB := (hBrownian).isFilteredPreBrownian_natural) 1 v (η - (2 : ℝ) • δ)
   change ‖I (η - (2 : ℝ) • δ)‖ = _ at hn
   rw [hz, norm_zero] at hn
   rw [sub_eq_zero.mp (norm_eq_zero.mp hn.symm)]
@@ -193,16 +194,17 @@ theorem twoCalls_stockHolding :
 the pricing law: the discounted stock is 100 plus an Itô integral, which has mean zero. -/
 theorem discountedStock_expected_sale (t : ℝ≥0) :
     (∫ ω, pricingMarket.deflated () t ω ∂gaussianLimit) = 100 := by
-  let I := itoProcessCLM ((hBrownian).isFilteredPreBrownian measurable_brownian) t t
-    (stockVol hBrownian measurable_brownian continuous_brownian t 100 0.2)
+  let I := itoProcessCLM ((hBrownian).isFilteredPreBrownian_natural) t t
+    (stockVol hBrownian continuous_brownian t 100 0.2)
   have hmark : pricingMarket.deflated () t =ᵐ[gaussianLimit] fun ω ↦ 100 + I ω := by
-    refine .trans (ae_of_all _ fun ω ↦ ?_) (pricePath_stockVol_ae_eq hBrownian measurable_brownian
+    refine .trans (ae_of_all _ fun ω ↦ ?_)
+      (pricePath_stockVol_ae_eq hBrownian
       continuous_brownian t 100 0.2 le_rfl).symm
     have h := deflated_market gaussianLimit measurable_brownian 100 0.05 0.05 0.2 t ω
     rw [sub_self] at h
     exact h
   have hmean : ∫ ω, I ω ∂gaussianLimit = 0 :=
-    FilteredIto.CommonProcessGeneral.integral_itoProcessCLM _ t t _
+    FilteredIto.integral_itoProcessCLM _ t t _
   rw [integral_congr_ae hmark, integral_add (integrable_const _)
     ((Lp.memLp I).integrable one_le_two), integral_const, hmean]
   simp
@@ -252,8 +254,8 @@ theorem financedStockTrade :
   have hT : scheduledShare.time (Fin.last scheduledShare.N) ≤ 1 := by
     change ((1 : ℕ) : ℝ≥0) ≤ 1
     norm_num
-  refine ⟨scheduledShare.isSelfFinancing (hB := driver) (fun _ ↦ continuous_brownian)
-    (fun _ ↦ le_sup_left)
+  refine ⟨scheduledShare.isSelfFinancing (hB := driver) Measure.AbsolutelyContinuous.rfl
+    Measure.AbsolutelyContinuous.rfl (fun _ ↦ continuous_brownian) (fun _ ↦ le_sup_left)
     (hasItoDifferential_pathAssets (driver.filtered ()) continuous_brownian 1 100 0.08 0.2)
     (HasItoDifferential.exp_mul driver (fun _ ↦ continuous_brownian) 1 0.05) 0, ?_⟩
   filter_upwards [isBrownianReal_brownian.eval_zero_ae_eq_zero] with ω hω

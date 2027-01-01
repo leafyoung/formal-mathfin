@@ -39,7 +39,8 @@ formal calculation.
 
 ## Main results
 
-* `div_quadratic_le`: `(A - B / s) / (1 + 2 p s + s²) ≤ A + 4 p B - 2 √(2 p B) √A`.
+* `div_quadratic_le`: `(A - B / s) / (1 + 2 p s + s²) ≤ A + 4 p B - 2 √(2 p B) √A` for
+  `A, B, p ≥ 0` and `s > 0`.
 * `fibreRate_le`: the explicit bound on the rate, uniform in `s`.
 * `exponent_eq`: the two leading terms are `c₋ k²` and `c_{3/2} k^{3/2}`.
 * `InTube.fibreRate_ge`: in the tube the rate is maximal up to an explicit error.
@@ -58,6 +59,8 @@ SABR model, tail asymptotics, supersolution, MSC 60J60, MSC 91G20
 @[expose] public section
 
 namespace MathFinLib.SABR
+
+open MathFinLib.PowerDiffusion
 
 /-- The coefficient `(1 - β)² / (2 ν² T (1 - ρ²))` of `k²` in `-log P(F_T > f₀ eᵏ)`, for `ρ ≤ 0`.
 For `ρ > 0` the tail is heavier: the coefficient there is `(1 - β)² / (2 ν² T)` (Cao and Huang,

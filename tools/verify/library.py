@@ -27,11 +27,10 @@ AGGREGATORS = frozenset({"MathFinLib.AxiomAudit", "MathFinLib.AxiomAuditGen", "M
 # The conventions module: every module imports it, so an edge to it shows nothing either.
 INIT = "MathFinLib.Init"
 
-# `import M`, `public import M`, `import all M`, `public meta import M`, at the start of a line.
-# The ledger hashes the closure this regex walks, so its matches must stay stable.
-_IMPORT = re.compile(
-    r"^\s*(?:public\s+)?(?:meta\s+)?import(?:\s+all)?\s+([A-Za-z_][\w'.]*)\s*(?:--.*)?$",
-    re.MULTILINE)
+_TRIVIA = re.compile(r"\s+|--[^\n]*|/-")
+_BLOCK = re.compile(r"/-|-/")
+_PART = r"(?:[^\W\d][\w'!?]*|«[^»/\\.]+»)"
+_IDENT = re.compile(rf"{_PART}(?:\.{_PART})*")
 _MODULE_DOC = re.compile(r"/-!(.*?)-/", re.S)
 
 
@@ -43,9 +42,59 @@ def module_path(name: str, root: Path = Path(".")) -> Path:
     return root / (name.replace(".", "/") + ".lean")
 
 
+def _header_tokens(src: str):
+    """Comments can separate any two tokens, even across lines."""
+    pos = 1 if src.startswith("\ufeff") else 0
+    while True:
+        while trivia := _TRIVIA.match(src, pos):
+            pos = trivia.end()
+            if trivia[0] == "/-":
+                depth = 1
+                while depth:
+                    marker = _BLOCK.search(src, pos)
+                    if not marker:
+                        raise ValueError("unterminated Lean header comment")
+                    pos = marker.end()
+                    depth += 1 if marker[0] == "/-" else -1
+        name = _IDENT.match(src, pos)
+        if not name:
+            yield None
+            return
+        pos = name.end()
+        if pos < len(src) and not (src[pos].isspace() or src.startswith(("--", "/-"), pos)):
+            yield None
+            return
+        yield name[0]
+
+
 def imports(src: str) -> list[str]:
-    """Every module a Lean file or snippet imports, in order."""
-    return _IMPORT.findall(src)
+    """Parse Lean's ``module? prelude? (public? meta? import all? ident)*``.
+
+    Unsupported import names must not turn into a shorter, apparently complete closure.
+    The ledger also reconciles this projection with Lean's loaded project modules.
+    """
+    tokens = _header_tokens(src)
+    token = next(tokens)
+    if token == "module":
+        token = next(tokens)
+    if token == "prelude":
+        token = next(tokens)
+    names = []
+    while token in ("public", "meta", "import"):
+        if token == "public":
+            token = next(tokens)
+        if token == "meta":
+            token = next(tokens)
+        if token != "import":
+            break
+        name = next(tokens)
+        if name == "all":
+            name = next(tokens)
+        if not name:
+            raise ValueError("unresolved Lean import")
+        names.append(name.replace("«", "").replace("»", ""))
+        token = next(tokens)
+    return names
 
 
 def library_imports(src: str) -> list[str]:

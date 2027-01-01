@@ -1,0 +1,13 @@
+{
+  "challenge_module": "Catedra.MF_OP_040.Challenge",
+  "solution_module": "Catedra.MF_OP_040.Solution",
+  "theorem_names": [
+    "MathFinLibFrontier.exists_levy_realized_variance_order_fails"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

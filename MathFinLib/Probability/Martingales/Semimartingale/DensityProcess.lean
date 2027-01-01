@@ -10,6 +10,7 @@ public import MathFinLib.Probability.Martingales.MartingaleSetIntegral
 public import MathFinLib.Probability.Martingales.SupermartingaleMaximal
 public import MathFinLib.Probability.Martingales.LocalBracket
 public import MathFinLib.Probability.Martingales.Semimartingale.Compensator
+import MathFinLib.Probability.Martingales.Semimartingale.CommonSupermartingale
 
 /-!
 # The density process of a change of measure
@@ -26,7 +27,9 @@ density in units of the numéraire.
   `Z (min t T)` (`isDensityProcess_min`).
 * **Martingales.** `Y` is a martingale for `Q` if and only if `Y Z` is one for `P`
   (`IsDensityProcess.martingale_iff`), also up to a stopping time
-  (`IsDensityProcess.martingale_stoppedProcess_iff`). For `Q ≪ P`, a local martingale `X Z` for `P`
+  (`IsDensityProcess.martingale_stoppedProcess_iff`). The stopped equivalence also holds for
+  supermartingales (`IsDensityProcess.supermartingale_stoppedProcess_iff`).
+  For `Q ≪ P`, a local martingale `X Z` for `P`
   gives a local martingale `X` for `Q` (`IsDensityProcess.isLocalMartingale_of_mul`), and for
   equivalent measures the converse holds (`IsDensityProcess.isLocalMartingale_iff`). The converse
   can fail for `Q ≪ P` alone (not proved here).
@@ -232,14 +235,16 @@ theorem trim_min_eq (hσ : IsStoppingTime 𝓕 σ) (t : ℝ≥0) :
     setIntegral_congr_ae hA'' (h1.mono fun _ h _ ↦ h),
     setIntegral_condExp (hσ.min_const t).measurableSpace_le (hZ.martingale.integrable t) hA]
 
-/-- Let `X` be adapted with right-continuous paths and `σ` a stopping time. The stopped process
-`X^σ` is a martingale for `Q` if and only if the stopped product `(X Z)^σ` is one for `P`. -/
-theorem martingale_stoppedProcess_iff (hX : StronglyAdapted 𝓕 X)
-    (hXc : ∀ ω, IsRightContinuous (X · ω)) (hσ : IsStoppingTime 𝓕 σ) :
-    Martingale (stoppedProcess X σ) 𝓕 Q ↔ Martingale (stoppedProcess (X * Z) σ) 𝓕 P := by
+private theorem stoppedProcess_integral_relation_iff (hX : StronglyAdapted 𝓕 X)
+    (hXc : ∀ ω, IsRightContinuous (X · ω)) (hσ : IsStoppingTime 𝓕 σ)
+    (r : ℝ → ℝ → Prop) (hr : ∀ a b c, r (a + c) (b + c) ↔ r a b) :
+    let conditions (R : Measure Ω) (Y : ℝ≥0 → Ω → ℝ) :=
+      (∀ t, Integrable (Y t) R) ∧
+        ∀ s t, s ≤ t → ∀ A, MeasurableSet[𝓕 s] A →
+          r (∫ ω in A, Y s ω ∂R) (∫ ω in A, Y t ω ∂R)
+    conditions Q (stoppedProcess X σ) ↔ conditions P (stoppedProcess (X * Z) σ) := by
   have hm (t : ℝ≥0) := (hσ.min_const t).measurableSpace_le
   have hZc ω := (hZ.cadlag ω).isRightContinuous
-  have hXs := stronglyAdapted_stoppedProcess hX hXc hσ
   have hZs := stronglyAdapted_stoppedProcess hZ.adapted hZc hσ
   have hXm (t : ℝ≥0) :
       StronglyMeasurable[(hσ.min_const t).measurableSpace] (stoppedProcess X σ t) := by
@@ -249,21 +254,17 @@ theorem martingale_stoppedProcess_iff (hX : StronglyAdapted 𝓕 X)
     simp only [stoppedProcess, stoppedValue, min_comm]
   have h0 (t : ℝ≥0) : ∀ᵐ ω ∂P, 0 ≤ stoppedProcess Z σ t ω := hZ.ae_nonneg.mono fun ω h ↦ h _
   have hZm (t : ℝ≥0) : Measurable (stoppedProcess Z σ t) := ((hZs t).mono (𝓕.le t)).measurable
-  have e (t : ℝ≥0) : (fun ω ↦ stoppedProcess X σ t ω * stoppedProcess Z σ t ω)
-      = stoppedProcess (X * Z) σ t := rfl
   have hi (t : ℝ≥0) :
       Integrable (stoppedProcess X σ t) Q ↔ Integrable (stoppedProcess (X * Z) σ t) P :=
     integrable_iff_of_trim_eq_withDensity (hm t) (hZm t) (h0 t) (hZ.trim_min_eq hσ t) (hXm t)
-  rw [martingale_iff_setIntegral_eq, martingale_iff_setIntegral_eq]
-  refine and_congr ⟨fun _ ↦ hXs.mul hZs, fun _ ↦ hXs⟩ ((and_congr_right fun h1 ↦ ?_).trans
-    (and_congr_left' (forall_congr' hi)))
+  refine (and_congr_right fun h1 ↦ ?_).trans (and_congr_left' (forall_congr' hi))
   refine forall₂_congr fun s t ↦ forall_congr' fun hst ↦ forall₂_congr fun A hA ↦ ?_
   have hA' := 𝓕.le s A hA
   have hB : MeasurableSet[𝓕 s] {ω | (s : WithTop ℝ≥0) < σ ω} := hσ.measurableSet_gt s
   have key (R : Measure Ω) {Y : ℝ≥0 → Ω → ℝ} (hY : ∀ t, Integrable (stoppedProcess Y σ t) R) :
-      ∫ ω in A, stoppedProcess Y σ s ω ∂R = ∫ ω in A, stoppedProcess Y σ t ω ∂R ↔
-        ∫ ω in A ∩ {ω | (s : WithTop ℝ≥0) < σ ω}, stoppedProcess Y σ s ω ∂R
-          = ∫ ω in A ∩ {ω | (s : WithTop ℝ≥0) < σ ω}, stoppedProcess Y σ t ω ∂R := by
+      r (∫ ω in A, stoppedProcess Y σ s ω ∂R) (∫ ω in A, stoppedProcess Y σ t ω ∂R) ↔
+        r (∫ ω in A ∩ {ω | (s : WithTop ℝ≥0) < σ ω}, stoppedProcess Y σ s ω ∂R)
+          (∫ ω in A ∩ {ω | (s : WithTop ℝ≥0) < σ ω}, stoppedProcess Y σ t ω ∂R) := by
     have h2 : ∫ ω in A \ {ω | (s : WithTop ℝ≥0) < σ ω}, stoppedProcess Y σ s ω ∂R
         = ∫ ω in A \ {ω | (s : WithTop ℝ≥0) < σ ω}, stoppedProcess Y σ t ω ∂R := by
       refine setIntegral_congr_fun (hA'.diff (𝓕.le s _ hB)) fun ω hω ↦ ?_
@@ -271,13 +272,46 @@ theorem martingale_stoppedProcess_iff (hX : StronglyAdapted 𝓕 X)
       simp only [stoppedProcess, min_eq_right h3,
         min_eq_right (h3.trans (WithTop.coe_le_coe.2 hst))]
     rw [← integral_inter_add_sdiff (𝓕.le s _ hB) (hY s).integrableOn,
-      ← integral_inter_add_sdiff (𝓕.le s _ hB) (hY t).integrableOn, h2, add_left_inj]
+      ← integral_inter_add_sdiff (𝓕.le s _ hB) (hY t).integrableOn, h2, hr]
   rw [key Q h1, key P fun t ↦ (hi t).1 (h1 t),
     setIntegral_eq_of_trim_eq_withDensity (hm s) (hZm s) (h0 s) (hZ.trim_min_eq hσ s) (hXm s)
       (measurableSet_inter_lt_min hσ le_rfl hA),
     setIntegral_eq_of_trim_eq_withDensity (hm t) (hZm t) (h0 t) (hZ.trim_min_eq hσ t) (hXm t)
       (measurableSet_inter_lt_min hσ hst hA)]
   rfl
+
+/-- Let `X` be adapted with right-continuous paths and `σ` a stopping time. The stopped process
+`X^σ` is a martingale for `Q` if and only if the stopped product `(X Z)^σ` is one for `P`. -/
+theorem martingale_stoppedProcess_iff (hX : StronglyAdapted 𝓕 X)
+    (hXc : ∀ ω, IsRightContinuous (X · ω)) (hσ : IsStoppingTime 𝓕 σ) :
+    Martingale (stoppedProcess X σ) 𝓕 Q ↔ Martingale (stoppedProcess (X * Z) σ) 𝓕 P := by
+  have hXs := stronglyAdapted_stoppedProcess hX hXc hσ
+  have hZs := stronglyAdapted_stoppedProcess hZ.adapted
+    (fun ω ↦ (hZ.cadlag ω).isRightContinuous) hσ
+  rw [martingale_iff_setIntegral_eq, martingale_iff_setIntegral_eq]
+  exact and_congr ⟨fun _ ↦ hXs.mul hZs, fun _ ↦ hXs⟩
+    (hZ.stoppedProcess_integral_relation_iff hX hXc hσ Eq fun _ _ c ↦ add_left_inj c)
+
+/-- For an adapted right-continuous process `X` and a stopping time `σ`, the stopped process `X^σ`
+is a supermartingale for `Q` if and only if the stopped product `(X Z)^σ` is one for `P`. -/
+theorem supermartingale_stoppedProcess_iff (hX : StronglyAdapted 𝓕 X)
+    (hXc : ∀ ω, IsRightContinuous (X · ω)) (hσ : IsStoppingTime 𝓕 σ) :
+    Supermartingale (stoppedProcess X σ) 𝓕 Q ↔
+      Supermartingale (stoppedProcess (X * Z) σ) 𝓕 P := by
+  have hXs := stronglyAdapted_stoppedProcess hX hXc hσ
+  have hZs := stronglyAdapted_stoppedProcess hZ.adapted
+    (fun ω ↦ (hZ.cadlag ω).isRightContinuous) hσ
+  have key (R : Measure Ω) [IsFiniteMeasure R] {Y : ℝ≥0 → Ω → ℝ}
+      (hY : StronglyAdapted 𝓕 Y) :
+      Supermartingale Y 𝓕 R ↔
+        (∀ t, Integrable (Y t) R) ∧
+          ∀ s t, s ≤ t → ∀ A, MeasurableSet[𝓕 s] A →
+            ∫ ω in A, Y t ω ∂R ≤ ∫ ω in A, Y s ω ∂R :=
+    ⟨fun h ↦ ⟨h.integrable, fun _ _ hst _ hA ↦ h.setIntegral_le hst hA⟩,
+      fun h ↦ supermartingale_of_setIntegral_le hY h.1 h.2⟩
+  rw [key Q hXs, key P (Y := stoppedProcess (X * Z) σ) (hXs.mul hZs)]
+  exact hZ.stoppedProcess_integral_relation_iff hX hXc hσ (fun a b ↦ b ≤ a)
+    fun _ _ _ ↦ add_le_add_iff_right _
 
 /-- **Local martingales under a change of measure.** Let `Q ≪ P`, and let `X` be adapted and càdlàg.
 If `X Z` is a local martingale for `P`, then `X` is one for `Q`. -/

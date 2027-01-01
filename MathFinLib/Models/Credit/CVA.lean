@@ -156,7 +156,7 @@ exposure independent of a default time with deterministic continuous hazard `h �
 measurable `V`, `T ≥ 0`, and the left integrand jointly integrable (hypothesis `hint`). -/
 theorem integral_exposure_eq [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
     {h : ℝ → ℝ} (hh : Continuous h) (hnn : ∀ s, 0 ≤ h s) {τ : Ω₂ → ℝ} (hτ : Measurable τ)
-    (hcdf : ∀ a, 0 ≤ a → μ {ω | τ ω ≤ a} = 1 - ENNReal.ofReal (hazardSurvival h a))
+    (hcdf : ∀ a, 0 ≤ a → μ {ω | τ ω ≤ a} = 1 - ENNReal.ofReal (survivalFromIntensity h a))
     {D : ℝ → ℝ} (hD : Measurable D) {V : ℝ → Ω₁ → ℝ} (hV : Measurable (Function.uncurry V))
     {T : ℝ} (hT : 0 ≤ T)
     (hint : Integrable (fun p : Ω₁ × Ω₂ ↦ (Set.Iic T).indicator D (τ p.2) * max (V (τ p.2) p.1) 0)
@@ -191,9 +191,9 @@ theorem expectedExposure_of_hasLaw_gaussianReal {V : ℝ → Ω₁ → ℝ} {s m
       = m * Phi (m / √(v : ℝ)) + √(v : ℝ) * gaussianPDFReal 0 1 (m / √(v : ℝ)) := by
   have hZ : HasLaw (fun z : ℝ ↦ z) (gaussianReal 0 1) (gaussianReal 0 1) := HasLaw.id
   have hW : HasLaw (fun z : ℝ ↦ m + √(v : ℝ) * √1 * z) (gaussianReal m v) (gaussianReal 0 1) := by
-    convert gaussianReal_const_add (gaussianReal_const_mul hZ (√(v : ℝ) * √1)) m using 2
-    · simp
-    · ext; simp
+    convert hasLaw_const_add_mul_of_stdNormal hZ m (√(v : ℝ) * √1) using 2
+    congr 1
+    exact NNReal.eq (by change (v : ℝ) = (√(v : ℝ) * √1) ^ 2; simp)
   have h := expectedExposure_gaussian hZ (a := m) (Real.sqrt_pos.2 (NNReal.coe_pos.2 hv)) one_pos
   have hf : AEStronglyMeasurable (fun x : ℝ ↦ max x 0) (gaussianReal m v) := by fun_prop
   calc expectedExposure V ν s = ∫ x, max x 0 ∂gaussianReal m v := hV.integral_comp hf
@@ -211,7 +211,7 @@ modelled. Then
   `CVA = LGD · ∫₀ᵀ D(s) · [m(s)Φ(d_s) + σ(s)√s·φ(d_s)] · λ(s)Q(s) ds`, `d_s = m(s)/(σ(s)√s)`. -/
 theorem cva_gaussian [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
     {h : ℝ → ℝ} (hh : Continuous h) (hnn : ∀ s, 0 ≤ h s) {τ : Ω₂ → ℝ} (hτ : Measurable τ)
-    (hcdf : ∀ a, 0 ≤ a → μ {ω | τ ω ≤ a} = 1 - ENNReal.ofReal (hazardSurvival h a))
+    (hcdf : ∀ a, 0 ≤ a → μ {ω | τ ω ≤ a} = 1 - ENNReal.ofReal (survivalFromIntensity h a))
     {D : ℝ → ℝ} (hD : Measurable D) {C : ℝ} (hDb : ∀ s, |D s| ≤ C)
     {m σ : ℝ → ℝ} (hm : Measurable m) (hσ : Measurable σ) {M S : ℝ} (hmb : ∀ s, |m s| ≤ M)
     (hσpos : ∀ s, 0 < σ s) (hσb : ∀ s, σ s ≤ S)
@@ -274,7 +274,7 @@ the CVA of the constant exposure `V ≡ 1` discounted by `e^{−rs}` is
 `(1 − R)·E[e^{−rτ}·1{τ ≤ T}] = (1 − R)·∫₀ᵀ e^{−rs} h(s) Q(s) ds = Cox.protectionLeg R r h T`. -/
 theorem cva_one_eq_protectionLeg [IsProbabilityMeasure ν] [IsFiniteMeasure μ] {h : ℝ → ℝ}
     (hh : Continuous h) (hnn : ∀ s, 0 ≤ h s) {τ : Ω₂ → ℝ} (hτ : AEMeasurable τ μ)
-    (hcdf : ∀ a, 0 ≤ a → μ {ω | τ ω ≤ a} = 1 - ENNReal.ofReal (hazardSurvival h a))
+    (hcdf : ∀ a, 0 ≤ a → μ {ω | τ ω ≤ a} = 1 - ENNReal.ofReal (survivalFromIntensity h a))
     (R r : ℝ) {T : ℝ} (hT : 0 ≤ T) :
     cva (1 - R) (fun s ↦ rexp (-(r * s))) (fun _ _ ↦ 1) τ T.toNNReal ν μ =
       Cox.protectionLeg R r h T := by

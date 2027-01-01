@@ -157,10 +157,10 @@ theorem pairMass_sum (q1 q2 rho : ℝ) : ∑ b : Bool × Bool, pairMass q1 q2 rh
   simp
   ring
 
-/-- **The row/column sums.** Each row of the table sums to `q1` and each column to `q2`, for
-any parameters; for `q1, q2 ∈ [0, 1]` these are the Bernoulli marginals of the two assets'
-moves (outside that range the sums are the same identities, but no longer marginals of
-anything). -/
+/-- **The row/column sums.** The row of the up move sums to `q1` and the other row to `1 - q1`, for
+any parameters (the columns are `pairMass_marginal_col`); for `q1, q2 ∈ [0, 1]` these are the
+Bernoulli marginals of the two assets' moves (outside that range the sums are the same identities,
+but no longer marginals of anything). -/
 theorem pairMass_marginal_row (q1 q2 rho : ℝ) (x : Bool) :
     ∑ b : Bool, pairMass q1 q2 rho (x, b) = if x then q1 else 1 - q1 := by
   cases x <;> simp <;> ring

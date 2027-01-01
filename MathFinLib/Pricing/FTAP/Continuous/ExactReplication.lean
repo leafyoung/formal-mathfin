@@ -135,9 +135,9 @@ theorem trim_eq_of_boundedReplication {R : Measure Ω}
   obtain ⟨a, he⟩ := hr _ (measurable_const.indicator hA) hi
   exact ⟨a, _, he, ae_of_all _ fun _ ↦ (add_sub_cancel _ _).symm⟩
 
-/-- **Second FTAP on an information set.** Uniqueness of the law on the chosen
-σ-algebra is equivalent to NFLVR and replication of all its bounded claims.
-In particular the σ-algebra can be the information at the last trading date. -/
+/-- **Second FTAP on an information set.** For adapted prices with continuous paths, existence and
+uniqueness of the law on the chosen σ-algebra is equivalent to NFLVR and replication of all its
+bounded claims. In particular the σ-algebra can be the information at the last trading date. -/
 theorem existsUnique_trim_localMartingaleLaw_iff_boundedReplication
     (ha : ∀ j, StronglyAdapted 𝓕 (S j)) (hc : ∀ j ω, Continuous (fun t ↦ S j t ω))
     {m' : MeasurableSpace Ω} (hm : m' ≤ m) :

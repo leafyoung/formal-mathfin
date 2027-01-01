@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -15,7 +15,8 @@ about their dependence. The largest expected shortfall of the firm's loss, over 
 with these margins, is `5 κ`, where `κ = ES_α(N(0, 1))`: the sum of the two desk figures. It is
 attained by the comonotone coupling. If the desks were independent the figure would be `√13 κ`,
 strictly smaller, so the diversification credit of an independence assumption is `(5 − √13) κ`,
-and none of it is guaranteed by the margins.
+and none of it is guaranteed by the margins. With any finite number of centred normal desks the
+worst case is `(∑ i, s i) κ`, where the `s i` are their standard deviations.
 
 The statement is about expected shortfall only. It does not bound value-at-risk, whose largest
 value over couplings can exceed the comonotone one.
@@ -84,5 +85,17 @@ theorem independent_desks_lt_worstCase (hα : α ∈ Ioo 0 1) :
     ring
   · rw [Real.sqrt_lt' (by norm_num)]
     norm_num
+
+/-- **Any number of desks**: the largest expected shortfall of the sum of finitely many centred
+normal losses is the sum of their standard deviations times `ES_α(N(0, 1))`. -/
+theorem isGreatest_desks {ι : Type*} [Fintype ι] {s : ι → ℝ} (hs : ∀ i, 0 < s i)
+    (hα : α ∈ Ioo 0 1) :
+    IsGreatest {r | ∃ π : Measure (ι → ℝ), IsProbabilityMeasure π ∧
+        (∀ i, π.map (fun x ↦ x i) = gaussianReal 0 (s i ^ 2).toNNReal) ∧
+        expectedShortfall (fun x ↦ ∑ i, x i) π α = r}
+      ((∑ i, s i) * expectedShortfall id (gaussianReal 0 1) α) := by
+  rw [Finset.sum_mul, ← Finset.sum_congr rfl fun i _ ↦ expectedShortfall_centred (hs i) hα]
+  exact isGreatest_expectedShortfall_sum (fun i ↦ gaussianReal 0 (s i ^ 2).toNNReal)
+    (fun _ ↦ IsGaussian.integrable_id) hα
 
 end MathFinLib.Examples.TwoDeskWorstCase

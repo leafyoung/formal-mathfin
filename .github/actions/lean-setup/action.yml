@@ -11,15 +11,15 @@ description: elan, Mathlib's own cache, and the modules the library has already 
 # Pull requests restore and never save. What they restore was compiled from main, so no commit of
 # a pull request can leave compiled files behind for the job that judges the next one.
 
+inputs:
+  restore:
+    description: Restore project oleans; disable for clean builds and same-run artifacts
+    default: "true"
+
 runs:
   using: composite
   steps:
-    - name: Install elan
-      shell: bash
-      run: |
-        curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-          | sh -s -- -y --default-toolchain none
-        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+    - uses: ./.github/actions/elan
 
     # The Mathlib cache download flakes ("download failed", "Broken pipe") often enough that one
     # bad mirror read used to fail the job. `lake exe cache get` only fetches what is missing, so
@@ -30,10 +30,12 @@ runs:
       run: |
         for i in 1 2 3 4; do
           lake exe cache get && exit 0
+          if (( i == 4 )); then break; fi
           echo "cache get failed (attempt $i), retrying in $((i * 20)) s"
           sleep $((i * 20))
         done
         exit 1
 
     - name: Restore the compiled library
+      if: inputs.restore == 'true'
       uses: ./.github/actions/library-cache-restore

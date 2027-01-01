@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -22,10 +22,10 @@ expected shortfall is the minimum of the one-parameter objective
   `g(c) = c + (1 − α)⁻¹ E[(X − c)⁺]`,
 
 and that the minimum is attained at `c = VaR_α(X)` (`isLeast_rockafellarUryasev`,
-`rockafellarUryasev_valueAtRisk`). The Gaussian case is `Risk/RockafellarUryasev.lean`;
-this file proves it for every integrable loss, atoms included.
+`rockafellarUryasev_valueAtRisk`). This file proves it for every integrable
+loss, atoms included; the Gaussian case, `Risk/RockafellarUryasev.lean`, follows from it.
 
-The proof is the Gaussian file's pointwise certificate, moved to quantile coordinates. Under the
+The proof is a pointwise certificate in quantile coordinates. Under the
 quantile transform `E[(X − c)⁺] = ∫₀¹ (q(u) − c)⁺ du` with `q = VaR_·(X)`, and pointwise
 
   `(q(u) − c)⁺ ≥ (q(u) − c) · 𝟙{u > α}`,
@@ -56,7 +56,8 @@ Acerbi and Tasche (`expectedShortfall_eq_acerbiTasche`).
 
 * `isLeast_rockafellarUryasev`: `ES_α(X)` is its minimum; `rockafellarUryasev_valueAtRisk`: the
   minimum is attained at `VaR_α(X)`.
-* `expectedShortfall_add_le`: subadditivity of ES.
+* `expectedShortfall_add_le`, `expectedShortfall_sum_le`: subadditivity of ES, for two losses and
+  for a finite sum.
 * `expectedShortfall_isCoherentRiskMeasure`: ES is a coherent risk measure.
 * `expectedShortfall_eq_acerbiTasche`: the Acerbi–Tasche formula.
 * `expectedShortfall_eq_inv_mul_integral_of_nonneg`: a nonnegative loss that is positive with
@@ -206,6 +207,15 @@ theorem expectedShortfall_add_le (hX : Integrable X P) (hY : Integrable Y P)
         linarith
     _ = expectedShortfall X P α + expectedShortfall Y P α := by
         rw [rockafellarUryasev_valueAtRisk hX hα, rockafellarUryasev_valueAtRisk hY hα]
+
+/-- **ES is subadditive on a finite sum**: for integrable losses `Xᵢ`,
+`ES_α(∑ᵢ Xᵢ) ≤ ∑ᵢ ES_α(Xᵢ)`. -/
+theorem expectedShortfall_sum_le {ι : Type*} (s : Finset ι) {X : ι → Ω → ℝ}
+    (hX : ∀ i ∈ s, Integrable (X i) P) (hα : α ∈ Ioo 0 1) :
+    expectedShortfall (fun ω ↦ ∑ i ∈ s, X i ω) P α ≤ ∑ i ∈ s, expectedShortfall (X i) P α := by
+  simpa [Finset.sum_fn] using Finset.le_sum_of_subadditive_on_pred
+    (fun L ↦ expectedShortfall L P α) (Integrable · P) (expectedShortfall_const 0 hα).le
+    (fun _ _ hL hL' ↦ expectedShortfall_add_le hL hL' hα) (fun _ _ hL hL' ↦ hL.add hL') X hX
 
 /-- **Expected shortfall is a coherent risk measure** on the integrable losses (Acerbi and Tasche
 2002; McNeil–Frey–Embrechts, Proposition 8.13 context). -/

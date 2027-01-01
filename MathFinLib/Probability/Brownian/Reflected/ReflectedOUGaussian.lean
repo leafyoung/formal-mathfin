@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Anoop R. Menon. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Anoop R. Menon, Raphael Coelho
+Authors: Anoop R. Menon, Raphael Coelho, Yang Ye
 -/
 module
 
@@ -93,8 +93,7 @@ theorem kernelCut_kernelLp_coeFn {g : ℝ → ℝ} (hgc : Continuous g) (t : ℝ
 theorem inner_kernelCut {ν : ℝ} (hν : 0 < ν) (G : ℝ) {s t T : ℝ≥0} (hs : s ≤ T) :
     ⟪kernelCut s (kernelLp (continuous_expKernel ν G) T),
       kernelCut t (kernelLp (continuous_expKernel ν G) T)⟫_ℝ = clock ν G (min s t) := by
-  rw [L2.inner_def]
-  simp only [RCLike.inner_apply, conj_trivial]
+  rw [inner_eq_integral_mul]
   calc
     _ = ∫ r in Ioc (0 : ℝ) (T : ℝ), (Ioc (0 : ℝ) ((min s t : ℝ≥0) : ℝ)).indicator
           (fun r ↦ (G * Real.exp (ν * r)) ^ 2) r := by
@@ -112,19 +111,19 @@ theorem inner_kernelCut {ν : ℝ} (hν : 0 < ν) (G : ℝ) {s t T : ℝ≥0} (h
     _ = _ := integral_expKernel_sq hν G _
 
 /-- **The covariance of the integral process** is the clock at the earlier time. -/
-theorem covariance_expWienerIntegral (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem covariance_expWienerIntegral (hB : IsMeasurablePathPreBrownian B μ)
     (hBc : ∀ ω, Continuous fun s ↦ B s ω) {ν : ℝ} (hν : 0 < ν) (G : ℝ) (s t : ℝ≥0) :
     cov[expWienerIntegral ν G B s, expWienerIntegral ν G B t; μ] = clock ν G (min s t) := by
-  have hcov := covariance_wienerIntegralLp hB (max s t)
+  have hcov := covariance_wienerIntegralLp hB.toIsPreBrownianReal (max s t)
     (kernelCut s (kernelLp (continuous_expKernel ν G) (max s t)))
     (kernelCut t (kernelLp (continuous_expKernel ν G) (max s t)))
   rw [inner_kernelCut hν G (le_max_left s t)] at hcov
-  rw [← hcov, covariance, covariance, integral_expWienerIntegral hB hBm hBc ν G s,
-    integral_expWienerIntegral hB hBm hBc ν G t, integral_wienerIntegralLp hB,
-    integral_wienerIntegralLp hB]
+  rw [← hcov, covariance, covariance, integral_expWienerIntegral hB hBc ν G s,
+    integral_expWienerIntegral hB hBc ν G t, integral_wienerIntegralLp hB.toIsPreBrownianReal,
+    integral_wienerIntegralLp hB.toIsPreBrownianReal]
   apply integral_congr_ae
-  filter_upwards [expWienerIntegral_ae_eq_kernelCut hB hBm hBc ν G (le_max_left s t),
-    expWienerIntegral_ae_eq_kernelCut hB hBm hBc ν G (le_max_right s t)] with ω h1 h2
+  filter_upwards [expWienerIntegral_ae_eq_kernelCut hB hBc ν G (le_max_left s t),
+    expWienerIntegral_ae_eq_kernelCut hB hBc ν G (le_max_right s t)] with ω h1 h2
   simp only [sub_zero]
   rw [h1, h2]
 
@@ -133,19 +132,19 @@ def clockBrownian {ν G : ℝ} (hν : 0 < ν) (hG : 0 < G) (B : ℝ≥0 → Ω �
   expWienerIntegral ν G B (inverseClock hν hG s)
 
 /-- **The integrating-factor driver at the inverse clock is a Brownian motion.** -/
-theorem clockBrownian_isBrownian (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem clockBrownian_isBrownian (hB : IsMeasurablePathPreBrownian B μ)
     (hBc : ∀ ω, Continuous fun s ↦ B s ω) {ν G : ℝ} (hν : 0 < ν) (hG : 0 < G) :
     IsBrownianReal (clockBrownian hν hG B) μ := by
-  have hg := (isGaussianProcess_expWienerIntegral hB hBm hBc ν G).comp_right (inverseClock hν hG)
+  have hg := (isGaussianProcess_expWienerIntegral hB hBc ν G).comp_right (inverseClock hν hG)
   refine ⟨hg.isPreBrownianReal_of_covariance (fun t ↦ ?_) (fun s t hst ↦ ?_),
     ae_of_all _ fun ω ↦ ?_⟩
-  · exact integral_expWienerIntegral hB hBm hBc ν G _
+  · exact integral_expWienerIntegral hB hBc ν G _
   · have hi : inverseClock hν hG s ≤ inverseClock hν hG t := by
       apply (clockNN_strictMono hν hG).le_iff_le.mp
       simpa only [clock_inverse] using hst
     change cov[expWienerIntegral ν G B (inverseClock hν hG s),
       expWienerIntegral ν G B (inverseClock hν hG t); μ] = (s : ℝ)
-    rw [covariance_expWienerIntegral hB hBm hBc hν G,
+    rw [covariance_expWienerIntegral hB hBc hν G,
       min_eq_left (show (inverseClock hν hG s : ℝ) ≤ inverseClock hν hG t from hi)]
     exact congrArg NNReal.toReal (clock_inverse hν hG s)
   · exact (continuous_expWienerIntegral ν G (hBc ω)).comp (inverseClock_continuous hν hG)

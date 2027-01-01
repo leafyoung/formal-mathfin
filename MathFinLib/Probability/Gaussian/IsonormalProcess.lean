@@ -370,8 +370,7 @@ omit hW in
 /-- The isometry, for two values: `E[W g W h] = ⟪g, h⟫`. -/
 theorem integral_mul_eq (W : 𝓗 →ₗᵢ[ℝ] Lp ℝ 2 P) (g h : 𝓗) :
     ∫ ω, W g ω * W h ω ∂P = ⟪g, h⟫_ℝ := by
-  rw [← W.inner_map_map, L2.inner_def]
-  exact integral_congr_ae (ae_of_all _ fun ω ↦ by simp [mul_comm])
+  rw [← W.inner_map_map, inner_eq_integral_mul]
 
 /-- The covariance of two values. -/
 theorem covariance_eq (g h : 𝓗) : cov[W g, W h; P] = ⟪g, h⟫_ℝ := by
@@ -525,9 +524,6 @@ theorem setIntegral_eq_zero_of_orthogonal_exp {X : ι → Ω → ℝ} {k : ι �
     {A : Set Ω} (hA : MeasurableSet[⨆ i, MeasurableSpace.comap (X i) inferInstance] A) :
     ∫ ω in A, f ω ∂P = 0 := by
   have := hW.isProbabilityMeasure
-  have hfi : Integrable f P := hf.integrable one_le_two
-  have hle : ⨆ i, MeasurableSpace.comap (X i) inferInstance ≤ mΩ :=
-    iSup_le fun i ↦ (hXm i).comap_le
   -- the exponentials of finitely many of the variables
   have hexp (s : Finset ι) (a : s → ℝ) :
       (fun ω ↦ Real.exp (∑ i, a i * X i ω)) =ᵐ[P] fun ω ↦ Real.exp (W (∑ i, a i • k i) ω) := by
@@ -535,32 +531,13 @@ theorem setIntegral_eq_zero_of_orthogonal_exp {X : ι → Ω → ℝ} {k : ι �
       ae_all_iff.2 fun i : s ↦ hXk i] with ω h1 h2
     rw [h1]
     simp only [h2]
-  have hzero : ∫ ω, f ω ∂P = 0 := by
-    have h1 := hperp 0 (Submodule.zero_mem _)
-    rw [← h1]
-    refine integral_congr_ae ?_
-    have h0 : W (0 : 𝓗) =ᵐ[P] 0 := by rw [map_zero]; exact Lp.coeFn_zero _ _ _
-    filter_upwards [h0] with ω hω
-    rw [hω, Pi.zero_apply, Real.exp_zero, mul_one]
-  refine (setIntegral_eq_of_isPiSystem hle ?_
-    (isPiSystem_piiUnionInter _ (fun i ↦ @MeasurableSpace.isPiSystem_measurableSet Ω
-      (MeasurableSpace.comap (X i) inferInstance)) Set.univ) hfi (integrable_zero _ _ _)
-    (by simpa using hzero) (fun t ht ↦ ?_) hA).trans (by simp)
-  · rw [generateFrom_piiUnionInter_measurableSet
-      (fun i ↦ MeasurableSpace.comap (X i) inferInstance) Set.univ]
-    simp
-  obtain ⟨s, -, u, hu, rfl⟩ := ht
-  simp only [Pi.zero_apply, integral_zero]
-  refine setIntegral_eq_zero_of_orthogonal_exp_linear (X := fun i : s ↦ X i) (fun i ↦ hXm i)
-    (fun a ↦ ?_) hf (fun a ↦ ?_) ?_
+  refine setIntegral_eq_zero_of_orthogonal_exp_linear hXm (fun s a ↦ ?_) hf (fun s a ↦ ?_) hA
   · exact MemLp.ae_eq (hexp s a).symm (hW.memLp_comp (ι := Unit)
       (.exp_continuousLinearMap (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) ()))
       (fun _ ↦ ∑ i, a i • k i) ENNReal.ofNat_ne_top)
   · rw [← hperp (∑ i, a i • k i) (Submodule.sum_mem _ fun i _ ↦
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩))]
     exact integral_congr_ae ((hexp s a).mono fun ω hω ↦ by simp only [hω])
-  · refine Finset.measurableSet_biInter s fun i hi ↦ ?_
-    exact le_iSup (fun i : s ↦ MeasurableSpace.comap (X i) inferInstance) ⟨i, hi⟩ _ (hu i hi)
 
 end IsIsonormal
 

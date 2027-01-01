@@ -73,7 +73,7 @@ theorem condDefault_eq_oneFactorPD {Ω : Type*} {mΩ : MeasurableSpace Ω} {Q : 
       (hMm.aemeasurable.prodMk hε.aemeasurable)) 1
       (ae_of_all _ fun ω ↦ by by_cases h : (M ω, ε ω) ∈ S <;> simp [h])
   have key := condExp_comp_prodMk_of_indep (m := MeasurableSpace.comap M inferInstance)
-    hMm.comap_le (comap_measurable M) hε.aemeasurable hind.symm hg hgi
+    hMm.comap_le (comap_measurable M) hε hind.symm hg hgi
   have hfun : ((fun ω ↦ (M ω, ε ω)) ⁻¹' S).indicator (fun _ ↦ (1 : ℝ)) =
       fun ω ↦ S.indicator (fun _ : ℝ × ℝ ↦ (1 : ℝ)) (M ω, ε ω) :=
     funext fun ω ↦ by by_cases h : (M ω, ε ω) ∈ S <;> simp [h]
@@ -85,11 +85,11 @@ theorem condDefault_eq_oneFactorPD {Ω : Type*} {mΩ : MeasurableSpace Ω} {Q : 
     ext y
     simp only [hS, Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_Iio, hc, lt_div_iff₀ hs]
     constructor <;> intro h <;> linarith
-  have h1 : ∫ y, S.indicator (fun _ : ℝ × ℝ ↦ (1 : ℝ)) (M ω, y) ∂(Q.map ε) =
-      ∫ y, (Prod.mk (M ω) ⁻¹' S).indicator (fun _ ↦ (1 : ℝ)) y ∂(Q.map ε) := rfl
+  have h1 : ∫ y, S.indicator (fun _ : ℝ × ℝ ↦ (1 : ℝ)) (M ω, y) ∂(gaussianReal 0 1) =
+      ∫ y, (Prod.mk (M ω) ⁻¹' S).indicator (fun _ ↦ (1 : ℝ)) y ∂(gaussianReal 0 1) := rfl
   beta_reduce
   rw [h1, integral_indicator_const _ (measurable_prodMk_left hSm), smul_eq_mul, mul_one,
-    hε.map_eq, hset, Measure.real, measure_congr Iio_ae_eq_Iic, ← Phi_def]
+    hset, Measure.real, measure_congr Iio_ae_eq_Iic, ← Phi_def]
   rfl
 
 end MathFinLib

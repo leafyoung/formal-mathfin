@@ -44,11 +44,11 @@ optimal execution, permanent price impact, block trade, integration by parts, JE
 
 @[expose] public section
 
-namespace MathFinLibExamples.BlockTradeExecution
+namespace MathFinLib.Examples.BlockTradeExecution
 
 open MeasureTheory ProbabilityTheory Set
 open MathFinLib MathFinLib.FilteredIto
-open CommonNoise LocalIto CommonPredictable
+open LocalIto
 open MathFinLib.ItoIntegralL2 (timeMeasure)
 open scoped NNReal ENNReal
 
@@ -230,4 +230,4 @@ theorem integral_proceeds_figures (hBc : ∀ j ω, Continuous fun t ↦ B j t ω
   rw [integral_proceeds hB hBc hγ hE hv]
   norm_num
 
-end MathFinLibExamples.BlockTradeExecution
+end MathFinLib.Examples.BlockTradeExecution

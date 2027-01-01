@@ -5,9 +5,11 @@ Authors: Raphael Coelho
 -/
 module
 
-public import MathFinLib.Choice.Performance.Ratios
+public import MathFinLib.Choice.Performance.DownsideMetrics
 public import MathFinLib.Choice.Portfolio.CAPM
+public import MathFinLib.Probability.Analysis.FiniteMeasureCauchySchwarz
 public import Mathlib.Probability.Moments.Variance
+public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
 # Extended performance ratios: Sortino, Treynor, Information, gain-to-pain, upside capture
@@ -24,11 +26,10 @@ Standard quant performance metrics beyond the basic Sharpe ratio:
   `Var(R_p − R_b)` expansion in terms of the input moments, tied to the variance of
   the active return by `trackingErrorSq_eq_variance_sub`.
 
-Sortino, Treynor, and IR are all instances of `(a − b)/d`. Their
-*scale-invariance* lemmas are one-line consequences of the algebraic master
-`diff_div_scale_invariant` in `Choice.Performance.Ratios`. (The same master also
-handles the Sharpe scale invariance — proving that the master is load-bearing
-across all four ratios in the library.)
+Sortino, Treynor and information ratios are all of the form `(a − b)/d`, like the Sharpe
+ratio. For random returns the Sharpe, Sortino and information ratios do not change under
+leverage (`performanceRatios_leverage`), through `sharpeRatio_affine_invariant` of
+`Choice.Performance.Ratios`.
 
 The last two are *realised* ratios: they aggregate a return path over a finite
 period set rather than combining summary moments.
@@ -36,8 +37,8 @@ period set rather than combining summary moments.
 * **Gain-to-pain ratio** `(∑ r⁺) / (∑ r⁻)`, total gains over total losses
   (Schwager). Written with Mathlib's positive/negative parts `r⁺ = max r 0`,
   `r⁻ = max (-r) 0`, so `posPart_sub_negPart` supplies the decomposition
-  `∑ r⁺ − ∑ r⁻ = ∑ r` that turns "ratio ≥ 1" into "the period was profitable".
-* **Upside-capture ratio** `(∑_{up} p) / (∑_{up} b)`, portfolio gains over
+  `∑ r⁺ − ∑ r⁻ = ∑ r` that turns "ratio ≥ 1" into "the total return was nonnegative".
+* **Upside-capture ratio** `(∑_{up} p) / (∑_{up} b)`, signed portfolio returns over
   benchmark gains on the up-market periods (Morningstar).
 
 Both are quotients, and in Lean `x / 0 = 0`; the nonnegativity and homogeneity
@@ -55,20 +56,29 @@ comparable to `1` at all.
 * `trackingErrorSq`: `σ_p² − 2·cov + σ_b²`.
 * `gainToPain`: over a finite period set, the total of the positive parts of the returns over the
   total of the negative parts.
-* `upCapture`: over the up-market periods, the portfolio gains `∑ p` over the benchmark gains
-  `∑ b`.
+* `upCapture`: over the up-market periods, the signed portfolio returns `∑ p` divided by the
+  benchmark gains `∑ b`.
 
 ## Main results
 
-* `sortinoRatio_scale_invariant`, `sortinoRatio_translation`.
+* `performanceRatios_leverage`: the Sharpe, Sortino and information ratios of a random return do
+  not change under leverage, and the information ratio is the Sharpe ratio of the active return.
 * `treynorRatio_scale_invariant`, `treynorRatio_eq_sharpeRatio_mul` (Treynor
   is Sharpe rescaled by `σ / β`) and `treynorRatio_eq_of_jensenAlpha_eq_zero` (on the security
   market line every asset has the market's Treynor ratio).
-* `informationRatio_scale_invariant`.
-* `trackingErrorSq_self`, `trackingErrorSq_ge_diff_sq`,
-  `trackingErrorSq_eq_variance_sub`.
+* `trackingErrorSq_eq_variance_sub`.
+* `variance_sub_eq_zero_iff`: the variance of the active return vanishes exactly when the portfolio
+  is the benchmark plus a constant.
+* `trackingVariance_mem_bounds`: bounds on that variance from the two volatilities.
+* `variance_sub_eq_beta_sub_one_sq_add`: it splits into a market part `(β − 1)² Var[R_b]` and
+  the variance of the residual `R_p − β R_b`.
 * `gainToPain_nonneg`, `one_le_gainToPain_iff`.
-* `upCapture_smul`.
+* `gainToPain_eq_omegaRatio`: gain-to-pain is empirical Omega at threshold zero, hence a
+  ratio of undiscounted call and put values (`gainToPain_eq_value_call_div_value_put`).
+* `one_le_empirical_call_div_put_iff`: their ratio reaches one exactly when total returns are
+  nonnegative, provided the sample contains losses.
+* `upCapture_smul`, `upCapture_smul_filter_eq_value_ratio`: homogeneity and the valuation
+  formula on benchmark-positive periods, which counts losses on those periods as well as gains.
 
 ## References
 
@@ -87,29 +97,13 @@ performance attribution, MSC 91G10, JEL G11
 
 namespace MathFinLib
 
-open Real MeasureTheory ProbabilityTheory
+open Real MeasureTheory ProbabilityTheory Contracts
+open scoped NNReal
 
 /-- **Sortino ratio** `(μ - target) / σ_down`. Inputs are the mean, the target
 return, and the downside semi-deviation. -/
 noncomputable def sortinoRatio (μ target σ_down : ℝ) : ℝ :=
   (μ - target) / σ_down
-
-/-- Sortino is invariant under uniform rescaling. One-line consequence of
-`diff_div_scale_invariant`. -/
-lemma sortinoRatio_scale_invariant {c : ℝ} (hc : c ≠ 0)
-    (μ target σ_down : ℝ) :
-    sortinoRatio (c * μ) (c * target) (c * σ_down) =
-      sortinoRatio μ target σ_down := by
-  unfold sortinoRatio
-  exact diff_div_scale_invariant hc μ target σ_down
-
-/-- Sortino is translation-invariant in the additive shift of both mean and
-target. -/
-lemma sortinoRatio_translation (μ target σ_down shift : ℝ) :
-    sortinoRatio (μ + shift) (target + shift) σ_down =
-      sortinoRatio μ target σ_down := by
-  unfold sortinoRatio
-  ring_nf
 
 /-- **Treynor ratio** `(μ - r_f) / β`, with `β` the systematic-risk coefficient. -/
 noncomputable def treynorRatio (μ r_f β : ℝ) : ℝ := (μ - r_f) / β
@@ -146,15 +140,6 @@ tracking error. -/
 noncomputable def informationRatio (μ_p μ_b σ_active : ℝ) : ℝ :=
   (μ_p - μ_b) / σ_active
 
-/-- Information ratio is invariant under uniform rescaling. One-line
-consequence of `diff_div_scale_invariant`. -/
-lemma informationRatio_scale_invariant {c : ℝ} (hc : c ≠ 0)
-    (μ_p μ_b σ_active : ℝ) :
-    informationRatio (c * μ_p) (c * μ_b) (c * σ_active) =
-      informationRatio μ_p μ_b σ_active := by
-  unfold informationRatio
-  exact diff_div_scale_invariant hc μ_p μ_b σ_active
-
 /-- **Tracking error squared**, defined as `σ_p² − 2·cov + σ_b²` — the
 familiar expansion of `Var(R_p − R_b)` in terms of the input moments. Its inputs are bare
 reals; `trackingErrorSq_eq_variance_sub` ties it to the variance of the active return. -/
@@ -175,20 +160,6 @@ theorem trackingErrorSq_eq_variance_sub {Ω : Type*} {mΩ : MeasurableSpace Ω} 
     trackingErrorSq, Real.sq_sqrt (variance_nonneg _ _), Real.sq_sqrt (variance_nonneg _ _)]
   ring
 
-/-- **Self-benchmark vanishing**: when the benchmark equals the portfolio
-(`σ_p = σ_b` and `cov = σ_p²`), the tracking error vanishes. -/
-lemma trackingErrorSq_self (σ_p : ℝ) :
-    trackingErrorSq σ_p σ_p (σ_p ^ 2) = 0 := by
-  unfold trackingErrorSq
-  ring
-
-/-- **Tracking error non-negativity** when `cov ≤ σ_p · σ_b` (Cauchy-Schwarz
-bound): `σ_active² ≥ (σ_p - σ_b)²`. -/
-lemma trackingErrorSq_ge_diff_sq (σ_p σ_b cov : ℝ) (h_cs : cov ≤ σ_p * σ_b) :
-    (σ_p - σ_b) ^ 2 ≤ trackingErrorSq σ_p σ_b cov := by
-  unfold trackingErrorSq
-  nlinarith [h_cs]
-
 variable {ι : Type*}
 
 /-- **Gain-to-pain ratio** over a finite period set `s` with returns `r`: total
@@ -203,7 +174,7 @@ lemma gainToPain_nonneg (s : Finset ι) (r : ι → ℝ) : 0 ≤ gainToPain s r 
   div_nonneg (Finset.sum_nonneg fun _ _ ↦ posPart_nonneg _)
     (Finset.sum_nonneg fun _ _ ↦ negPart_nonneg _)
 
-/-- **Gain-to-pain exceeds one exactly on a profitable period set**: since
+/-- **Gain-to-pain is at least one exactly when total return is nonnegative**: since
 `r⁺ - r⁻ = r` summand-wise, `∑ r⁺ ≥ ∑ r⁻` says precisely `∑ r ≥ 0`. Here the
 positive-pain hypothesis is load-bearing — it is what makes the quotient
 comparable to `1`. -/
@@ -213,7 +184,56 @@ lemma one_le_gainToPain_iff (s : Finset ι) (r : ι → ℝ)
   rw [gainToPain, one_le_div h, ← sub_nonneg, ← Finset.sum_sub_distrib]
   simp [posPart_sub_negPart]
 
-/-- **Upside-capture ratio** over the up-market periods `up`: portfolio gains
+/-- Gain-to-pain on a nonempty sample is the Omega ratio at zero under its uniform weights.
+The normalization by sample size cancels, without any assumption on the total losses. -/
+theorem gainToPain_eq_omegaRatio (s : Finset ι) (r : ι → ℝ) (hs : s.Nonempty) :
+    gainToPain s r = omegaRatio (fun _ : s ↦ (s.card : ℝ)⁻¹) (fun i ↦ r i) 0 := by
+  have hc : (s.card : ℝ) ≠ 0 := by exact_mod_cast hs.card_ne_zero
+  simp only [omegaRatio, omegaUpside, omegaDownside, sub_zero, zero_sub, ← Finset.mul_sum,
+    mul_div_mul_left _ _ (inv_ne_zero hc), Finset.univ_eq_attach, gainToPain, posPart_def,
+    negPart_def]
+  rw [Finset.sum_attach s (fun i ↦ max (r i) 0),
+    Finset.sum_attach s (fun i ↦ max (-r i) 0)]
+
+/-- The empirical gain-to-pain ratio is the ratio of the undiscounted values of a
+zero-strike call and put on the sample returns. Each period in the nonempty sample
+has probability `1 / s.card`; this does not assume a market pricing law. -/
+theorem gainToPain_eq_value_call_div_value_put [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    (s : Finset ι) (r : ι → ℝ) (hs : s.Nonempty) (T : ℝ≥0) :
+    let V (a : Payoff Unit) : ℝ := (Contract.pay T a).value
+      (∑ i : s, ENNReal.ofReal ((s.card : ℝ)⁻¹) • Measure.dirac i)
+      (fun _ _ ↦ 1) (fun _ _ i ↦ r i)
+    let u : Payoff Unit := .obs () T
+    gainToPain s r = V (u.call 0) / V (u.put 0) := by
+  have hc : (s.card : ℝ) ≠ 0 := by exact_mod_cast hs.card_ne_zero
+  have hw : (fun _ : s ↦ (s.card : ℝ)⁻¹) ∈ stdSimplex ℝ s := by
+    refine ⟨fun _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _), ?_⟩
+    change (∑ _i : s, (s.card : ℝ)⁻¹) = 1
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul, mul_inv_cancel₀ hc]
+  intro V u
+  rw [gainToPain_eq_omegaRatio s r hs]
+  exact (omegaRatio_eq_value_call_div_value_put hw (fun i ↦ r i) 0 T).1
+
+/-- If there is pain in the sample, the empirical zero-strike call-to-put value ratio
+reaches one exactly when the total realized return is nonnegative. -/
+theorem one_le_empirical_call_div_put_iff [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    (s : Finset ι) (r : ι → ℝ) (h : 0 < ∑ i ∈ s, (r i)⁻) (T : ℝ≥0) :
+    let V (a : Payoff Unit) : ℝ := (Contract.pay T a).value
+      (∑ i : s, ENNReal.ofReal ((s.card : ℝ)⁻¹) • Measure.dirac i)
+      (fun _ _ ↦ 1) (fun _ _ i ↦ r i)
+    let u : Payoff Unit := .obs () T
+    1 ≤ V (u.call 0) / V (u.put 0) ↔ 0 ≤ ∑ i ∈ s, r i := by
+  have hs : s.Nonempty := by
+    by_contra he
+    rw [Finset.not_nonempty_iff_eq_empty.mp he, Finset.sum_empty] at h
+    exact (lt_irrefl 0) h
+  intro V u
+  have hV : gainToPain s r = V (u.call 0) / V (u.put 0) :=
+    gainToPain_eq_value_call_div_value_put s r hs T
+  rw [← hV]
+  exact one_le_gainToPain_iff s r h
+
+/-- **Upside-capture ratio** over the up-market periods `up`: signed portfolio returns
 `∑ p` over benchmark gains `∑ b` (Morningstar). -/
 noncomputable def upCapture (up : Finset ι) (p b : ι → ℝ) : ℝ :=
   (∑ i ∈ up, p i) / (∑ i ∈ up, b i)
@@ -224,5 +244,155 @@ benchmark leg with no nonvanishing condition. -/
 lemma upCapture_smul (up : Finset ι) (p b : ι → ℝ) (c : ℝ) :
     upCapture up (c • p) b = c * upCapture up p b := by
   simp [upCapture, ← Finset.mul_sum, mul_div_assoc]
+
+/-- On periods with a positive benchmark return, the numerator is the **signed** portfolio
+return and the denominator is the benchmark return. As undiscounted single-payment values
+under counting measure on the sample, their ratio is upside capture; scaling the portfolio
+by `c` scales the ratio by `c`. Counting each period once instead of normalizing to probability
+weights leaves the quotient unchanged. -/
+theorem upCapture_smul_filter_eq_value_ratio [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    (s : Finset ι) (p b : ι → ℝ) (c : ℝ) (T : ℝ≥0) :
+    let X : Bool → ℝ≥0 → s → ℝ := fun j _ i ↦ if j = true then p i else b i
+    let V (a : Payoff Bool) : ℝ := (Contract.pay T a).value Measure.count (fun _ _ ↦ 1) X
+    let up : Payoff Bool := .indicatorLt (.const 0) (.obs false T)
+    upCapture (s.filter (fun i ↦ 0 < b i)) (c • p) b =
+      c * (V (.mul (.obs true T) up) / V (.mul (.obs false T) up)) := by
+  intro X V up
+  have hV (j : Bool) : V (.mul (.obs j T) up) =
+      ∑ i ∈ s.filter (fun i ↦ 0 < b i), if j = true then p i else b i := by
+    simp only [V, Contract.value_pay, one_mul, integral_count, Finset.univ_eq_attach,
+      Finset.sum_filter]
+    rw [← Finset.sum_attach s]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    by_cases h : 0 < b i <;> simp [up, X, Payoff.eval, scenarioAt, h]
+  rw [upCapture_smul]
+  simp [hV, upCapture]
+
+/-- Tracking variance vanishes exactly when the portfolio is the benchmark plus a constant. -/
+theorem variance_sub_eq_zero_iff {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsProbabilityMeasure P] {R_p R_b : Ω → ℝ} (hp : MemLp R_p 2 P) (hb : MemLp R_b 2 P) :
+    Var[fun ω ↦ R_p ω - R_b ω; P] = 0 ↔ ∃ c : ℝ, ∀ᵐ ω ∂P, R_p ω = R_b ω + c := by
+  have h : MemLp (fun ω ↦ R_p ω - R_b ω) 2 P := hp.sub hb
+  constructor
+  · intro hv
+    refine ⟨∫ ω, R_p ω - R_b ω ∂P, ?_⟩
+    filter_upwards [ae_eq_integral_of_variance_eq_zero h hv] with ω hω
+    have hω' : R_p ω - R_b ω = ∫ ω, R_p ω - R_b ω ∂P := hω
+    linarith
+  · rintro ⟨c, hc⟩
+    have he : (fun ω ↦ R_p ω - R_b ω) =ᵐ[P] fun _ ↦ c := by
+      filter_upwards [hc] with ω hω
+      rw [hω]
+      ring
+    rw [variance_congr he, ← covariance_self aemeasurable_const, covariance_const_left]
+
+/-- **Bounds on the tracking variance** from the two volatilities: it lies between the squares of
+their difference and of their sum. -/
+theorem trackingVariance_mem_bounds {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsFiniteMeasure P] {R_p R_b : Ω → ℝ} (hp : MemLp R_p 2 P) (hb : MemLp R_b 2 P) :
+    (Real.sqrt Var[R_p; P] - Real.sqrt Var[R_b; P]) ^ 2 ≤ Var[fun ω ↦ R_p ω - R_b ω; P] ∧
+      Var[fun ω ↦ R_p ω - R_b ω; P]
+        ≤ (Real.sqrt Var[R_p; P] + Real.sqrt Var[R_b; P]) ^ 2 := by
+  have hc : |cov[R_p, R_b; P]| ≤ Real.sqrt Var[R_p; P] * Real.sqrt Var[R_b; P] := by
+    rw [← Real.sqrt_mul (variance_nonneg _ _)]
+    exact Real.abs_le_sqrt (covariance_sq_le_variance_mul hp hb)
+  obtain ⟨h1, h2⟩ := abs_le.1 hc
+  rw [variance_fun_sub hp hb]
+  have sp := Real.sq_sqrt (variance_nonneg R_p P)
+  have sb := Real.sq_sqrt (variance_nonneg R_b P)
+  constructor <;> nlinarith
+
+/-- **The tracking variance splits along the benchmark**: with `β = Cov(R_p, R_b)/Var(R_b)`,
+`Var(R_p − R_b) = (β − 1)² Var(R_b) + Var(R_p − β R_b)`. The first term is the tracking error
+from holding a beta different from one, the second the part uncorrelated with the benchmark. -/
+theorem variance_sub_eq_beta_sub_one_sq_add {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsFiniteMeasure P] {R_p R_b : Ω → ℝ} (hp : MemLp R_p 2 P) (hb : MemLp R_b 2 P) :
+    Var[fun ω ↦ R_p ω - R_b ω; P]
+      = (beta cov[R_p, R_b; P] Var[R_b; P] - 1) ^ 2 * Var[R_b; P]
+        + Var[fun ω ↦ R_p ω - beta cov[R_p, R_b; P] Var[R_b; P] * R_b ω; P] := by
+  have hβ : beta cov[R_p, R_b; P] Var[R_b; P] * Var[R_b; P] = cov[R_p, R_b; P] := by
+    by_cases h0 : Var[R_b; P] = 0
+    · have h := covariance_sq_le_variance_mul hp hb
+      rw [h0, mul_zero] at h
+      rw [h0, mul_zero, sq_eq_zero_iff.1 (le_antisymm h (sq_nonneg _))]
+    · rw [beta, div_mul_cancel₀ _ h0]
+  obtain ⟨b, hbdef⟩ : ∃ b, b = beta cov[R_p, R_b; P] Var[R_b; P] := ⟨_, rfl⟩
+  rw [← hbdef] at hβ ⊢
+  have h1 := variance_fun_sub hp hb
+  have h2 := variance_fun_sub hp (hb.const_mul b)
+  rw [variance_const_mul, covariance_const_mul_right, ← hβ] at h2
+  rw [← hβ] at h1
+  rw [h1, h2]
+  ring
+
+/-- **Leverage does not change the Sharpe, Sortino or information ratio.** For square-integrable
+returns `R`, `R_b` and a leverage `c > 0`, borrowing or lending at the reference return `h` turns a
+return `X` into `h + c (X − h)`. This leaves unchanged the Sharpe ratio (`h` the risk-free rate),
+the Sortino ratio with downside deviation `√E[((τ − R)⁺)²]` (`h` the target `τ`) and the information
+ratio (`h` the benchmark return `R_b`). Shifting the return and the target together also leaves
+the Sortino ratio unchanged, and the information ratio is the Sharpe ratio of the active return
+`R − R_b` at rate zero. -/
+theorem performanceRatios_leverage {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsProbabilityMeasure P] {R R_b : Ω → ℝ} (hR : MemLp R 2 P) (hb : MemLp R_b 2 P)
+    {c : ℝ} (hc : 0 < c) (rf τ d σ : ℝ) :
+    let sharpe (X : Ω → ℝ) := sharpeRatio (∫ ω, X ω ∂P) rf √(Var[X; P])
+    let sortino (t : ℝ) (X : Ω → ℝ) :=
+      sortinoRatio (∫ ω, X ω ∂P) t √(∫ ω, max (t - X ω) 0 ^ 2 ∂P)
+    let info (X Y : Ω → ℝ) :=
+      informationRatio (∫ ω, X ω ∂P) (∫ ω, Y ω ∂P) √(Var[fun ω ↦ X ω - Y ω; P])
+    sharpe (fun ω ↦ rf + c * (R ω - rf)) = sharpe R ∧
+    sortino τ (fun ω ↦ τ + c * (R ω - τ)) = sortino τ R ∧
+    sortino (τ + d) (fun ω ↦ R ω + d) = sortino τ R ∧
+    info (fun ω ↦ R_b ω + c * (R ω - R_b ω)) R_b = info R R_b ∧
+    informationRatio (∫ ω, R ω ∂P) (∫ ω, R_b ω ∂P) σ
+      = sharpeRatio (∫ ω, R ω - R_b ω ∂P) 0 σ := by
+  intro sharpe sortino info
+  replace hR := hR.integrable one_le_two
+  replace hb := hb.integrable one_le_two
+  have hmean (h : ℝ) : ∫ ω, h + c * (R ω - h) ∂P = c * ∫ ω, R ω ∂P + (h - c * h) := by
+    have hi : Integrable (fun ω ↦ c * (R ω - h)) P := (hR.sub (integrable_const h)).const_mul c
+    rw [integral_add (integrable_const _) hi, integral_const_mul,
+      integral_sub hR (integrable_const _)]
+    simp only [integral_const, probReal_univ, one_smul]
+    ring
+  have hsd (v : ℝ) : √(c ^ 2 * v) = c * √v := by
+    rw [Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq hc.le]
+  have haff (μ h σ : ℝ) : (c * μ + (h - c * h) - h) / (c * σ) = (μ - h) / σ := by
+    have := sharpeRatio_affine_invariant hc.ne' μ h σ (h - c * h)
+    rwa [show c * h + (h - c * h) = h by ring] at this
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · have hv : Var[fun ω ↦ rf + c * (R ω - rf); P] = c ^ 2 * Var[R; P] := by
+      have hm : AEStronglyMeasurable (fun ω ↦ c * (R ω - rf)) P :=
+        (hR.sub (integrable_const rf)).aestronglyMeasurable.const_mul c
+      rw [variance_const_add hm, variance_const_mul, variance_sub_const hR.aestronglyMeasurable]
+    simp only [sharpe, sharpeRatio]
+    rw [hmean, hv, hsd, haff]
+  · have hdd : ∫ ω, max (τ - (τ + c * (R ω - τ))) 0 ^ 2 ∂P
+        = c ^ 2 * ∫ ω, max (τ - R ω) 0 ^ 2 ∂P := by
+      rw [← integral_const_mul]
+      refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+      change max (τ - (τ + c * (R ω - τ))) 0 ^ 2 = c ^ 2 * max (τ - R ω) 0 ^ 2
+      rw [show τ - (τ + c * (R ω - τ)) = c * (τ - R ω) by ring, ← mul_pow,
+        mul_max_of_nonneg _ _ hc.le, mul_zero]
+    simp only [sortino, sortinoRatio]
+    rw [hmean, hdd, hsd, haff]
+  · have hm : ∫ ω, R ω + d ∂P = (∫ ω, R ω ∂P) + d := by
+      rw [integral_add hR (integrable_const _), integral_const, probReal_univ, one_smul]
+    have hdd : ∫ ω, max (τ + d - (R ω + d)) 0 ^ 2 ∂P = ∫ ω, max (τ - R ω) 0 ^ 2 ∂P := by
+      simp only [add_sub_add_right_eq_sub]
+    simp only [sortino, sortinoRatio]
+    rw [hm, hdd, add_sub_add_right_eq_sub]
+  · have hm : ∫ ω, R_b ω + c * (R ω - R_b ω) ∂P
+        = c * ∫ ω, R ω ∂P + ((∫ ω, R_b ω ∂P) - c * ∫ ω, R_b ω ∂P) := by
+      have hi : Integrable (fun ω ↦ c * (R ω - R_b ω)) P := (hR.sub hb).const_mul c
+      rw [integral_add hb hi, integral_const_mul, integral_sub hR hb]
+      ring
+    have hv : Var[fun ω ↦ R_b ω + c * (R ω - R_b ω) - R_b ω; P]
+        = c ^ 2 * Var[fun ω ↦ R ω - R_b ω; P] := by
+      simp only [add_sub_cancel_left]
+      rw [variance_const_mul]
+    simp only [info, informationRatio]
+    rw [hm, hv, hsd, haff]
+  · rw [informationRatio, sharpeRatio, integral_sub hR hb, sub_zero]
 
 end MathFinLib

@@ -143,3 +143,16 @@ def test_migration_diff_checks_public_types_and_modules(tmp_path: Path) -> None:
         "changed module or kind for MathFinLib.s",
         "changed type for MathFinLib.s",
     ]
+
+
+def test_a_structure_field_is_not_an_unresolved_citation() -> None:
+    from tools.verify.mathfinlib_index import declaration_index, structure_fields, unresolved_short_names
+
+    index = declaration_index()
+    bundle = index["ProbabilityTheory.IsMeasurablePathPreBrownian"]
+    assert structure_fields(bundle) == {"measurable"}
+    snippet = ("open ProbabilityTheory\ntheorem t (h : {type} W μ) : True := by\n"
+               "  have := h.measurable\n  trivial\n")
+    # the bundle's own field is not a citation; the same name on another type still is one
+    assert not unresolved_short_names(snippet.format(type="IsMeasurablePathPreBrownian"), index)
+    assert unresolved_short_names(snippet.format(type="IsPreBrownianReal"), index) == {"h.measurable"}

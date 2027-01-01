@@ -6,6 +6,7 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Insurance.PoissonRuin
+import MathFinLib.Probability.Analysis.IndepFreezing
 public import MathFinLib.Probability.Laws.EquilibriumLaw
 public import MathFinLib.Probability.Laws.ExponentialClock
 public import MathFinLib.Probability.Laws.ProductShift
@@ -130,16 +131,15 @@ theorem cramerLundberg_embedded_survival_renewal {T X : ℕ → Ω → ℝ} {lam
       (by rw [probReal_univ, mul_one])
   have hstep (v : ℝ) (hv : 0 ≤ v) : φ v = ∫ t, g (v + c * t) ∂(expMeasure lam) := by
     have h1 : φ v = ∫ a, φ (v + a) ∂η := infinitePi_real_forall_nonneg_step η hv
-    have h2 : η = ((expMeasure lam).prod ν).map fun p ↦ c * p.1 - p.2 := by
-      rw [← hT.map_eq, hν, ← (indepFun_iff_map_prod_eq_prod_map_map (hTm 0).aemeasurable
-        (hXm 0).aemeasurable).1 hpair, Measure.map_map (by fun_prop) ((hTm 0).prodMk (hXm 0)), hη]
-      rfl
     have hm : Measurable fun a ↦ φ (v + a) := hφm.comp (measurable_const_add v)
-    rw [h1, h2, integral_map (by fun_prop) hm.aestronglyMeasurable, integral_prod]
-    · simp only [hg, add_sub_assoc]
-    · exact Integrable.of_bound (hm.comp (by fun_prop :
+    have hgi : Integrable (fun p : ℝ × ℝ ↦ φ (v + (c * p.1 - p.2))) ((expMeasure lam).prod ν) :=
+      Integrable.of_bound (hm.comp (by fun_prop :
         Measurable fun p : ℝ × ℝ ↦ c * p.1 - p.2)).aestronglyMeasurable 1
         (ae_of_all _ fun _ ↦ hφ1 _)
+    rw [h1, hη, integral_map (hYm 0).aemeasurable hm.aestronglyMeasurable]
+    refine (integral_comp_prodMk_of_indepFun (g := fun p ↦ φ (v + (c * p.1 - p.2))) hpair hT
+      ⟨(hXm 0).aemeasurable, hν.symm⟩ hgi).trans ?_
+    simp only [hg, add_sub_assoc]
   set a := lam / c with ha
   have ha0 : 0 < a := div_pos hlam hc
   set k : ℝ → ℝ := fun v ↦ Real.exp (-a * v) * g v with hk

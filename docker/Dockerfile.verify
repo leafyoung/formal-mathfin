@@ -2,16 +2,16 @@
 # (publish-image.yml). Without it this stage is empty and the image compiles everything.
 FROM scratch AS prebuilt
 
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PATH="/root/.elan/bin:${PATH}"
 
-# Fall back to Ubuntu's Azure mirror when a runner cannot reach the default archive.
-RUN if ! apt-get update --error-on=any; then \
-        sed -Ei 's@(archive|security)\.ubuntu\.com/ubuntu@azure.archive.ubuntu.com/ubuntu@g' \
-            /etc/apt/sources.list.d/ubuntu.sources && apt-get update --error-on=any; \
-    fi && apt-get install -y --no-install-recommends \
+# Use the signed Ubuntu archive as of the base image, not today's moving package set.
+RUN sed -i 's|^URIs:.*|URIs: http://snapshot.ubuntu.com/ubuntu/20261222T000000Z/|' \
+        /etc/apt/sources.list.d/ubuntu.sources \
+    && apt-get update --error-on=any \
+    && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
     git \
@@ -26,8 +26,12 @@ RUN if ! apt-get update --error-on=any; then \
 
 # Install Lean via elan. The repo's lean-toolchain controls the version used
 # by Lake.
-RUN curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-    | sh -s -- -y --default-toolchain none
+RUN curl -fsSL https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz \
+        -o /tmp/elan.tar.gz \
+    && echo '797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  /tmp/elan.tar.gz' | sha256sum -c - \
+    && tar -xzf /tmp/elan.tar.gz -C /tmp elan-init \
+    && /tmp/elan-init -y --default-toolchain none \
+    && rm /tmp/elan.tar.gz /tmp/elan-init
 
 WORKDIR /app
 
@@ -72,13 +76,13 @@ RUN --mount=type=bind,from=prebuilt,target=/prebuilt \
 # caps does not invalidate the expensive build above.
 RUN elan default "$(cat lean-toolchain)"
 
-# Python deps last so editing pyproject.toml / tools/ does NOT invalidate the
-# Lean prebuild layer above. The `[dev]` extra brings pytest so
-# the static lints (`pytest tests/test_router.py`,
-# `python -m tools.verify.coverage_report`) run inside this container too.
+# The lock includes the editable build backend, lean-interact and pytest.
+COPY requirements/verify.txt requirements/
+RUN python3 -m pip install --break-system-packages --ignore-installed --require-hashes -r requirements/verify.txt
 COPY pyproject.toml ./
 COPY tools/ tools/
-RUN python3 -m pip install --break-system-packages -e ".[all,dev]"
+RUN python3 -m pip install --break-system-packages --no-build-isolation --no-deps --no-index -e . \
+    && python3 -m pip check
 
 COPY benchmarks/ benchmarks/
 COPY mathfinlib.toml ./

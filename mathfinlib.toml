@@ -1,5 +1,3 @@
-[mathfinlib]
-
 [mathfinlib.lean]
 # Path to the Lake project the Lean backend elaborates against. The project's
 # own ``lakefile.lean`` (Mathlib pin, BrownianMotion pin, etc.) +
@@ -10,5 +8,5 @@
 # ``MathFinLib/`` directly under it).
 local_project = "."
 
-[mathfinlib.orchestrator]
+# Per-snippet elaboration budget in seconds, overridden by --timeout.
 default_timeout = 60.0
