@@ -216,14 +216,7 @@ lemma integral_gaussianPDFReal_Ioi (a : ℝ) :
 /-- The density-weighted second moment of a standard normal is integrable. -/
 theorem integrable_sq_mul_gaussianPDFReal_volume :
     Integrable (fun x : ℝ ↦ x ^ 2 * gaussianPDFReal 0 1 x) volume := by
-  have h := (integrable_rpow_mul_exp_neg_mul_sq
-    (b := (1 : ℝ) / 2) (s := 2) (by norm_num) (by norm_num)).const_mul
-      (Real.sqrt (2 * Real.pi))⁻¹
-  convert h using 1
-  funext x
-  simp only [gaussianPDFReal_zero_one_apply, Real.rpow_two]
-  rw [show -(x ^ 2) / 2 = -((1 : ℝ) / 2) * x ^ 2 by ring]
-  ring
+  simpa using integrable_pow_mul_gaussianPDFReal_m_volume 0 2
 
 /-- The polynomial factor in the first density-weighted moment still vanishes at infinity. -/
 theorem tendsto_id_mul_gaussianPDFReal_atTop :
