@@ -136,7 +136,7 @@ noncomputable def vgCallPrice (S_0 K r ω θ σ T ν : ℝ) : ℝ :=
   let M := VarianceGamma.market S_0 r ω θ σ T ν
   M.price M.P (MathFinLib.Contracts.europeanCall K T.toNNReal)
 
-/-- The variance-gamma log return, viewed as a function of the joint sample. -/
+/-- The variance-gamma log return is measurable in the clock value and the Gaussian sample. -/
 lemma measurable_vgLogReturn (r ω θ σ T : ℝ) :
     Measurable (fun p : ℝ × ℝ ↦ vgLogReturn r ω θ σ T p.1 p.2) :=
   (by unfold vgLogReturn; fun_prop :
@@ -238,7 +238,6 @@ private theorem integral_exp_vgJoint (θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 <
     MeasureTheory.integral_prod _ (integrable_exp_vgJoint θ σ ν T hν hT h)
   simp only [vgJoint]
   rw [hprod, MeasureTheory.integral_congr_ae (integral_exp_vgClock_ae θ σ T ν)]
-  -- the iterated integral reads e^{(θ+σ²/2)g} against the clock; the value is the mgf
   have hrate : θ + σ ^ 2 / 2 < 1 / ν := by field_simp; linarith
   have hval : ∫ g, rexp ((θ + σ ^ 2 / 2) * g) ∂(vgClock T ν)
       = (1 / (1 - θ * ν - σ ^ 2 * ν / 2)) ^ (T / ν) := by
