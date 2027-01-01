@@ -250,6 +250,160 @@ private lemma ruin_ge_of_subsolution {S ψ u : ℝ → ℝ} {m₀ Bu : ℝ}
     linarith
   linarith
 
+/-- Supersolutions lie above the solution of the renewal equation. -/
+private lemma ruin_le_of_supersolution {S ψ u : ℝ → ℝ} {m₀ Bu : ℝ}
+    (hc : 0 < c) (hlam : 0 < lam) (hSmeas : Measurable S) (hS0 : ∀ y, 0 ≤ y → 0 ≤ S y)
+    (hSb : ∀ y, 0 ≤ y → S y ≤ 1) (hSi : IntegrableOn S (Ioi (0:ℝ)))
+    (hSm : ∫ y in Ioi (0:ℝ), S y = m₀)
+    (hψmeas : Measurable ψ) (hψb : ∀ x, 0 ≤ x → |ψ x| ≤ 1)
+    (hψeq : ∀ x, 0 ≤ x → c * ψ x
+      = lam * (∫ y in (0)..x, ψ (x - y) * S y) + lam * ∫ y in Ioi x, S y)
+    (humeas : Measurable u) (hub : ∀ x, 0 ≤ x → |u x| ≤ Bu)
+    (hsup : ∀ x, 0 ≤ x → lam * (∫ y in (0)..x, u (x - y) * S y) + lam * ∫ y in Ioi x, S y
+      ≤ c * u x)
+    (hmass : lam * m₀ < c) {x : ℝ} (hx : 0 ≤ x) : ψ x ≤ u x := by
+  set a := lam / c with ha
+  have ha0 : 0 ≤ a := div_nonneg hlam.le hc.le
+  have hrho1 : a * m₀ < 1 := by
+    rw [ha, div_mul_eq_mul_div]
+    exact (div_lt_one hc).2 hmass
+  set A : (ℝ → ℝ) → ℝ → ℝ := fun f v ↦ a * ∫ y in (0)..v, f (v - y) * S y with hA
+  set g : ℝ → ℝ := fun v ↦ a * ∫ y in Ioi v, S y with hg
+  have hSint (v : ℝ) (hv : 0 ≤ v) : IntervalIntegrable S volume 0 v := by
+    refine IntervalIntegrable.mono_fun' (g := fun _ ↦ 1) intervalIntegrable_const
+      hSmeas.aestronglyMeasurable ?_
+    refine (ae_restrict_iff' measurableSet_uIoc).2 (ae_of_all _ fun y hy ↦ ?_)
+    rw [uIoc_of_le hv] at hy
+    change ‖S y‖ ≤ 1
+    rw [Real.norm_eq_abs, abs_of_nonneg (hS0 y (by linarith [hy.1]))]
+    exact hSb y (by linarith [hy.1])
+  have hint (f : ℝ → ℝ) (hf : Measurable f) (Bf : ℝ) (hBf : ∀ y, 0 ≤ y → |f y| ≤ Bf)
+      (v : ℝ) (hv : 0 ≤ v) : IntervalIntegrable (fun y ↦ f (v - y) * S y) volume 0 v := by
+    refine IntervalIntegrable.mono_fun' (g := fun _ ↦ Bf) intervalIntegrable_const
+      ((hf.comp (measurable_const_sub v)).mul hSmeas).aestronglyMeasurable ?_
+    refine (ae_restrict_iff' measurableSet_uIoc).2 (ae_of_all _ fun y hy ↦ ?_)
+    rw [uIoc_of_le hv] at hy
+    change ‖f (v - y) * S y‖ ≤ Bf
+    rw [norm_mul, Real.norm_of_nonneg (hS0 y (by linarith [hy.1]))]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (hSb y (by linarith [hy.1]))).trans
+      (hBf _ (by linarith [hy.2]))
+  have hAmono (f h : ℝ → ℝ) (hmf : Measurable f) (hmh : Measurable h) (Bf Bh : ℝ)
+      (hf : ∀ y, 0 ≤ y → |f y| ≤ Bf) (hh : ∀ y, 0 ≤ y → |h y| ≤ Bh)
+      (hfh : ∀ y, 0 ≤ y → f y ≤ h y) (v : ℝ) (hv : 0 ≤ v) :
+      A f v ≤ A h v := by
+    have hbound : ∀ x ∈ Icc 0 v, f (v - x) * S x ≤ h (v - x) * S x := by
+      intro x hx
+      have hx0 : 0 ≤ v - x := by linarith [hx.2]
+      exact mul_le_mul_of_nonneg_right (hfh _ hx0) (hS0 x (by linarith [hx.1]))
+    simp only [hA]
+    exact mul_le_mul_of_nonneg_left
+      (intervalIntegral.integral_mono_on hv (hint f hmf Bf hf v hv)
+        (hint h hmh Bh hh v hv) hbound) ha0
+  have hAsplit (f : ℝ → ℝ) (hf : Measurable f) (Bf : ℝ) (hBf : ∀ y, 0 ≤ y → |f y| ≤ Bf)
+      (j : ℝ) (v : ℝ) (hv : 0 ≤ v) :
+      A (fun y ↦ f y + j) v = A f v + j * (a * ∫ y in (0)..v, S y) := by
+    simp only [hA]
+    have hi1 : IntervalIntegrable (fun y ↦ f (v - y) * S y) volume 0 v :=
+      hint f hf Bf hBf v hv
+    have hi2 : IntervalIntegrable (fun y ↦ j * S y) volume 0 v :=
+      hint (fun _ ↦ j) measurable_const |j| (fun _ _ ↦ le_rfl) v hv
+    have hsplit : (fun y ↦ (f (v - y) + j) * S y)
+        = fun y ↦ f (v - y) * S y + j * S y := by
+      funext y; ring
+    rw [hsplit, intervalIntegral.integral_add hi1 hi2,
+      intervalIntegral.integral_const_mul j]
+    ring
+  have hSle (v : ℝ) (hv : 0 ≤ v) : ∫ y in (0)..v, S y ≤ m₀ := by
+    have h1 := intervalIntegral.integral_interval_add_Ioi (f := S) (μ := volume)
+      (a := 0) (b := v) hSi (hSi.mono_set (Ioi_subset_Ioi hv))
+    rw [hSm] at h1
+    have h3 : 0 ≤ ∫ y in Ioi v, S y :=
+      setIntegral_nonneg measurableSet_Ioi fun y hy ↦
+        hS0 y (by have hyy : v < y := hy; linarith [hv, hyy])
+    linarith
+  have hSm0 : 0 ≤ m₀ := by
+    rw [← hSm]
+    exact setIntegral_nonneg measurableSet_Ioi fun y hy ↦
+      hS0 y (by have hyy : (0:ℝ) < y := hy; linarith [hyy])
+  have hψfix (v : ℝ) (hv : 0 ≤ v) : ψ v = A ψ v + g v := by
+    have h := hψeq v hv
+    simp only [hA, hg, ha] at h ⊢
+    have h1 : ψ v
+        = (lam * (∫ y in (0)..v, ψ (v - y) * S y) + lam * ∫ y in Ioi v, S y) / c := by
+      rw [eq_div_iff hc.ne', mul_comm]
+      exact h
+    rw [h1]
+    ring
+  have husuper (v : ℝ) (hv : 0 ≤ v) : A u v + g v ≤ u v := by
+    have h := hsup v hv
+    simp only [hA, hg, ha]
+    have h2 : lam * (∫ y in (0)..v, u (v - y) * S y) + lam * (∫ y in Ioi v, S y)
+        ≤ u v * c := by
+      rw [mul_comm (u v) c]
+      exact h
+    have h3 : lam / c * (∫ y in (0)..v, u (v - y) * S y)
+        + lam / c * (∫ y in Ioi v, S y)
+        = (lam * (∫ y in (0)..v, u (v - y) * S y) + lam * (∫ y in Ioi v, S y)) / c := by
+      field_simp
+    rw [h3]
+    exact (div_le_iff₀ hc).2 h2
+  have main : ∀ k : ℕ, ∀ v : ℝ, 0 ≤ v → ψ v ≤ u v + (a * m₀) ^ k * (Bu + 1) := by
+    intro k
+    induction k with
+    | zero =>
+      intro v hv
+      have hu2 : -Bu ≤ u v := (abs_le.1 (hub v hv)).1
+      have hψ2 : ψ v ≤ 1 := (abs_le.1 (hψb v hv)).2
+      rw [pow_zero]
+      linarith
+    | succ k ih =>
+      intro v hv
+      have h1 : A u v + g v ≤ u v := husuper v hv
+      have hb : ∀ y, 0 ≤ y → |ψ y + (a * m₀) ^ k * (Bu + 1)| ≤ 1 + |(a * m₀) ^ k * (Bu + 1)| :=
+        fun y hy ↦ by
+          have h11 := (abs_le.1 (hψb y hy)).1
+          have h12 := (abs_le.1 (hψb y hy)).2
+          have hj := le_abs_self ((a * m₀) ^ k * (Bu + 1))
+          have hjn := le_abs_self (Neg.neg ((a * m₀) ^ k * (Bu + 1)))
+          rw [abs_neg] at hjn
+          exact abs_le.2 ⟨by linarith, by linarith⟩
+      have hb2 : ∀ y, 0 ≤ y →
+          |u y + (a * m₀) ^ k * (Bu + 1)| ≤ Bu + |(a * m₀) ^ k * (Bu + 1)| := fun y hy ↦ by
+          have hu1 := (abs_le.1 (hub y hy)).1
+          have hu2 := (abs_le.1 (hub y hy)).2
+          have hj := le_abs_self ((a * m₀) ^ k * (Bu + 1))
+          have hjn := le_abs_self (Neg.neg ((a * m₀) ^ k * (Bu + 1)))
+          rw [abs_neg] at hjn
+          exact abs_le.2 ⟨by linarith, by linarith⟩
+      have h2a := hAmono ψ (fun y ↦ u y + (a * m₀) ^ k * (Bu + 1)) hψmeas
+        (humeas.add measurable_const) 1 (Bu + |(a * m₀) ^ k * (Bu + 1)|) hψb hb2 ih v hv
+      rw [hAsplit u humeas Bu hub ((a * m₀) ^ k * (Bu + 1)) v hv] at h2a
+      have he1 : 0 ≤ (a * m₀) ^ k * (Bu + 1) :=
+        mul_nonneg (pow_nonneg (mul_nonneg ha0 hSm0) k)
+          (by linarith [(abs_nonneg (u v)).trans (hub v hv)])
+      have h5 : (a * m₀) ^ k * (Bu + 1) * (a * ∫ y in (0)..v, S y)
+          ≤ (a * m₀) ^ (k + 1) * (Bu + 1) := by
+        have h5' : (a * m₀) ^ k * (Bu + 1) * (a * ∫ y in (0)..v, S y)
+            ≤ (a * m₀) ^ k * (Bu + 1) * (a * m₀) :=
+          mul_le_mul_of_nonneg_left
+            (mul_le_mul_of_nonneg_left (hSle v hv) ha0) he1
+        have hrw : (a * m₀) ^ k * (Bu + 1) * (a * m₀) = (a * m₀) ^ (k + 1) * (Bu + 1) := by
+          rw [pow_succ]; ring
+        linarith [h5', hrw]
+      linarith [h1, h2a, h5, hψfix v hv]
+  have hconv : Tendsto (fun k : ℕ ↦ (a * m₀) ^ k * (Bu + 1)) atTop (𝓝 0) := by
+    have hpow := tendsto_pow_atTop_nhds_zero_of_lt_one (mul_nonneg ha0 hSm0) hrho1
+    simpa using hpow.mul_const (Bu + 1)
+  have hlim : ψ x - u x ≤ 0 := by
+    by_contra hpos
+    have hε : 0 < ψ x - u x := lt_of_not_ge hpos
+    have hev := hconv.eventually (Iio_mem_nhds hε)
+    obtain ⟨k, hk1⟩ := Filter.eventually_atTop.1 hev
+    have hkb : (a * m₀) ^ k * (Bu + 1) < ψ x - u x := hk1 k (le_refl k)
+    have hmain := main k x hx
+    linarith
+  linarith
+
 end Engine
 
 end MathFinLib.IsPoissonProcess
