@@ -286,8 +286,8 @@ theorem exists_rat_mem_Icc_close {t : ℝ} (ht : 0 ≤ t) {x : ℝ} (hx : 0 ≤ 
     · have h5 : (q : ℝ) < x + ε := lt_of_lt_of_le hq2 (min_le_right _ _)
       linarith
 
-/-- The range of the rational-time values of a continuous path is bounded by its running maximum. -/
 omit mΩ in
+/-- The range of the rational-time values of a continuous path is bounded by its running maximum. -/
 theorem runMax_bddAbove_range (hXc : ∀ ω, Continuous fun s : ℝ≥0 => X s ω) (t : ℝ≥0) (ω : Ω) :
     BddAbove (Set.range (fun q : {q : ℚ // (0:ℝ) ≤ (q:ℝ) ∧ (q:ℝ) ≤ (t:ℝ)} =>
         X (⟨(q : ℝ), q.2.1⟩ : ℝ≥0) ω)) :=
@@ -295,8 +295,8 @@ theorem runMax_bddAbove_range (hXc : ∀ ω, Continuous fun s : ℝ≥0 => X s �
     obtain ⟨q', -, rfl⟩ := hz
     exact runMax_ge_of_le (hXc ω) (by exact_mod_cast q'.2.2)⟩
 
-/-- The running maximum of a continuous path is the supremum over the rational times in `[0, t]`. -/
 omit mΩ in
+/-- The running maximum of a continuous path is the supremum over the rational times in `[0, t]`. -/
 theorem runMax_eq_iSup_rat (hXc : ∀ ω, Continuous fun s : ℝ≥0 => X s ω) (t : ℝ≥0) (ω : Ω) :
     runMax (fun s => X s ω) t
       = sSup (Set.range (fun q : {q : ℚ // (0:ℝ) ≤ (q : ℝ) ∧ (q : ℝ) ≤ (t : ℝ)} =>
