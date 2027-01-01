@@ -229,26 +229,6 @@ theorem tendsto_id_mul_gaussianPDFReal_atTop :
     Tendsto (fun x : ℝ ↦ x * gaussianPDFReal 0 1 x) atTop (𝓝 0) := by
   simpa using tendsto_pow_mul_gaussianPDFReal_atTop 1
 
-/-- The second standard-normal tail moment, obtained by differentiating `Φ(x) − xϕ(x)`. -/
-theorem integral_sq_mul_gaussianPDFReal_Ioi (a : ℝ) :
-    ∫ x in Set.Ioi a, x ^ 2 * gaussianPDFReal 0 1 x =
-      a * gaussianPDFReal 0 1 a + 1 - Phi a := by
-  have hd (x : ℝ) : HasDerivAt (fun y ↦ Phi y - y * gaussianPDFReal 0 1 y)
-      (x ^ 2 * gaussianPDFReal 0 1 x) x := by
-    convert (hasDerivAt_Phi x).sub
-      ((hasDerivAt_id x).mul (hasDerivAt_gaussianPDFReal_zero_one x)) using 1
-    · rfl
-    · simp only [id_eq]
-      ring
-  have hl : Tendsto (fun x : ℝ ↦ Phi x - x * gaussianPDFReal 0 1 x) atTop (𝓝 1) := by
-    have hPhi : Tendsto Phi atTop (𝓝 1) :=
-      cdf_gaussianReal_zero_one ▸ tendsto_cdf_atTop (gaussianReal 0 1)
-    simpa using hPhi.sub tendsto_id_mul_gaussianPDFReal_atTop
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto
-    ((hd a).continuousAt.continuousWithinAt) (fun x _ ↦ hd x)
-    integrable_sq_mul_gaussianPDFReal_volume.integrableOn hl
-  linarith [h]
-
 /-- **Standard-normal expected shortfall**: `E[(Z − z)⁺] = ϕ(z) − z·(1 − Φ(z))`.
 The positive part localizes the integral to the tail `Ioi z`, where it splits
 into the truncated first moment (`= ϕ(z)`) minus `z` times the tail mass. -/
@@ -431,6 +411,16 @@ lemma integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
   have h := integral_Ioi_of_hasDerivAt_of_tendsto hcont (fun x _ ↦ hderiv x) hint hl
   rw [integral_sub hint1 hint2, integral_gaussianPDFReal_m_Ioi] at h
   linarith
+
+/-- The second standard-normal tail moment, `∫_(a,∞) z²·ϕ(z) dz = a·ϕ(a) + 1 − Φ(a)`: the
+`m = 0` case. -/
+theorem integral_sq_mul_gaussianPDFReal_Ioi (a : ℝ) :
+    ∫ x in Set.Ioi a, x ^ 2 * gaussianPDFReal 0 1 x =
+      a * gaussianPDFReal 0 1 a + 1 - Phi a := by
+  have h := integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi 0 a
+  simp only [sub_zero, zero_sub, Phi_neg] at h
+  rw [h]
+  ring
 
 /-- The centered third partial moment of `N(m,1)`: `∫_(a,∞) (z−m)³·ϕ(m,1,z) dz
 = ((a−m)²+2)·ϕ(m,1,a)` — the third centred partial moment, by the fundamental
