@@ -398,26 +398,6 @@ lemma integrable_pow_mul_gaussianPDFReal_m_volume (m : ℝ) (j : ℕ) :
     simp [smul_eq_mul, mul_comm]
   rwa [h_eq] at h3
 
-/-- The derivative of the general-mean Gaussian density: `ϕ(m,1,·)' = −(z−m)·ϕ(m,1,z)`, the
-composition of `hasDerivAt_gaussianPDFReal_zero_one` with the shift (the un-negged sibling of
-`hasDerivAt_neg_gaussianPDFReal_at`). -/
-lemma hasDerivAt_gaussianPDFReal_m (m x : ℝ) :
-    HasDerivAt (fun z' : ℝ ↦ gaussianPDFReal m 1 z')
-      (-(x - m) * gaussianPDFReal m 1 x) x := by
-  have h1 := (hasDerivAt_gaussianPDFReal_zero_one (x - m)).comp x
-    ((hasDerivAt_id x).sub_const m)
-  rw [Function.comp_def] at h1
-  simp only [id_eq, mul_one] at h1
-  rw [show ((fun z' : ℝ ↦ gaussianPDFReal 0 1 (z' - m))
-      = fun z' : ℝ ↦ gaussianPDFReal m 1 z') from by
-      funext z'
-      rw [gaussianPDFReal_sub (x := z') (y := m) (μ := 0) (v := 1), zero_add],
-    show (-((x - m) * gaussianPDFReal 0 1 (x - m))
-        = -(x - m) * gaussianPDFReal m 1 x) from by
-      rw [gaussianPDFReal_sub (x := x) (y := m) (μ := 0) (v := 1), zero_add]
-      ring] at h1
-  exact h1
-
 /-- `(z − m)^j · ϕ(m,1,z)` vanishes at `+∞`: the shift of the standard-normal boundary fact. -/
 lemma tendsto_sub_id_pow_mul_gaussianPDFReal_m_atTop (m : ℝ) (j : ℕ) :
     Tendsto (fun z : ℝ ↦ (z - m) ^ j * gaussianPDFReal m 1 z) atTop (𝓝 0) := by
@@ -480,7 +460,9 @@ lemma integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
       HasDerivAt (fun z' : ℝ ↦ -((z' - m) * gaussianPDFReal m 1 z'))
         ((x - m) ^ 2 * gaussianPDFReal m 1 x - gaussianPDFReal m 1 x) x := by
     intro x
-    have h := ((hasDerivAt_id x).sub_const m).mul (hasDerivAt_gaussianPDFReal_m m x)
+    have h := ((hasDerivAt_id x).sub_const m).mul (show HasDerivAt (fun z' ↦ gaussianPDFReal m 1 z')
+        (-(x - m) * gaussianPDFReal m 1 x) x by
+      simpa only [neg_neg, neg_mul] using (hasDerivAt_neg_gaussianPDFReal_at m x).fun_neg)
     simp only [id_eq] at h
     rw [show ((fun z' : ℝ ↦ z' - m) * (fun z' : ℝ ↦ gaussianPDFReal m 1 z')
         = fun z' : ℝ ↦ (z' - m) * gaussianPDFReal m 1 z') from by
@@ -559,7 +541,9 @@ lemma integral_sub_id_cube_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
           funext z'; simp only [Pi.mul_apply]; ring,
         show (1 * (x - m) + (x - m) * 1) = 2 * (x - m) from by ring] at h
       exact h
-    have h := hsq.mul (hasDerivAt_gaussianPDFReal_m m x)
+    have h := hsq.mul (show HasDerivAt (fun z' ↦ gaussianPDFReal m 1 z')
+        (-(x - m) * gaussianPDFReal m 1 x) x by
+      simpa only [neg_neg, neg_mul] using (hasDerivAt_neg_gaussianPDFReal_at m x).fun_neg)
     rw [show ((fun z' : ℝ ↦ (z' - m) ^ 2) * (fun z' : ℝ ↦ gaussianPDFReal m 1 z')
         = fun z' : ℝ ↦ (z' - m) ^ 2 * gaussianPDFReal m 1 z') from by
         funext z'; simp only [Pi.mul_apply],
@@ -653,7 +637,9 @@ lemma integral_sub_id_pow_four_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
         show (1 * ((x - m) * (x - m)) + (x - m) * (1 * (x - m) + (x - m) * 1))
           = 3 * (x - m) ^ 2 from by ring] at h
       exact h
-    have h := hcu.mul (hasDerivAt_gaussianPDFReal_m m x)
+    have h := hcu.mul (show HasDerivAt (fun z' ↦ gaussianPDFReal m 1 z')
+        (-(x - m) * gaussianPDFReal m 1 x) x by
+      simpa only [neg_neg, neg_mul] using (hasDerivAt_neg_gaussianPDFReal_at m x).fun_neg)
     rw [show ((fun z' : ℝ ↦ (z' - m) ^ 3) * (fun z' : ℝ ↦ gaussianPDFReal m 1 z')
         = fun z' : ℝ ↦ (z' - m) ^ 3 * gaussianPDFReal m 1 z') from by
         funext z'; simp only [Pi.mul_apply],

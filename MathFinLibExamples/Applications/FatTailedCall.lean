@@ -21,7 +21,7 @@ assumption about the log-return, not a consequence of any price dynamics.
 
 ## References
 
-* [Duan, Gauthier, Sasseville and Simonato (2006)][DuanGauthierSassevilleSimonato2006]
+* [Duan, Gauthier, Simonato and Sasseville (2006)][DuanGauthierSimonatoSasseville2006]
 
 ## Tags
 

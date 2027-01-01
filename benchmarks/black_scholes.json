@@ -3771,7 +3771,7 @@
         "reference": "Duan, Gauthier, Sasseville and Simonato, Approximating the GJR-GARCH and EGARCH option pricing models analytically, Section 2.2 (read from the 2004 working paper)",
         "citations": [
           {
-            "key": "DuanGauthierSassevilleSimonato2006",
+            "key": "DuanGauthierSimonatoSasseville2006",
             "locator": "§2.2, eqs (9)-(15) of the 2004 working paper"
           }
         ],

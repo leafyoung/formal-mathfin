@@ -8,6 +8,7 @@ module
 public import MathFinLib.Probability.Gaussian.GaussianPartialMoments
 public import MathFinLib.Probability.Brownian.SDE.OUSpectral
 public import MathFinLib.Models.BlackScholes.Call
+public import MathFinLib.Models.BlackScholes.PDE
 public import MathFinLib.Pricing.RevealedMarket
 public import MathFinLib.Probability.Brownian.SDE.OUHermiteBasis
 
@@ -50,16 +51,18 @@ the discounted price to have mean `S₀`.
 * `integral_edgeworthDensity_eq_one`, `integral_id_mul_edgeworthDensity`,
   `integral_sq_mul_edgeworthDensity`, `integral_cube_mul_edgeworthDensity`,
   `integral_pow_four_mul_edgeworthDensity` — the density's moments `1, 0, 1, κ₃, κ₄`.
+* `edgeworthWeight_eq` — the weight as an explicit quartic.
 * `edgeworthCallIntegral_eq` — the exact three-term decomposition.
-* `edgeworthMeanCondition_iff` — the discounted price has mean `S₀` exactly when
+* `edgeworthCallBase_eq_bsCallFormula` — the base term is a Black-Scholes call.
+* `integral_discounted_edgeworthTerminal` — the mean of the discounted price.
+* `edgeworthMeanCondition_iff` — that mean is `S₀` exactly when
   `e^{δσ}·(1 + κ₃σ³/6 + (κ₄−3)σ⁴/24) = 1`.
 * `exists_isStockPriceModel_price_eq_edgeworthCallIntegral` — where the weight is nonnegative and
-  the
-  mean condition holds, a stock-price market whose call price is the integral above.
+  the mean condition holds, a stock-price market whose call price is the integral above.
 
 ## References
 
-* [Duan, Gauthier, Sasseville and Simonato (2006)][DuanGauthierSassevilleSimonato2006]: the
+* [Duan, Gauthier, Simonato and Sasseville (2006)][DuanGauthierSimonatoSasseville2006]: the
   three-term formula. The statements here were read from the 3 February 2004 working-paper
   version, §2.2, equations (9) to (15); the published version was not consulted. That version
   prints `−σ²Φ(d̃)` in equation (11). The integral gives `+σ²Φ(d̃)`, which is what is proved here.
@@ -135,10 +138,26 @@ noncomputable def edgeworthCallKurtTerm (S_0 K μ σ r T : ℝ) : ℝ :=
         * gaussianPDFReal 0 1 (edgeworthDtilde S_0 K μ σ)
       + σ ^ 3 * Phi (edgeworthDtilde S_0 K μ σ)))
 
+/-- For `T > 0` the base term is the Black-Scholes call at spot `S₀·e^{δσ}` and volatility
+`σ/√T`. -/
+theorem edgeworthCallBase_eq_bsCallFormula {μ r T : ℝ} (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ)
+    (hT : 0 < T) :
+    edgeworthCallBase S_0 K μ σ r T
+      = bsCallFormula K r (σ / √T) (S_0 * Real.exp (edgeworthDelta μ r σ T * σ)) T := by
+  have hsT : √T ≠ 0 := (Real.sqrt_pos.2 hT).ne'
+  have hd1 : bsd1 (S_0 * Real.exp (edgeworthDelta μ r σ T * σ)) K r (σ / √T) T
+      = edgeworthDtilde S_0 K μ σ := by
+    rw [bsd1, edgeworthDtilde, edgeworthDelta, div_mul_cancel₀ _ hσ.ne', div_mul_cancel₀ _ hsT,
+      mul_div_right_comm S_0, Real.log_mul (div_pos hS_0 hK).ne' (Real.exp_pos _).ne',
+      Real.log_exp, div_pow, Real.sq_sqrt hT.le]
+    field_simp
+    ring
+  rw [bsCallFormula, bsd2, hd1, div_mul_cancel₀ _ hsT, edgeworthCallBase, neg_mul]
+
 /-! ### Elementary conversions -/
 
-/-- The Hermite evaluation forms the weight is built on: `He₃(z) = z³ − 3z` and
-`He₄(z) = z⁴ − 6z² + 3` (from `hermiteReal_three`, `hermiteReal_four`). -/
+/-! The Hermite evaluation forms the weight is built on. -/
+
 private lemma eval_hermiteReal_three (z : ℝ) :
     Polynomial.eval z (OUSpectral.hermiteReal 3) = z ^ 3 - 3 * z := by
   rw [OUSpectral.hermiteReal_three]
@@ -158,36 +177,29 @@ lemma edgeworthWeight_eq (k3 k4 z : ℝ) :
       = 1 + k3 / 6 * (z ^ 3 - 3 * z) + (k4 - 3) / 24 * (z ^ 4 - 6 * z ^ 2 + 3) := by
   rw [edgeworthWeight, eval_hermiteReal_three, eval_hermiteReal_four]
 
+/-! The payoff at `μ + σz` is the Black-Scholes terminal price at rate `μ + σ²/2` and maturity
+one, whose `d₁` is `d̃`. -/
+
+private lemma bsd1_eq_edgeworthDtilde (μ : ℝ) :
+    bsd1 S_0 K (μ + σ ^ 2 / 2) σ 1 = edgeworthDtilde S_0 K μ σ := by
+  unfold bsd1 edgeworthDtilde
+  rw [Real.sqrt_one, mul_one]
+  ring
+
+private lemma bsd2_eq_edgeworthDtilde_sub (μ : ℝ) :
+    bsd2 S_0 K (μ + σ ^ 2 / 2) σ 1 = edgeworthDtilde S_0 K μ σ - σ := by
+  rw [bsd2, bsd1_eq_edgeworthDtilde, Real.sqrt_one, mul_one]
+
+private lemma bsTerminal_eq_exp (μ z : ℝ) :
+    bsTerminal S_0 (μ + σ ^ 2 / 2) σ 1 z = S_0 * Real.exp (μ + σ * z) := by
+  rw [bsTerminal, Real.sqrt_one]
+  ring_nf
+
 /-- The exercise threshold is the shifted moneyness: `S₀·e^{μ+σz} > K ↔ z > σ − d̃`. -/
 private lemma terminal_gt_K_iff {S_0 K μ σ z : ℝ} (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) :
     S_0 * Real.exp (μ + σ * z) > K ↔ z > σ - edgeworthDtilde S_0 K μ σ := by
-  have h_KS_pos : 0 < K / S_0 := div_pos hK hS_0
-  have h_core : S_0 * Real.exp (μ + σ * z) > K ↔ Real.log (K / S_0) < μ + σ * z := by
-    rw [gt_iff_lt, mul_comm, ← div_lt_iff₀ hS_0]
-    exact (Real.log_lt_iff_lt_exp h_KS_pos).symm
-  have hlogneg : Real.log (K / S_0) = -Real.log (S_0 / K) := by
-    rw [Real.log_div hK.ne' hS_0.ne', Real.log_div hS_0.ne' hK.ne']; ring
-  have hshift : σ - edgeworthDtilde S_0 K μ σ = (Real.log (K / S_0) - μ) / σ := by
-    rw [edgeworthDtilde]
-    apply mul_left_cancel₀ hσ.ne'
-    rw [mul_sub, mul_div_cancel₀ (Real.log (S_0 / K) + μ + σ ^ 2) hσ.ne',
-      show σ * ((Real.log (K / S_0) - μ) / σ) = Real.log (K / S_0) - μ from
-      mul_div_cancel₀ (Real.log (K / S_0) - μ) hσ.ne']
-    rw [hlogneg]
-    ring
-  constructor
-  · intro h
-    rw [h_core] at h
-    have h1 : (Real.log (K / S_0) - μ) / σ < z := by
-      rw [div_lt_iff₀ hσ]; linarith
-    rw [hshift]
-    exact h1
-  · intro h
-    rw [hshift] at h
-    have h2 : (Real.log (K / S_0) - μ) / σ < z := h
-    rw [div_lt_iff₀ hσ] at h2
-    rw [h_core]
-    linarith
+  rw [← bsTerminal_eq_exp, bsTerminal_gt_K_iff hS_0 hK hσ one_pos, bsd2_eq_edgeworthDtilde_sub,
+    neg_sub]
 
 /-- The call payoff is the payoff function cut to the exercise ray `z > σ − d̃`. -/
 private lemma max_payoff_eq_indicator' {S_0 K μ σ z : ℝ} (hS_0 : 0 < S_0) (hK : 0 < K)
@@ -207,41 +219,17 @@ private lemma max_payoff_eq_indicator' {S_0 K μ σ z : ℝ} (hS_0 : 0 < S_0) (h
       exact h ((terminal_gt_K_iff hS_0 hK hσ).mp (not_le.mp hcontra))
     exact max_eq_right (sub_nonpos.mpr hST_le)
 
-/-! ### Integrability and the base integral -/
+/-! ### The base integral -/
 
-/-- The strike-weight conversion `K·ϕ(d̃ − σ) = S₀·e^{μ+σ²/2}·ϕ(d̃)`: the exponential factor
-`e^{σ·d̃} = (S₀/K)·e^{μ+σ²}` from the definition of `d̃` absorbs the strike, and is what makes
-the strike piece of every correction integral collapse into the asset piece. -/
+/-- `K·ϕ(d̃ − σ) = S₀·e^{μ+σ²/2}·ϕ(d̃)`: `bs_identity`, which makes the strike piece of every
+correction integral collapse into the asset piece. -/
 private lemma strike_pdf_convert (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ : ℝ) :
     K * gaussianPDFReal 0 1 (edgeworthDtilde S_0 K μ σ - σ)
       = S_0 * Real.exp (μ + σ ^ 2 / 2) * gaussianPDFReal 0 1 (edgeworthDtilde S_0 K μ σ) := by
-  set d := edgeworthDtilde S_0 K μ σ with hd
-  have hexp : Real.exp (σ * d) = S_0 / K * Real.exp (μ + σ ^ 2) := by
-    rw [hd, edgeworthDtilde]
-    rw [show σ * ((Real.log (S_0 / K) + μ + σ ^ 2) / σ)
-        = Real.log (S_0 / K) + μ + σ ^ 2 from by
-        rw [mul_div_cancel₀ (Real.log (S_0 / K) + μ + σ ^ 2) hσ.ne']]
-    rw [Real.exp_add, Real.exp_add, Real.exp_log (div_pos hS_0 hK), Real.exp_add]
-    ring
-  have hsplit : Real.exp (-(d - σ) ^ 2 / 2)
-      = Real.exp (-(d ^ 2) / 2) * Real.exp (σ * d - σ ^ 2 / 2) := by
-    rw [← Real.exp_add]
-    congr 1
-    ring
-  have h1 : K * Real.exp (σ * d) = S_0 * Real.exp (μ + σ ^ 2) := by
-    rw [hexp, ← mul_assoc, mul_div_cancel₀ S_0 hK.ne']
-  have hKexp : K * Real.exp (σ * d - σ ^ 2 / 2) = S_0 * Real.exp (μ + σ ^ 2 / 2) := by
-    rw [show (σ * d - σ ^ 2 / 2) = σ * d + -(σ ^ 2 / 2) from by ring, Real.exp_add,
-      ← mul_assoc, h1, mul_assoc, ← Real.exp_add]
-    congr 1
-    ring_nf
-  unfold gaussianPDFReal
-  simp only [NNReal.coe_one, mul_one, sub_zero]
-  calc K * ((Real.sqrt (2 * π))⁻¹ * rexp (-(d - σ) ^ 2 / 2))
-      = (K * rexp (σ * d - σ ^ 2 / 2)) * ((Real.sqrt (2 * π))⁻¹ * rexp (-(d ^ 2) / 2)) := by
-        rw [hsplit]; ring
-    _ = S_0 * rexp (μ + σ ^ 2 / 2) * ((Real.sqrt (2 * π))⁻¹ * rexp (-(d ^ 2) / 2)) := by
-        rw [hKexp]
+  have h := bs_identity (r := μ + σ ^ 2 / 2) hS_0 hK hσ one_pos
+  rw [bsd1_eq_edgeworthDtilde, bsd2_eq_edgeworthDtilde_sub, mul_one] at h
+  rw [mul_right_comm, h, mul_right_comm, mul_assoc K, ← Real.exp_add, neg_add_cancel, Real.exp_zero,
+    mul_one]
 
 /-- The base piece of the decomposition: the payoff integrated against the plain standard-normal
 density is the Black-Scholes call at rate `μ + σ²/2` and maturity one — `bs_call_formula` at the
@@ -250,17 +238,8 @@ private lemma baseIntegral_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ :
     ∫ z : ℝ, max (S_0 * Real.exp (μ + σ * z) - K) 0 * gaussianPDFReal 0 1 z
       = S_0 * Real.exp (μ + σ ^ 2 / 2) * Phi (edgeworthDtilde S_0 K μ σ)
         - K * Phi (edgeworthDtilde S_0 K μ σ - σ) := by
-  have hd1 : bsd1 S_0 K (μ + σ ^ 2 / 2) σ 1 = edgeworthDtilde S_0 K μ σ := by
-    unfold bsd1 edgeworthDtilde
-    rw [Real.sqrt_one, mul_one]
-    ring
-  have hd2 : bsd2 S_0 K (μ + σ ^ 2 / 2) σ 1 = edgeworthDtilde S_0 K μ σ - σ := by
-    rw [bsd2, hd1]
-    rw [show σ * Real.sqrt (1 : ℝ) = σ from by rw [Real.sqrt_one, mul_one]]
-  have hterm : bsTerminal S_0 (μ + σ ^ 2 / 2) σ 1 = fun z : ℝ ↦ S_0 * Real.exp (μ + σ * z) := by
-    funext z
-    rw [bsTerminal, show ((μ + σ ^ 2 / 2 - σ ^ 2 / 2) * 1 + σ * Real.sqrt 1 * z)
-        = μ + σ * z from by rw [Real.sqrt_one]; ring]
+  have hterm : bsTerminal S_0 (μ + σ ^ 2 / 2) σ 1 = fun z : ℝ ↦ S_0 * Real.exp (μ + σ * z) :=
+    funext (bsTerminal_eq_exp μ)
   have h := bs_call_formula (Q := gaussianReal 0 1) (S_0 := S_0) (K := K)
     (r := μ + σ ^ 2 / 2) (σ := σ) (T := 1) (Z := fun z : ℝ ↦ z)
     ⟨⟨hS_0, hσ, one_pos, HasLaw.id⟩, hK⟩
@@ -268,7 +247,7 @@ private lemma baseIntegral_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ :
   simp only [mul_one] at h
   rw [integral_gaussianReal_eq_integral_smul (μ := 0) (v := 1) one_ne_zero] at h
   simp only [smul_eq_mul] at h
-  rw [hd1, hd2] at h
+  rw [bsd1_eq_edgeworthDtilde, bsd2_eq_edgeworthDtilde_sub] at h
   have hfun : (fun z : ℝ ↦ gaussianPDFReal 0 1 z * (Real.exp (-(μ + σ ^ 2 / 2))
         * max (S_0 * Real.exp (μ + σ * z) - K) 0))
       = fun z : ℝ ↦ Real.exp (-(μ + σ ^ 2 / 2))
@@ -290,8 +269,6 @@ private lemma baseIntegral_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ :
           - K * Phi (edgeworthDtilde S_0 K μ σ - σ) := by
         rw [mul_sub]
         simp only [mul_assoc, mul_left_comm, mul_comm, hA0, mul_one]
-
-/-! ### Standard-normal partial moments of the Hermite polynomials -/
 
 /-! ### Completion-of-square weighted partial moments -/
 
