@@ -7189,9 +7189,9 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.dynamicSuperhedgingPrice_isLUB_emmPriceRange
 
-/-- info: 'MathFinLib.edgeworthCallPrice_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathFinLib.edgeworthCallIntegral_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.edgeworthCallPrice_eq
+#print axioms MathFinLib.edgeworthCallIntegral_eq
 
 /-- info: 'MathFinLib.effNotionalIR_eq_sqrt_variance' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -7705,9 +7705,9 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exists_isSnellEnvelope_of_memLp_supUpTo
 
-/-- info: 'MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallPrice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallIntegral' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallPrice
+#print axioms MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallIntegral
 
 /-- info: 'MathFinLib.exists_isTransportPlan_compProd_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
