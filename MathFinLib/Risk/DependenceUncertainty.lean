@@ -5,7 +5,7 @@ Authors: Raphael Coelho, Yang Ye
 -/
 module
 
-public import MathFinLib.Probability.Dependence.Copula
+public import MathFinLib.Probability.Dependence.Sklar
 public import MathFinLib.Probability.Gaussian.NormalQuantile
 public import MathFinLib.Risk.ExpectedShortfall
 
@@ -210,15 +210,12 @@ theorem valueAtRisk_quantile_sum {ι : Type*} (μ : ι → Measure ℝ) [∀ i, 
 
 /-- **The comonotone coupling through the copula**: the comonotonicity copula `M`, pushed through
 the quantile functions of the margins, is the law of `(q_{μ i}(U))ᵢ`. -/
-lemma map_comonotoneCopula_quantile_pi {ι : Type*} [Countable ι] (μ : ι → Measure ℝ) :
+lemma map_comonotoneCopula_quantile_pi {ι : Type*} [Finite ι] (μ : ι → Measure ℝ)
+    [∀ i, IsProbabilityMeasure (μ i)] :
     (comonotoneCopula ι).map (fun v i ↦ quantile (μ i) (v i)) =
-      (volume.restrict (Ioo 0 1)).map fun u i ↦ quantile (μ i) u := by
-  have hq : AEMeasurable (fun v i ↦ quantile (μ i) (v i)) (comonotoneCopula ι) :=
-    AEMeasurable.of_eval fun i ↦ AEMeasurable.comp_measurable
-      (g := quantile (μ i)) (f := fun v : ι → ℝ ↦ v i)
-      (by rw [isCopula_comonotoneCopula.map_eval i]; exact aemeasurable_quantile)
-      (measurable_pi_apply i)
-  exact AEMeasurable.map_map_of_aemeasurable hq (by fun_prop)
+      (volume.restrict (Ioo 0 1)).map fun u i ↦ quantile (μ i) u :=
+  AEMeasurable.map_map_of_aemeasurable (aemeasurable_quantile_coord μ isCopula_comonotoneCopula)
+    (by fun_prop)
 
 /-- **Expected shortfall adds up under the comonotone coupling**: when the comonotonicity copula is
 pushed through the quantile functions of integrable margins `μ i`, the expected shortfall of the sum
@@ -255,14 +252,14 @@ theorem isGreatest_expectedShortfall_sum {ι : Type*} [Fintype ι] (μ : ι → 
     IsGreatest {r | ∃ π : Measure (ι → ℝ), IsProbabilityMeasure π ∧
         (∀ i, π.map (fun x ↦ x i) = μ i) ∧ expectedShortfall (fun x ↦ ∑ i, x i) π α = r}
       (∑ i, expectedShortfall id (μ i) α) := by
-  have hq : AEMeasurable (fun u i ↦ quantile (μ i) u) (volume.restrict (Ioo 0 1)) :=
-    AEMeasurable.of_eval fun i ↦ aemeasurable_quantile
+  have hM := isCopula_comonotoneCopula (ι := ι)
   constructor
-  · refine ⟨_, ?_, fun i ↦ ?_, expectedShortfall_sum_map_comonotoneCopula μ hμ hα⟩ <;>
-      rw [map_comonotoneCopula_quantile_pi]
+  · have := hM.isProbabilityMeasure
+    refine ⟨_, ?_, fun i ↦ ?_, expectedShortfall_sum_map_comonotoneCopula μ hμ hα⟩
     · infer_instance
-    · rw [AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply i).aemeasurable hq]
-      exact (hasLaw_quantile (μ i)).map_eq
+    · rw [AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply i).aemeasurable
+        (aemeasurable_quantile_coord μ hM)]
+      exact (hasLaw_quantile_coord μ hM i).map_eq
   · rintro r ⟨π, _, hm, rfl⟩
     have hint (i : ι) : Integrable (fun x : ι → ℝ ↦ x i) π :=
       (hm i ▸ hμ i).comp_aemeasurable (measurable_pi_apply i).aemeasurable
