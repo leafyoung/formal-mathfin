@@ -756,4 +756,85 @@ theorem hasLineDerivAt_value_ww (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 
     field_simp
     ring
 
+/-- The mixed line derivative: the wealth coefficient varies in the price-of-risk direction. -/
+theorem hasLineDerivAt_value_wx {T : ℝ≥0} (p : ℝ × (Fin 2 → ℝ)) :
+    HasLineDerivAt ℝ (valueW κ θ ξ ρ γ r T) (valueWX κ θ ξ ρ γ r T p) p (0, Pi.single 1 1) := by
+  have hx := hasDerivAt_slice_x (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (γ := γ) (r := r)
+    (τ := ((T : ℝ) - p.1)) p.2
+  simp only [HasLineDerivAt, valueW]
+  refine (((hx.const_mul (1 - γ)).div_const (p.2 0)).congr_of_eventuallyEq
+    (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)).congr_deriv ?_
+  · have hdens : p.2 0 + s * ((Pi.single (1 : Fin 2) 1 : Fin 2 → ℝ) 0) = p.2 0 := by
+      simp
+    have hvecx : p.2 + s • Pi.single (1 : Fin 2) 1 = Function.update p.2 1 (p.2 1 + s) := by
+      funext i
+      fin_cases i <;> simp [Function.update]
+    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_zero,
+      add_zero, Pi.add_apply, Pi.smul_apply]
+    rw [hdens, hvecx]
+  · rw [valueWX, valueW]
+    ring
+
+/-- The mixed line derivative: the price-of-risk coefficient varies in the wealth direction. -/
+theorem hasLineDerivAt_value_xw (hγ : 1 < γ) {T : ℝ≥0} (p : ℝ × (Fin 2 → ℝ))
+    (hy0 : 0 < p.2 0) :
+    HasLineDerivAt ℝ (valueX κ θ ξ ρ γ r T) (valueWX κ θ ξ ρ γ r T p) p (0, Pi.single 0 1) := by
+  have hw := hasDerivAt_slice_w (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (r := r)
+    (τ := ((T : ℝ) - p.1)) hγ p.2 hy0
+  have hz : 0 < p.2 0 * Real.exp (r * ((T : ℝ) - p.1)) := mul_pos hy0 (Real.exp_pos _)
+  have hc := hw.mul_const (kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1)
+    + kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1) * p.2 1)
+  simp only [HasLineDerivAt, valueX]
+  refine (hc.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)).congr_deriv ?_
+  · have hdensx : p.2 1 + s * ((Pi.single (0 : Fin 2) 1 : Fin 2 → ℝ) 1) = p.2 1 := by
+      simp
+    have hvec : p.2 + s • Pi.single (0 : Fin 2) 1 = Function.update p.2 0 (p.2 0 + s) := by
+      funext i
+      fin_cases i <;> simp [Function.update]
+    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_zero,
+      add_zero, Pi.add_apply, Pi.smul_apply]
+    rw [hdensx, hvec]
+  · rw [valueWX, valueW, valueSlice, rpow_marginal_e hγ.ne' hz hy0.ne'
+      (show Real.exp (r * ((T : ℝ) - p.1))
+        = (p.2 0 * Real.exp (r * ((T : ℝ) - p.1))) / p.2 0 from by field_simp)]
+    ring
+
+/-- The second line derivative in the price-of-risk direction: the product of the slice and
+the affine coefficient, both shifting with the state. -/
+theorem hasLineDerivAt_value_xx {T : ℝ≥0} (p : ℝ × (Fin 2 → ℝ)) :
+    HasLineDerivAt ℝ (valueX κ θ ξ ρ γ r T) (valueXX κ θ ξ ρ γ r T p) p (0, Pi.single 1 1) := by
+  have hx := hasDerivAt_slice_x (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (γ := γ) (r := r)
+    (τ := ((T : ℝ) - p.1)) p.2
+  have h1 : HasDerivAt (fun s : ℝ ↦ p.2 1 + s) 1 0 := by
+    refine ((hasDerivAt_id' 0).add_const (p.2 1)).congr_of_eventuallyEq ?_
+    exact Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ add_comm (p.2 1) s
+  have hB : HasDerivAt (fun s : ℝ ↦ kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1)
+      + kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1) * (p.2 1 + s))
+      (kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1)) 0 := by
+    refine (((hasDerivAt_const 0 (kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1))).add
+      (h1.const_mul (kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1)))).congr_of_eventuallyEq
+      (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ rfl)).congr_deriv (by ring)
+  have hprod := hx.mul hB
+  simp only [HasLineDerivAt, valueX]
+  refine (hprod.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)).congr_deriv ?_
+  · have hdensx : p.2 1 + s * ((Pi.single (1 : Fin 2) 1 : Fin 2 → ℝ) 1) = p.2 1 + s := by
+      simp
+    have hvecx : p.2 + s • Pi.single (1 : Fin 2) 1 = Function.update p.2 1 (p.2 1 + s) := by
+      funext i
+      fin_cases i <;> simp [Function.update]
+    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_zero,
+      add_zero, Pi.add_apply, Pi.smul_apply, Pi.mul_apply]
+    rw [hdensx, hvecx]
+  · have hupd1 : valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) (Function.update p.2 1 (p.2 1))
+      = valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 := by
+      simp [valueSlice]
+    show (valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 * (kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1)
+        + kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1) * p.2 1)
+        * (kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1) + kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1)
+          * (p.2 1 + 0))
+      + valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) (Function.update p.2 1 (p.2 1 + 0))
+        * kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1)) = valueXX κ θ ξ ρ γ r T p
+    rw [add_zero, hupd1, valueXX, valueSlice]
+    ring
+
 end MathFinLib.KimOmbergPortfolio
