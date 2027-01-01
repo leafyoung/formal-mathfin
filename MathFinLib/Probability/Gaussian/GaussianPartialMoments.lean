@@ -355,7 +355,7 @@ theorem gaussian_put_formula {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measur
   rw [hfun]
   exact hcall
 
-/-! ### Centered partial moments of a general Gaussian law -/
+/-! ### Centered partial moments of `N(m, 1)` -/
 
 /-- `x^j · ϕ(0,1,x)` vanishes at `+∞` for every fixed power `j`: the Gaussian decay dominates
 any polynomial. The boundary term of every higher partial moment (the general-power sibling of
@@ -482,7 +482,7 @@ lemma integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
   linarith
 
 /-- The centered third partial moment of `N(m,1)`: `∫_(a,∞) (z−m)³·ϕ(m,1,z) dz
-= ((a−m)²+2)·ϕ(m,1,a)` — the third moment of the truncated shifted law, by the fundamental
+= ((a−m)²+2)·ϕ(m,1,a)` — the third centred partial moment, by the fundamental
 theorem of calculus with antiderivative `z ↦ −(z−m)²·ϕ(m,1,z)`. -/
 lemma integral_sub_id_cube_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
     ∫ z in Set.Ioi a, (z - m) ^ 3 * gaussianPDFReal m 1 z
@@ -572,7 +572,7 @@ lemma integral_sub_id_cube_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
   linarith
 
 /-- The centered fourth partial moment of `N(m,1)`: `∫_(a,∞) (z−m)⁴·ϕ(m,1,z) dz
-= ((a−m)³+3(a−m))·ϕ(m,1,a) + 3·Φ(m−a)` — the fourth moment of the truncated shifted law,
+= ((a−m)³+3(a−m))·ϕ(m,1,a) + 3·Φ(m−a)` — the fourth centred partial moment,
 by the fundamental theorem of calculus with antiderivative `z ↦ −(z−m)³·ϕ(m,1,z)`. -/
 lemma integral_sub_id_pow_four_mul_gaussianPDFReal_m_Ioi (m a : ℝ) :
     ∫ z in Set.Ioi a, (z - m) ^ 4 * gaussianPDFReal m 1 z
