@@ -140,3 +140,119 @@ theorem runMax_mono (hxc : Continuous x) {s t : ℝ≥0} (hst : s ≤ t) : runMa
   obtain ⟨u, hu, hmaxu, _⟩ := runMax_eq_of_continuous hxc s
   rw [← hmaxu]
   exact runMax_ge_of_le hxc (hu.trans hst)
+
+/-! ### The drawdown transform -/
+
+/-- The drawdown constraint on a path: the value stays above `α` times its running maximum on
+`[0, T]`. -/
+def IsDrawdownConstrained (α : ℝ) (x : ℝ≥0 → ℝ) (T : ℝ≥0) : Prop :=
+  ∀ t ≤ T, α * runMax x t ≤ x t
+
+/-- The Grossman-Zhou transform of a drawdown-constrained path: the cushion `x - α·max` scaled by
+the power `α/(1-α)` of the running maximum. -/
+def drawdownTransform (α : ℝ) (x : ℝ≥0 → ℝ) (t : ℝ≥0) : ℝ :=
+  (x t - α * runMax x t) * runMax x t ^ (α / (1 - α)) / (1 - α)
+
+/-- For a nonnegative running maximum, the power identity behind the transform:
+`m ^ (α/(1-α)) * m = m ^ (1/(1-α))`. -/
+theorem runMax_rpow_mul_self {m : ℝ} (hm : 0 ≤ m) {α : ℝ} (hα1 : α < 1) :
+    m ^ (α / (1 - α)) * m = m ^ (1 / (1 - α)) := by
+  have hr2 : (1 / (1 - α):ℝ) ≠ 0 := by positivity
+  rcases eq_or_lt_of_le hm with rfl | hm0
+  · rw [mul_zero, Real.zero_rpow hr2]
+  · have hexp : α / (1 - α) + 1 = 1 / (1 - α) := by field_simp; ring
+    rw [← hexp, Real.rpow_add hm0, Real.rpow_one]
+
+/-- The transform of a drawdown-constrained nonnegative path is at most the power `1/(1-α)` of its
+running maximum. -/
+theorem drawdownTransform_le (hxc : Continuous x) {α : ℝ} (hα1 : α < 1) {T : ℝ≥0}
+    (hx0 : ∀ s ≤ T, 0 ≤ x s) {t : ℝ≥0} (ht : t ≤ T) :
+    drawdownTransform α x t ≤ runMax x t ^ (1 / (1 - α)) := by
+  have hM0 : 0 ≤ runMax x t := le_trans (hx0 t ht) (runMax_ge_self hxc t)
+  have hcushion : x t - α * runMax x t ≤ (1 - α) * runMax x t := by
+    calc x t - α * runMax x t
+        ≤ runMax x t - α * runMax x t := sub_le_sub_right (runMax_ge_self hxc t) _
+      _ = (1 - α) * runMax x t := by ring
+  have hpos : 0 < 1 - α := by linarith
+  have hrpow0 : 0 ≤ runMax x t ^ (α / (1 - α)) := Real.rpow_nonneg hM0 _
+  have hquo : 0 ≤ runMax x t ^ (α / (1 - α)) / (1 - α) :=
+    div_nonneg hrpow0 (le_of_lt hpos)
+  calc drawdownTransform α x t
+      = (x t - α * runMax x t) * (runMax x t ^ (α / (1 - α)) / (1 - α)) := by
+        rw [drawdownTransform, mul_div_assoc]
+    _ ≤ (1 - α) * runMax x t * (runMax x t ^ (α / (1 - α)) / (1 - α)) :=
+        mul_le_mul_of_nonneg_right hcushion hquo
+    _ = runMax x t ^ (α / (1 - α)) * runMax x t := by field_simp
+    _ = runMax x t ^ (1 / (1 - α)) := runMax_rpow_mul_self hM0 hα1
+
+/-- The running maximum of the transform of a drawdown-constrained nonnegative path is the power
+`1/(1-α)` of the running maximum of the path. -/
+theorem runMax_drawdownTransform_eq (hxc : Continuous x) {α : ℝ} (hα1 : α < 1) {T : ℝ≥0}
+    (hx0 : ∀ s ≤ T, 0 ≤ x s) {t : ℝ≥0} (ht : t ≤ T) :
+    runMax (drawdownTransform α x) t = runMax x t ^ (1 / (1 - α)) := by
+  have hM0 : 0 ≤ runMax x t := le_trans (hx0 t ht) (runMax_ge_self hxc t)
+  have hpos1 : (0:ℝ) < 1 / (1 - α) := by positivity
+  have hle : runMax (drawdownTransform α x) t ≤ runMax x t ^ (1 / (1 - α)) :=
+    runMax_le_of_forall_le (t := t) fun s hs => by
+      refine le_trans (drawdownTransform_le hxc hα1 hx0 (t := s) (ht := hs.trans ht)) ?_
+      exact Real.rpow_le_rpow
+        (le_trans (hx0 s (hs.trans ht)) (runMax_ge_self hxc s))
+        (runMax_mono hxc hs) hpos1.le
+  have hge : runMax x t ^ (1 / (1 - α)) ≤ runMax (drawdownTransform α x) t := by
+    obtain ⟨u, hu, hmaxu, _⟩ := runMax_eq_of_continuous hxc t
+    have huM : runMax x u = runMax x t := by
+      have h3 := runMax_ge_self hxc u
+      rw [hmaxu] at h3
+      exact le_antisymm (runMax_mono hxc hu) h3
+    have hrecord : drawdownTransform α x u = runMax x t ^ (1 / (1 - α)) := by
+      rw [drawdownTransform, huM, hmaxu]
+      have : (runMax x t - α * runMax x t) * runMax x t ^ (α / (1 - α))
+          / (1 - α) = runMax x t ^ (α / (1 - α)) * runMax x t := by field_simp
+      rw [this]
+      exact runMax_rpow_mul_self hM0 hα1
+    have hbdd : BddAbove (drawdownTransform α x '' Set.Iic t) :=
+      ⟨runMax x t ^ (1 / (1 - α)), fun z hz => by
+        obtain ⟨s, hs, rfl⟩ := hz
+        refine le_trans (drawdownTransform_le hxc hα1 hx0 (t := s) (ht := hs.trans ht)) ?_
+        exact Real.rpow_le_rpow
+          (le_trans (hx0 s (hs.trans ht)) (runMax_ge_self hxc s))
+          (runMax_mono hxc hs) hpos1.le⟩
+    exact le_csSup hbdd ⟨u, hu, hrecord⟩
+  exact le_antisymm hle hge
+
+/-! ### The moment sandwich -/
+
+/-- The exponent identity: the running maximum of the path to the power `p` equals the running
+maximum of its transform to the power `p(1-α)`. -/
+theorem runMax_transform_rpow (hxc : Continuous x) {α : ℝ} (hα1 : α < 1) {T : ℝ≥0}
+    (hx0 : ∀ s ≤ T, 0 ≤ x s) {t : ℝ≥0} (ht : t ≤ T) {p : ℝ} (hp : 0 < p) :
+    runMax x t ^ p = runMax (drawdownTransform α x) t ^ (p * (1 - α)) := by
+  rw [runMax_drawdownTransform_eq hxc hα1 hx0 (t := t) (ht := ht)]
+  have hM0 : 0 ≤ runMax x t := le_trans (hx0 t ht) (runMax_ge_self hxc t)
+  have hq0 : 0 ≤ p * (1 - α) := by positivity
+  have hqne : p * (1 - α) ≠ 0 := by positivity
+  rcases eq_or_lt_of_le hM0 with hz | hM
+  · rw [← hz, Real.zero_rpow hp.ne', Real.zero_rpow (by positivity),
+      Real.zero_rpow hqne]
+  · rw [← Real.rpow_mul hM0 (1 / (1 - α)) (p * (1 - α))]
+    congr 1
+    field_simp
+
+/-- The upper sandwich: the `p`-th power of the path at `t` is at most the `p(1-α)`-th power of the
+running maximum of its transform. -/
+theorem pow_le_runMaxTransform_pow (hxc : Continuous x) {α : ℝ} (hα1 : α < 1) {T : ℝ≥0}
+    (hx0 : ∀ s ≤ T, 0 ≤ x s) {t : ℝ≥0} (ht : t ≤ T) {p : ℝ} (hp : 0 < p) :
+    x t ^ p ≤ runMax (drawdownTransform α x) t ^ (p * (1 - α)) := by
+  rw [← runMax_transform_rpow hxc hα1 hx0 ht hp]
+  exact Real.rpow_le_rpow (hx0 t ht) (runMax_ge_self hxc t) hp.le
+
+/-- The lower sandwich: the `p`-th power of the path at `t` is at least `α^p` times the `p(1-α)`-th
+power of the running maximum of its transform. -/
+theorem alpha_rpow_mul_le_pow (hxc : Continuous x) {α : ℝ} (hα1 : α < 1) (hα0 : 0 ≤ α)
+    {T : ℝ≥0} (hx0 : ∀ s ≤ T, 0 ≤ x s) (hc : IsDrawdownConstrained α x T)
+    {t : ℝ≥0} (ht : t ≤ T) {p : ℝ} (hp : 0 < p) :
+    α ^ p * runMax (drawdownTransform α x) t ^ (p * (1 - α)) ≤ x t ^ p := by
+  rw [← runMax_transform_rpow hxc hα1 hx0 ht hp]
+  have hM0 : 0 ≤ runMax x t := le_trans (hx0 t ht) (runMax_ge_self hxc t)
+  refine le_trans ?_ (Real.rpow_le_rpow (mul_nonneg hα0 hM0) (hc t ht) hp.le)
+  rw [← Real.mul_rpow hα0 hM0]
