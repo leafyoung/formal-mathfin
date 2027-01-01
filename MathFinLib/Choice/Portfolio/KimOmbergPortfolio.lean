@@ -589,4 +589,66 @@ theorem hasDerivAt_valueSlice (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1)
   rw [sliceDT, valueSlice]
   ring
 
+/-- The marginal utility identity used for the wealth derivatives:
+`z ^ (-gamma) * (z / y0) = (1 - gamma) * crraUtility gamma z / y0`. -/
+private theorem rpow_marginal {γ z y0 : ℝ} (hγ1 : γ ≠ 1) (hz : 0 < z) :
+    z ^ (-γ) * (z / y0) = (1 - γ) * crraUtility γ z / y0 := by
+  rw [← mul_div_assoc, ← Real.rpow_add_one hz.ne', show (-γ : ℝ) + 1 = 1 - γ by ring, crraUtility]
+  field_simp
+
+/-- The wealth-direction derivative of the candidate value function. -/
+private theorem hasDerivAt_slice_w (hγ : 1 < γ) {τ : ℝ} (y : Fin 2 → ℝ) (hy0 : 0 < y 0) :
+    HasDerivAt (fun s : ℝ ↦ valueSlice κ θ ξ ρ γ r τ (Function.update y 0 (y 0 + s)))
+      ((y 0 * Real.exp (r * τ)) ^ (-γ) * Real.exp (r * τ)
+        * Real.exp (kimOmbergA κ θ ξ ρ γ τ + kimOmbergB κ θ ξ ρ γ τ * y 1
+          + kimOmbergC κ ξ ρ γ τ * y 1 ^ 2 / 2)) 0 := by
+  have hz : 0 < y 0 * Real.exp (r * τ) := mul_pos hy0 (Real.exp_pos _)
+  have hexp : HasDerivAt (fun s : ℝ ↦ (y 0 + s) * Real.exp (r * τ))
+      (Real.exp (r * τ)) 0 := by
+    refine (((hasDerivAt_id' 0).add_const (y 0)).mul_const (Real.exp (r * τ))).congr_of_eventuallyEq
+      (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ by ring) |>.congr_deriv (by ring)
+  have hzU : (y 0 + 0) * Real.exp (r * τ) ≠ 0 := by
+    rw [add_zero]
+    exact mul_ne_zero hy0.ne' (Real.exp_ne_zero _)
+  have hU : HasDerivAt (fun s : ℝ ↦ crraUtility γ ((y 0 + s) * Real.exp (r * τ)))
+      ((y 0 * Real.exp (r * τ)) ^ (-γ) * Real.exp (r * τ)) 0 := by
+    have h := ((hasDerivAt_crraUtility hγ.ne' hzU).comp 0 hexp).congr_of_eventuallyEq
+      (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ rfl)
+    refine h.congr_deriv ?_
+    rw [add_zero]
+  have hE : HasDerivAt (fun s : ℝ ↦ Real.exp (kimOmbergA κ θ ξ ρ γ τ
+      + kimOmbergB κ θ ξ ρ γ τ * y 1 + kimOmbergC κ ξ ρ γ τ * y 1 ^ 2 / 2)) 0 0 :=
+    (hasDerivAt_const 0 _).congr_of_eventuallyEq
+      (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ rfl)
+  refine ((hU.mul hE).congr_of_eventuallyEq
+    (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ by
+      simp [valueSlice, Function.update])).congr_deriv ?_
+  rw [add_zero]
+  ring
+
+/-- The price-of-risk-direction derivative of the candidate value function. -/
+private theorem hasDerivAt_slice_x {τ : ℝ} (y : Fin 2 → ℝ) :
+    HasDerivAt (fun s : ℝ ↦ valueSlice κ θ ξ ρ γ r τ (Function.update y 1 (y 1 + s)))
+      (valueSlice κ θ ξ ρ γ r τ y * (kimOmbergB κ θ ξ ρ γ τ + kimOmbergC κ ξ ρ γ τ * y 1)) 0 := by
+  have h1 : HasDerivAt (fun s : ℝ ↦ y 1 + s) 1 0 := by
+    refine ((hasDerivAt_id' 0).add_const (y 1)).congr_of_eventuallyEq ?_
+    exact Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ add_comm (y 1) s
+  have hG : HasDerivAt (fun s : ℝ ↦ kimOmbergA κ θ ξ ρ γ τ + kimOmbergB κ θ ξ ρ γ τ
+      * (y 1 + s) + kimOmbergC κ ξ ρ γ τ * (y 1 + s) ^ 2 / 2)
+      (kimOmbergB κ θ ξ ρ γ τ + kimOmbergC κ ξ ρ γ τ * y 1) 0 := by
+    refine ((((hasDerivAt_const _ (kimOmbergA κ θ ξ ρ γ τ)).add
+      (h1.const_mul (kimOmbergB κ θ ξ ρ γ τ))).add
+      (((h1.pow 2).const_mul (kimOmbergC κ ξ ρ γ τ)).div_const 2)).congr_of_eventuallyEq
+      (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ rfl)).congr_deriv ?_
+    norm_num [Real.rpow_one]
+    rw [mul_div_assoc, show ((2 : ℝ) * y 1) / 2 = y 1 from by field_simp]
+  have hU : HasDerivAt (fun s : ℝ ↦ crraUtility γ (y 0 * Real.exp (r * τ))) 0 0 :=
+    (hasDerivAt_const 0 _).congr_of_eventuallyEq
+      (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ rfl)
+  refine ((hU.mul (hG.exp)).congr_of_eventuallyEq
+    (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ by
+      simp [valueSlice, Function.update])).congr_deriv ?_
+  rw [valueSlice]
+  ring
+
 end MathFinLib.KimOmbergPortfolio
