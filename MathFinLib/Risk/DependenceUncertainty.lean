@@ -172,9 +172,9 @@ theorem valueAtRisk_sum_le_of_capCall [∀ i, IsProbabilityMeasure (μ i)]
 /-! ### The comonotone coupling is the worst case for expected shortfall -/
 
 /-- **Quantiles of one uniform variable have additive value-at-risk**: with `U` uniform on
-`(0, 1)`, `VaR_α(∑ i ∈ s, q_{μ i}(U)) = ∑ i ∈ s, q_{μ i}(α)`. It is comonotone additivity
-(`valueAtRisk_add_of_comonotone`) with a standard normal as the common factor, through
-`U = Φ(Z)`, applied one loss at a time. -/
+`(0, 1)`, `VaR_α(∑ i ∈ s, q_{μ i}(U)) = ∑ i ∈ s, q_{μ i}(α)`. Written through
+`U = Φ(Z)` with `Z` standard normal, each loss and their sum are monotone functions of `Z`, and
+value-at-risk passes through such functions (`valueAtRisk_comp`). -/
 theorem valueAtRisk_quantile_sum {ι : Type*} (μ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)]
     {α : ℝ} (hα : α ∈ Ioo 0 1) (s : Finset ι) :
     valueAtRisk (fun u ↦ ∑ i ∈ s, quantile (μ i) u) (volume.restrict (Ioo 0 1)) α =
@@ -195,16 +195,13 @@ theorem valueAtRisk_quantile_sum {ι : Type*} (μ : ι → Measure ℝ) [∀ i, 
     valueAtRisk_eq_quantile ((hasLaw_quantile κ).comp hΦ)
   have h : valueAtRisk (fun z ↦ ∑ i ∈ s, quantile (μ i) (Phi z)) (gaussianReal 0 1) α =
       ∑ i ∈ s, quantile (μ i) α := by
-    induction s using Finset.cons_induction with
-    | empty => simp only [Finset.sum_empty, valueAtRisk_const 0 hα]
-    | cons j s hj ih =>
-      have hadd := valueAtRisk_add_of_comonotone (P := gaussianReal 0 1) (Z := id)
-        aemeasurable_id (hmono (μ j)) (hlsc (μ j))
-        (fun _ _ hz ↦ Finset.sum_le_sum fun i _ ↦ hmono (μ i) hz)
-        (lowerSemicontinuous_sum fun i _ ↦ hlsc (μ i) : LowerSemicontinuous fun z ↦
-          ∑ i ∈ s, quantile (μ i) (Phi z)) hα
-      simp only [id_eq, hq, ih] at hadd
-      simpa only [Finset.sum_cons] using hadd
+    refine (valueAtRisk_comp (P := gaussianReal 0 1) (X := id)
+      (h := fun z ↦ ∑ i ∈ s, quantile (μ i) (Phi z)) aemeasurable_id
+      (fun _ _ hz ↦ Finset.sum_le_sum fun i _ ↦ hmono (μ i) hz)
+      (lowerSemicontinuous_sum fun i _ ↦ hlsc (μ i)) hα).trans
+      (Finset.sum_congr rfl fun i _ ↦ ?_)
+    exact (valueAtRisk_comp (P := gaussianReal 0 1) (X := id) aemeasurable_id
+      (hmono (μ i)) (hlsc (μ i)) hα).symm.trans (hq (μ i))
   rw [← h, valueAtRisk, valueAtRisk, ← hΦ.map_eq,
     AEMeasurable.map_map_of_aemeasurable
       (by rw [hΦ.map_eq]; exact Finset.aemeasurable_fun_sum s fun i _ ↦ aemeasurable_quantile)
