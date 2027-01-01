@@ -256,3 +256,95 @@ theorem alpha_rpow_mul_le_pow (hxc : Continuous x) {α : ℝ} (hα1 : α < 1) (h
   have hM0 : 0 ≤ runMax x t := le_trans (hx0 t ht) (runMax_ge_self hxc t)
   refine le_trans ?_ (Real.rpow_le_rpow (mul_nonneg hα0 hM0) (hc t ht) hp.le)
   rw [← Real.mul_rpow hα0 hM0]
+
+
+
+
+
+/-! ### Measurability of the running maximum -/
+
+section Measurability
+variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {ℱ : Filtration ℝ≥0 mΩ} {X : ℝ≥0 → Ω → ℝ}
+
+/-- A rational point of `[0, t]` within `ε` of any point of `[0, t]`. -/
+theorem exists_rat_mem_Icc_close {t : ℝ} (ht : 0 ≤ t) {x : ℝ} (hx : 0 ≤ x) (hxt : x ≤ t)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ q : ℚ, 0 ≤ (q : ℝ) ∧ (q : ℝ) ≤ t ∧ |(q : ℝ) - x| < ε := by
+  rcases eq_or_lt_of_le ht with h0 | h0
+  · subst h0
+    have hx0 : x = 0 := le_antisymm hxt hx
+    subst hx0
+    exact ⟨0, by simp, by simp, by simpa using hε⟩
+  · have hI : max 0 (x - ε) < min t (x + ε) :=
+      lt_min (max_lt h0 (by linarith)) (max_lt (by positivity) (by linarith))
+    obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn hI
+    refine ⟨q, le_trans (le_max_left 0 (x - ε)) (le_of_lt hq1),
+      le_of_lt (lt_of_lt_of_le hq2 (min_le_left _ _)), ?_⟩
+    refine abs_lt.mpr ⟨?_, ?_⟩
+    · have h4 : x - ε < (q : ℝ) := lt_of_le_of_lt (le_max_right _ _) hq1
+      linarith
+    · have h5 : (q : ℝ) < x + ε := lt_of_lt_of_le hq2 (min_le_right _ _)
+      linarith
+
+/-- The range of the rational-time values of a continuous path is bounded by its running maximum. -/
+omit mΩ in
+theorem runMax_bddAbove_range (hXc : ∀ ω, Continuous fun s : ℝ≥0 => X s ω) (t : ℝ≥0) (ω : Ω) :
+    BddAbove (Set.range (fun q : {q : ℚ // (0:ℝ) ≤ (q:ℝ) ∧ (q:ℝ) ≤ (t:ℝ)} =>
+        X (⟨(q : ℝ), q.2.1⟩ : ℝ≥0) ω)) :=
+  ⟨runMax (fun s => X s ω) t, fun z hz => by
+    obtain ⟨q', -, rfl⟩ := hz
+    exact runMax_ge_of_le (hXc ω) (by exact_mod_cast q'.2.2)⟩
+
+/-- The running maximum of a continuous path is the supremum over the rational times in `[0, t]`. -/
+omit mΩ in
+theorem runMax_eq_iSup_rat (hXc : ∀ ω, Continuous fun s : ℝ≥0 => X s ω) (t : ℝ≥0) (ω : Ω) :
+    runMax (fun s => X s ω) t
+      = sSup (Set.range (fun q : {q : ℚ // (0:ℝ) ≤ (q : ℝ) ∧ (q : ℝ) ≤ (t : ℝ)} =>
+          X (⟨(q : ℝ), q.2.1⟩ : ℝ≥0) ω)) := by
+  have hge : sSup (Set.range (fun q : {q : ℚ // (0:ℝ) ≤ (q:ℝ) ∧ (q:ℝ) ≤ (t:ℝ)} =>
+      X (⟨(q : ℝ), q.2.1⟩ : ℝ≥0) ω)) ≤ runMax (fun s => X s ω) t := by
+    have hne : (Set.range (fun q : {q : ℚ // (0:ℝ) ≤ (q:ℝ) ∧ (q:ℝ) ≤ (t:ℝ)} =>
+        X (⟨(q : ℝ), q.2.1⟩ : ℝ≥0) ω)).Nonempty :=
+      ⟨_, ⟨⟨0, by norm_num, by exact_mod_cast NNReal.coe_nonneg t⟩, rfl⟩⟩
+    refine csSup_le hne fun z hz => ?_
+    obtain ⟨q', -, rfl⟩ := hz
+    exact runMax_ge_of_le (hXc ω) (by exact_mod_cast q'.2.2)
+  have hle : runMax (fun s => X s ω) t
+      ≤ sSup (Set.range (fun q : {q : ℚ // (0:ℝ) ≤ (q:ℝ) ∧ (q:ℝ) ≤ (t:ℝ)} =>
+          X (⟨(q : ℝ), q.2.1⟩ : ℝ≥0) ω)) := by
+    by_contra h
+    obtain ⟨u, hu, hmaxu, _⟩ := runMax_eq_of_continuous (hXc ω) t
+    rw [← hmaxu] at h
+    obtain ⟨δ, hδ, hltδ⟩ :=
+      Metric.continuousAt_iff.mp (hXc ω).continuousAt
+        (X u ω - sSup (Set.range (fun q : {q : ℚ // (0:ℝ) ≤ (q:ℝ) ∧ (q:ℝ) ≤ (t:ℝ)} =>
+            X (⟨(q : ℝ), q.2.1⟩ : ℝ≥0) ω)))
+        (by linarith)
+    obtain ⟨q, hq0, hqt, hqclose⟩ :=
+      exists_rat_mem_Icc_close (t := (t : ℝ)) (x := (u : ℝ)) (NNReal.coe_nonneg t)
+        (NNReal.coe_nonneg u) (by exact_mod_cast hu) hδ
+    have hd : dist (⟨(q : ℝ), hq0⟩ : ℝ≥0) u < δ := hqclose
+    have hXq := hltδ hd
+    have hle' : X (⟨(q : ℝ), hq0⟩ : ℝ≥0) ω
+        ≤ sSup (Set.range (fun q' : {q : ℚ // (0:ℝ) ≤ (q:ℝ) ∧ (q:ℝ) ≤ (t:ℝ)} =>
+            X (⟨(q' : ℝ), q'.2.1⟩ : ℝ≥0) ω)) :=
+      le_csSup (runMax_bddAbove_range hXc t ω) ⟨⟨q, hq0, hqt⟩, rfl⟩
+    have hgt2 : sSup (Set.range (fun q' : {q : ℚ // (0:ℝ) ≤ (q:ℝ) ∧ (q:ℝ) ≤ (t:ℝ)} =>
+            X (⟨(q' : ℝ), q'.2.1⟩ : ℝ≥0) ω)) < X (⟨(q : ℝ), hq0⟩ : ℝ≥0) ω := by
+      have hab := abs_lt.mp hXq
+      linarith
+    exact absurd hgt2 (not_lt.mpr hle')
+  exact le_antisymm hle hge
+
+/-- The running maximum of a continuous adapted path is measurable. -/
+theorem measurable_runMax_at (hXa : StronglyAdapted ℱ X)
+    (hXc : ∀ ω, Continuous fun s : ℝ≥0 => X s ω) (t : ℝ≥0) :
+    Measurable fun ω => runMax (fun s => X s ω) t := by
+  have h1 : Measurable fun ω => ⨆ q : {q : ℚ // (0:ℝ) ≤ (q:ℝ) ∧ (q:ℝ) ≤ (t:ℝ)},
+      X (⟨(q : ℝ), q.2.1⟩ : ℝ≥0) ω :=
+    Measurable.iSup fun q =>
+      ((hXa (⟨(q : ℝ), q.2.1⟩ : ℝ≥0)).measurable).mono (Filtration.le ℱ _) le_rfl
+  convert h1 using 1
+  exact funext fun ω => runMax_eq_iSup_rat hXc t ω
+
+end Measurability
