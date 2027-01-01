@@ -27,14 +27,14 @@ integral of the marginal, so a rational choice of `t` and `c` gives a certificat
 checked by exact arithmetic for laws whose tail integrals are rational, for example the
 Pareto laws with integer index.
 
-For expected shortfall the worst case is known exactly. Subadditivity bounds `ES_α(∑ i, X i)` by
-`∑ i, ES_α(X i)` under every dependence, and the **comonotone coupling**, the quantile transforms
-of one uniform variable (the comonotonicity copula with the given margins), attains the bound
-(`isGreatest_expectedShortfall_sum`). The same coupling has additive value-at-risk
-(`valueAtRisk_quantile_sum`), but that is not the largest value-at-risk over the couplings in
-general, and no such claim is made here. When the tail above `α` of `n` equal integrable marginals
-is completely mixable, `n · ES_α` is the largest `x` for which some coupling gives the sum a
-value-at-risk of at least `x` at every level in `(α, 1)`
+For expected shortfall the worst case is known exactly. Subadditivity bounds `ES_α(∑ i, X i)` by `∑
+i, ES_α(X i)` under every dependence, and the **comonotone coupling**, the quantile transforms of
+one uniform variable (the comonotonicity copula with the given margins), attains the bound
+(`expectedShortfall_sum_map_comonotoneCopula`, `isGreatest_expectedShortfall_sum`). The same
+coupling has additive value-at-risk (`valueAtRisk_quantile_sum`), but that is not the largest
+value-at-risk over the couplings in general, and no such claim is made here. When the tail above `α`
+of `n` equal integrable marginals is completely mixable, `n · ES_α` is the largest `x` for which
+some coupling gives the sum a value-at-risk of at least `x` at every level in `(α, 1)`
 (`Risk/CompleteMixability/WorstValueAtRisk.lean`).
 
 ## Main definitions
@@ -53,8 +53,9 @@ value-at-risk of at least `x` at every level in `(α, 1)`
   two losses.
 * `map_comonotoneCopula_quantile_pi`: the comonotonicity copula pushed through the quantile
   functions is the law of `(q_{μ i}(U))ᵢ`; `map_comonotoneCopula_quantile` states it for a pair.
-* `isGreatest_expectedShortfall_sum`: over all couplings of finitely many integrable margins, the
-  largest expected shortfall of the sum is `∑ i, ES_α(μ i)`, attained by the comonotone coupling;
+* `expectedShortfall_sum_map_comonotoneCopula`: under the comonotone coupling of integrable margins,
+  the expected shortfall of the sum is `∑ i, ES_α(μ i)`.
+* `isGreatest_expectedShortfall_sum`: that is the largest value over all couplings of the margins;
   `isGreatest_expectedShortfall_add` is the case of two losses.
 
 ## References
@@ -222,10 +223,35 @@ lemma map_comonotoneCopula_quantile_pi {ι : Type*} [Countable ι] (μ : ι → 
       (measurable_pi_apply i)
   exact AEMeasurable.map_map_of_aemeasurable hq (by fun_prop)
 
+/-- **Expected shortfall adds up under the comonotone coupling**: when the comonotonicity copula is
+pushed through the quantile functions of integrable margins `μ i`, the expected shortfall of the sum
+is `∑ i, ES_α(μ i)`. -/
+theorem expectedShortfall_sum_map_comonotoneCopula {ι : Type*} [Fintype ι] (μ : ι → Measure ℝ)
+    [∀ i, IsProbabilityMeasure (μ i)] (hμ : ∀ i, Integrable id (μ i)) {α : ℝ}
+    (hα : α ∈ Ioo 0 1) :
+    expectedShortfall (fun x ↦ ∑ i, x i)
+        ((comonotoneCopula ι).map fun v i ↦ quantile (μ i) (v i)) α =
+      ∑ i, expectedShortfall id (μ i) α := by
+  have hlaw : ((comonotoneCopula ι).map fun v i ↦ quantile (μ i) (v i)).map (fun x ↦ ∑ i, x i) =
+      (volume.restrict (Ioo 0 1)).map fun u ↦ ∑ i, quantile (μ i) u := by
+    rw [map_comonotoneCopula_quantile_pi]
+    exact AEMeasurable.map_map_of_aemeasurable (by fun_prop)
+      (AEMeasurable.of_eval fun i ↦ aemeasurable_quantile)
+  have hsum : EqOn
+      (valueAtRisk (fun x ↦ ∑ i, x i) ((comonotoneCopula ι).map fun v i ↦ quantile (μ i) (v i)))
+      (fun u ↦ ∑ i, valueAtRisk id (μ i) u) (Ioo α 1) := by
+    intro u hu
+    have h := valueAtRisk_quantile_sum μ ⟨hα.1.trans hu.1, hu.2⟩ Finset.univ
+    rw [valueAtRisk] at h
+    simp only [valueAtRisk, hlaw, h, Measure.map_id]
+  rw [expectedShortfall, setIntegral_congr_fun measurableSet_Ioo hsum,
+    integral_finsetSum _ fun i _ ↦ integrableOn_valueAtRisk_Ioo (hμ i) hα, Finset.mul_sum]
+  simp only [expectedShortfall]
+
 /-- **The comonotone coupling is the worst case for expected shortfall**: among all couplings `π`
-of finitely many integrable margins `μ i`, the expected shortfall of the sum is largest, and equal
-to `∑ i, ES_α(μ i)`, at the comonotone coupling, the comonotonicity copula pushed through the
-quantile functions of the margins. -/
+of finitely many integrable margins `μ i`, the largest expected shortfall of the sum is
+`∑ i, ES_α(μ i)`. The comonotone coupling attains it
+(`expectedShortfall_sum_map_comonotoneCopula`). -/
 theorem isGreatest_expectedShortfall_sum {ι : Type*} [Fintype ι] (μ : ι → Measure ℝ)
     [∀ i, IsProbabilityMeasure (μ i)] (hμ : ∀ i, Integrable id (μ i)) {α : ℝ}
     (hα : α ∈ Ioo 0 1) :
@@ -235,26 +261,11 @@ theorem isGreatest_expectedShortfall_sum {ι : Type*} [Fintype ι] (μ : ι → 
   have hq : AEMeasurable (fun u i ↦ quantile (μ i) u) (volume.restrict (Ioo 0 1)) :=
     AEMeasurable.of_eval fun i ↦ aemeasurable_quantile
   constructor
-  · refine ⟨(comonotoneCopula ι).map fun v i ↦ quantile (μ i) (v i), ?_⟩
-    rw [map_comonotoneCopula_quantile_pi]
-    refine ⟨inferInstance, fun i ↦ ?_, ?_⟩
+  · refine ⟨_, ?_, fun i ↦ ?_, expectedShortfall_sum_map_comonotoneCopula μ hμ hα⟩ <;>
+      rw [map_comonotoneCopula_quantile_pi]
+    · infer_instance
     · rw [AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply i).aemeasurable hq]
       exact (hasLaw_quantile (μ i)).map_eq
-    have hlaw : ((volume.restrict (Ioo 0 1)).map fun u i ↦ quantile (μ i) u).map
-          (fun x ↦ ∑ i, x i) =
-        (volume.restrict (Ioo 0 1)).map fun u ↦ ∑ i, quantile (μ i) u :=
-      AEMeasurable.map_map_of_aemeasurable (by fun_prop) hq
-    have hsum : EqOn
-        (valueAtRisk (fun x ↦ ∑ i, x i)
-          ((volume.restrict (Ioo 0 1)).map fun u i ↦ quantile (μ i) u))
-        (fun u ↦ ∑ i, valueAtRisk id (μ i) u) (Ioo α 1) := by
-      intro u hu
-      have h := valueAtRisk_quantile_sum μ ⟨hα.1.trans hu.1, hu.2⟩ Finset.univ
-      rw [valueAtRisk] at h
-      simp only [valueAtRisk, hlaw, h, Measure.map_id]
-    rw [expectedShortfall, setIntegral_congr_fun measurableSet_Ioo hsum,
-      integral_finsetSum _ fun i _ ↦ integrableOn_valueAtRisk_Ioo (hμ i) hα, Finset.mul_sum]
-    simp only [expectedShortfall]
   · rintro r ⟨π, _, hm, rfl⟩
     have hint (i : ι) : Integrable (fun x : ι → ℝ ↦ x i) π :=
       (hm i ▸ hμ i).comp_aemeasurable (measurable_pi_apply i).aemeasurable
@@ -280,24 +291,15 @@ the quantile functions of the two margins, is the law of `(q_μ(U), q_ν(U))`. -
 lemma map_comonotoneCopula_quantile :
     (comonotoneCopula (Fin 2)).map (fun v ↦ (quantile μ (v 0), quantile ν (v 1))) =
       (volume.restrict (Ioo 0 1)).map fun u ↦ (quantile μ u, quantile ν u) := by
-  have hM : (comonotoneCopula (Fin 2)).map (fun v ↦ v 0) = volume.restrict (Ioo 0 1) :=
-    isCopula_comonotoneCopula.map_eval 0
-  have h01 : ∀ᵐ v ∂comonotoneCopula (Fin 2), v 1 = v 0 :=
-    (ae_map_iff (by fun_prop) (measurableSet_eq_fun (measurable_pi_apply 1)
-      (measurable_pi_apply 0))).2 (ae_of_all _ fun _ ↦ rfl)
-  have hf : AEMeasurable (fun u ↦ (quantile μ u, quantile ν u))
-      ((comonotoneCopula (Fin 2)).map fun v ↦ v 0) :=
-    hM ▸ aemeasurable_quantile.prodMk aemeasurable_quantile
-  calc (comonotoneCopula (Fin 2)).map (fun v ↦ (quantile μ (v 0), quantile ν (v 1)))
-      = (comonotoneCopula (Fin 2)).map
-          ((fun u ↦ (quantile μ u, quantile ν u)) ∘ fun v ↦ v 0) :=
-        Measure.map_congr (h01.mono fun v hv ↦ by simp [hv])
-    _ = _ := by
-        rw [← AEMeasurable.map_map_of_aemeasurable hf (measurable_pi_apply 0).aemeasurable, hM]
+  have hq (i : Fin 2) (κ : Measure ℝ) :
+      AEMeasurable (fun v ↦ quantile κ (v i)) (comonotoneCopula (Fin 2)) :=
+    AEMeasurable.comp_measurable (g := quantile κ) (f := fun v : Fin 2 → ℝ ↦ v i)
+      (by rw [isCopula_comonotoneCopula.map_eval i]; exact aemeasurable_quantile)
+      (measurable_pi_apply i)
+  exact AEMeasurable.map_map_of_aemeasurable ((hq 0 μ).prodMk (hq 1 ν)) (by fun_prop)
 
-/-- **The comonotone coupling is the worst case for expected shortfall**, for two losses: among all
-couplings `π` of two integrable margins `μ`, `ν`, the expected shortfall of the sum is largest, and
-equal to `ES_α(μ) + ES_α(ν)`, at the comonotone coupling `M ∘ (q_μ, q_ν)⁻¹`. It is
+/-- **The worst case for expected shortfall of two losses**: among all couplings `π` of two
+integrable margins `μ`, `ν`, the largest expected shortfall of the sum is `ES_α(μ) + ES_α(ν)`. It is
 `isGreatest_expectedShortfall_sum` for the family `![μ, ν]`, with pairs in place of functions on
 `Fin 2`. -/
 theorem isGreatest_expectedShortfall_add (hμ : Integrable id μ) (hν : Integrable id ν)
@@ -318,9 +320,8 @@ theorem isGreatest_expectedShortfall_add (hμ : Integrable id μ) (hν : Integra
     · simp only [expectedShortfall, valueAtRisk] at hr ⊢
       rwa [Measure.map_map (by fun_prop) hpair]
   · rintro r ⟨π, h₁, h₂, rfl⟩
-    have : IsProbabilityMeasure π := ⟨by
-      rw [← preimage_univ (f := Prod.fst (α := ℝ) (β := ℝ)),
-        ← Measure.map_apply measurable_fst MeasurableSet.univ, h₁, measure_univ]⟩
+    have : IsProbabilityMeasure (π.map Prod.fst) := h₁ ▸ ‹_›
+    have := Measure.isProbabilityMeasure_of_map (μ := π) measurable_fst.aemeasurable
     refine h.2 ⟨π.map fun p ↦ ![p.1, p.2], inferInstance,
       ⟨?_, ?_⟩, ?_⟩
     · rwa [Measure.map_map (measurable_pi_apply 0) hvec]

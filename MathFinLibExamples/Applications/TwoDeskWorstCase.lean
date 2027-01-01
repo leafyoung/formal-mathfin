@@ -87,7 +87,7 @@ theorem independent_desks_lt_worstCase (hα : α ∈ Ioo 0 1) :
     norm_num
 
 /-- **Any number of desks**: the largest expected shortfall of the sum of finitely many centred
-normal losses is the sum of their standard deviations times `ES_α(N(0, 1))`. -/
+normal losses, over all joint laws, is the sum of their standard deviations times `ES_α(N(0, 1))`. -/
 theorem isGreatest_desks {ι : Type*} [Fintype ι] {s : ι → ℝ} (hs : ∀ i, 0 < s i)
     (hα : α ∈ Ioo 0 1) :
     IsGreatest {r | ∃ π : Measure (ι → ℝ), IsProbabilityMeasure π ∧
