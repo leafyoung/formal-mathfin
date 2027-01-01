@@ -1176,4 +1176,18 @@ theorem isSupersolution_value (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1)
         mul_zero, zero_mul, add_zero, zero_div, Real.exp_zero, mul_one, le_refl]
     · exact absurd hx hnd
 
+/-- A downward-opening quadratic in the exponential is bounded above: for `c < 0` the
+exponent `c·x²/2 + b·x` is at most `-b²/(2c)`, the completed-square maximum. -/
+private theorem exp_quad_le {c : ℝ} (hc : c < 0) (b x : ℝ) :
+    Real.exp (c * x ^ 2 / 2 + b * x) ≤ Real.exp (-b ^ 2 / (2 * c)) := by
+  have hne : c ≠ 0 := hc.ne
+  have h : c * x ^ 2 / 2 + b * x = c / 2 * (x + b / c) ^ 2 - b ^ 2 / (2 * c) := by
+    field_simp
+    ring
+  rw [h, show (-b ^ 2 / (2 * c) : ℝ) = -(b ^ 2 / (2 * c)) from by ring]
+  refine Real.exp_le_exp.2 ?_
+  have hp : c / 2 * (x + b / c) ^ 2 ≤ 0 :=
+    mul_nonpos_of_nonpos_of_nonneg (by linarith) (sq_nonneg _)
+  linarith [hp]
+
 end MathFinLib.KimOmbergPortfolio
