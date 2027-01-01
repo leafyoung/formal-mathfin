@@ -35,29 +35,38 @@ namespace MathFinLib.Examples.FatTailedCall
 open MeasureTheory ProbabilityTheory MathFinLib
 open scoped NNReal
 
-/-- With kurtosis `4` and no skew there is a stock-price market in which the call is worth the
-base term plus the kurtosis term. The drift `μ` is the one the mean condition forces. -/
+/-- The drift that the mean condition forces when the skew is zero and the kurtosis `4`. -/
+noncomputable def fatTailedDrift (r σ T : ℝ) : ℝ :=
+  r * T - σ ^ 2 / 2 - Real.log (1 + σ ^ 4 / 24)
+
+/-- With kurtosis `4` and no skew there is a stock-price market whose time-`T` asset has the law of
+`S₀·e^{μ+σZ}`, with `Z` of the corrected density and `μ = fatTailedDrift r σ T`, and in which the
+call is worth the base term plus the kurtosis term. -/
 theorem exists_market_fatTailedCall {S₀ K σ r : ℝ} {T : ℝ≥0} (hS₀ : 0 < S₀) (hK : 0 < K)
     (hσ : 0 < σ) (hT : 0 < T) :
-    ∃ (μ : ℝ) (M : Market Unit (ℝ × ℝ)) (Q : Measure (ℝ × ℝ)),
+    ∃ (M : Market Unit (ℝ × ℝ)) (Q : Measure (ℝ × ℝ)),
       M.IsStockPriceModel Q r S₀ ∧
+      Q.map (M.asset () T) = ((gaussianReal 0 1).withDensity
+        fun z ↦ ENNReal.ofReal (edgeworthWeight 0 4 z)).map
+          (fun z ↦ S₀ * Real.exp (fatTailedDrift r σ T + σ * z)) ∧
       M.price Q (Contracts.europeanCall K T)
-        = edgeworthCallBase S₀ K μ σ r T + edgeworthCallKurtTerm S₀ K μ σ r T := by
+        = edgeworthCallBase S₀ K (fatTailedDrift r σ T) σ r T
+          + edgeworthCallKurtTerm S₀ K (fatTailedDrift r σ T) σ r T := by
   have hc : (0 : ℝ) < 1 + σ ^ 4 / 24 := by positivity
-  set μ : ℝ := r * T - σ ^ 2 / 2 - Real.log (1 + σ ^ 4 / 24) with hμ
+  set μ : ℝ := fatTailedDrift r σ T with hμ
   have hmean : Real.exp (edgeworthDelta μ r σ T * σ)
       * (1 + 0 * σ ^ 3 / 6 + (4 - 3) * σ ^ 4 / 24) = 1 := by
     rw [edgeworthDelta, div_mul_cancel₀ _ hσ.ne',
-      show μ - r * T + σ ^ 2 / 2 = -Real.log (1 + σ ^ 4 / 24) by rw [hμ]; ring,
+      show μ - r * T + σ ^ 2 / 2 = -Real.log (1 + σ ^ 4 / 24) by rw [hμ, fatTailedDrift]; ring,
       Real.exp_neg, Real.exp_log hc]
     field_simp
     ring
   have hw (z : ℝ) : 0 ≤ edgeworthWeight 0 4 z := by
     rw [edgeworthWeight_eq]
     nlinarith [sq_nonneg (z ^ 2 - 3)]
-  obtain ⟨M, Q, hM, -, hprice⟩ :=
+  obtain ⟨M, Q, hM, hlaw, hprice⟩ :=
     exists_isStockPriceModel_price_eq_edgeworthCallIntegral hS₀ hσ hT hw hmean K
-  refine ⟨μ, M, Q, hM, ?_⟩
+  refine ⟨M, Q, hM, hlaw, ?_⟩
   rw [hprice, edgeworthCallIntegral_eq hS₀ hK hσ]
   ring
 

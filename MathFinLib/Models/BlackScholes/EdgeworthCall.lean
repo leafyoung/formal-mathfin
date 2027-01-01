@@ -429,47 +429,13 @@ private lemma skewIntegral_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ :
   set d := edgeworthDtilde S_0 K μ σ with hd
   have hcomb2 : Real.exp μ * Real.exp (σ ^ 2 / 2) = Real.exp (μ + σ ^ 2 / 2) := by
     rw [← Real.exp_add]
-  have hintAfull : Integrable (fun z : ℝ ↦ Real.exp (σ * z)
+  have hintA : Integrable (fun z : ℝ ↦ Real.exp (σ * z)
       * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)) volume := by
-    have hcs : (fun z : ℝ ↦ Real.exp (σ * z) * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z))
-        = fun z : ℝ ↦ Real.exp (σ ^ 2 / 2) * ((z ^ 3 - 3 * z) * gaussianPDFReal σ 1 z) := by
-      funext z
-      rw [show Real.exp (σ * z) * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)
-          = (Real.exp (σ * z) * gaussianPDFReal 0 1 z) * (z ^ 3 - 3 * z) from by ring,
-        exp_mul_gaussianPDFReal_zero_one σ z]
-      ring
-    have hsq : (fun z : ℝ ↦ Real.exp (σ ^ 2 / 2) * ((z ^ 3 - 3 * z) * gaussianPDFReal σ 1 z))
-        = fun z : ℝ ↦ Real.exp (σ ^ 2 / 2)
-            * ((0 * z ^ 4 + 1 * z ^ 3 + 0 * z ^ 2 + (-3) * z + 0) * gaussianPDFReal σ 1 z) := by
-      funext z; ring
-    rw [hcs, hsq]
-    exact ((integrable_quartic_gaussianPDFReal_m σ 0 1 0 (-3) 0).const_mul
-      (Real.exp (σ ^ 2 / 2)))
-  have hintAfull' : Integrable (fun z : ℝ ↦ S_0 * Real.exp μ * (Real.exp (σ * z)
-      * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z))) volume :=
-    (hintAfull.const_mul (S_0 * Real.exp μ))
-  have hintA : IntegrableOn (fun z : ℝ ↦ Real.exp (σ * z)
-      * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)) (Set.Ioi (σ - d)) volume :=
-    hintAfull.integrableOn
-  have hintA' : IntegrableOn (fun z : ℝ ↦ S_0 * Real.exp μ * (Real.exp (σ * z)
-      * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z))) (Set.Ioi (σ - d)) volume :=
-    hintAfull'.integrableOn
-  have hintK : IntegrableOn (fun z : ℝ ↦ (z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)
-      (Set.Ioi (σ - d)) volume := by
-    have h4 : (fun z : ℝ ↦ (z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)
-        = fun z : ℝ ↦ (0 * z ^ 4 + 1 * z ^ 3 + 0 * z ^ 2 + (-3) * z + 0)
-            * gaussianPDFReal 0 1 z := by
-      funext z; ring
-    rw [h4]
-    exact (integrable_quartic_gaussianPDFReal_m 0 0 1 0 (-3) 0).integrableOn
-  have hintK' : IntegrableOn (fun z : ℝ ↦ K * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z))
-      (Set.Ioi (σ - d)) volume := by
-    have h4 : (fun z : ℝ ↦ K * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z))
-        = fun z : ℝ ↦ K * ((0 * z ^ 4 + 1 * z ^ 3 + 0 * z ^ 2 + (-3) * z + 0)
-            * gaussianPDFReal 0 1 z) := by
-      funext z; ring
-    rw [h4]
-    exact ((integrable_quartic_gaussianPDFReal_m 0 0 1 0 (-3) 0).const_mul K).integrableOn
+    simpa only [eval_hermiteReal_three] using
+      integrable_exp_mul_eval_mul_gaussianPDFReal (OUSpectral.hermiteReal 3) σ
+  have hintK : Integrable (fun z : ℝ ↦ (z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z) volume := by
+    simpa only [eval_hermiteReal_three] using
+      integrable_eval_mul_gaussianPDFReal (OUSpectral.hermiteReal 3) 0
   have hspl : ∫ z in Set.Ioi (σ - d), (S_0 * Real.exp (μ + σ * z) - K)
       * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)
       = S_0 * Real.exp μ * (∫ z in Set.Ioi (σ - d), Real.exp (σ * z)
@@ -486,7 +452,9 @@ private lemma skewIntegral_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ :
     rw [hfun,
       integral_sub (f := fun z : ℝ ↦ S_0 * Real.exp μ * (Real.exp (σ * z)
           * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)))
-        (g := fun z : ℝ ↦ K * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)) hintA' hintK',
+        (g := fun z : ℝ ↦ K * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)) (hintA.const_mul (S_0
+            * Real.exp μ)).integrableOn
+        (hintK.const_mul K).integrableOn,
       integral_const_mul (S_0 * Real.exp μ)
         (fun z : ℝ ↦ Real.exp (σ * z) * ((z ^ 3 - 3 * z) * gaussianPDFReal 0 1 z)),
       integral_const_mul K
@@ -518,49 +486,13 @@ private lemma kurtIntegral_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ :
   set d := edgeworthDtilde S_0 K μ σ with hd
   have hcomb2 : Real.exp μ * Real.exp (σ ^ 2 / 2) = Real.exp (μ + σ ^ 2 / 2) := by
     rw [← Real.exp_add]
-  have hintAfull : Integrable (fun z : ℝ ↦ Real.exp (σ * z)
+  have hintA : Integrable (fun z : ℝ ↦ Real.exp (σ * z)
       * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)) volume := by
-    have hcs : (fun z : ℝ ↦ Real.exp (σ * z) * ((z ^ 4 - 6 * z ^ 2 + 3)
-          * gaussianPDFReal 0 1 z))
-        = fun z : ℝ ↦ Real.exp (σ ^ 2 / 2) * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal σ 1 z) := by
-      funext z
-      rw [show Real.exp (σ * z) * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)
-          = (Real.exp (σ * z) * gaussianPDFReal 0 1 z) * (z ^ 4 - 6 * z ^ 2 + 3) from by ring,
-        exp_mul_gaussianPDFReal_zero_one σ z]
-      ring
-    have hsq : (fun z : ℝ ↦ Real.exp (σ ^ 2 / 2) * ((z ^ 4 - 6 * z ^ 2 + 3)
-          * gaussianPDFReal σ 1 z))
-        = fun z : ℝ ↦ Real.exp (σ ^ 2 / 2)
-            * ((1 * z ^ 4 + 0 * z ^ 3 + (-6) * z ^ 2 + 0 * z + 3) * gaussianPDFReal σ 1 z) := by
-      funext z; ring
-    rw [hcs, hsq]
-    exact ((integrable_quartic_gaussianPDFReal_m σ 1 0 (-6) 0 3).const_mul
-      (Real.exp (σ ^ 2 / 2)))
-  have hintAfull' : Integrable (fun z : ℝ ↦ S_0 * Real.exp μ * (Real.exp (σ * z)
-      * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z))) volume :=
-    (hintAfull.const_mul (S_0 * Real.exp μ))
-  have hintA : IntegrableOn (fun z : ℝ ↦ Real.exp (σ * z)
-      * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)) (Set.Ioi (σ - d)) volume :=
-    hintAfull.integrableOn
-  have hintA' : IntegrableOn (fun z : ℝ ↦ S_0 * Real.exp μ * (Real.exp (σ * z)
-      * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z))) (Set.Ioi (σ - d)) volume :=
-    hintAfull'.integrableOn
-  have hintK : IntegrableOn (fun z : ℝ ↦ (z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)
-      (Set.Ioi (σ - d)) volume := by
-    have h4 : (fun z : ℝ ↦ (z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)
-        = fun z : ℝ ↦ (1 * z ^ 4 + 0 * z ^ 3 + (-6) * z ^ 2 + 0 * z + 3)
-            * gaussianPDFReal 0 1 z := by
-      funext z; ring
-    rw [h4]
-    exact (integrable_quartic_gaussianPDFReal_m 0 1 0 (-6) 0 3).integrableOn
-  have hintK' : IntegrableOn (fun z : ℝ ↦ K * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z))
-      (Set.Ioi (σ - d)) volume := by
-    have h4 : (fun z : ℝ ↦ K * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z))
-        = fun z : ℝ ↦ K * ((1 * z ^ 4 + 0 * z ^ 3 + (-6) * z ^ 2 + 0 * z + 3)
-            * gaussianPDFReal 0 1 z) := by
-      funext z; ring
-    rw [h4]
-    exact ((integrable_quartic_gaussianPDFReal_m 0 1 0 (-6) 0 3).const_mul K).integrableOn
+    simpa only [eval_hermiteReal_four] using
+      integrable_exp_mul_eval_mul_gaussianPDFReal (OUSpectral.hermiteReal 4) σ
+  have hintK : Integrable (fun z : ℝ ↦ (z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z) volume := by
+    simpa only [eval_hermiteReal_four] using
+      integrable_eval_mul_gaussianPDFReal (OUSpectral.hermiteReal 4) 0
   have hspl : ∫ z in Set.Ioi (σ - d), (S_0 * Real.exp (μ + σ * z) - K)
       * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)
       = S_0 * Real.exp μ * (∫ z in Set.Ioi (σ - d), Real.exp (σ * z)
@@ -577,7 +509,9 @@ private lemma kurtIntegral_eq (hS_0 : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) (μ :
     rw [hfun,
       integral_sub (f := fun z : ℝ ↦ S_0 * Real.exp μ * (Real.exp (σ * z)
           * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)))
-        (g := fun z : ℝ ↦ K * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)) hintA' hintK',
+        (g := fun z : ℝ ↦ K * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z))
+            (hintA.const_mul (S_0 * Real.exp μ)).integrableOn
+        (hintK.const_mul K).integrableOn,
       integral_const_mul (S_0 * Real.exp μ)
         (fun z : ℝ ↦ Real.exp (σ * z) * ((z ^ 4 - 6 * z ^ 2 + 3) * gaussianPDFReal 0 1 z)),
       integral_const_mul K

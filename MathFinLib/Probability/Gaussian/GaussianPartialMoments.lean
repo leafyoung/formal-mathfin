@@ -374,10 +374,8 @@ lemma tendsto_pow_mul_gaussianPDFReal_atTop (j : ℕ) :
   rw [show -(x ^ 2) / 2 = -((1 : ℝ) / 2) * x ^ 2 by ring]
   ring
 
-/-- `z^j · ϕ(m,1,z)` is integrable on `ℝ` for every power `j` and every mean `m`:
-the `j`-th moment of `N(m,1)` exists (`memLp_id_gaussianReal`), transferred through the
-withDensity identification of the Gaussian law (the general-power sibling of
-`integrable_id_mul_gaussianPDFReal_m_volume`). -/
+/-- `z^j · ϕ(m,1,z)` is integrable on `ℝ` for every power `j` and every mean `m`: the
+polynomial moments of `N(m,1)` (`integrable_eval_gaussianReal`), read against its density. -/
 lemma integrable_pow_mul_gaussianPDFReal_m_volume (m : ℝ) (j : ℕ) :
     Integrable (fun z : ℝ ↦ z ^ j * gaussianPDFReal m 1 z) volume := by
   have h3 : Integrable (fun x : ℝ ↦ x ^ j) (gaussianReal m 1) := by
