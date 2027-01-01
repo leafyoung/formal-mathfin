@@ -2000,6 +2000,21 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.isGreatest_expectedShortfall_add
 
+/-- info: 'MathFinLib.valueAtRisk_quantile_sum' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.valueAtRisk_quantile_sum
+
+/-- info: 'MathFinLib.map_comonotoneCopula_quantile_pi' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.map_comonotoneCopula_quantile_pi
+
+/-- info: 'MathFinLib.expectedShortfall_sum_map_comonotoneCopula' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.expectedShortfall_sum_map_comonotoneCopula
+
 /-- info: 'MathFinLib.isGreatest_expectedShortfall_sum' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

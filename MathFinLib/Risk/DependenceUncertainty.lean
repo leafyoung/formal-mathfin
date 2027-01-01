@@ -27,8 +27,8 @@ integral of the marginal, so a rational choice of `t` and `c` gives a certificat
 checked by exact arithmetic for laws whose tail integrals are rational, for example the
 Pareto laws with integer index.
 
-For expected shortfall the worst case is known exactly. Subadditivity bounds `ES_α(∑ i, X i)` by `∑
-i, ES_α(X i)` under every dependence, and the **comonotone coupling**, the quantile transforms of
+For expected shortfall the worst case is known exactly. Subadditivity bounds `ES_α(∑ i, X i)` by
+`∑ i, ES_α(X i)` under every dependence, and the **comonotone coupling**, the quantile transforms of
 one uniform variable (the comonotonicity copula with the given margins), attains the bound
 (`expectedShortfall_sum_map_comonotoneCopula`, `isGreatest_expectedShortfall_sum`). The same
 coupling has additive value-at-risk (`valueAtRisk_quantile_sum`), but that is not the largest

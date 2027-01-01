@@ -6551,7 +6551,7 @@ attribute [blueprint "thm:comonotone-worst-case"
   (statement := /-- For finitely many integrable margins $\mu_i$ and $\alpha\in(0,1)$, the
   largest $\mathrm{ES}_\alpha(\sum_i X_i)$ over all couplings is
   $\sum_i \mathrm{ES}_\alpha(\mu_i)$, attained by the comonotonicity copula pushed
-  through the quantile functions. -/)]
+  through the quantile functions (`MathFinLib.expectedShortfall_sum_map_comonotoneCopula`). -/)]
   MathFinLib.isGreatest_expectedShortfall_sum
 
 attribute [blueprint "def:value-at-risk"
