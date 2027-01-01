@@ -13121,7 +13121,9 @@ geometric Brownian motion of Black and Scholes, and there it exists without the 
 #guard_msgs in
 #print axioms MathFinLib.edgeworthMeanCondition_iff
 
-/-- info: 'MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallPrice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallPrice' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallPrice
 
