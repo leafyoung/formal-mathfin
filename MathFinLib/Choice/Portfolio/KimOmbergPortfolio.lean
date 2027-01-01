@@ -471,4 +471,122 @@ theorem hasDerivAt_kimOmbergA (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1)
       (ContinuousAt.const_mul (hCcAt.add (hBAt.pow 2)) _)
   exact intervalIntegral.integral_hasDerivAt_right hint hmeas hintegrandAt
 
+/-! ### The value function -/
+
+/-- The candidate value function of the Kim-Omberg problem without the wealth variable, as a
+function of the time to the horizon `τ` and the state `(wealth, price of risk)`: a power of the
+wealth discounted at the riskless rate, times the exponential of the quadratic in the price of
+risk with the coefficients `kimOmbergA`, `kimOmbergB`, `kimOmbergC`. -/
+def valueSlice (κ θ ξ ρ γ r : ℝ) (τ : ℝ) (y : Fin 2 → ℝ) : ℝ :=
+  crraUtility γ (y 0 * Real.exp (r * τ)) * Real.exp (kimOmbergA κ θ ξ ρ γ τ
+    + kimOmbergB κ θ ξ ρ γ τ * y 1 + kimOmbergC κ ξ ρ γ τ * y 1 ^ 2 / 2)
+
+/-- The candidate value function of the Kim-Omberg problem at a time `t` before the horizon `T`. -/
+def value (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
+  valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2
+
+/-- The time-to-horizon derivative of `valueSlice`. -/
+def sliceDT (κ θ ξ ρ γ r : ℝ) (τ : ℝ) (y : Fin 2 → ℝ) : ℝ :=
+  valueSlice κ θ ξ ρ γ r τ y * ((1 - γ) * r
+    + ((1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ) * kimOmbergB κ θ ξ ρ γ τ ^ 2
+        + κ * θ * kimOmbergB κ θ ξ ρ γ τ
+        + ξ ^ 2 / 2 * (kimOmbergC κ ξ ρ γ τ + kimOmbergB κ θ ξ ρ γ τ ^ 2))
+    + (kimOmbergRate κ ξ ρ γ τ * kimOmbergB κ θ ξ ρ γ τ + κ * θ * kimOmbergC κ ξ ρ γ τ) * y 1
+    + (riccatiQuad ξ ρ γ * kimOmbergC κ ξ ρ γ τ ^ 2
+        + 2 * riccatiLin κ ξ ρ γ * kimOmbergC κ ξ ρ γ τ + riccatiConst γ) * y 1 ^ 2 / 2)
+
+/-- The derivative of the value function in time. -/
+def valueT (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
+  -sliceDT κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2
+
+/-- The derivative of the value function in the wealth coordinate. -/
+def valueW (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
+  (1 - γ) * valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 / p.2 0
+
+/-- The derivative of the value function in the price of risk. -/
+def valueX (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
+  valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2
+    * (kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1) + kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1) * p.2 1)
+
+/-- The second derivative of the value function in the wealth coordinate. -/
+def valueWW (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
+  -(γ * (1 - γ)) * valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 / p.2 0 ^ 2
+
+/-- The mixed second derivative of the value function. -/
+def valueWX (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
+  (1 - γ) * valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 / p.2 0
+    * (kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1) + kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1) * p.2 1)
+
+/-- The second derivative of the value function in the price of risk. -/
+def valueXX (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
+  valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2
+    * (kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1)
+      + (kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1) + kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1) * p.2 1) ^ 2)
+
+/-- CRRA utility is continuous away from zero. -/
+private theorem continuousOn_crraUtility {γ : ℝ} (hγ : γ ≠ 1) :
+    ContinuousOn (crraUtility γ) {z : ℝ | z ≠ 0} := fun _z hz ↦
+  (hasDerivAt_crraUtility hγ hz).continuousAt.continuousWithinAt
+
+/-- The coefficients `kimOmbergB` and `kimOmbergA` are continuous on the positive times. -/
+private theorem continuousOn_kimOmbergBA (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) :
+    ContinuousOn (kimOmbergB κ θ ξ ρ γ ·) (Ioi 0) ∧
+    ContinuousOn (kimOmbergA κ θ ξ ρ γ ·) (Ioi 0) := by
+  refine ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · exact ((hasDerivAt_kimOmbergB (κ := κ) (θ := θ) hγ hξ hρ hx).continuousAt).continuousWithinAt
+  · exact ((hasDerivAt_kimOmbergA (κ := κ) (θ := θ) hγ hξ hρ hx).continuousAt).continuousWithinAt
+
+/-- The time-to-horizon derivative of the candidate value function: the exponent derivative
+chain rule. -/
+theorem hasDerivAt_valueSlice (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {τ : ℝ} (hτ : 0 < τ)
+    (y : Fin 2 → ℝ) (hy0 : 0 < y 0) :
+    HasDerivAt (fun s : ℝ ↦ valueSlice κ θ ξ ρ γ r s y)
+      (sliceDT κ θ ξ ρ γ r τ y) τ := by
+  have hz : 0 < y 0 * Real.exp (r * τ) := mul_pos hy0 (Real.exp_pos _)
+  have hzy : y 0 * Real.exp (r * τ) ≠ 0 := hz.ne'
+  have hexp : HasDerivAt (fun s : ℝ ↦ y 0 * Real.exp (r * s))
+      (y 0 * (r * Real.exp (r * τ))) τ := by
+    have h := (Real.hasDerivAt_exp (r * τ)).comp τ ((hasDerivAt_id' τ).const_mul r)
+    simpa only [Function.comp_def] using (h.const_mul (y 0)).congr_deriv (by ring)
+  have hA : HasDerivAt (fun s : ℝ ↦ kimOmbergA κ θ ξ ρ γ s)
+      ((1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ) * kimOmbergB κ θ ξ ρ γ τ ^ 2
+        + κ * θ * kimOmbergB κ θ ξ ρ γ τ
+        + ξ ^ 2 / 2 * (kimOmbergC κ ξ ρ γ τ + kimOmbergB κ θ ξ ρ γ τ ^ 2)) τ :=
+    hasDerivAt_kimOmbergA (κ := κ) (θ := θ) hγ hξ hρ hτ
+  have hB : HasDerivAt (fun s : ℝ ↦ kimOmbergB κ θ ξ ρ γ s * y 1)
+      ((kimOmbergRate κ ξ ρ γ τ * kimOmbergB κ θ ξ ρ γ τ
+        + κ * θ * kimOmbergC κ ξ ρ γ τ) * y 1) τ :=
+    (hasDerivAt_kimOmbergB (κ := κ) (θ := θ) hγ hξ hρ hτ).mul_const (y 1)
+  have hC : HasDerivAt (fun s : ℝ ↦ kimOmbergC κ ξ ρ γ s * y 1 ^ 2 / 2)
+      ((riccatiQuad ξ ρ γ * kimOmbergC κ ξ ρ γ τ ^ 2
+        + 2 * riccatiLin κ ξ ρ γ * kimOmbergC κ ξ ρ γ τ + riccatiConst γ) * y 1 ^ 2 / 2) τ :=
+    ((hasDerivAt_kimOmbergC (κ := κ) hγ hξ hρ τ).mul_const (y 1 ^ 2)).div_const 2
+  have hG : HasDerivAt (fun s : ℝ ↦ kimOmbergA κ θ ξ ρ γ s + kimOmbergB κ θ ξ ρ γ s * y 1
+      + kimOmbergC κ ξ ρ γ s * y 1 ^ 2 / 2)
+      (((1 - γ) * ρ ^ 2 * ξ ^ 2 / (2 * γ) * kimOmbergB κ θ ξ ρ γ τ ^ 2
+          + κ * θ * kimOmbergB κ θ ξ ρ γ τ
+          + ξ ^ 2 / 2 * (kimOmbergC κ ξ ρ γ τ + kimOmbergB κ θ ξ ρ γ τ ^ 2))
+        + (kimOmbergRate κ ξ ρ γ τ * kimOmbergB κ θ ξ ρ γ τ
+          + κ * θ * kimOmbergC κ ξ ρ γ τ) * y 1
+        + (riccatiQuad ξ ρ γ * kimOmbergC κ ξ ρ γ τ ^ 2
+          + 2 * riccatiLin κ ξ ρ γ * kimOmbergC κ ξ ρ γ τ + riccatiConst γ) * y 1 ^ 2 / 2) τ :=
+    (hA.add hB).add hC
+  have hzz : y 0 * (r * Real.exp (r * τ)) = r * (y 0 * Real.exp (r * τ)) := by ring
+  have hkey : (y 0 * Real.exp (r * τ)) ^ (-γ) * (y 0 * (r * Real.exp (r * τ)))
+      = crraUtility γ (y 0 * Real.exp (r * τ)) * ((1 - γ) * r) := by
+    have h1γ : (1 - γ : ℝ) ≠ 0 := sub_ne_zero.2 (Ne.symm hγ.ne')
+    rw [hzz, mul_left_comm ((y 0 * Real.exp (r * τ)) ^ (-γ)) r (y 0 * Real.exp (r * τ)),
+      ← Real.rpow_add_one hzy, show (-γ : ℝ) + 1 = 1 - γ by ring, crraUtility,
+      mul_comm ((y 0 * Real.exp (r * τ)) ^ (1 - γ) / (1 - γ)) ((1 - γ) * r),
+      ← mul_div_assoc, mul_comm (1 - γ) r]
+    field_simp
+  have h0 : HasDerivAt (fun s : ℝ ↦ crraUtility γ (y 0 * Real.exp (r * s)))
+      ((y 0 * Real.exp (r * τ)) ^ (-γ) * (y 0 * (r * Real.exp (r * τ)))) τ := by
+    refine ((hasDerivAt_crraUtility hγ.ne' hzy).comp τ hexp).congr_of_eventuallyEq ?_
+    exact Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ rfl
+  refine (((h0.congr_deriv (by rw [hkey])).mul (hG.exp)).congr_of_eventuallyEq
+    (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ rfl)).congr_deriv ?_
+  rw [sliceDT, valueSlice]
+  ring
+
 end MathFinLib.KimOmbergPortfolio
