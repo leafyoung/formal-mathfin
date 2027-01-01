@@ -738,8 +738,8 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 ### The largest expected shortfall of a finite sum (2027-01-02)
 
 `mf-expected-shortfall-worst-case-n` (`benchmarks/quantitative_risk_management.json`, `full`). For
-finitely many integrable margins `μ i` and `α ∈ (0, 1)`, `isGreatest_expectedShortfall_sum` makes `∑
-i, ES_α(μ i)` the largest expected shortfall of the sum over all joint laws with those margins
+finitely many integrable margins `μ i` and `α ∈ (0, 1)`, `isGreatest_expectedShortfall_sum` makes
+`∑ i, ES_α(μ i)` the largest expected shortfall of the sum over all joint laws with those margins
 (`MathFinLib/Risk/DependenceUncertainty.lean`). `expectedShortfall_sum_map_comonotoneCopula` shows
 that the comonotonicity copula pushed through the quantile functions attains it. Under that coupling
 the value-at-risk of the sum is the sum of the quantiles (`valueAtRisk_quantile_sum`). The two-loss
