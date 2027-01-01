@@ -27,17 +27,16 @@ lists every entry with its status.
 
 ## How the parts connect
 
-[`organization.md`](organization.md) is the account: one object (positions in a market and the
-pricing measures that price them), three questions asked of it (valuation, risk, choice), the
-model families as a second axis, probability and statistics as the tools. The four methods the
-results are proved with, and the seams between them, are in
+[`organization.md`](organization.md) describes the common objects (dated payoffs and trading
+gains), the distinct valuation, risk and choice dual domains, and the model families as a
+second axis. The four methods the results are proved with, and the seams between them, are in
 [`mathematical-architecture.md`](mathematical-architecture.md).
 
 Three rules keep it one library, each enforced by a test:
 
 * **Every module connects** (`tests/test_architecture.py`). It imports a library module or is
-  imported by one, and is imported by another module or cited by a corpus entry. Imports follow
-  the layers of [`architecture.md`](architecture.md).
+  imported by one. The [consumer check](architecture.md#module-consumers) distinguishes
+  cross-module use, worked proofs and benchmark citations.
 * **Every claim is checked.** No `sorry`, and every cited constant
   [axiom-pinned](glossary.md#axiom-pin). Prose may not outrun the statement
   (`tests/test_values.py`). The [ledger](glossary.md#ledger) re-checks exactly the entries whose

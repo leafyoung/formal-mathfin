@@ -141,27 +141,29 @@ remainder has variance `v = ∫_t^T f²` (`hv`), and the deterministic parts sat
 `M_t − M_T = −c − b·m` (`hM`). The constant-volatility models are the instances
 `f = σ·g_T` (`condExp_exp_neg_integratedRate`); the piecewise-volatility GSR model is another
 (`Models/Rates/GSRBondPriceAt.lean`). -/
-theorem condExp_exp_neg_wienerIntegralLp [IsProbabilityMeasure μ] (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) {t T : ℝ≥0} (htT : t ≤ T)
+theorem condExp_exp_neg_wienerIntegralLp [IsProbabilityMeasure μ]
+    (hB : IsMeasurablePathPreBrownian B μ) {t T : ℝ≥0} (htT : t ≤ T)
     (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) T)))
     (f' h : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) t))) {M_t M_T c m b v : ℝ}
     (hf : kernelRestrict htT f = f' + b • h) (hv : ∫ s in Set.Ioc (t : ℝ) T, f s ^ 2 = v)
     (hM : M_t - M_T = -c - b * m) :
-    μ[fun ω ↦ Real.exp (-(M_T + wienerIntegralLp B hB T f ω))
-        | Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable) t]
-      =ᵐ[μ] fun ω ↦ Real.exp (-(M_t + wienerIntegralLp B hB t f' ω))
-        * (Real.exp (-c + v / 2) * Real.exp (-(b * (m + wienerIntegralLp B hB t h ω)))) := by
-  have hfun : (fun ω ↦ Real.exp (-(M_T + wienerIntegralLp B hB T f ω)))
-      = fun ω ↦ Real.exp (-M_T + 0 * wienerIntegralLp B hB t 0 ω
-          - 1 * wienerIntegralLp B hB T f ω) := by
+    μ[fun ω ↦ Real.exp (-(M_T + wienerIntegralLp B hB.toIsPreBrownianReal T f ω))
+        | Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable) t]
+      =ᵐ[μ] fun ω ↦ Real.exp (-(M_t + wienerIntegralLp B hB.toIsPreBrownianReal t f' ω))
+        * (Real.exp (-c + v / 2)
+          * Real.exp (-(b * (m + wienerIntegralLp B hB.toIsPreBrownianReal t h ω)))) := by
+  have hfun : (fun ω ↦ Real.exp (-(M_T + wienerIntegralLp B hB.toIsPreBrownianReal T f ω)))
+      = fun ω ↦ Real.exp (-M_T + 0 * wienerIntegralLp B hB.toIsPreBrownianReal t 0 ω
+          - 1 * wienerIntegralLp B hB.toIsPreBrownianReal T f ω) := by
     funext ω
     congr 1
     ring
   rw [hfun]
-  refine (condExp_exp_wienerIntegralLp hB hBm htT 0 f _ 0 1).trans ?_
+  refine (condExp_exp_wienerIntegralLp hB htT 0 f _ 0 1).trans ?_
   rw [hf, map_add, map_smul, one_pow, one_mul, hv]
-  filter_upwards [Lp.coeFn_add (wienerIntegralLp B hB t f') (b • wienerIntegralLp B hB t h),
-    Lp.coeFn_smul b (wienerIntegralLp B hB t h)] with ω h1 h2
+  filter_upwards [Lp.coeFn_add (wienerIntegralLp B hB.toIsPreBrownianReal t f')
+    (b • wienerIntegralLp B hB.toIsPreBrownianReal t h),
+    Lp.coeFn_smul b (wienerIntegralLp B hB.toIsPreBrownianReal t h)] with ω h1 h2
   rw [h1, Pi.add_apply, h2, Pi.smul_apply, smul_eq_mul, ← Real.exp_add, ← Real.exp_add,
     ← Real.exp_add]
   congr 1
@@ -178,20 +180,23 @@ integrated rate `M_T + σ∫₀ᵀ g_T dB` (the integrated Vasicek kernel `g_T`,
 almost surely, as soon as the deterministic parts satisfy `M_t − M_T = −c − B(T − t)·m`. The
 Vasicek model (`c = θ(τ − B(τ))`, `m` the mean of `r_t`) and the Hull–White model
 (`c = ∫_t^T θ B(T − ·)`, `m = α(t)`) are the two instances: they differ only in this identity. -/
-theorem condExp_exp_neg_integratedRate [IsProbabilityMeasure μ] (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (σ : ℝ) {κ : ℝ} (hκ : 0 < κ) {t T : ℝ≥0} (htT : t ≤ T)
+theorem condExp_exp_neg_integratedRate [IsProbabilityMeasure μ]
+    (hB : IsMeasurablePathPreBrownian B μ) (σ : ℝ) {κ : ℝ} (hκ : 0 < κ) {t T : ℝ≥0} (htT : t ≤ T)
     {M_t M_T c m : ℝ}
     (hM : M_t - M_T = -c - vasicekBondB κ ((T - t : ℝ≥0) : ℝ) * m) :
-    μ[fun ω ↦ Real.exp (-(M_T + σ * wienerIntegralLp B hB T (vasicekIntegratedKernelLp hκ T) ω))
-        | Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable) t]
+    μ[fun ω ↦ Real.exp (-(M_T + σ * wienerIntegralLp B hB.toIsPreBrownianReal T
+        (vasicekIntegratedKernelLp hκ T) ω))
+        | Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable) t]
       =ᵐ[μ] fun ω ↦
-        Real.exp (-(M_t + σ * wienerIntegralLp B hB t (vasicekIntegratedKernelLp hκ t) ω))
+        Real.exp (-(M_t + σ * wienerIntegralLp B hB.toIsPreBrownianReal t
+        (vasicekIntegratedKernelLp hκ t) ω))
         * (Real.exp (-c + σ ^ 2 * vasicekBondV κ ((T - t : ℝ≥0) : ℝ) / 2)
           * Real.exp (-(vasicekBondB κ ((T - t : ℝ≥0) : ℝ)
-            * (m + σ * wienerIntegralLp B hB t (ouKernelLp κ t) ω)))) := by
+            * (m + σ * wienerIntegralLp B hB.toIsPreBrownianReal t (ouKernelLp κ t) ω)))) := by
   have hsm (s : ℝ≥0) (g : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) s))) :
-      ∀ᵐ ω ∂μ, wienerIntegralLp B hB s (σ • g) ω = σ * wienerIntegralLp B hB s g ω :=
-    wienerIntegralLp_smul_ae hB s σ g
+      ∀ᵐ ω ∂μ, wienerIntegralLp B hB.toIsPreBrownianReal s (σ • g) ω = σ * wienerIntegralLp B
+      hB.toIsPreBrownianReal s g ω :=
+    wienerIntegralLp_smul_ae hB.toIsPreBrownianReal s σ g
   have hv : ∫ s in Set.Ioc (t : ℝ) T, (σ • vasicekIntegratedKernelLp hκ T) s ^ 2
       = σ ^ 2 * vasicekBondV κ ((T - t : ℝ≥0) : ℝ) := by
     rw [← integral_sq_vasicekIntegratedKernelLp_Ioc hκ htT, ← integral_const_mul]
@@ -199,7 +204,7 @@ theorem condExp_exp_neg_integratedRate [IsProbabilityMeasure μ] (hB : IsPreBrow
     filter_upwards [(Lp.coeFn_smul σ (vasicekIntegratedKernelLp hκ T)).filter_mono
       (ae_mono (Measure.restrict_mono (Set.Ioc_subset_Ioc_left t.coe_nonneg) le_rfl))] with u hu
     rw [hu, Pi.smul_apply, smul_eq_mul, mul_pow]
-  have key := condExp_exp_neg_wienerIntegralLp hB hBm htT (σ • vasicekIntegratedKernelLp hκ T)
+  have key := condExp_exp_neg_wienerIntegralLp hB htT (σ • vasicekIntegratedKernelLp hκ T)
     (σ • vasicekIntegratedKernelLp hκ t) (σ • ouKernelLp κ t)
     (b := vasicekBondB κ ((T - t : ℝ≥0) : ℝ)) (c := c) (m := m)
     (by rw [map_smul, kernelRestrict_vasicekIntegratedKernelLp hκ htT, smul_add, smul_comm]) hv hM
@@ -220,15 +225,15 @@ representation (`vasicekShortRate_hasLaw_gaussian`) and `A`, `B` are the coeffic
 time-`0` price (`vasicekBondPrice_affine`), at the remaining maturity. Dividing by the discount
 factor `exp(−∫₀ᵗ r)` known at `t`, the price at `t` of one unit paid at `T` is
 `A(T − t)·exp(−B(T − t)·r_t)`. The measure is read as the pricing measure. -/
-theorem vasicekBondPrice_condExp [IsProbabilityMeasure μ] (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (r₀ θ σ : ℝ) {κ : ℝ} (hκ : 0 < κ) {t T : ℝ≥0} (htT : t ≤ T) :
-    μ[fun ω ↦ Real.exp (-vasicekIntegratedRate hB r₀ θ σ hκ T ω)
-        | Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable) t]
-      =ᵐ[μ] fun ω ↦ Real.exp (-vasicekIntegratedRate hB r₀ θ σ hκ t ω)
+theorem vasicekBondPrice_condExp [IsProbabilityMeasure μ] (hB : IsMeasurablePathPreBrownian B μ)
+    (r₀ θ σ : ℝ) {κ : ℝ} (hκ : 0 < κ) {t T : ℝ≥0} (htT : t ≤ T) :
+    μ[fun ω ↦ Real.exp (-vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ T ω)
+        | Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable) t]
+      =ᵐ[μ] fun ω ↦ Real.exp (-vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ t ω)
         * (vasicekBondA θ σ κ ((T - t : ℝ≥0) : ℝ)
           * Real.exp (-(vasicekBondB κ ((T - t : ℝ≥0) : ℝ)
-            * (vasicekSDEMean r₀ θ κ t + vasicekDiffusionTerm hB κ σ t ω)))) :=
-  condExp_exp_neg_integratedRate hB hBm σ hκ htT (c := θ * (((T - t : ℝ≥0) : ℝ)
+            * (vasicekSDEMean r₀ θ κ t + vasicekDiffusionTerm hB.toIsPreBrownianReal κ σ t ω)))) :=
+  condExp_exp_neg_integratedRate hB σ hκ htT (c := θ * (((T - t : ℝ≥0) : ℝ)
       - vasicekBondB κ ((T - t : ℝ≥0) : ℝ))) (m := vasicekSDEMean r₀ θ κ t)
     (vasicekIntegratedMean_sub r₀ θ hκ.ne' htT)
 

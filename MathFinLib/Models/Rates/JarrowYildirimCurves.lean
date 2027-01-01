@@ -103,7 +103,7 @@ theorem zcCaplet_eq_curves (K : ℝ) (hI : 0 < I) (hK : 0 < K)
     have he := integral_exp_neg_add_mul_wienerIntegralLp hB T (Mn T) 1 (N₀ T le_rfl)
     simp only [one_mul, one_pow, ← lp_two_norm_sq] at he
     refine Eq.trans (integral_congr_ae ?_) he
-    filter_upwards [JYChannel.account hB _ (d.meas 2) (d.cont 2)
+    filter_upwards [JYChannel.account hB (d.law 2).toIsMeasurablePathPreBrownian (d.cont 2)
       (d.channel T le_rfl 2) θn hθn hn σn n₀] with ω hw
     simp only [Dn, shortRateDiscount, Real.exp_neg, hw, jyAccount]
   have hr' : Pr = Real.exp (-Mr T + ‖R₀ T le_rfl‖ ^ 2 / 2 -
@@ -112,8 +112,8 @@ theorem zcCaplet_eq_curves (K : ℝ) (hI : 0 < I) (hK : 0 < K)
     refine Eq.trans (integral_congr_ae ?_)
       (integral_inv_jyAccount_real hB T (Mr T) (G₀ T le_rfl) (R₀ T le_rfl))
     have hac : Qr ≪ P := withDensity_absolutelyContinuous _ _
-    filter_upwards [hac.ae_le (JYChannel.account hB _ (d.meas 1) (d.cont 1)
-      (d.channel T le_rfl 1) θᵣ (hθr.sub continuous_const) hr σr r₀)] with ω hw
+    filter_upwards [hac.ae_le (JYChannel.account hB (d.law 1).toIsMeasurablePathPreBrownian
+      (d.cont 1) (d.channel T le_rfl 1) θᵣ (hθr.sub continuous_const) hr σr r₀)] with ω hw
     simp only [Dr, shortRateDiscount, Real.exp_neg, hw]
   rw [hn', hr']
   exact ⟨Real.exp_pos _, Real.exp_pos _,

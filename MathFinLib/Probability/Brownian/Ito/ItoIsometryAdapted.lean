@@ -1,13 +1,14 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
 public import BrownianMotion.Gaussian.BrownianMotion
 public import MathFinLib.Probability.Brownian.Wiener.WienerIntegralL2
 public import MathFinLib.Probability.Analysis.IndepIsometryKernel
+public import MathFinLib.Probability.Brownian.Wiener.WienerMeasurablePath
 
 /-!
 # The adapted Itô isometry (the increment-independence cornerstone)
@@ -279,10 +280,10 @@ theorem ito_isometry_discrete
   exact ito_isometry_discrete_bilinear hF hmono hadapt hadapt hL2 hL2
 
 /-- `E[B_s²] = s` (mean zero, variance `s`). -/
-theorem integral_eval_sq (hB : IsPreBrownianReal B μ) (hBmeas : ∀ s, Measurable (B s))
+theorem integral_eval_sq (hB : IsMeasurablePathPreBrownian B μ)
     (s : ℝ≥0) :
     ∫ ω, (B s ω) ^ 2 ∂μ = (s : ℝ) := by
-  rw [← variance_of_integral_eq_zero (hBmeas s).aemeasurable (hB.integral_eval s)]
+  rw [← variance_of_integral_eq_zero (hB.measurable s).aemeasurable (hB.integral_eval s)]
   show Var[B s; μ] = (s : ℝ)
   rw [(hB.hasLaw_eval s).variance_eq, variance_id_gaussianReal]
 
@@ -301,7 +302,7 @@ theorem ito_isometry_brownian_self
     (fun n ↦ hF.measurable_eval_of_le le_rfl)
     (fun n ↦ (hF.isGaussianProcess.hasGaussianLaw_eval (t n)).memLp_two)]
   exact Finset.sum_congr rfl
-    (fun k _ ↦ by rw [integral_eval_sq hF.toIsPreBrownianReal hF.measurable_eval])
+    (fun k _ ↦ by rw [integral_eval_sq hF.toIsMeasurablePathPreBrownian])
 
 /-! ### Pairing identity for predictable rectangles
 

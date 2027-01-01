@@ -7,7 +7,7 @@
       "description": "Theorem 6.1.1: for a measurable pre-Brownian motion B, the sums of squared increments along the uniform partitions of [0, T] into n pieces converge to T in L², and hence in probability. Almost sure convergence is not claimed.",
       "domain": "stochastic_calculus",
       "code": {
-        "lean": "import MathFinLib.Probability.Brownian.QuadraticVariationL2\n\nopen MeasureTheory ProbabilityTheory Filter\nopen scoped NNReal Topology\n\n/-- Theorem 6.1.1 (quadratic variation of Brownian motion): along the uniform partitions of\n`[0, T]` the sums of squared increments converge to `T` in mean square and in measure. -/\ntheorem brownian_quadratic_variation\n    {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {B : ℝ≥0 → Ω → ℝ}\n    (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t)) (T : ℝ≥0) :\n    Tendsto (fun n : ℕ => ∫ ω, (∑ k ∈ Finset.range n,\n        (B (MathFinLib.unifPart T n (k + 1)) ω - B (MathFinLib.unifPart T n k) ω) ^ 2\n          - (T : ℝ)) ^ 2 ∂μ) atTop (𝓝 0) ∧\n      TendstoInMeasure μ\n        (fun n ω => ∑ k ∈ Finset.range n,\n          (B (MathFinLib.unifPart T n (k + 1)) ω - B (MathFinLib.unifPart T n k) ω) ^ 2)\n        atTop (fun _ => (T : ℝ)) :=\n  ⟨MathFinLib.QuadraticVariationL2.tendsto_qv hB hBmeas T,\n    MathFinLib.QuadraticVariationL2.tendstoInMeasure_qv hB hBmeas T⟩\n"
+        "lean": "import MathFinLib.Probability.Brownian.QuadraticVariationL2\n\nopen MeasureTheory ProbabilityTheory Filter\nopen scoped NNReal Topology\n\n/-- Theorem 6.1.1 (quadratic variation of Brownian motion): along the uniform partitions of\n`[0, T]` the sums of squared increments converge to `T` in mean square and in measure. -/\ntheorem brownian_quadratic_variation\n    {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {B : ℝ≥0 → Ω → ℝ}\n    (hB : IsMeasurablePathPreBrownian B μ) (T : ℝ≥0) :\n    Tendsto (fun n : ℕ => ∫ ω, (∑ k ∈ Finset.range n,\n        (B (MathFinLib.unifPart T n (k + 1)) ω - B (MathFinLib.unifPart T n k) ω) ^ 2\n          - (T : ℝ)) ^ 2 ∂μ) atTop (𝓝 0) ∧\n      TendstoInMeasure μ\n        (fun n ω => ∑ k ∈ Finset.range n,\n          (B (MathFinLib.unifPart T n (k + 1)) ω - B (MathFinLib.unifPart T n k) ω) ^ 2)\n        atTop (fun _ => (T : ℝ)) :=\n  ⟨MathFinLib.QuadraticVariationL2.tendsto_qv hB T,\n    MathFinLib.QuadraticVariationL2.tendstoInMeasure_qv hB T⟩\n"
       },
       "metadata": {
         "chapter": 6,
@@ -161,7 +161,7 @@
       "description": "Theorem 7.4.5, CONSTANT-σ case: for X_t = X_0 + A_t + σ B_t with A a Lipschitz drift path, the equipartition squared-increment sums converge in L² to σ²t — the drift contributes nothing to the quadratic variation. For bounded, adapted, path-continuous σ the equipartition limit ∫₀ᵀ σ_s² ds is entry sc-thm-7.4.5-adapted, in L¹ rather than L².",
       "domain": "stochastic_calculus",
       "code": {
-        "lean": "import MathFinLib.Probability.Brownian.Ito.ItoProcessQV\n\nopen MeasureTheory ProbabilityTheory Filter\nopen scoped NNReal Topology\n\n/-- Itô process in the constant-σ, Lipschitz-drift regime:\n    `X_t = X₀ + A_t + σ·B_t` where `A` is the integrated drift\n    (`Cₐ`-Lipschitz in time, exactly what `A_t = ∫₀ᵗ a ds` with `|a| ≤ Cₐ`\n    gives) and `B` is Brownian motion. The QV law is NOT a hypothesis. -/\nstructure ItoProcessConstSigma {Ω : Type*} [MeasurableSpace Ω]\n    (μ : Measure Ω) (B : ℝ≥0 → Ω → ℝ) (hB : IsPreBrownianReal B μ) where\n  B_meas : ∀ t, Measurable (B t)\n  X : ℝ≥0 → Ω → ℝ\n  X₀ : Ω → ℝ\n  /-- Integrated drift path. -/\n  A : ℝ≥0 → Ω → ℝ\n  σ : ℝ\n  Ca : ℝ\n  Ca_nonneg : 0 ≤ Ca\n  decomposition : ∀ t ω, X t ω = X₀ ω + A t ω + σ * B t ω\n  A_meas : ∀ t, Measurable (A t)\n  A_lipschitz : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → ∀ ω,\n    |A t ω - A s ω| ≤ Ca * ((t : ℝ) - s)\n\n/-- Theorem 7.4.5 (quadratic variation of an Itô process): the equipartition\n    squared-increment sums of `X` over `[0, T]` converge in mean square to\n    `σ²·T = ∫₀ᵀ σ² ds` — the drift contributes NOTHING to the quadratic\n    variation. DERIVED (not assumed) via the three-term expansion: pure-drift\n    term squeezed pathwise, cross term killed by Cauchy–Schwarz at rate 1/n,\n    diffusion term = Brownian QV with its Gaussian-kurtosis 2T²/n rate. -/\ntheorem ItoProcessConstSigma.tendsto_qv\n    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}\n    {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B μ)\n    (P : ItoProcessConstSigma μ B hB) (T : ℝ≥0) :\n    Tendsto (fun n : ℕ => ∫ ω, (∑ k ∈ Finset.range n,\n        (P.X (MathFinLib.unifPart T n (k + 1)) ω\n          - P.X (MathFinLib.unifPart T n k) ω) ^ 2\n          - P.σ ^ 2 * (T : ℝ)) ^ 2 ∂μ)\n      atTop (𝓝 0) :=\n  MathFinLib.ItoProcessQV.tendsto_qv_ito_process hB P.B_meas T P.Ca_nonneg\n    P.decomposition P.A_meas P.A_lipschitz\n"
+        "lean": "import MathFinLib.Probability.Brownian.Ito.ItoProcessQV\n\nopen MeasureTheory ProbabilityTheory Filter\nopen scoped NNReal Topology\n\n/-- Itô process in the constant-σ, Lipschitz-drift regime:\n    `X_t = X₀ + A_t + σ·B_t` where `A` is the integrated drift\n    (`Cₐ`-Lipschitz in time, exactly what `A_t = ∫₀ᵗ a ds` with `|a| ≤ Cₐ`\n    gives) and `B` is Brownian motion. The QV law is NOT a hypothesis. -/\nstructure ItoProcessConstSigma {Ω : Type*} [MeasurableSpace Ω]\n    (μ : Measure Ω) (B : ℝ≥0 → Ω → ℝ) (hB : IsPreBrownianReal B μ) where\n  B_meas : ∀ t, Measurable (B t)\n  X : ℝ≥0 → Ω → ℝ\n  X₀ : Ω → ℝ\n  /-- Integrated drift path. -/\n  A : ℝ≥0 → Ω → ℝ\n  σ : ℝ\n  Ca : ℝ\n  Ca_nonneg : 0 ≤ Ca\n  decomposition : ∀ t ω, X t ω = X₀ ω + A t ω + σ * B t ω\n  A_meas : ∀ t, Measurable (A t)\n  A_lipschitz : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → ∀ ω,\n    |A t ω - A s ω| ≤ Ca * ((t : ℝ) - s)\n\n/-- Theorem 7.4.5 (quadratic variation of an Itô process): the equipartition\n    squared-increment sums of `X` over `[0, T]` converge in mean square to\n    `σ²·T = ∫₀ᵀ σ² ds` — the drift contributes NOTHING to the quadratic\n    variation. DERIVED (not assumed) via the three-term expansion: pure-drift\n    term squeezed pathwise, cross term killed by Cauchy–Schwarz at rate 1/n,\n    diffusion term = Brownian QV with its Gaussian-kurtosis 2T²/n rate. -/\ntheorem ItoProcessConstSigma.tendsto_qv\n    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}\n    {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B μ)\n    (P : ItoProcessConstSigma μ B hB) (T : ℝ≥0) :\n    Tendsto (fun n : ℕ => ∫ ω, (∑ k ∈ Finset.range n,\n        (P.X (MathFinLib.unifPart T n (k + 1)) ω\n          - P.X (MathFinLib.unifPart T n k) ω) ^ 2\n          - P.σ ^ 2 * (T : ℝ)) ^ 2 ∂μ)\n      atTop (𝓝 0) :=\n  MathFinLib.ItoProcessQV.tendsto_qv_ito_process ⟨hB, P.B_meas⟩ T P.Ca_nonneg\n    P.decomposition P.A_meas P.A_lipschitz\n"
       },
       "metadata": {
         "chapter": 7,
@@ -1040,6 +1040,57 @@
       }
     },
     {
+      "id": "sc-clark-ocone",
+      "name": "Clark–Ocone Representation on a Brownian Filtration",
+      "description": "For a finite family of independent Brownian motions on its joint natural filtration, let H be a terminal claim with a square-integrable Malliavin derivative D. Its unique square-integrable Itô integrands are the conditional expectations of D on the predictable σ-algebra for the time–probability product measure. The sum of their Itô integrals equals H minus its expectation.",
+      "domain": "stochastic_calculus",
+      "code": {
+        "lean": "import MathFinLib.Probability.Brownian.Malliavin.ClarkOcone\n\nopen MathFinLib MathFinLib.FilteredIto MeasureTheory ProbabilityTheory\nopen scoped NNReal\n\ntheorem clark_ocone {Ω J : Type*} [MeasurableSpace Ω] [Fintype J]\n    {μ : Measure Ω} [IsProbabilityMeasure μ] {B : J → ℝ≥0 → Ω → ℝ}\n    {hm : ∀ j t, Measurable (B j t)} {T : ℝ≥0}\n    {h : IsBrownianFamily B (jointNatFiltration hm) μ}\n    {H : Ω → ℝ} {D : J → ℝ≥0 × Ω → ℝ}\n    (hD : HasMalliavinDerivProcess h T H D) (hc : ∀ j ω, Continuous (B j · ω)) :\n    ∃! φ : J → Lp ℝ 2 (trimMeasureT (μ := μ) T (jointNatFiltration hm)),\n      (H =ᵐ[μ] fun ω ↦ (∫ x, H x ∂μ) + (∑ j, itoIntegralCLM (h.filtered j) T (φ j)) ω) ∧\n        ∀ j, (φ j : ℝ≥0 × Ω → ℝ) =ᵐ[(timeMeasureT T).prod μ]\n          ((timeMeasureT T).prod μ)[D j | (jointNatFiltration hm).predictable] :=\n  hD.existsUnique_clarkOcone hc\n"
+      },
+      "metadata": {
+        "reference": "Nualart, The Malliavin Calculus and Related Topics (Springer, 2nd ed. 2006)",
+        "citations": [{"key": "Nualart2006", "locator": "Chapter 1"}],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Finite horizon and finite Brownian family on its natural filtration. The conditional expectation is in the predictable time–probability product space; the claim does not select versions at each individual date.",
+        "provenance": {"model": "openai-codex/gpt-6.2-sol", "note": "Drafted under the maintainer's direction."}
+      }
+    },
+    {
+      "id": "sc-compensated-ito-levy-mark-field",
+      "name": "Compensated Itô–Lévy Formula for an L² Marked Field",
+      "domain": "stochastic_calculus",
+      "description": "A predictable field in the square-integrable Poisson integrand domain drives a càdlàg martingale with the stated Poisson jumps. For a twice continuously differentiable function with bounded second derivative, the jump correction splits into a compensated local martingale and its intensity drift; no first moment of the untruncated marked field is required.",
+      "code": {
+        "lean": "import MathFinLib.Probability.Jumps.CompensatedItoLevy\n\nopen MathFinLib MathFinLib.ItoIntegralL2 MeasureTheory ProbabilityTheory Set\nopen scoped NNReal ENNReal\n\ntheorem compensated_ito_levy_mark_field {Ω E : Type*} {mΩ : MeasurableSpace Ω}\n    [mE : MeasurableSpace E] [StandardBorelSpace E] [Nonempty E]\n    {P : Measure Ω} [IsProbabilityMeasure P] {ν : Measure E} [SigmaFinite ν]\n    {F : Filtration ℝ≥0 mΩ} [F.IsComplete P]\n    (N : PoissonRandomMeasure P ν) (hN : HasJumpIntensity F P N.N ν)\n    (hF : ∀ u, N.history u ≤ F u) (H : levyClosure N)\n    {γ : (ℝ≥0 × Ω) × E → ℝ} (hγ : Measurable[F.predictable.prod mE] γ)\n    (hH : ⇑H.1 =ᵐ[P.prod (referenceIntensity ν)] fun p ↦ γ (markPoint p.1 p.2))\n    {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f) {C : ℝ} (hC : ∀ x, ‖deriv (deriv f) x‖ ≤ C) :\n    ∃ (X : ℝ≥0 → Ω → ℝ) (L : (ℝ≥0 × Ω → ℝ) → ℝ≥0 → Ω → ℝ) (M : ℝ≥0 → Ω → ℝ),\n      Martingale X F P ∧ (∀ ω, IsCadlag (X · ω)) ∧\n      (∀ t : ℝ≥0, X t =ᵐ[P] ⇑(levySlabIntegral N 0 t H)) ∧\n      (∀ᵐ ω ∂P, ∀ s, 0 < s → X s ω - leftProcess X (s, ω)\n        = ∫ z in {(s : ℝ)} ×ˢ univ, γ (markPoint ω z) ∂N.N ω) ∧\n      IsIntegralOperator F P (covariationContinuousPart (stochInt F P X) (stochInt F P X) X X) L ∧\n      IsLocalMartingale M F P ∧\n      (∀ᵐ ω ∂P, ∀ t,\n        compensatedMarkIntegral N.N ν (smallJumpRemainderField f X γ) t ω = M t ω ∧\n        IntegrableOn (fun s ↦ ∫ y, smallJumpRemainderField f X γ ((s, ω), y) ∂ν) (Ioc 0 t)\n          timeMeasure ∧\n        f (X t ω) = f (X 0 ω) + stochInt F P X (fun z ↦ deriv f (leftProcess X z)) t ω\n          + (1 / 2) * L (fun z ↦ deriv (deriv f) (leftProcess X z)) t ω + M t ω\n          + ∫ s in Ioc 0 t, ∫ y, smallJumpRemainderField f X γ ((s, ω), y) ∂ν ∂timeMeasure) :=\n  PoissonRandomMeasure.exists_ito_formula_of_markField N hN hF H hγ hH hf hC\n"
+      },
+      "metadata": {
+        "reference": "D. Applebaum, Lévy Processes and Stochastic Calculus (2009), §4.4",
+        "citations": [{"key": "Applebaum2009", "locator": "§4.4"}],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "The integrand is represented in the closed Poisson L² domain and the complete filtration contains the Poisson history and retains the given compensator. The driver is purely the compensated Poisson integral; the first-order term is written with the semimartingale integral.",
+        "provenance": {"source": "mathfinlib", "model": "OpenAI Codex", "note": "Substantially AI-assisted under the maintainer's direction."}
+      }
+    },
+    {
+      "id": "sc-infinite-poisson-jump-mass",
+      "name": "Infinite Uncompensated Mass of Deterministic L² Poisson Jumps",
+      "domain": "stochastic_calculus",
+      "description": "Nonnegative deterministic Poisson mark weights with a finite second moment and infinite first moment have almost surely infinite uncompensated weighted jump mass over each fixed positive horizon. The marks are countable, exhausted by an increasing sequence of finite sets, and each single mark has finite intensity.",
+      "code": {
+        "lean": "import MathFinLib.Probability.Jumps.CompensatedItoLevyDeterministic\n\nopen MathFinLib MeasureTheory Set\nopen scoped NNReal ENNReal\n\ntheorem infinite_poisson_jump_mass {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]\n    [MeasurableSingletonClass E] {P : Measure Ω} [IsProbabilityMeasure P]\n    {ν : Measure E} [SigmaFinite ν] (N : PoissonRandomMeasure P ν)\n    {T : ℝ≥0} (hT : 0 < T) {g : E → ℝ} (hg : Measurable g) (h₀ : ∀ e, 0 ≤ g e)\n    (h₂ : Integrable (fun e ↦ g e ^ 2) ν) (h₁ : ¬ Integrable g ν)\n    (hν : ∀ e, ν {e} ≠ ⊤) {U : ℕ → Finset E} (hmono : Monotone fun n ↦ (U n : Set E))\n    (hcover : ⋃ n, (U n : Set E) = univ) :\n    ∀ᵐ ω ∂P, ∫⁻ z in Ioc (0 : ℝ) T ×ˢ univ, ENNReal.ofReal (g z.2) ∂N.N ω = ∞ :=\n  ae_lintegral_marks_eq_top_of_not_integrable N hT hg h₀ h₂ h₁ hν hmono hcover\n"
+      },
+      "metadata": {
+        "reference": "D. Applebaum, Lévy Processes and Stochastic Calculus (2009), §4.2",
+        "citations": [{"key": "Applebaum2009", "locator": "§4.2"}],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Countably exhausted deterministic marks and a positive fixed horizon. The conclusion is an almost-sure statement about the weighted random measure, not just its expectation.",
+        "provenance": {"source": "mathfinlib", "model": "OpenAI Codex", "note": "Substantially AI-assisted under the maintainer's direction."}
+      }
+    },
+    {
       "id": "sc-exit-times-localizing-sequence",
       "name": "Brownian Exit Times Form a Localizing Sequence",
       "domain": "stochastic_calculus",
@@ -1100,7 +1151,7 @@
         ],
         "difficulty": "advanced",
         "formalization_status": "full",
-        "formalization_scope": "Full second-moment computation. The squared simple integral expands into a time x mark grid double sum; off-diagonal pairs vanish by integral_cross_compensated_eq_zero (different time blocks disjoint in time, same-block/different-mark pairs disjoint in the mark, both driven by the independent-scattering PRM field indep_of_disjoint_region), and the diagonal is integral_adapted_sq_mul_compensated_sq, built on the Poisson second moment E[Ntilde(B)^2] = nuhat(B) (derived by a pmf index-shift, Mathlib has no Poisson variance). Not a definitional rfl. Axioms: only [propext, Classical.choice, Quot.sound]. PRM structure shape consulted from cgarryZA/LevyStochCalc (Apache-2.0, cited); proof is our own. The extension by density to a continuous linear map is entry sc-levy-integral-clm-isometry. No Poisson random measure is constructed."
+        "formalization_scope": "Full second-moment computation. The squared simple integral expands into a time x mark grid double sum; off-diagonal pairs vanish by integral_cross_compensated_eq_zero (different time blocks disjoint in time, same-block/different-mark pairs disjoint in the mark, both driven by the independent-scattering PRM field indep_of_disjoint_region), and the diagonal is integral_adapted_sq_mul_compensated_sq, built on the Poisson second moment E[Ntilde(B)^2] = nuhat(B) (derived by a pmf index-shift, Mathlib has no Poisson variance). Not a definitional rfl. Axioms: only [propext, Classical.choice, Quot.sound]. PRM structure shape consulted from cgarryZA/LevyStochCalc (Apache-2.0, cited); proof is our own. The extension by density to a continuous linear map is entry sc-levy-integral-clm-isometry. The Poisson random measure is a hypothesis; pp-poisson-random-measure-exists constructs one for every σ-finite ν."
       }
     },
     {
@@ -1175,7 +1226,7 @@
         ],
         "difficulty": "advanced",
         "formalization_status": "full",
-        "formalization_scope": "Full formal construction. The compensated-Poisson (Ito-Levy) integral realized as a CLM itoLevyIntegralL2 N : levyClosure N ->L[R] L2(P) and proven a global L2 isometry ||itoLevyIntegralL2 N H|| = ||H|| for EVERY H in the L2 closure. Method: on the marked simple integrands (levySimpleModule, a Finsupp submodule of adapted bounded box-coefficients) the two L2 embeddings intAssembly (into L2(P)) and emb (into L2(dP x dnuhat)) have equal norm (assembly_isometry) -- both squared norms expand into the same box-family double sum, equated term-by-term by the overlapping-box bilinear pairing integral_bilinear_pairing (LHS) and Fubini integral_prod_mul (RHS). The target space is DEFINED as levyClosure N = topologicalClosure (range emb), so density of the simple integrands is a soft topological fact (embCorestrict_denseRange, via IsInducing.subtypeVal.dense_iff), sidestepping an explicit marked-predictable sigma-algebra characterisation (the trimmed-measure route the continuous Ito CLM took). LinearMap.extendOfNorm then yields the CLM, and the shared isometry kernel LinearMap.norm_extendOfNorm_eq_of_isometry -- lifted here into its own Mathlib-only leaf ExtendOfNormIsometry.lean, now consumed by the Wiener, Ito, and Levy towers alike -- extends the norm identity from the dense range to the whole closure. Closes the dense-extension follow-up declared by sc-levy-bilinear-pairing and sc-levy-isometry-compensated-simple on MathFinLib's marked simple-integrand closure. The submodule-codomain extendOfNorm application bridges a Submodule.addCommMonoid vs seminormed-group AddCommMonoid instance diamond (refine-then-exact for the def, unfold for the norm theorem). No Poisson random measure is constructed. Not a definitional rfl. Axioms: only [propext, Classical.choice, Quot.sound]."
+        "formalization_scope": "Full formal construction. The compensated-Poisson (Ito-Levy) integral realized as a CLM itoLevyIntegralL2 N : levyClosure N ->L[R] L2(P) and proven a global L2 isometry ||itoLevyIntegralL2 N H|| = ||H|| for EVERY H in the L2 closure. Method: on the marked simple integrands (levySimpleModule, a Finsupp submodule of adapted bounded box-coefficients) the two L2 embeddings intAssembly (into L2(P)) and emb (into L2(dP x dnuhat)) have equal norm (assembly_isometry) -- both squared norms expand into the same box-family double sum, equated term-by-term by the overlapping-box bilinear pairing integral_bilinear_pairing (LHS) and Fubini integral_prod_mul (RHS). The target space is DEFINED as levyClosure N = topologicalClosure (range emb), so density of the simple integrands is a soft topological fact (embCorestrict_denseRange, via IsInducing.subtypeVal.dense_iff), sidestepping an explicit marked-predictable sigma-algebra characterisation (the trimmed-measure route the continuous Ito CLM took). LinearMap.extendOfNorm then yields the CLM, and the shared isometry kernel LinearMap.norm_extendOfNorm_eq_of_isometry -- lifted here into its own Mathlib-only leaf ExtendOfNormIsometry.lean, now consumed by the Wiener, Ito, and Levy towers alike -- extends the norm identity from the dense range to the whole closure. Closes the dense-extension follow-up declared by sc-levy-bilinear-pairing and sc-levy-isometry-compensated-simple on MathFinLib's marked simple-integrand closure. The submodule-codomain extendOfNorm application bridges a Submodule.addCommMonoid vs seminormed-group AddCommMonoid instance diamond (refine-then-exact for the def, unfold for the norm theorem). The Poisson random measure is a hypothesis; pp-poisson-random-measure-exists constructs one for every σ-finite ν. Not a definitional rfl. Axioms: only [propext, Classical.choice, Quot.sound]."
       }
     },
     {
@@ -1955,6 +2006,56 @@
         "difficulty": "advanced",
         "formalization_status": "full",
         "formalization_scope": "Full formal proof of the statement as written. Re-export of exists_isVolterraSolution_rpow_const (MathFinLib/Probability/Brownian/SDE/VolterraGaussian.lean). The Itô integral is the localised integral of the library, taken for each t of its own integrand; that the continuous solution exists is the Kolmogorov criterion applied to the increments in every moment. LIMITS: one Brownian motion with all paths continuous; no drift; constant volatility; the law is stated one time and one coordinate at a time, not for the finite-dimensional distributions."
+      }
+    },
+    {
+      "id": "sc-fractional-kernel-ou-mixture",
+      "name": "The Riemann-Liouville Process as a Mixture of Ornstein-Uhlenbeck Factors",
+      "description": "Let 0 < H < 1/2 and let μ be the measure x^(-H - 1/2) dx / (Γ(H + 1/2) Γ(1/2 - H)) on x > 0. The fractional kernel K(t) = t^(H - 1/2) / Γ(H + 1/2) is the mixture ∫ e^(-xt) μ(dx) for every t > 0. Let B be a Brownian motion. At each time t the Riemann-Liouville variable ∫₀ᵗ K(t - s) dB_s is the mixture ∫ Y^x_t μ(dx) of the Ornstein-Uhlenbeck factors Y^x_t = ∫₀ᵗ e^(-x(t - s)) dB_s, as a Bochner integral in L².",
+      "domain": "stochastic_differential_equations",
+      "code": {
+        "lean": "import MathFinLib.Probability.Brownian.SDE.VolterraExponentialMixture\n\nopen MeasureTheory ProbabilityTheory MathFinLib MathFinLib.FractionalKernel\nopen MathFinLib.WienerIntegralL2 (wienerIntegralLp)\nopen MathFinLib.FilteredIto (fractionalKernel)\nopen scoped NNReal\n\ntheorem fractional_kernel_ou_mixture {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}\n    [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B μ) {H : ℝ} (hH : 0 < H)\n    (hH2 : H < 1 / 2) :\n    (∀ t : ℝ, 0 < t → t ^ (H - 1 / 2) / Real.Gamma (H + 1 / 2)\n      = ∫ x : ℝ≥0, Real.exp (-(x * t)) ∂mixingMeasure H) ∧\n    ∀ t : ℝ≥0, wienerIntegralLp B hB t (fractionalKernelLp hH t)\n      = ∫ x, wienerIntegralLp B hB t (ouKernelLp x t) ∂mixingMeasure H :=\n  ⟨fun t ht ↦ by\n      have h := integral_exp_mixingMeasure hH hH2 (Real.toNNReal_pos.2 ht)\n      rw [Real.coe_toNNReal t ht.le] at h\n      rw [h, fractionalKernel, Real.coe_toNNReal t ht.le,\n        show H + 1 / 2 - 1 = H - 1 / 2 by ring],\n    fun t ↦ (integral_wienerIntegralLp_ouKernelLp hB hH hH2 t).symm⟩\n\n"
+      },
+      "metadata": {
+        "reference": "Abi Jaber and El Euch, Multifactor approximation of rough volatility models, equation (1.3) and Section 3.1",
+        "citations": [
+          {
+            "key": "AbiJaberElEuch2019",
+            "locator": "equation (1.3) and Section 3.1"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written, from integral_exp_mixingMeasure and integral_wienerIntegralLp_ouKernelLp (MathFinLib/Probability/Brownian/SDE/VolterraExponentialMixture.lean). The measure μ is infinite; the stochastic Fubini theorem applies because the L² norms of the factors are integrable against it. The almost sure form, with jointly measurable versions of the factors, is exists_ae_eq_integral_ouFactor in the same module. LIMITS: one time t at a time; the processes are Wiener integrals with a deterministic kernel, not the solutions of the state-dependent equation that the source represents; H = 1/2 is excluded because Γ(1/2 - H) has a pole there.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "sc-fractional-finite-ou-approximation",
+      "name": "Finitely Many Ornstein-Uhlenbeck Factors Approximate the Riemann-Liouville Process",
+      "description": "Let 0 < H < 1/2, K(t) = t^(H - 1/2) / Γ(H + 1/2), B a Brownian motion, X_t = ∫₀ᵗ K(t - s) dB_s and Y^x_t = ∫₀ᵗ e^(-x(t - s)) dB_s. For every finite set of rates x with real weights c_x, the mean square error E (Σ c_x Y^x_t - X_t)² is ∫₀ᵗ (Σ c_x e^(-xu) - K(u))² du. For every horizon T and every ε > 0 there are finitely many positive rates and nonnegative weights for which this error is at most ε at every time t ≤ T.",
+      "domain": "stochastic_differential_equations",
+      "code": {
+        "lean": "import MathFinLib.Probability.Brownian.SDE.VolterraExponentialMixture\n\nopen MeasureTheory ProbabilityTheory MathFinLib MathFinLib.FractionalKernel\nopen MathFinLib.WienerIntegralL2 (wienerIntegralLp)\nopen MathFinLib.FilteredIto (fractionalKernel)\nopen scoped NNReal\n\ntheorem fractional_finite_ou_approximation {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}\n    [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B μ) {H : ℝ} (hH : 0 < H)\n    (hH2 : H < 1 / 2) :\n    (∀ (s : Finset ℝ) (c : ℝ → ℝ) (t : ℝ≥0),\n      ∫ ω, (∑ x ∈ s, c x * wienerIntegralLp B hB t (ouKernelLp x t) ω\n          - wienerIntegralLp B hB t (fractionalKernelLp hH t) ω) ^ 2 ∂μ\n        = ∫ u in Set.Ioc (0 : ℝ) t, (∑ x ∈ s, c x * Real.exp (-(x * u))\n          - u ^ (H - 1 / 2) / Real.Gamma (H + 1 / 2)) ^ 2) ∧\n    ∀ (T : ℝ≥0) (ε : ℝ), 0 < ε →\n      ∃ (s : Finset ℝ) (c : ℝ → ℝ), (∀ x ∈ s, 0 < x ∧ 0 ≤ c x) ∧ ∀ t ≤ T,\n        ∫ ω, (∑ x ∈ s, c x * wienerIntegralLp B hB t (ouKernelLp x t) ω\n          - wienerIntegralLp B hB t (fractionalKernelLp hH t) ω) ^ 2 ∂μ ≤ ε :=\n  ⟨fun s c t ↦ (integral_sum_sub_sq hB hH s c (fun x ↦ x) t).trans <|\n      setIntegral_congr_fun measurableSet_Ioc fun u hu ↦ by\n        simp only [fractionalKernel, Real.coe_toNNReal u hu.1.le,\n          show H + 1 / 2 - 1 = H - 1 / 2 by ring],\n    fun T _ hε ↦ exists_sum_integral_sq_le hB hH hH2 T hε⟩\n\n"
+      },
+      "metadata": {
+        "reference": "Abi Jaber and El Euch, Multifactor approximation of rough volatility models, Section 3.2 and Proposition 3.3",
+        "citations": [
+          {
+            "key": "AbiJaberElEuch2019",
+            "locator": "Section 3.2 and Proposition 3.3"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written, from integral_sum_sub_sq and exists_sum_integral_sq_le (MathFinLib/Probability/Brownian/SDE/VolterraExponentialMixture.lean). The approximation comes from simple functions that converge to a Bochner integral in L²((0, T]). LIMITS: the rates and weights are shown to exist and are not given; the source has explicit ones, with a rate of convergence, which are not proved here. The error is a mean square at each time, uniform in t ≤ T, not the mean square of the supremum of the path. The processes are Wiener integrals with a deterministic kernel; convergence of the rough volatility model itself is not proved.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
       }
     },
     {
@@ -3244,6 +3345,39 @@
       }
     },
     {
+      "id": "sc-path-signature",
+      "name": "Signature of an Absolutely Continuous Path: Chen's Identity",
+      "description": "The level n of the signature of a path x in ℝ^ι, ι finite, over [a, b] is the sum over the words i₁…iₙ of the iterated integral ∫_a^b x'_{iₙ}(sₙ) ∫_a^{sₙ} … ∫_a^{s₂} x'_{i₁}(s₁) ds₁ … dsₙ times e_{i₁} ⊗ … ⊗ e_{iₙ}, in the tensor algebra of ℝ^ι. (i) Chen's identity: let a ≤ b ≤ c, let the coordinates of x be absolutely continuous on [a, b] and those of y on [b, c]. Then the level n of the concatenation of x and y at b, over [a, c], is the sum over p + q = n of the level p of x over [a, b] times the level q of y over [b, c]. (ii) If x is linear on the interval between a and b, its level n is (x(b) − x(a))ⁿ / n!, so its signature is the tensor exponential of its increment. (iii) Let the coordinates of x be absolutely continuous on [0, T]. The iterated integrals of x over [0, s], for all words, as functions of s, have covariation zero on [0, T], each of them and each pair, along all grids from 0 whose steps tend to 0 on bounded intervals and whose last dates tend to infinity.",
+      "domain": "stochastic_calculus",
+      "code": {
+        "lean": "import MathFinLib.Probability.Martingales.Semimartingale.PathSignature\n\nopen MathFinLib MeasureTheory Set\nopen scoped NNReal Interval\n\nvariable {ι : Type*} {x y : ℝ → ι → ℝ} {a b c : ℝ}\n\ntheorem path_signature_chen [Fintype ι] [DecidableEq ι] (hab : a ≤ b) (hbc : b ≤ c)\n    (hx : ∀ i, AbsolutelyContinuousOnInterval (x · i) a b)\n    (hy : ∀ i, AbsolutelyContinuousOnInterval (y · i) b c) (n : ℕ) :\n    signatureLevel (pathConcat x y b) a c n = ∑ p ∈ Finset.antidiagonal n,\n      signatureLevel x a b p.1 * signatureLevel y b c p.2 :=\n  signatureLevel_pathConcat hab hbc hx hy n\n\ntheorem path_signature_linear [Fintype ι] [DecidableEq ι] (v : ι → ℝ)\n    (h : ∀ s ∈ [[a, b]], x s = x a + (s - a) • v) (n : ℕ) :\n    signatureLevel x a b n = (n.factorial : ℝ)⁻¹ • TensorAlgebra.ι ℝ (x b - x a) ^ n :=\n  signatureLevel_linear v h n\n\ntheorem path_signature_covariation {g : ℕ → ℕ → ℝ≥0} {n : ℕ → ℕ} (hg : IsGridSequence g n)\n    {T : ℝ≥0} (hx : ∀ i, AbsolutelyContinuousOnInterval (x · i) 0 T) :\n    HasCovariationAlong g n T (fun s (w : List ι) ↦ iteratedIntegral x 0 w s) 0 :=\n  hasCovariationAlong_iteratedIntegral hg hx id\n"
+      },
+      "metadata": {
+        "reference": "Chen (1957); Chevyrev & Kormilitzin (2025), Theorem 1.22 and Example 1.20",
+        "citations": [
+          {
+            "key": "ChevyrevKormilitzin2025",
+            "locator": "Definitions 1.4 and 1.21, Theorem 1.22 and Example 1.20, in the numbering of arXiv:1603.03788v2"
+          },
+          {
+            "key": "Chen1957",
+            "locator": "cited for the origin of the identity; the paper was not read"
+          },
+          {
+            "key": "Follmer1981",
+            "locator": "the covariation of a path along grids; cited for the definition, not for (iii)"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statements as written. Paths have finitely many real coordinates in (i) and (ii), any number in (iii), and are absolutely continuous, with dxᵢ(s) = xᵢ'(s) ds. A continuous function with an integrable derivative off a countable set is of this kind (absolutelyContinuousOnInterval_of_hasDerivAt_off_countable); piecewise C¹ paths are the standard case. Continuous paths of bounded variation that are not absolutely continuous are not covered, nor is the Stratonovich signature of Brownian motion. The signature is the sequence of its levels, each in the tensor algebra and homogeneous of its degree (signatureLevel_mem); no completed tensor algebra is defined, so the tensor exponential is stated level by level. The definition iterates one-dimensional integrals, and its equality with the integral over the simplex is not stated. Lives in MathFinLib/Probability/Martingales/Semimartingale/PathSignature.lean. Axioms-clean.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
       "id": "sc-ito-formula-jumps",
       "name": "Itô's Formula for Finitely Many Processes with Jumps",
       "description": "Let P be a finite measure and 𝓕 any filtration. Let X₁, …, X_d be adapted càdlàg processes with integrals H ↦ ∫ H dXᵢ of the locally bounded predictable processes. Let all paths and their left limits stay in an open set D of ℝ^d, and let f(s, y) be once continuously differentiable in s and twice in y for s in [0, T] and y in D. (i) If the covariations [Xᵢ, Xⱼ] have integrals, then almost surely, for all t ≤ T at once, f(t, X_t) = f(0, X_0) + ∫₀ᵗ ∂ₛf(s, X_s) ds + ∑ᵢ ∫ ∂ᵢf(s, X_{s−}) dXᵢ + ½ ∑ᵢⱼ ∫ ∂ᵢⱼf(s, X_{s−}) d[Xᵢ, Xⱼ] + ∑_{0<s≤t} R_s, where R_s is the remainder of Taylor's formula of second order from X_{s−} to X_s. (ii) If the continuous parts [Xᵢ, Xⱼ]ᶜ have integrals, the same holds with them in place of [Xᵢ, Xⱼ] and with the remainder of first order. The sums over the jumps converge absolutely. (iii) The integrands are predictable and locally bounded.",
@@ -4484,7 +4618,7 @@
       "id": "sc-hjb-value-unique-viscosity",
       "name": "The value is the only bounded viscosity solution (classical case)",
       "domain": "stochastic_calculus",
-      "description": "A discounted control problem on the whole space, with a bounded C2 solution v of the stationary HJB equation and a control that attains the maximum along its path: every bounded viscosity solution of the equation equals v, and at the start it is the greatest expected discounted reward over all admissible controls. The coefficients satisfy the hypotheses of the comparison theorem at the time 0. The existence of a C2 solution and of the attaining control are hypotheses.",
+      "description": "A discounted control problem on the whole space, with a bounded C2 solution v of the stationary HJB equation and a control that attains the maximum along its path and whose expected discounted reward is not -infinity: every bounded viscosity solution of the equation equals v, and at the start it is the greatest expected discounted reward over all admissible controls. The coefficients satisfy the hypotheses of the comparison theorem at the time 0. The existence of a C2 solution and of the attaining control are hypotheses.",
       "code": {
         "lean": "import MathFinLib.Probability.Brownian.SDE.HJBViscosity\n\nopen MathFinLib MathFinLib.StochasticControl MathFinLib.StochasticControl.ControlProblem\nopen MathFinLib.FilteredIto\nopen MathFinLib.ItoIntegralL2 (timeMeasure)\nopen MeasureTheory Set Bornology\nopen scoped NNReal\n\nvariable {ι J A : Type*} [MeasurableSpace A] [Fintype ι] [Fintype J] [DecidableEq ι] [Nonempty A]\n  {P : ControlProblem ι J A} {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}\n  [IsProbabilityMeasure μ] {ℱ : Filtration ℝ≥0 mΩ} {B : J → ℝ≥0 → Ω → ℝ}\n  {hB : IsBrownianFamily B ℱ μ} {x : ι → ℝ} {u : ℝ≥0 → Ω → A} {X : ι → ℝ≥0 → Ω → ℝ}\n  {δ C : ℝ} {K : ℝ≥0} {v : (ι → ℝ) → ℝ}\n\ntheorem hjb_value_unique_viscosity_solution\n    (hv : P.IsStationarySupersolution δ v)\n    (hsol : ∀ x, δ * v x ≤\n      ⨆ a, P.hamiltonian (fun i p ↦ pd v i p.2) (fun i k p ↦ pd2 v i k p.2) 0 x a)\n    (hdom : P.domain = univ) (hC : ∀ x, |v x| ≤ C) (hδ : 0 < δ)\n    (hb : ∀ a, LipschitzWith K (P.driftField 0 a))\n    (hb₀ : BddAbove (range fun a ↦ ‖P.driftField 0 a 0‖))\n    (hσ : ∀ a, LipschitzWith K (P.noiseField 0 a))\n    (hσ₀ : BddAbove (range fun a ↦ ‖P.noiseField 0 a 0‖))\n    (hf : UniformEquicontinuous (P.rewardField 0))\n    (hf' : ∀ y, BddAbove (range fun a ↦ P.rewardField 0 a y))\n    (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) (h : P.IsPerpetualControl hB 0 x u X)\n    (hu : ∀ᵐ p ∂(timeMeasure.prod μ).restrict (P.activeSet 0 X),\n      P.hamiltonian (fun i p ↦ pd v i p.2) (fun i k p ↦ pd2 v i k p.2) p.1 (fun k ↦ X k p.1 p.2)\n        (u p.1 p.2) = δ * v fun k ↦ X k p.1 p.2)\n    (hJ : (P.discount δ).expectedReward μ 0 u X ≠ ⊥) {w : EuclideanSpace ℝ ι → ℝ}\n    (hw : IsViscositySolution\n      (hjbOperator (P.driftField 0) (P.noiseField 0) (fun _ _ ↦ δ) (P.rewardField 0)) univ w)\n    (hwb : IsBounded (range w)) :\n    w = (fun y ↦ v y.ofLp) ∧\n      IsGreatest {r | ∃ a Y, P.IsPerpetualControl hB 0 x a Y ∧\n        r = (P.discount δ).expectedReward μ 0 a Y} (w (WithLp.toLp 2 x) : EReal) :=\n  ⟨IsStationarySupersolution.eq_of_isViscositySolution hv hsol hdom hC hδ hb hb₀ hσ hσ₀ hf hf' hw hwb,\n    IsStationarySupersolution.isGreatest_of_isViscositySolution hv hsol hdom hC hδ hb hb₀ hσ hσ₀ hf hf' hBc h hu hJ hw hwb⟩\n"
       },
@@ -4511,7 +4645,7 @@
       "domain": "stochastic_calculus",
       "description": "For a geometric Brownian motion X from x > 0 with drift m and volatility sigma, and delta > kappa = p m + p (p - 1) sigma^2 / 2, the discounted power exp(-delta t) X_t^p is integrable in time and outcome, and its expected integral over all times is x^p / (delta - kappa).",
       "code": {
-        "lean": "import MathFinLib.Models.BlackScholes.PerpetualPowerStream\n\nopen MathFinLib MeasureTheory ProbabilityTheory Set\nopen MathFinLib.ItoIntegralL2 (timeMeasure)\nopen MathFinLib.Contracts.BlackScholes\nopen scoped NNReal\n\nvariable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]\n  {B : ℝ≥0 → Ω → ℝ} {m σ p x δ : ℝ}\n\ntheorem perpetual_power_of_geometric_brownian (hB : IsPreBrownianReal B μ)\n    (hBm : ∀ t, Measurable (B t)) (hBc : ∀ ω, Continuous fun t ↦ B t ω) (hx : 0 < x)\n    (hκ : p * m + p * (p - 1) * σ ^ 2 / 2 < δ) :\n    Integrable (fun q : ℝ≥0 × Ω ↦ Real.exp (-(δ * q.1)) * gbmValue x m σ q.1 (B q.1 q.2) ^ p)\n        ((timeMeasure.restrict (Ioi 0)).prod μ) ∧\n      ∫ ω, (∫ t in Ioi 0, Real.exp (-(δ * t)) * gbmValue x m σ t (B t ω) ^ p ∂timeMeasure) ∂μ\n        = x ^ p / (δ - (p * m + p * (p - 1) * σ ^ 2 / 2)) :=\n  integral_discounted_rpow_geometricBrownian hB hBm hBc hx hκ\n"
+        "lean": "import MathFinLib.Models.BlackScholes.PerpetualPowerStream\n\nopen MathFinLib MeasureTheory ProbabilityTheory Set\nopen MathFinLib.ItoIntegralL2 (timeMeasure)\nopen MathFinLib.Contracts.BlackScholes\nopen scoped NNReal\n\nvariable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]\n  {B : ℝ≥0 → Ω → ℝ} {m σ p x δ : ℝ}\n\ntheorem perpetual_power_of_geometric_brownian (hB : IsMeasurablePathPreBrownian B μ)\n    (hBc : ∀ ω, Continuous fun t ↦ B t ω) (hx : 0 < x)\n    (hκ : p * m + p * (p - 1) * σ ^ 2 / 2 < δ) :\n    Integrable (fun q : ℝ≥0 × Ω ↦ Real.exp (-(δ * q.1)) * gbmValue x m σ q.1 (B q.1 q.2) ^ p)\n        ((timeMeasure.restrict (Ioi 0)).prod μ) ∧\n      ∫ ω, (∫ t in Ioi 0, Real.exp (-(δ * t)) * gbmValue x m σ t (B t ω) ^ p ∂timeMeasure) ∂μ\n        = x ^ p / (δ - (p * m + p * (p - 1) * σ ^ 2 / 2)) :=\n  integral_discounted_rpow_geometricBrownian hB hBc hx hκ\n"
       },
       "metadata": {
         "reference": "Gordon & Shapiro (1956), for the growth formula that p = 1 gives in continuous time",

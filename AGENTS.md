@@ -54,8 +54,8 @@ Five of them matter most.
 
 1. Search before building: the declaration index, then `MathFinLib/`, then BrownianMotion, then Mathlib. Extend or instantiate what exists; never write a parallel object.
 2. Claims never outrun the Lean: every docstring, corpus `description` and doc paragraph says no more than the statement proves.
-3. The gates in `tests/` (router, ledger, values, architecture, ratchet, doc standard) must pass; they are run by CI before the Lean build.
-4. The verification ledger records what each corpus entry last verified under; after any `MathFinLib/` or benchmark edit, run `python3 -m tools.verify.ledger status`.
+3. Follow `CONTRIBUTING.md` §7: CI runs host gates before the Lean build, then compiled checks, including evidence of module use. Imports alone do not establish use.
+4. The verification ledger records what each corpus entry last verified under; after any `MathFinLib/` or benchmark edit, run `python3 -m tools.verify.ledger status --strict`.
 5. Take no hard-to-reverse action (pushing, merging, deleting, force operations, spending shared compute) without the maintainer's say-so.
 
 Every major foundational result needs a worked client under

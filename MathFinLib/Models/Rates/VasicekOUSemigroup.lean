@@ -69,6 +69,6 @@ theorem integral_vasicekShortRate_eq_ouSemigroup (hB : IsPreBrownianReal B μ) (
     unfold vasicekSDEMean
     ring
   rw [hmean, ← ouVar_eq_vasicekSDEVariance] at h
-  exact ouSemigroup_eq_expectation_of_hasLaw hfc hσ hκ hT h
+  exact ouSemigroup_eq_expectation_of_hasLaw hfc.aestronglyMeasurable hσ hκ hT h
 
 end MathFinLib.OUSemigroup

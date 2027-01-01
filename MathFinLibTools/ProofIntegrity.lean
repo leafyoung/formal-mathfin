@@ -13,9 +13,9 @@ An axiom is checked even when nothing refers to it. Lean's collector follows typ
 through imported dependencies, whether or not those dependencies are part of the audited scope.
 
 Source mode reads anonymous examples from their elaborated environments before Lean discards
-them, following the approach in MathEconLib's
-`CheckProofIntegrity.lean`. The Python driver supplies the complete project module inventory,
-selects source files, and records source revision and fingerprints.
+them, following the approach in MathEconLib's `CheckProofIntegrity.lean`. Snippet mode also
+checks every kernel declaration added by the source and reports its compiled import closure.
+The Python drivers select the inputs and record source revision and fingerprints.
 -/
 
 open Lean
@@ -108,6 +108,7 @@ private def isExampleName : Name → Bool
 private structure Examples where
   seen : NameMap (Expr × Option Expr) := {}
   count : Nat := 0
+  axioms : NameSet := {}
   violations : Array Violation := #[]
 
 private def auditExample (module : Name) (ctx : Elab.ContextInfo) (report : Examples) : Examples := Id.run do
@@ -117,13 +118,16 @@ private def auditExample (module : Name) (ctx : Elab.ContextInfo) (report : Exam
   let some info := env.checked.get.find? name | return report
   let body := (info.type, info.value? (allowOpaque := true))
   if report.seen.find? name == some body then return report
+  let (axioms, found) := checkAxioms env module name
   return {
     seen := report.seen.insert name body
     count := report.count + 1
-    violations := report.violations ++ (checkAxioms env module name).2
+    axioms := axioms.foldl (·.insert ·) report.axioms
+    violations := report.violations ++ found
   }
 
-private unsafe def auditSource (path source : System.FilePath) (module : Name) : IO UInt32 := do
+private unsafe def auditSource (path source : System.FilePath) (module : Name)
+    (snippet : Bool := false) : IO UInt32 := do
   let input := Parser.mkInputContext (← IO.FS.readFile source) source.toString
   let options := ({} : Options)
     |>.setBool `autoImplicit false
@@ -139,14 +143,39 @@ private unsafe def auditSource (path source : System.FilePath) (module : Name) :
       IO.eprintln (← message.toString)
     throw <| IO.userError s!"Could not re-elaborate {source}"
   let mut count := 0
+  let mut seenAxioms : NameSet := {}
   let mut violations : Array Violation := #[]
   for tree in state.commandState.infoState.trees do
     let checked ← tree.foldInfoM (init := ({} : Examples)) fun ctx _ report ↦
       pure (auditExample module ctx report)
     count := count + checked.count
+    seenAxioms := checked.axioms.toArray.foldl (·.insert ·) seenAxioms
     violations := violations ++ checked.violations
-  writeReport path count violations [
-    ("mode", toJson "source"), ("source", toJson source.toString), ("module", toJson module)]
+  if !snippet then
+    return ← writeReport path count violations [
+      ("mode", toJson "source"), ("source", toJson source.toString), ("module", toJson module)]
+  -- The second stage of the checked map is exactly the current module, not its imports.
+  let finalEnv := state.commandState.env.setExporting false
+  let names := finalEnv.checked.get.constants.foldStage2 (fun ns n _ ↦ ns.push n) (#[] : Array Name)
+  for name in names do
+    let (axioms, found) := checkAxioms finalEnv module name
+    seenAxioms := axioms.foldl (·.insert ·) seenAxioms
+    violations := violations ++ found
+  if names.isEmpty && count == 0 then
+    throw <| IO.userError "Snippet contains no checked declarations"
+  let mut artifacts : Array (String × Json) := #[]
+  for name in env.header.moduleNames do
+    let olean ← findOLean name
+    artifacts := artifacts.push (name.toString, toJson olean.toString)
+  writeReport path (names.size + count) violations [
+    ("mode", toJson "snippet"), ("source", toJson source.toString),
+    ("options", Json.mkObj [
+      ("autoImplicit", toJson (options.getBool `autoImplicit true)),
+      ("relaxedAutoImplicit", toJson (options.getBool `relaxedAutoImplicit true)),
+      ("Elab.async", toJson (options.getBool `Elab.async true)),
+      ("internal.cmdlineSnapshots", toJson (options.getBool `internal.cmdlineSnapshots true))]),
+    ("anonymous", toJson count), ("axioms", toJson (seenAxioms.toArray.qsort Name.lt)),
+    ("modules", toJson env.header.moduleNames), ("artifacts", Json.mkObj artifacts.toList)]
 
 end MathFinLibTools.ProofIntegrity
 
@@ -156,8 +185,10 @@ unsafe def main (args : List String) : IO UInt32 := do
   Lean.enableInitializersExecution
   match args with
   | ["--source", report, source, module] => auditSource report source module.toName
+  | ["--snippet", report, source] => auditSource report source `LedgerSnippet true
   | report :: first :: rest => auditCompiled report ((first :: rest).toArray.map String.toName)
   | _ =>
     IO.eprintln "usage: mathfinlib_proof_integrity REPORT.json MODULE [MODULE ...]"
     IO.eprintln "       mathfinlib_proof_integrity --source REPORT.json FILE.lean MODULE"
+    IO.eprintln "       mathfinlib_proof_integrity --snippet REPORT.json FILE.lean"
     return 2

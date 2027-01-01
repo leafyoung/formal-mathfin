@@ -10,6 +10,11 @@ Particular attention is given to the dependence of costs of capital on market va
 
 [Market prices](#1-market-values-and-risk-neutral-pricing) · [Cost of capital](#2-the-cost-of-capital) · [Growth](#3-martingale-like-cash-flows) · [Infinite life](#4-firms-with-an-infinite-life) · [Tax and debt](#5-corporate-income-tax-and-debt) · [Fernández](#6-the-tax-shield-and-the-fernández-identity) · [APV](#7-adjusted-present-value) · [FTE, TCF and WACC](#8-fte-tcf-and-wacc) · [Adjustments](#9-the-milesezzell-adjustment) · [Perpetual financing](#10-market-value-financing-over-an-infinite-horizon) · [References](#11-references) · [Lean guide](#12-guide-to-the-lean-source-files)
 
+For a finite lifetime with a common liquidation payment, see
+[WACC in continuous time](Continuous/README.md). Below, the date-$T$ value is
+after the final payment. The continuous model instead uses the value just
+before liquidation as the terminal payment, separate from the payout-rate integral.
+
 ## 1. Market values and risk-neutral pricing
 
 At each date, cash flows are paid immediately before the firm is traded. An investor who buys the firm at date $t$ for its market value $V_t$ therefore receives no payment at that date. At date $t+1$, the investor first receives the cash flow $C_{t+1}$ and can then sell the firm for its ex-payment market value $V_{t+1}$.

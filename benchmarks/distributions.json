@@ -4,7 +4,7 @@
     {
       "id": "dist-thm-B.1.2-marginal",
       "name": "Marginal of Multivariate Normal is Normal",
-      "description": "Theorem B.1.2(1): If X = DW + μ is multivariate normal with W iid N(0,1), then each X_i ~ N(μ_i, Σ_{ii}) where Σ = DD^T",
+      "description": "Theorem B.1.2(1): If X has the multivariate normal law with mean μ and covariance Σ, then each X_i ~ N(μ_i, Σ_{ii})",
       "domain": "measure_theory",
       "code": {
         "lean": "import Mathlib\n\nopen MeasureTheory ProbabilityTheory Matrix EuclideanSpace\n\n/-- Theorem B.1.2(1) (Marginal of multivariate Gaussian).\n    For a covariance matrix `S` that is positive semidefinite, the `i`-th\n    coordinate marginal of `multivariateGaussian μ S` is the one-dimensional\n    Gaussian `gaussianReal (μ i) (S i i).toNNReal`.\n\n    Direct wrapper of Mathlib's\n    `ProbabilityTheory.measurePreserving_eval_multivariateGaussian`. -/\ntheorem multivariateGaussian_marginal_is_gaussian\n    {ι : Type*} [Fintype ι] [DecidableEq ι]\n    (μ : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (i : ι) :\n    Measure.map (fun x : EuclideanSpace ℝ ι => x i) (multivariateGaussian μ S)\n      = gaussianReal (μ i) (S i i).toNNReal :=\n  (measurePreserving_eval_multivariateGaussian (μ := μ) hS (i := i)).map_eq\n"
@@ -48,7 +48,7 @@
     {
       "id": "dist-thm-B.1.3-conditional",
       "name": "Conditional Distribution of Bivariate Gaussian",
-      "description": "Theorem B.1.3(2), BIVARIATE case: for (X,Y) jointly Gaussian with σ_Y > 0, E[X|σ(Y)] = μ_X + (ρ σ_X/σ_Y)(Y − μ_Y) a.s. — the two-variable instance of the general Σ_XY Σ_YY⁻¹ formula; the vector-valued case is not delivered.",
+      "description": "Theorem B.1.3(2), BIVARIATE case: for (X,Y) jointly Gaussian with σ_X > 0 and σ_Y > 0, E[X|σ(Y)] = μ_X + (ρ σ_X/σ_Y)(Y − μ_Y) a.s. — the two-variable instance of the general Σ_XY Σ_YY⁻¹ formula; the vector-valued case is not delivered.",
       "domain": "measure_theory",
       "code": {
         "lean": "import MathFinLib.Probability.Gaussian.BivariateGaussian\n\nopen MeasureTheory ProbabilityTheory\n\n/-- Theorem B.1.3 (2): for a bivariate Gaussian pair (X, Y) with positive\n    marginal variances and correlation ρ ∈ (−1, 1), the conditional expectation\n    of X given σ(Y) is μ_X + (ρ σ_X / σ_Y)(Y − μ_Y) almost surely.\n    Re-export of `MathFinLib.BivariateGaussianHyp.conditional_expectation_formula`\n    (real derivation in `MathFinLib/Probability/Gaussian/BivariateGaussian.lean`: orthogonal\n    regression, joint-Gaussian transfer via a linear CLM, Cov = 0 ⇒\n    `HasGaussianLaw.indepFun_of_covariance_eq_zero`, then condExp linearity). -/\ntheorem bivariate_gaussian_conditional_expectation\n    {Ω : Type*} {mΩ : MeasurableSpace Ω}\n    {P : Measure Ω} [IsProbabilityMeasure P]\n    {X Y : Ω → ℝ} {μ_X μ_Y σ_X σ_Y ρ : ℝ}\n    (h : MathFinLib.BivariateGaussianHyp P X Y μ_X μ_Y σ_X σ_Y ρ) :\n    (P[X | MeasurableSpace.comap Y inferInstance])\n      =ᵐ[P] fun ω => μ_X + (ρ * σ_X / σ_Y) * (Y ω - μ_Y) :=\n  h.conditional_expectation_formula\n"
@@ -109,7 +109,7 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Survival-function identity for the minimum of jointly independent exponentials, derived from joint independence (iIndepFun.meas_iInter) and individual exponential laws (exp_law + expMeasure CDF formula). At the survival-function (CDF) level."
+        "formalization_scope": "Survival-function identity for the minimum of jointly independent exponentials, derived from joint independence (iIndepFun.meas_iInter) and the exponential law of each variable (the CDF formula of expMeasure). At the survival-function (CDF) level."
       }
     },
     {

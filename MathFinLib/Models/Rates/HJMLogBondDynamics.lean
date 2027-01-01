@@ -115,13 +115,14 @@ end Locality
 namespace HJMModel
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBmeas : ∀ t, Measurable (B t)} {H : ℝ≥0}
-  (M : HJMModel μ hB hBmeas H)
+  {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ} {H : ℝ≥0}
+  (M : HJMModel μ hB H)
 
 /-- **The volatility of maturity `w`, switched off after `w`**: `𝟙_{(0,w]} σ(·,w)` in
 `L²(trim_H)`. Its Itô integral up to `t` is that of `σ(·,w)` up to `w ∧ t`
 (`itoProcessCLM_sub_restrictAfterCLM`). -/
-noncomputable def volTrunc (w : ℝ≥0) : Lp ℝ 2 (trimMeasureT (μ := μ) H (natFiltration hBmeas)) :=
+noncomputable def volTrunc (w : ℝ≥0) : Lp ℝ 2 (trimMeasureT (μ := μ) H (natFiltration
+    hB.measurable)) :=
   M.volLp w - restrictAfterCLM H w (M.volLp w)
 
 /-- The representative `(w, (v, ω)) ↦ 𝟙_{v ≤ w} σ(v,w)(ω)` of `volTrunc w`. -/
@@ -129,7 +130,7 @@ noncomputable def truncVol (w : ℝ≥0) (p : ℝ≥0 × Ω) : ℝ :=
   (Ici p.1).indicator (fun w' ↦ M.vol p.1 w' p.2) w
 
 theorem volTrunc_ae (w : ℝ≥0) :
-    ⇑(M.volTrunc w) =ᵐ[trimMeasureT (μ := μ) H (natFiltration hBmeas)] M.truncVol w := by
+    ⇑(M.volTrunc w) =ᵐ[trimMeasureT (μ := μ) H (natFiltration hB.measurable)] M.truncVol w := by
   filter_upwards [Lp.coeFn_sub (M.volLp w) (restrictAfterCLM H w (M.volLp w)),
     coeFn_restrictAfterCLM H w (M.volLp w), M.volLp_ae w] with p h1 h2 h3
   have h3' : ⇑(M.volLp w) p = M.vol p.1 w p.2 := h3
@@ -162,10 +163,10 @@ class `(𝟙_{(0,w]} σ(·,w) ● B)_t` is almost surely `S(w ∧ t, w)`: trunca
 integral at `w ∧ t` (`itoProcessCLM_sub_restrictAfterCLM`), and `stochTerm_ae_eq` identifies that
 with `S(w ∧ t, w)`. -/
 theorem coeFn_itoProcessCLM_volTrunc (ht : t ≤ H) (w : ℝ≥0) :
-    ⇑(itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t (M.volTrunc w))
+    ⇑(itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H t (M.volTrunc w))
         =ᵐ[μ] M.stochTerm (min w t) w := by
   rw [volTrunc]
-  erw [itoProcessCLM_sub_restrictAfterCLM (hB.isFilteredPreBrownian hBmeas) H t w ht]
+  erw [itoProcessCLM_sub_restrictAfterCLM (hB.isFilteredPreBrownian hB.measurable) H t w ht]
   exact (M.stochTerm_ae_eq (min_le_left w t) ((min_le_right w t).trans ht)).symm
 
 /-- **The stochastic bracket of the log bond is an Itô integral.** Let `t ≤ T ≤ H`. If the
@@ -177,17 +178,18 @@ representatives `truncVol`, and the stochastic terms `S(w ∧ t, w)` are jointly
 theorem logBondNoise_ae_eq (ht : t ≤ T) (hT : T ≤ H)
     (hφ : Integrable (fun w ↦ M.volTrunc w) (timeMeasure.restrict (Ioc 0 T)))
     (hψ : JointIntegrable M.truncVol (timeMeasure.restrict (Ioc 0 T))
-      (trimMeasureT (μ := μ) H (natFiltration hBmeas)))
+      (trimMeasureT (μ := μ) H (natFiltration hB.measurable)))
     (hX : JointIntegrable (fun w ω ↦ M.stochTerm (min w t) w ω) (timeMeasure.restrict (Ioc 0 T)) μ)
-    (g : Lp ℝ 2 (trimMeasureT (μ := μ) H (natFiltration hBmeas)))
-    (hg : ⇑g =ᵐ[trimMeasureT (μ := μ) H (natFiltration hBmeas)] fun p ↦ M.starVol p.1 T p.2) :
-    M.logBondNoise t T =ᵐ[μ] ⇑(itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t g) := by
-  have h1 := stochFubini_ofCLM (itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t) (fun w ↦
+    (g : Lp ℝ 2 (trimMeasureT (μ := μ) H (natFiltration hB.measurable)))
+    (hg : ⇑g =ᵐ[trimMeasureT (μ := μ) H (natFiltration hB.measurable)]
+      fun p ↦ M.starVol p.1 T p.2) :
+    M.logBondNoise t T =ᵐ[μ] ⇑(itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H t g) := by
+  have h1 := stochFubini_ofCLM (itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H t) (fun w ↦
       M.volTrunc w) hφ M.truncVol hψ (ae_of_all _ M.volTrunc_ae) g
     (hg.trans (Filter.Eventually.of_forall fun p ↦ (M.integral_truncVol T p).symm))
   have h2 := coeFn_integral_ae_eq (m := μ)
-    (fun w ↦ itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t (M.volTrunc w))
-    ((itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t).integrable_comp hφ)
+    (fun w ↦ itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H t (M.volTrunc w))
+    ((itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H t).integrable_comp hφ)
     (fun w ω ↦ M.stochTerm (min w t) w ω) hX (ae_of_all _ fun w ↦
       M.coeFn_itoProcessCLM_volTrunc (ht.trans hT) w)
   rw [← h1]
@@ -204,13 +206,14 @@ theorem log_bond_dynamics (ht : t ≤ T) (hT : T ≤ H)
       (Ioc 0 T ×ˢ Ioc 0 T) (timeMeasure.prod timeMeasure))
     (hφ : Integrable (fun w ↦ M.volTrunc w) (timeMeasure.restrict (Ioc 0 T)))
     (hψ : JointIntegrable M.truncVol (timeMeasure.restrict (Ioc 0 T))
-      (trimMeasureT (μ := μ) H (natFiltration hBmeas)))
+      (trimMeasureT (μ := μ) H (natFiltration hB.measurable)))
     (hX : JointIntegrable (fun w ω ↦ M.stochTerm (min w t) w ω) (timeMeasure.restrict (Ioc 0 T)) μ)
-    (g : Lp ℝ 2 (trimMeasureT (μ := μ) H (natFiltration hBmeas)))
-    (hg : ⇑g =ᵐ[trimMeasureT (μ := μ) H (natFiltration hBmeas)] fun p ↦ M.starVol p.1 T p.2) :
+    (g : Lp ℝ 2 (trimMeasureT (μ := μ) H (natFiltration hB.measurable)))
+    (hg : ⇑g =ᵐ[trimMeasureT (μ := μ) H (natFiltration hB.measurable)]
+      fun p ↦ M.starVol p.1 T p.2) :
     ∀ᵐ ω ∂μ, Real.log (M.bond t T ω) = Real.log (M.bond 0 T ω)
       + ∫ s in Ioc 0 t, (M.shortRate s ω - M.starDrift s T ω) ∂timeMeasure
-      - itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t g ω := by
+      - itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H t g ω := by
   filter_upwards [hα, M.logBondNoise_ae_eq ht hT hφ hψ hX g hg] with ω h1 h2
   rw [M.log_bond_eq ht hT h1, h2]
 

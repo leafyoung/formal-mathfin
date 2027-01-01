@@ -173,8 +173,8 @@ private lemma exists_isStronglyPredictable_aggregator
   filter_upwards [h1] with p hp
   exact hφe p.1 hp.2 p.2
 
-/-- The first component of a solution of the backward equation with driver `f(c, y)` is the utility
-process. -/
+/-- For a Lipschitz driver `f(c, y)` and a square-integrable terminal value, the first component of
+a solution of the backward equation is the utility process. -/
 theorem isStochasticDifferentialUtility_of_isScalarBSDESolution {Z : ℝ≥0 → Ω → J → ℝ}
     (hBc : ∀ j ω, Continuous fun t ↦ B j t ω)
     (hf : IsLipschitzDriver ℱ μ T K fun t ω v (_ : J → ℝ) ↦ f (c t ω) v) (hξ : MemLp ξ 2 μ)

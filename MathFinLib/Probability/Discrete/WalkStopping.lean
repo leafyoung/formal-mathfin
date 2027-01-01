@@ -198,13 +198,13 @@ theorem snellEnvelopeAux_ae_eq_walkStoppingValue (hY : Adapted 𝓖 Y)
     rw [snellEnvelopeAux_succ_of_mem (mem_univ i)]
     have hV := measurable_walkStoppingValue (κ := κ) hZ m (i + 1)
     have h1 := condExp_congr_ae (m := 𝓖 i) (ih (i + 1))
-    have h2 := condExp_comp_prodMk_of_indep (P := P) (𝓖.le i) (hY i) (hlaw i).aemeasurable
+    have h2 := condExp_comp_prodMk_of_indep (P := P) (𝓖.le i) (hY i) (hlaw i)
       (hind i) (g := fun p ↦ walkStoppingValue κ Z m (i + 1) (p.1 + p.2))
       (hV.comp measurable_add).stronglyMeasurable
       (.of_bound ((hV.comp measurable_add).comp_aemeasurable (((hY i).mono (𝓖.le i)
         le_rfl).aemeasurable.prodMk (hlaw i).aemeasurable)).aestronglyMeasurable C
         (ae_of_all _ fun ω ↦ abs_walkStoppingValue_le hC m _ _))
-    simp only [Pi.sub_apply, add_sub_cancel, (hlaw i).map_eq] at h2
+    simp only [Pi.sub_apply, add_sub_cancel] at h2
     filter_upwards [h1, h2] with ω h1 h2
     simp only [walkStoppingValue, h1, h2]
 
@@ -279,8 +279,9 @@ theorem walkStoppingValue_le_integral_convPow_add (hZ : ∀ i, Measurable (Z i))
 
 variable {k : ℕ → ℕ}
 
-/-- **Fewer dates, a smaller value.** Let `k` be a nondecreasing sequence of dates. Stopping only at
-the dates `k i, …, k (i + m)` is worth at most as much as stopping at any date between them. -/
+/-- **Fewer dates, a smaller value**, for bounded rewards. Let `k` be a nondecreasing sequence of
+dates. Stopping only at the dates `k i, …, k (i + m)` is worth at most as much as stopping at any
+date between them. -/
 theorem walkStoppingValue_convPow_le (hk : Monotone k) (hZ : ∀ i, Measurable (Z i))
     (hC : ∀ i x, |Z i x| ≤ C) (m i : ℕ) (x : ℝ) :
     walkStoppingValue (fun i ↦ convPow ν (k (i + 1) - k i)) (fun i ↦ Z (k i)) m i x ≤

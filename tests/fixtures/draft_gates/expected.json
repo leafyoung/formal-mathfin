@@ -1,5 +1,6 @@
 {
  "ok.lean": {
+  "depth": {"expect": "pass", "pointers": ["MathFinLib/Probability/Gaussian/StandardNormal.lean"]},
   "map": "pass",
   "trunk": "pass",
   "triviality": "pass",
@@ -7,6 +8,7 @@
   "disproof": "pass"
  },
  "offmap.lean": {
+  "depth": {"expect": "reject", "pointers": ["MathFinLib/Probability/Gaussian/StandardNormal.lean"]},
   "map": "reject",
   "trunk": "pass",
   "triviality": "pass",
@@ -18,15 +20,17 @@
   "vacuity": "reject"
  },
  "trivial.lean": {
+  "depth": {"expect": "pass", "objects": ["MathFinLib.Phi"]},
   "map": "pass",
   "triviality": "reject"
  },
  "false.lean": {
+  "depth": {"expect": "reject", "objects": ["MathFinLib.Phi_nonneg"]},
   "map": "pass",
   "triviality": "pass",
   "disproof": "reject"
  },
  "offtrunk.lean": {
-  "trunk": "reject"
+  "trunk": {"expect": "reject", "draft_price": "selftest_callPrice"}
  }
 }

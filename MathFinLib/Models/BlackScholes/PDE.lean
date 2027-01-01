@@ -103,8 +103,7 @@ lemma bs_identity {S K r σ τ : ℝ} (hS : 0 < S) (hK : 0 < K) (hσ : 0 < σ) (
     field_simp
   -- ϕ(d₁) / ϕ(d₂) = exp((d₂² - d₁²) / 2) = exp(-(log(S/K) + rτ)) = K e^{-rτ} / S
   -- So S · ϕ(d₁) = K e^{-rτ} · ϕ(d₂)
-  unfold gaussianPDFReal
-  simp only [NNReal.coe_one, mul_one, sub_zero]
+  simp only [gaussianPDFReal_zero_one_apply]
   -- Goal: S * ((√(2π))⁻¹ * exp(-d₁²/2)) = K * exp(-rτ) * ((√(2π))⁻¹ * exp(-d₂²/2))
   -- Strategy: combine all exponentials and use exp(log(S/K)) = S/K.
   have hSK_pos : 0 < S / K := div_pos hS hK

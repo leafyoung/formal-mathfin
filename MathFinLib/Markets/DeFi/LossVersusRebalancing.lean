@@ -48,10 +48,15 @@ strategy exists and the formula holds with a constant `σ`
 
 The library's `impermanentLoss` (`Markets/DeFi/UniswapMechanics.lean`) compares the pool with the
 strategy that never trades and keeps the initial reserves, the "loss-versus-holding" of the source.
-It is a signed relative return and is never positive (`impermanentLoss_nonpos`). The source relates
-the two losses: its §5.2 Corollary 1 is the decomposition
-`LVH_t = LVR_t + ∫₀ᵗ [x*(P₀) − x*(P_s)] dP_s`, and its §8 shows that the loss-versus-holding is not
-cumulative over subintervals. No identity between the two is proved here.
+It is a signed relative return and is never positive (`impermanentLoss_nonpos`). For the
+constant-product pool the loss-versus-holding is `−impermanentLoss (P_t/P₀)` times the value of the
+holding (`cpPoolValue_eq_holding_mul`). The two losses are related by Corollary 1 of §5.2 of the
+source at the constant benchmark `x*(P₀)` (§8),
+
+  `LVH_t = LVR_t + ∫₀ᵗ [x*(P₀) − x*(P_s)] dP_s`,
+
+where `LVH_t = V(P₀) + x*(P₀) (P_t − P₀) − V(P_t)`. It is stated as the Itô differential of
+`LVH − LVR`, which starts at zero (`IsRebalancingValue.hasItoDifferential_holding_sub`).
 
 ## Main definitions
 
@@ -68,6 +73,10 @@ cumulative over subintervals. No identity between the two is proved here.
 * `exists_isRebalancingValue`: there is a rebalancing strategy.
 * `IsRebalancingValue.sub_poolValue_eq`: the loss-versus-rebalancing at the volatility `σ`.
 * `IsRebalancingValue.poolValue_le`: the loss is not negative for a concave value function.
+* `IsRebalancingValue.hasItoDifferential_holding_sub`: loss-versus-holding less
+  loss-versus-rebalancing moves by `(V'(P₀) − V'(P)) dP`.
+* `cpPoolValue_eq_holding_mul`: the loss-versus-holding of the constant-product pool is minus the
+  impermanent loss times the value of the holding.
 * `IsRebalancingValue.sub_cpPoolValue_eq`: the constant-product pool loses `σ²/8` of its value per
   unit time.
 * `concaveOn_cpPoolValue`: the value of the constant-product pool is concave in the price.
@@ -81,8 +90,9 @@ cumulative over subintervals. No identity between the two is proved here.
 
 * [J. Milionis, C. C. Moallemi, T. Roughgarden and A. L. Zhang, *Automated market making and
   loss-versus-rebalancing*][MilionisMoallemiRoughgardenZhang2022], §4 (Lemma 1, Lemma 2,
-  eq. (8)), Example 3 (eq. (19)), §8. The numbering follows arXiv v6 (2026-08-20); the 2022
-  versions number this material differently (the loss characterization is Theorem 1 there).
+  eq. (8)), Corollary 1 (eq. (14)), Example 3 (eq. (19)), §8. The numbering follows arXiv v6
+  (2026-08-20); the 2022 versions number this material differently
+  (the loss characterization is Theorem 1 there).
 
 ## Tags
 
@@ -144,6 +154,40 @@ theorem IsRebalancingValue.hasItoDifferential (h : IsRebalancingValue hB T V P R
     HasItoDifferential hB T R (fun s ω ↦ deriv V (P s ω) * a s ω)
       fun j s ω ↦ deriv V (P s ω) * η j s ω :=
   ((isRebalancingValue_iff_hasItoDifferential hBc hP).mp h).2.2
+
+/-- **Loss-versus-holding less loss-versus-rebalancing** (Corollary 1 of §5.2 of the source,
+eq. (14), at the constant benchmark `x*(P₀)` of §8). The holding `V(P₀) + V'(P₀) (P_t − P₀)` keeps
+the initial position of the pool. The shortfall `LVH_t` of the pool against it, less
+`LVR_t = R_t − V(P_t)`, starts at zero and moves by `(V'(P₀) − V'(P)) dP`. No concavity or
+smoothness of `V` and no sign of the price is assumed: `V'(P)` is the holding of the pool where `V`
+is differentiable. -/
+theorem IsRebalancingValue.hasItoDifferential_holding_sub (h0 : nullsAlg mΩ μ ≤ ℱ 0)
+    (h : IsRebalancingValue hB T V P R) :
+    (∀ᵐ ω ∂μ, (V (P 0 ω) + deriv V (P 0 ω) * (P 0 ω - P 0 ω) - V (P 0 ω))
+        - (R 0 ω - V (P 0 ω)) = 0) ∧
+      HasItoDifferential hB T
+        (fun t ω ↦ (V (P 0 ω) + deriv V (P 0 ω) * (P t ω - P 0 ω) - V (P t ω))
+          - (R t ω - V (P t ω)))
+        (fun s ω ↦ (deriv V (P 0 ω) - deriv V (P s ω)) * a s ω)
+        fun j s ω ↦ (deriv V (P 0 ω) - deriv V (P s ω)) * η j s ω := by
+  refine ⟨h.initial.mono fun ω h1 ↦ by rw [h1]; ring, ?_⟩
+  have hR := h.hasItoDifferential hBc hP
+  obtain ⟨P', hP'a, -, hP'⟩ := hP.exists_version hBc h0
+  obtain ⟨R', hR'a, -, hR'⟩ := hR.exists_version hBc h0
+  have hd : Measurable[ℱ 0] fun ω ↦ deriv V (P' 0 ω) :=
+    (measurable_deriv V).comp (hP'a 0).measurable
+  have hH := ((HasItoDifferential.of_measurable_zero hB hBc T hd).mul hBc h0 hP).add
+    (.of_measurable_zero hB hBc T ((hR'a 0).measurable.sub (hd.mul (hP'a 0).measurable))) hBc
+  have h00 : ∀ᵐ ω ∂μ, P' 0 ω = P 0 ω := hP'.mono fun ω h1 ↦ h1 0 zero_le
+  refine (hH.sub hR hBc).congr ?_ ?_ fun j ↦ ?_
+  · filter_upwards [hR', h.initial, h00] with ω h2 h3 h4 t ht
+    simp only [Pi.sub_apply, Pi.mul_apply]
+    rw [h4, h2 0 zero_le, h3]
+    ring
+  · filter_upwards [h00] with ω h1
+    exact ae_of_all _ fun s ↦ by simp [h1, mul_comm]; ring
+  · filter_upwards [h00] with ω h1
+    exact ae_of_all _ fun s ↦ by simp [h1, mul_comm]; ring
 
 variable (h0 : nullsAlg mΩ μ ≤ ℱ 0) (hpos : ∀ᵐ ω ∂μ, ∀ t ≤ T, 0 < P t ω)
   (hV : ContDiffOn ℝ 2 V (Ioi 0))
@@ -248,7 +292,10 @@ end Rebalancing
 /-! ### The constant-product pool -/
 
 /-- The value of the constant-product pool at the price `P` (Example 3, eq. (19) of the source):
-`2L√P`, with `L ≥ 0` the liquidity of the pool. It is meant for `P > 0`. -/
+`2L√P`, with `L ≥ 0` the liquidity of the pool. It is meant for `P > 0`. It stands beside
+`constantProductPayoff`, which carries a payment date and is written in the invariant `k` as
+`2√k √P`: at `k = L²` it gives `2|L|√P`, and the `σ²/8` identity is stated for `L` of either sign.
+`cpPoolValue_eq_lpPortfolioValue` ties this value to the reserves of a deposit. -/
 noncomputable def cpPoolValue (L : ℝ) : ℝ → ℝ := fun p ↦ 2 * L * Real.sqrt p
 
 /-- The holding of the risky asset in the constant-product pool, `x*(P) = V'(P) = L/√P`: for `L ≥ 0`
@@ -286,7 +333,7 @@ theorem hasDerivAt_cpPoolHedge (L p : ℝ) (hp : 0 < p) :
     ring] at h0
   exact h0
 
-/-- The value of the constant-product pool is smooth on `(0, ∞)`. -/
+/-- The value of the constant-product pool is twice continuously differentiable on `(0, ∞)`. -/
 theorem contDiffOn_cpPoolValue (L : ℝ) : ContDiffOn ℝ 2 (cpPoolValue L) (Ioi 0) :=
   contDiffOn_const.mul (contDiffOn_id.sqrt fun _ hp ↦ (mem_Ioi.1 hp).ne')
 
@@ -339,6 +386,29 @@ theorem cpPoolHedge_eq_reservesX (x0 y0 P : ℝ) (hx0 : 0 < x0) (hy0 : 0 < y0)
     ← Real.sqrt_div (by positivity : (0 : ℝ) ≤ x0 * y0)]
   congr 1
   field_simp [hx0.ne', hy0.ne', hP.ne']
+
+/-- **The loss-versus-holding of the constant-product pool** is minus its impermanent loss times the
+value of the holding: against keeping the reserves of the price `P₀`, the pool at `P` is worth the
+holding times `1 + impermanentLoss (P/P₀)`. It is `eval_constantProductPayoff_eq_hodl_mul` in the
+price variables of `cpPoolValue`. -/
+theorem cpPoolValue_eq_holding_mul (L : ℝ) {P0 P : ℝ} (h0 : 0 < P0) (hP : 0 < P) :
+    cpPoolValue L P = (cpPoolValue L P0 + cpPoolHedge L P0 * (P - P0))
+      * (1 + impermanentLoss (P / P0)) := by
+  obtain ⟨s, hs, rfl⟩ : ∃ s : ℝ, 0 < s ∧ s ^ 2 = P0 :=
+    ⟨Real.sqrt P0, Real.sqrt_pos.2 h0, Real.sq_sqrt h0.le⟩
+  -- the deposit of liquidity one at the price `s²`
+  have h := eval_constantProductPayoff_eq_hodl_mul (inv_pos.2 hs) hs (0 : ℝ≥0) (fun _ _ ↦ P) hP
+  simp only [constantProductPayoff, Contracts.Payoff.eval, eval_sqrtObs] at h
+  change 2 * Real.sqrt (s⁻¹ * s) * Real.sqrt P = (s⁻¹ * P + s) * (1 + impermanentLoss (P * s⁻¹ / s))
+    at h
+  rw [inv_mul_cancel₀ hs.ne', Real.sqrt_one, mul_one,
+    show P * s⁻¹ / s = P / s ^ 2 by field_simp] at h
+  have hH : cpPoolValue L (s ^ 2) + cpPoolHedge L (s ^ 2) * (P - s ^ 2) = L * (s⁻¹ * P + s) := by
+    rw [cpPoolValue, cpPoolHedge, Real.sqrt_sq hs.le]
+    field_simp
+    ring
+  rw [hH, mul_assoc, ← h, cpPoolValue]
+  ring
 
 /-- **The loss of the constant-product pool** (Lemma 2 at Example 3, eq. (19) of the source):
 against the rebalancing strategy the pool loses `σ²/8` of its value per unit time,

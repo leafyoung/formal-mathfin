@@ -60,6 +60,9 @@ of the log spot and integrated short rate.
   the model's expected spot is the quoted futures price (the slide's calibration).
 * `futures_repriced_by_forwardMeasure`: the `T`-forward-measure mean of the spot equals
   `exp(L T)` at the constant bank account `e^{ρT}`.
+* `eqOn_levelTheta_of_expectedSpot_eq`: for `a > 0` and `L` of class `C¹`, a continuous drift
+  `q` whose log spot, started at `L 0`, has `𝔼[S_T] = exp(L T)` for every `T ≥ 0` equals
+  `levelTheta L a s` on `[0, ∞)`.
 
 ## References
 
@@ -119,7 +122,8 @@ private lemma levelTheta_continuous (L : ℝ → ℝ) (hL : ContDiff ℝ 1 L) (a
 a `C¹` curve and `a ≠ 0`, `α(t) = L(t) − (s²/(4a))(1 − e^{−2at})` satisfies
 `α'(t) = q(t) − a·α(t)` pointwise for `q = levelTheta L a s` — what makes the level
 formula a calibration (sufficient for exact repricing,
-`futures_repriced_by_forwardMeasure`; uniqueness of `q` is not proved). -/
+`futures_repriced_by_forwardMeasure`; for `a > 0` also necessary on `[0, ∞)` among
+continuous drifts, by `eqOn_levelTheta_of_expectedSpot_eq`). -/
 theorem calibLevel_solves_ODE (L : ℝ → ℝ) (hL : ContDiff ℝ 1 L) (a s : ℝ)
     (ha : a ≠ 0) (t : ℝ) :
     HasDerivAt (calibLevel L a s) (levelTheta L a s t - a * calibLevel L a s t) t := by
@@ -155,6 +159,15 @@ theorem level_mean_eq_logFutures (L : ℝ → ℝ) (hL : ContDiff ℝ 1 L) (a s 
     (fun x ↦ calibLevel_solves_ODE L hL a s ha x) t
   rwa [show calibLevel L a s 0 = L 0 from by simp [calibLevel]] at h
 
+private lemma integral_exp_shortRate (hB : IsPreBrownianReal B μ) (θ : ℝ → ℝ) (a s r₀ : ℝ)
+    (ha : a ≠ 0) (𝕋 : ℝ≥0) :
+    ∫ ω, Real.exp (HullWhite.shortRate hB θ a s r₀ 𝕋 ω) ∂μ
+      = Real.exp (HullWhite.deterministic θ a r₀ 𝕋
+          + (vasicekSDEVariance s a (𝕋 : ℝ)).toNNReal / 2) := by
+  have hmom := integral_exp_mul_of_hasLaw_gaussianReal
+    (HullWhite.shortRate_hasLaw_gaussian hB θ a s r₀ ha 𝕋) 1
+  simpa only [one_mul, mul_one, one_pow] using hmom
+
 /-- **The expected spot is the futures curve** — the calibration principle of the
 companion slide ("the expected commodity price equals the futures price"), in the
 continuous Gaussian model: with the level calibrated (`level_mean_eq_logFutures`) and
@@ -166,10 +179,7 @@ theorem expectedSpot_eq_futures (hB : IsPreBrownianReal B μ) (L : ℝ → ℝ)
     (hL : ContDiff ℝ 1 L) (a s : ℝ) (ha : 0 < a) (𝕋 : ℝ≥0) :
     ∫ ω, Real.exp (HullWhite.shortRate hB (levelTheta L a s) a s (L 0) 𝕋 ω) ∂μ
       = Real.exp (L 𝕋) := by
-  have hlaw := HullWhite.shortRate_hasLaw_gaussian hB (levelTheta L a s) a s (L 0) ha.ne' 𝕋
-  have hmom := integral_exp_mul_of_hasLaw_gaussianReal hlaw 1
-  simp only [one_mul, mul_one, one_pow] at hmom
-  rw [hmom, level_mean_eq_logFutures L hL a s ha.ne',
+  rw [integral_exp_shortRate hB _ a s (L 0) ha.ne', level_mean_eq_logFutures L hL a s ha.ne',
     Real.coe_toNNReal (vasicekSDEVariance s a (𝕋 : ℝ))
       (vasicekSDEVariance_nonneg s _ 𝕋.coe_nonneg)]
   congr 1
@@ -198,5 +208,31 @@ theorem futures_repriced_by_forwardMeasure (hB : IsPreBrownianReal B μ) (L : �
     (fun ω ↦ Real.exp (HullWhite.shortRate hB (levelTheta L a s) a s (L 0) 𝕋 ω))
     (by rw [integral_const_mul, hM, mul_comm])
   rwa [mul_assoc, Real.exp_neg, inv_mul_cancel₀ (Real.exp_ne_zero _), mul_one] at h
+
+/-- **The calibrated drift is the only continuous one**: for `a > 0` and `L` of class `C¹`, if
+the log spot under a continuous drift `q`, started at `L 0`, has `𝔼[S_T] = exp(L T)` for every
+`T ≥ 0`, then `q` equals `levelTheta L a s` on `[0, ∞)`. The drift is not determined at
+negative times, which the log spot at `T ≥ 0` does not see. -/
+theorem eqOn_levelTheta_of_expectedSpot_eq (hB : IsPreBrownianReal B μ) {L q : ℝ → ℝ}
+    (hL : ContDiff ℝ 1 L) (hq : Continuous q) (a s : ℝ) (ha : 0 < a)
+    (h : ∀ 𝕋 : ℝ≥0, ∫ ω, Real.exp (HullWhite.shortRate hB q a s (L 0) 𝕋 ω) ∂μ
+      = Real.exp (L 𝕋)) :
+    Set.EqOn q (levelTheta L a s) (Set.Ici 0) := by
+  have hc := levelTheta_continuous L hL a s
+  have hmean : Set.EqOn (HullWhite.deterministic q a (L 0))
+      (HullWhite.deterministic (levelTheta L a s) a (L 0)) (Set.Ioi 0) := fun t ht ↦ by
+    lift t to ℝ≥0 using le_of_lt ht
+    have hT := (h t).trans (expectedSpot_eq_futures hB L hL a s ha t).symm
+    rw [integral_exp_shortRate hB _ a s (L 0) ha.ne',
+      integral_exp_shortRate hB _ a s (L 0) ha.ne'] at hT
+    exact add_right_cancel (Real.exp_injective hT)
+  have hpos : Set.EqOn q (levelTheta L a s) (Set.Ioi 0) := fun t ht ↦ by
+    have h' := (HullWhite.deterministic_solves_ODE _ hc a (L 0) t).congr_of_eventuallyEq
+      (hmean.eventuallyEq_of_mem (Ioi_mem_nhds ht))
+    have huniq := (HullWhite.deterministic_solves_ODE q hq a (L 0) t).unique h'
+    rw [hmean ht] at huniq
+    exact sub_left_inj.mp huniq
+  rw [← closure_Ioi]
+  exact hpos.closure hq hc
 
 end MathFinLib

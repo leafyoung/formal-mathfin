@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -46,7 +46,7 @@ of three trades (`impactCost_indicator_roundTrip`).
 * `noPriceManipulation_iff_posSemidef`: no manipulation iff every `Γ` is `Matrix.PosSemidef`.
 * `posSemidef_propagatorMatrix_exp`, `noPriceManipulation_exp`: the exponential kernel.
 * `noPriceManipulation_const_iff`: the constant kernel `G ≡ c` (permanent linear impact) admits
-  no manipulation iff `c ≥ 0`; its cost is `c/2 · (∑ xᵢ)²`.
+  no manipulation iff `c ≥ 0`; its cost is `c/2 · (∑ xᵢ)²` (`impactCost_const`).
 * `impactCost_memorylessKernel_eq_liquidationCost`: the memoryless kernel `2η/Δ · 1_{s = 0}` gives
   the temporary-impact part of the Almgren–Chriss `liquidationCost` (the case `c = 0`).
 * `not_noRoundTripManipulation_indicator`: a nonincreasing kernel admitting a round-trip
@@ -177,23 +177,16 @@ theorem NoPriceManipulation.noRoundTripManipulation {G : ℝ → ℝ} (h : NoPri
     NoRoundTripManipulation G :=
   fun n t ht x _ ↦ h n t ht x
 
-/-- The cost of a schedule that closes the position, in expectation, with `S₀` the mean of the
-(martingale) unaffected price: the unaffected-price term `S₀ ∑ xᵢ` vanishes, leaving the impact
-cost. -/
-theorem expected_roundTrip_cost (G : ℝ → ℝ) (t x : Fin n → ℝ) (S₀ : ℝ) (hx : ∑ i, x i = 0) :
-    S₀ * ∑ i, x i + impactCost G t x = impactCost G t x := by
-  rw [hx, mul_zero, zero_add]
-
 /-! ### The exponential kernel is positive semidefinite -/
 
-/-- The quadratic form of the exponential kernel over a finite set of times is nonnegative. The
-proof peels off the latest time `m`: with `p` the latest of the others and
-`a = exp (-ρ (t m - t p)) ≤ 1`, the Markov property `K m i = a · K p i` shows that the form is
-that of the remaining times with the trade at `m` folded into `p` (as `a x m`), plus
-`(1 - a²) (x m)²`. -/
-theorem sum_exp_quadForm_nonneg {ι : Type*} [DecidableEq ι] {ρ : ℝ} (hρ : 0 ≤ ρ) (t : ι → ℝ) :
+/-- The quadratic form of the exponential kernel is nonnegative, and strictly positive for
+a nonzero schedule when decay is positive and times are distinct. Peel off the latest time
+`m` and fold its trade into the preceding time `p` with factor `a = exp (-ρ (t m - t p))`.
+The term left over is `(1 - a²) (x m)²`. -/
+theorem sum_exp_quadForm_bounds {ι : Type*} [DecidableEq ι] {ρ : ℝ} (hρ : 0 ≤ ρ) (t : ι → ℝ) :
     ∀ (k : ℕ) (s : Finset ι), s.card = k → ∀ x : ι → ℝ,
-      0 ≤ ∑ i ∈ s, ∑ j ∈ s, x i * x j * exp (-ρ * |t i - t j|) := by
+      let q := ∑ i ∈ s, ∑ j ∈ s, x i * x j * exp (-ρ * |t i - t j|)
+      0 ≤ q ∧ (0 < ρ → Function.Injective t → (∃ i ∈ s, x i ≠ 0) → 0 < q) := by
   intro k
   induction k with
   | zero => intro s hs x; simp [card_eq_zero.1 hs]
@@ -201,13 +194,18 @@ theorem sum_exp_quadForm_nonneg {ι : Type*} [DecidableEq ι] {ρ : ℝ} (hρ : 
     intro s hs x
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · obtain ⟨a, rfl⟩ := card_eq_one.1 hs
-      simpa using mul_self_nonneg (x a)
+      simp only [sum_singleton, sub_self, abs_zero, mul_zero, exp_zero, mul_one]
+      refine ⟨mul_self_nonneg (x a), fun _ _ ↦ ?_⟩
+      rintro ⟨i, hi, hne⟩
+      rw [mem_singleton.1 hi] at hne
+      exact mul_self_pos.mpr hne
     obtain ⟨m, hm, hmax⟩ := exists_max_image s t (card_pos.1 (by omega))
     have hs' : (s.erase m).card = k := by simp [card_erase_of_mem hm, hs]
     obtain ⟨p, hp, hpmax⟩ := exists_max_image (s.erase m) t (card_pos.1 (by omega))
     have hpm : t p ≤ t m := hmax p (mem_of_mem_erase hp)
     set a := exp (-ρ * (t m - t p)) with ha
-    have ha1 : a ≤ 1 := exp_le_one_iff.2 (by nlinarith [mul_nonneg hρ (sub_nonneg.2 hpm)])
+    have ha1 : a ≤ 1 :=
+      exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hρ) (sub_nonneg.2 hpm))
     have ha0 : 0 ≤ a := (exp_pos _).le
     -- the Markov property of the kernel against the latest time
     have hmk (i : ι) (hi : i ∈ s.erase m) :
@@ -266,13 +264,37 @@ theorem sum_exp_quadForm_nonneg {ι : Type*} [DecidableEq ι] {ρ : ℝ} (hρ : 
             exp (-ρ * |t i - t j|) := by ring
       simp only [hexp, sum_add_distrib, e1, e2, e3]
       ring
-    have key : 0 ≤ ∑ i ∈ s.erase m, ∑ j ∈ s.erase m,
-          (x i + if i = p then a * x m else 0) * (x j + if j = p then a * x m else 0) *
-            exp (-ρ * |t i - t j|) :=
-      ih (s.erase m) hs' (fun i ↦ x i + if i = p then a * x m else 0)
-    rw [hfold] at key
-    rw [hsplit]
-    nlinarith [mul_nonneg (sq_nonneg (x m)) (sub_nonneg.2 (by nlinarith : a ^ 2 ≤ 1))]
+    let y (i : ι) := x i + if i = p then a * x m else 0
+    have hform : ∑ i ∈ s, ∑ j ∈ s, x i * x j * exp (-ρ * |t i - t j|) =
+        (∑ i ∈ s.erase m, ∑ j ∈ s.erase m, y i * y j * exp (-ρ * |t i - t j|)) +
+          (1 - a ^ 2) * x m ^ 2 := by
+      dsimp only [y]
+      rw [hsplit]
+      linear_combination hfold.symm
+    have hrec := ih (s.erase m) hs' y
+    have hd : 0 ≤ (1 - a ^ 2) * x m ^ 2 := mul_nonneg
+      (by nlinarith only [mul_nonneg (sub_nonneg.2 ha1) (add_nonneg zero_le_one ha0)]) (sq_nonneg _)
+    dsimp only
+    rw [hform]
+    refine ⟨add_nonneg hrec.1 hd, fun hρ' ht ⟨i, hi, hxi⟩ ↦ ?_⟩
+    by_cases hm0 : x m = 0
+    · have him : i ≠ m := fun h ↦ hxi (h.symm ▸ hm0)
+      have hy : y i ≠ 0 := by simpa [y, hm0] using hxi
+      exact add_pos_of_pos_of_nonneg (hrec.2 hρ' ht ⟨i, mem_erase.2 ⟨him, hi⟩, hy⟩) hd
+    · have hpm' : t p < t m := lt_of_le_of_ne hpm fun he ↦ (mem_erase.1 hp).1 (ht he)
+      have ha' : a < 1 := by
+        rw [ha, exp_lt_one_iff]
+        exact mul_neg_of_neg_of_pos (neg_lt_zero.mpr hρ') (sub_pos.2 hpm')
+      have hd' : 0 < (1 - a ^ 2) * x m ^ 2 := mul_pos
+        (by nlinarith only [mul_pos (sub_pos.2 ha') (add_pos_of_pos_of_nonneg zero_lt_one ha0)])
+        (by rw [pow_two]; exact mul_self_pos.mpr hm0)
+      exact add_pos_of_nonneg_of_pos hrec.1 hd'
+
+/-- The exponential quadratic form is nonnegative, even with repeated times or zero decay. -/
+theorem sum_exp_quadForm_nonneg {ι : Type*} [DecidableEq ι] {ρ : ℝ} (hρ : 0 ≤ ρ) (t : ι → ℝ) :
+    ∀ (k : ℕ) (s : Finset ι), s.card = k → ∀ x : ι → ℝ,
+      0 ≤ ∑ i ∈ s, ∑ j ∈ s, x i * x j * exp (-ρ * |t i - t j|) :=
+  fun k s hs x ↦ (sum_exp_quadForm_bounds hρ t k s hs x).1
 
 /-- **The exponential propagator is positive semidefinite**: for `ρ ≥ 0` the matrix
 `exp (-ρ |tᵢ - tⱼ|)` of any finitely many times is `Matrix.PosSemidef` (the covariance of a
@@ -292,24 +314,28 @@ theorem noPriceManipulation_exp {ρ : ℝ} (hρ : 0 ≤ ρ) :
 
 /-! ### The constant kernel: permanent linear impact -/
 
+/-- At distinct trading times, a kernel that never decays charges half its level times the square
+of the net trade. -/
+theorem impactCost_const (c : ℝ) {t : Fin n → ℝ} (ht : Function.Injective t) (x : Fin n → ℝ) :
+    impactCost (fun _ ↦ c) t x = c / 2 * (∑ i, x i) ^ 2 := by
+  have : ∑ i, ∑ j, x i * x j * c = c * (∑ i, x i) ^ 2 := by
+    rw [sq, sum_mul_sum, mul_sum]
+    exact sum_congr rfl fun i _ ↦ by rw [mul_sum]; exact sum_congr rfl fun j _ ↦ by ring
+  rw [impactCost_eq_half_quadForm _ ht, quadForm_propagatorMatrix, this]
+  ring
+
 /-- **A permanent linear impact admits no price manipulation iff its coefficient is
 nonnegative**: for the constant kernel `G ≡ c`, a trade moves the price by `c` per unit at every
 later time, never decaying, and the impact cost of a schedule is `c/2 · (∑ xᵢ)²`. -/
 theorem noPriceManipulation_const_iff (c : ℝ) :
     NoPriceManipulation (fun _ ↦ c) ↔ 0 ≤ c := by
-  refine ⟨fun h ↦ ?_, fun hc ↦ (noPriceManipulation_iff_posSemidef _).2 fun n t _ ↦
-    (posSemidef_propagatorMatrix_iff _ _).2 fun x ↦ ?_⟩
-  · have h1 := (posSemidef_propagatorMatrix_iff _ _).1
-      ((noPriceManipulation_iff_posSemidef _).1 h 1 (fun _ ↦ 0)
-        fun a b _ ↦ Subsingleton.elim a b) (fun _ ↦ 1)
-    rw [quadForm_propagatorMatrix] at h1
-    simpa using h1
-  · rw [quadForm_propagatorMatrix]
-    have : ∑ i, ∑ j, x i * x j * c = c * (∑ i, x i) ^ 2 := by
-      rw [sq, sum_mul_sum, mul_sum]
-      exact sum_congr rfl fun i _ ↦ by rw [mul_sum]; exact sum_congr rfl fun j _ ↦ by ring
-    rw [this]
-    exact mul_nonneg hc (sq_nonneg _)
+  refine ⟨fun h ↦ ?_, fun hc n t ht x ↦ ?_⟩
+  · have h1 := h 1 (fun _ ↦ 0) (fun a b _ ↦ Subsingleton.elim a b) fun _ ↦ 1
+    rw [impactCost_const c fun a b _ ↦ Subsingleton.elim a b] at h1
+    norm_num at h1
+    linarith
+  · rw [impactCost_const c ht]
+    positivity
 
 /-! ### The Almgren–Chriss temporary impact is the memoryless propagator -/
 

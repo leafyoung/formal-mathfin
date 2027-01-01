@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from tools.verify import draft_gates as g
@@ -126,8 +128,10 @@ def test_cli_prints_a_probe_without_the_daemon(tmp_path, capsys):
 def test_cli_exit_codes(tmp_path, monkeypatch):
     import tools.verify.ledger as ledger
 
+    monkeypatch.delenv("MATHFINLIB_LEAN_DIRECT", raising=False)
     f = tmp_path / "Draft.lean"
     f.write_text(DRAFT)
+    assert g.main([str(f), "--gate", "depth"]) == 2
     monkeypatch.setattr(ledger, "daemon_check", lambda t, timeout: {"errors": ["x"]})
     assert g.main([str(f), "--gate", "vacuity"]) == 0
     monkeypatch.setattr(ledger, "daemon_check", lambda t, timeout: {"errors": [], "sorry_count": 0})
@@ -136,16 +140,33 @@ def test_cli_exit_codes(tmp_path, monkeypatch):
     assert g.main([str(f), "--gate", "vacuity"]) == 2
 
 
-def test_selftest_compares_with_the_expected_verdicts(capsys):
+def test_selftest_compares_with_the_expected_verdicts():
     def check(text):  # a daemon that closes nothing and finds every probe clean
         return {"errors": ["unsolved goals"] if "first | grind" in text or "first | rfl" in text
                 else [], "sorry_count": 0}
     bad = g.selftest(check)
     # the fake daemon passes every gate, so exactly the expected rejections are reported
-    import json
     expected = json.loads((g.FIXTURES / "expected.json").read_text(encoding="utf-8"))
-    rejects = sum(v == "reject" for g in expected.values() for v in g.values())
+    rejects = sum((v["expect"] if isinstance(v, dict) else v) == "reject"
+                  for gates in expected.values() for v in gates.values())
     assert len(bad) == rejects and all("expected reject, got pass" in b for b in bad)
+    assert any(" depth: " in b for b in bad)
+
+
+def test_selftest_checks_both_depth_outcomes():
+    def reject_depth(text):
+        return {"errors": ["depth-gate: no dependency"] if g.DEPTH_MARKER in text else []}
+
+    bad = g.selftest(reject_depth)
+    assert any("depth: expected pass, got reject" in b for b in bad)
+    assert not any("got skipped" in b for b in bad)
+
+
+def test_selftest_cannot_pass_an_unexecuted_probe(tmp_path):
+    (tmp_path / "draft.lean").write_text(DRAFT)
+    (tmp_path / "expected.json").write_text(json.dumps({"draft.lean": {"depth": "pass"}}))
+    [problem] = g.selftest(None, tmp_path)
+    assert "depth: expected pass, got skipped" in problem
 
 
 def test_lean_output_is_read_in_the_daemons_shape():

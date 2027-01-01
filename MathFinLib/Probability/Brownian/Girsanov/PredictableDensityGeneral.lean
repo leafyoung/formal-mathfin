@@ -81,7 +81,7 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilit
 /-! ### The bracket weight -/
 
 omit [IsProbabilityMeasure μ] in
-/-- `f²·trim_T` is a finite measure exactly when `f ∈ L²(trim_T)`: its total mass is `‖f‖²`. -/
+/-- `f²·trim_T` is a finite measure when `f ∈ L²(trim_T)`: its total mass is `‖f‖²`. -/
 lemma isFiniteMeasure_sqWeight (T : ℝ≥0)
     {f : ℝ≥0 × Ω → ℝ} (hfL2 : MemLp f 2 (trimMeasureT (μ := μ) T ℱ)) :
     IsFiniteMeasure (sqWeight (trimMeasureT (μ := μ) T ℱ) f) := by
@@ -125,13 +125,13 @@ lemma inner_simpleAssemblyOfMeasure_iocSPHorizon (T : ℝ≥0)
   let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
   have hRpred : MeasurableSet (Set.Ioc a b ×ˢ F) :=
     MeasureTheory.measurableSet_predictable_Ioc_prod (𝓕 := ℱ) a b hF
-  rw [L2.inner_def]
+  rw [inner_eq_integral_mul]
   have h_ae : ∀ᵐ z ∂(sqWeight (trimMeasureT (μ := μ) T ℱ) f),
-      (⟪(simpleAssemblyOfMeasure T ℱ
+      (simpleAssemblyOfMeasure T ℱ
           (sqWeight (trimMeasureT (μ := μ) T ℱ)
           f)
-            (iocSPT ℱ hab hbT hF) : ℝ≥0 × Ω → ℝ) z,
-        (g : ℝ≥0 × Ω → ℝ) z⟫_ℝ : ℝ)
+            (iocSPT ℱ hab hbT hF) : ℝ≥0 × Ω → ℝ) z *
+        (g : ℝ≥0 × Ω → ℝ) z
         = (Set.Ioc a b ×ˢ F).indicator (fun z ↦ (g : ℝ≥0 × Ω → ℝ) z) z := by
     filter_upwards [coeFn_simpleAssemblyOfMeasure T ℱ
       (sqWeight (trimMeasureT (μ := μ) T ℱ) f)
@@ -142,10 +142,9 @@ lemma inner_simpleAssemblyOfMeasure_iocSPHorizon (T : ℝ≥0)
           = (Set.Ioc a b ×ˢ F).indicator (fun _ ↦ (1 : ℝ)) z := by
       rw [hz, uncurry_iocSPT_eq ℱ hab hbT hF]
     rw [hSA]
-    change (g : ℝ≥0 × Ω → ℝ) z * (Set.Ioc a b ×ˢ F).indicator (fun _ ↦ (1 : ℝ)) z = _
     by_cases hz_in : z ∈ Set.Ioc a b ×ˢ F
-    · rw [Set.indicator_of_mem hz_in, Set.indicator_of_mem hz_in, mul_one]
-    · rw [Set.indicator_of_notMem hz_in, Set.indicator_of_notMem hz_in, mul_zero]
+    · rw [Set.indicator_of_mem hz_in, Set.indicator_of_mem hz_in, one_mul]
+    · rw [Set.indicator_of_notMem hz_in, Set.indicator_of_notMem hz_in, zero_mul]
   rw [integral_congr_ae h_ae, integral_indicator hRpred, setIntegral_sqWeight hf hRpred]
 
 /-- **Density in the bracket-weighted space.** The simple processes are dense in

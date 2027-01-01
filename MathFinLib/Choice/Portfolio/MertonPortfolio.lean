@@ -110,7 +110,8 @@ def growthRate (r m σ γ π : ℝ) : ℝ := r + π * (m - r) - γ * σ ^ 2 * π
 
 variable {r m σ γ : ℝ}
 
-/-- The growth rate of a constant fraction falls short of the best one by `γ σ² (π - π*)² / 2`. -/
+/-- The growth rate of a constant fraction is the one at `π*` less `γ σ² (π - π*)² / 2`. For `γ > 0`
+the rate at `π*` is therefore the best one. -/
 theorem growthRate_eq (hγ : γ ≠ 0) (hσ : σ ≠ 0) (π : ℝ) : growthRate r m σ γ π
     = growthRate r m σ γ (mertonFraction r m σ γ)
       - γ * σ ^ 2 / 2 * (π - mertonFraction r m σ γ) ^ 2 := by
@@ -118,7 +119,7 @@ theorem growthRate_eq (hγ : γ ≠ 0) (hσ : σ ≠ 0) (π : ℝ) : growthRate 
   field_simp
   ring
 
-/-- The best growth rate is `r + (m - r)² / (2 γ σ²)`. -/
+/-- The growth rate at the Merton fraction is `r + (m - r)² / (2 γ σ²)`. -/
 theorem growthRate_mertonFraction (hγ : γ ≠ 0) (hσ : σ ≠ 0) :
     growthRate r m σ γ (mertonFraction r m σ γ) = r + (m - r) ^ 2 / (2 * γ * σ ^ 2) := by
   simp only [growthRate, mertonFraction]

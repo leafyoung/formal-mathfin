@@ -88,19 +88,19 @@ variable [IsProbabilityMeasure Q]
 
 /-- The short call's discounted loss under the risk-neutral law has expected shortfall
 between zero and `discreteCallESConstant α σ S₀ T / √n` for each nonempty uniform grid. -/
-theorem expectedShortfall_callGridLoss_le (hB : IsPreBrownianReal B Q)
-    (hBm : ∀ t, Measurable (B t)) (hBc : ∀ ω, Continuous fun t ↦ B t ω)
+theorem expectedShortfall_callGridLoss_le (hB : IsMeasurablePathPreBrownian B Q)
+    (hBc : ∀ ω, Continuous fun t ↦ B t ω)
     (hT : 0 < (T : ℝ)) (hS : 0 < S₀) (hK : 0 < K) (hσ : 0 < σ)
     (hα : α ∈ Ioo 0 1) (hn : 0 < n) :
-    0 ≤ expectedShortfall (callGridLoss Q hBm K r σ S₀ T n) Q α ∧
-    expectedShortfall (callGridLoss Q hBm K r σ S₀ T n) Q α
+    0 ≤ expectedShortfall (callGridLoss Q hB.measurable K r σ S₀ T n) Q α ∧
+    expectedShortfall (callGridLoss Q hB.measurable K r σ S₀ T n) Q α
       ≤ discreteCallESConstant α σ S₀ T / Real.sqrt n := by
-  obtain ⟨hL, hzero, hsq⟩ := callGridLoss_secondMoment (r := r) hB hBm hBc hT hS hK hσ hn
+  obtain ⟨hL, hzero, hsq⟩ := callGridLoss_secondMoment (r := r) hB hBc hT hS hK hσ hn
   refine ⟨hzero ▸ integral_le_expectedShortfall (hL.integrable one_le_two) hα, ?_⟩
   have hES := expectedShortfall_le_integral_add_sqrt_variance hL hα
   rw [hzero, zero_add, variance_of_integral_eq_zero hL.aemeasurable hzero] at hES
   refine hES.trans ?_
-  calc Real.sqrt (α / (1 - α)) * Real.sqrt (∫ ω, callGridLoss Q hBm K r σ S₀ T n ω ^ 2 ∂Q)
+  calc Real.sqrt (α / (1 - α)) * Real.sqrt (∫ ω, callGridLoss Q hB.measurable K r σ S₀ T n ω ^ 2 ∂Q)
       ≤ Real.sqrt (α / (1 - α)) *
           Real.sqrt ((σ ^ 2 * S₀ ^ 2 * Real.exp (σ ^ 2 * T)) * ((T : ℝ) / n)) :=
         mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hsq) (Real.sqrt_nonneg _)
@@ -111,19 +111,19 @@ theorem expectedShortfall_callGridLoss_le (hB : IsPreBrownianReal B Q)
 
 /-- Under the risk-neutral law the seller's expected shortfall converges to zero as
 the uniform rebalancing grid is refined. -/
-theorem tendsto_expectedShortfall_callGridLoss (hB : IsPreBrownianReal B Q)
-    (hBm : ∀ t, Measurable (B t)) (hBc : ∀ ω, Continuous fun t ↦ B t ω)
+theorem tendsto_expectedShortfall_callGridLoss (hB : IsMeasurablePathPreBrownian B Q)
+    (hBc : ∀ ω, Continuous fun t ↦ B t ω)
     (hT : 0 < (T : ℝ)) (hS : 0 < S₀) (hK : 0 < K) (hσ : 0 < σ) (hα : α ∈ Ioo 0 1) :
-    Tendsto (fun n : ℕ ↦ expectedShortfall (callGridLoss Q hBm K r σ S₀ T n) Q α)
+    Tendsto (fun n : ℕ ↦ expectedShortfall (callGridLoss Q hB.measurable K r σ S₀ T n) Q α)
       atTop (𝓝 0) := by
   let C := discreteCallESConstant α σ S₀ T
   have hu : Tendsto (fun n : ℕ ↦ 2 * C * (1 / Real.sqrt ((n : ℝ) + 1))) atTop (𝓝 0) := by
     simpa using tendsto_inv_sqrt_nat_add.const_mul (2 * C)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hu ?_ ?_
   · filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
-    exact (expectedShortfall_callGridLoss_le (r := r) hB hBm hBc hT hS hK hσ hα hn).1
+    exact (expectedShortfall_callGridLoss_le (r := r) hB hBc hT hS hK hσ hα hn).1
   · filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
-    refine (expectedShortfall_callGridLoss_le (r := r) hB hBm hBc hT hS hK hσ hα hn).2.trans ?_
+    refine (expectedShortfall_callGridLoss_le (r := r) hB hBc hT hS hK hσ hα hn).2.trans ?_
     have hc : 0 ≤ C := mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
     have hm := mul_le_mul_of_nonneg_left (one_div_sqrt_le_two hn) hc
     change C / Real.sqrt n ≤ 2 * C * (1 / Real.sqrt ((n : ℝ) + 1))

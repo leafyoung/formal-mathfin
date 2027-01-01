@@ -56,8 +56,8 @@ namespace MathFinLib.Examples.NumeraireChange
 theorem driver : IsBrownianFamily (fun _ : Unit ↦ brownian)
     (ItoLocalMartingale.nullAugmentation (natFiltration measurable_brownian) gaussianLimit)
     gaussianLimit :=
-  (isBrownianFamily_natFiltration isBrownianReal_brownian.toIsPreBrownianReal
-    measurable_brownian).nullAugmentation
+  (isBrownianFamily_natFiltration
+    isMeasurablePathPreBrownian_brownian).nullAugmentation
 
 /-! ### The hedge of a call with the stock as numéraire -/
 

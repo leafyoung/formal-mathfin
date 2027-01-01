@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -10,6 +10,7 @@ public import MathFinLib.Probability.Gaussian.GaussianMoments
 public import MathFinLib.Probability.Laws.SymmetricCDF
 public import Mathlib.Order.CompletePartialOrder
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Topology.Separation.CompletelyRegular
 
 /-!
@@ -39,6 +40,7 @@ pricing-free base.
   the bound `Φ ≤ 1`, and `Φ` as an integral of the density.
 * `setIntegral_gaussianPDFReal_eq_toReal` — the `∫ pdf = N(s).toReal` bridge
   every closed-form Gaussian integral factors through.
+* `gaussianPDFReal_zero_one_apply` — the standard-normal density `ϕ(z) = exp(−z²/2)/√(2π)`.
 * `gaussianPDFReal_zero_one_neg` — evenness of the standard-normal density
   `ϕ(-z) = ϕ(z)`; `continuous_gaussianPDFReal` — a Gaussian density is continuous;
   `gaussianPDFReal_le_inv_sqrt` — it is at most `1/√(2πv)`.
@@ -50,6 +52,8 @@ pricing-free base.
   `∫_{Ioi a} exp(c·z)·pdf = exp(c²/2)·Φ(c − a)` (the asset-payoff primitive).
 * `integral_exp_mul_gaussianPDFReal_univ` — the standard-normal MGF
   `∫ exp(c·z)·pdf = exp(c²/2)`.
+* `hasSubgaussianMGF_id_gaussianReal` — a standard normal is sub-Gaussian with parameter `1`, in
+  the sense of Mathlib's `HasSubgaussianMGF`.
 
 ## Tags
 
@@ -106,14 +110,17 @@ lemma Phi_neg (x : ℝ) : Phi (-x) = 1 - Phi x := by
 lemma Phi_add_Phi_neg (x : ℝ) : Phi x + Phi (-x) = 1 := by
   rw [Phi_neg]; ring
 
+/-- The standard normal density at a point: `ϕ(z) = exp(−z²/2)/√(2π)`. -/
+lemma gaussianPDFReal_zero_one_apply (z : ℝ) :
+    gaussianPDFReal 0 1 z = (√(2 * π))⁻¹ * Real.exp (-z ^ 2 / 2) := by
+  simp [gaussianPDFReal]
+
 /-- **Standard normal PDF evenness**: `ϕ(-z) = ϕ(z)`, since the density depends
 on `z` only through `z²`. Model-agnostic — consumed by the Greeks and the
 put-strike convexity. -/
 lemma gaussianPDFReal_zero_one_neg (z : ℝ) :
     gaussianPDFReal 0 1 (-z) = gaussianPDFReal 0 1 z := by
-  unfold gaussianPDFReal
-  congr 2
-  ring
+  simp only [gaussianPDFReal_zero_one_apply, neg_sq]
 
 /-- A Gaussian density is continuous. -/
 lemma continuous_gaussianPDFReal (μ : ℝ) (v : ℝ≥0) : Continuous (gaussianPDFReal μ v) := by
@@ -177,17 +184,10 @@ exp(c²/2) · gaussianPDFReal c 1 z`. This is the algebraic content of
 lemma exp_mul_gaussianPDFReal_zero_one (c z : ℝ) :
     Real.exp (c * z) * gaussianPDFReal 0 1 z =
       Real.exp (c^2 / 2) * gaussianPDFReal c 1 z := by
-  unfold gaussianPDFReal
+  rw [gaussianPDFReal_zero_one_apply, gaussianPDFReal, mul_left_comm, mul_left_comm (Real.exp _),
+    ← Real.exp_add, ← Real.exp_add]
   simp only [NNReal.coe_one, mul_one]
-  have key : c * z + -(z - 0)^2 / 2 = c^2 / 2 + -(z - c)^2 / 2 := by ring
-  set P : ℝ := (Real.sqrt (2 * π))⁻¹ with P_def
-  calc Real.exp (c * z) * ((Real.sqrt (2 * π))⁻¹ * Real.exp (-(z - 0)^2 / 2))
-      = P * (Real.exp (c * z) * Real.exp (-(z - 0)^2 / 2)) := by rw [P_def]; ring
-    _ = P * Real.exp (c * z + -(z - 0)^2 / 2) := by rw [Real.exp_add]
-    _ = P * Real.exp (c^2 / 2 + -(z - c)^2 / 2) := by rw [key]
-    _ = P * (Real.exp (c^2 / 2) * Real.exp (-(z - c)^2 / 2)) := by rw [Real.exp_add]
-    _ = Real.exp (c^2 / 2) * ((Real.sqrt (2 * π))⁻¹ * Real.exp (-(z - c)^2 / 2)) := by
-        rw [P_def]; ring
+  ring_nf
 
 /-- The shifted Gaussian tail integral — the core BS computational primitive:
   `∫ z in Ioi a, exp(c·z) · gaussianPDFReal 0 1 z dz = exp(c²/2) · Φ(c − a)`.
@@ -230,5 +230,11 @@ lemma integral_exp_mul_gaussianPDFReal_univ (c : ℝ) :
       funext (exp_mul_gaussianPDFReal_zero_one c),
       integral_const_mul,
       integral_gaussianPDFReal_eq_one c (one_ne_zero : (1 : ℝ≥0) ≠ 0), mul_one]
+
+/-- **A standard normal is sub-Gaussian with parameter `1`**: its moment generating function is
+`exp(t²/2)`, the bound that `HasSubgaussianMGF` asks for, with equality. -/
+theorem hasSubgaussianMGF_id_gaussianReal : HasSubgaussianMGF id 1 (gaussianReal 0 1) where
+  integrable_exp_mul := integrable_exp_mul_gaussianReal
+  mgf_le t := by simp [mgf_id_gaussianReal]
 
 end MathFinLib

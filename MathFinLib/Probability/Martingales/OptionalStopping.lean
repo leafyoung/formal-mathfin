@@ -1,24 +1,27 @@
 /-
 Copyright (c) 2026 Yang Ye. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Yang Ye
+Authors: Yang Ye, Raphael Coelho
 -/
 module
 
 public import MathFinLib.Init
 public import BrownianMotion.StochasticIntegral.OptionalSampling
+public import Mathlib.Probability.Martingale.OptionalStopping
 
 /-!
-# Optional stopping at an unbounded stopping time
+# Optional stopping
 
-Let `X` be a martingale with right-continuous paths and `τ` a stopping time that is finite almost
-surely. The mean of `X` at the time `t ∧ τ` is the mean of `X_0` for every `t`. It passes to the
-limit `t → ∞` when the stopped process `(X_{t ∧ τ})_t` is uniformly integrable, and then
-`E[X_τ] = E[X_0]`. A stopped process that is bounded by a constant is the case used most: the
-stopping time itself may be unbounded.
+In continuous time, let `X` be a martingale with right-continuous paths and `τ` a stopping time
+that is finite almost surely. The mean of `X` at the time `t ∧ τ` is the mean of `X_0` for every
+`t`. It passes to the limit `t → ∞` when the stopped process `(X_{t ∧ τ})_t` is uniformly
+integrable, and then `E[X_τ] = E[X_0]`. A stopped process that is bounded by a constant is the case
+used most: the stopping time itself may be unbounded.
 
 Without uniform integrability the conclusion fails. A Brownian motion stopped when it first
 reaches `1` starts at `0` and has the value `1` at that time, which is finite almost surely.
+
+In discrete time, a bounded stopping time needs no further hypothesis.
 
 ## Main results
 
@@ -27,6 +30,9 @@ reaches `1` starts at `0` and has the value `1` at that time, which is finite al
   `E[X_τ] = E[X_0]` when `τ` is finite almost surely and the stopped process is uniformly
   integrable.
 * `Martingale.integral_stoppedValue_of_bounded`: the case of a bounded stopped process.
+* `Martingale.integral_stoppedValue_eq`: in discrete time, the expectation of a martingale at a
+  bounded stopping time is its expected initial value; `integral_stoppedValue_eq_zero` is the case
+  `M 0 = 0`.
 
 ## References
 
@@ -44,6 +50,8 @@ namespace MeasureTheory
 
 open Filter Topology ProbabilityTheory
 open scoped NNReal ENNReal
+
+section Continuous
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {𝓕 : Filtration ℝ≥0 mΩ}
@@ -94,5 +102,36 @@ theorem Martingale.integral_stoppedValue_of_bounded (hX : Martingale X 𝓕 P)
   hX.integral_stoppedValue_of_uniformIntegrable hc hτ hfin <|
     uniformIntegrable_of_dominated_singleton le_rfl ENNReal.one_ne_top (memLp_const C)
       (fun t ↦ ((hX.stoppedProcess hc hτ).integrable t).aestronglyMeasurable) hC
+
+end Continuous
+
+section Nat
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+  {𝓕 : Filtration ℕ ‹MeasurableSpace Ω›} {M : ℕ → Ω → ℝ} {N : ℕ}
+
+/-- **Optional stopping in expectation.** The expected value of a martingale at a bounded stopping
+time is its expected initial value, from `expected_stoppedValue_mono` applied to `M` and to `-M`. -/
+theorem Martingale.integral_stoppedValue_eq
+    (hM : Martingale M 𝓕 P)
+    {τ : Ω → ℕ} (hτ : IsStoppingTime 𝓕 fun ω ↦ ((τ ω : ℕ) : ℕ∞)) (hb : ∀ ω, τ ω ≤ N) :
+    ∫ ω, M (τ ω) ω ∂P = ∫ ω, M 0 ω ∂P := by
+  have h1 := (hM.submartingale).expected_stoppedValue_mono (isStoppingTime_const 𝓕 0) hτ
+    (fun (ω : Ω) ↦ WithTop.coe_nonneg.2 (Nat.zero_le (τ ω))) (fun ω ↦ WithTop.coe_le_coe.2 (hb ω))
+  have h2 := (hM.neg.submartingale).expected_stoppedValue_mono (isStoppingTime_const 𝓕 0) hτ
+    (fun (ω : Ω) ↦ WithTop.coe_nonneg.2 (Nat.zero_le (τ ω))) (fun ω ↦ WithTop.coe_le_coe.2 (hb ω))
+  simp only [stoppedValue, WithTop.coe_zero, WithTop.untopD_zero, untopD_coe_enat, Pi.neg_apply,
+    integral_neg, neg_le_neg_iff] at h1 h2
+  linarith
+
+/-- The expected value of a martingale with `M 0 = 0` at a bounded stopping time is `0`. -/
+theorem Martingale.integral_stoppedValue_eq_zero
+    (hM : Martingale M 𝓕 P) (hM0 : M 0 = 0)
+    {τ : Ω → ℕ} (hτ : IsStoppingTime 𝓕 fun ω ↦ ((τ ω : ℕ) : ℕ∞)) (hb : ∀ ω, τ ω ≤ N) :
+    ∫ ω, M (τ ω) ω ∂P = 0 := by
+  rw [hM.integral_stoppedValue_eq hτ hb, hM0]
+  simp
+
+end Nat
 
 end MeasureTheory

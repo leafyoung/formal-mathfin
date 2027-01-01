@@ -453,14 +453,14 @@ theorem tendsto_crr_price_oneTouch_blackScholes {P Q : ℕ → Measure (ℕ → 
     {T U : ℝ≥0} (hS : 0 < S₀) (hH : S₀ < H) (hσ : 0 < σ) (hT : 0 < T) (hU : T ≤ U)
     (hQ : ∀ᶠ n in atTop, (crrMarket (P n) S₀ r σ T n).IsPricingMeasure T (Q n)) {Ω : Type*}
     [MeasurableSpace Ω] {μ R : Measure Ω} [IsProbabilityMeasure μ] {W : ℝ≥0 → Ω → ℝ}
-    (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t)) (hWcont : ∀ ω, Continuous (W · ω))
-    (hR : (BlackScholes.market μ hWmeas S₀ m r σ).IsPricingMeasure U R) :
+    (hW : IsMeasurablePathPreBrownian W μ) (hWcont : ∀ ω, Continuous (W · ω))
+    (hR : (BlackScholes.market μ hW.measurable S₀ m r σ).IsPricingMeasure U R) :
     Tendsto (fun n : ℕ ↦ (crrMarket (P n) S₀ r σ T n).price (Q n)
         (upAndIn H (.const 1) () T ((List.range n).map fun k : ℕ ↦ (k * T / n : ℝ≥0)))) atTop
-      (𝓝 ((BlackScholes.market μ hWmeas S₀ m r σ).price R
+      (𝓝 ((BlackScholes.market μ hW.measurable S₀ m r σ).price R
         (.onAsset .up .knockIn H (fun _ ↦ 1) measurable_const (le_refl T) : BarrierClaim))) := by
   rw [← BlackScholes.price_exDividendClaim_zero,
-    BlackScholes.price_exDividend_oneTouch_of_isPricingMeasure hW hWmeas hWcont hR .up 0 hS
+    BlackScholes.price_exDividend_oneTouch_of_isPricingMeasure hW hWcont hR .up 0 hS
       (hS.trans hH) hσ (BarrierDirection.up_beyond.2 hH.le) hT le_rfl hU]
   simp only [sub_zero, BarrierDirection.eta_up, neg_one_mul, neg_neg]
   exact tendsto_crr_price_oneTouch hS hH hσ hT hQ

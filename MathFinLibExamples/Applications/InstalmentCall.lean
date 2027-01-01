@@ -53,20 +53,20 @@ variable {Ω : Type*} [MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ} {μ R : 
 
 /-- **The instalments against the price paid at once.** The first instalment plus the discounted
 second is the price of the call plus the price of the right to sell it at `T₁` for `K₁`. -/
-theorem first_add_second (hB : IsPreBrownianReal W μ) (hW : ∀ t, Measurable (W t))
+theorem first_add_second (hB : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω)
-    (hR : (market μ hW S m r σ).IsPricingMeasure U R) (q : ℝ) (hS : 0 < S) (hK₁ : 0 < K₁)
+    (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R) (q : ℝ) (hS : 0 < S) (hK₁ : 0 < K₁)
     (hK₂ : 0 < K₂) (hσ : 0 < σ) (hT₁ : 0 < T₁) (hT : T₁ < T₂) (hU : T₂ ≤ U) :
-    (market μ hW S m r σ).price R
+    (market μ hB.measurable S m r σ).price R
           (ExDividendClaim.mk q (compoundOption true true K₁ K₂ r q σ T₁ T₂)) +
         Real.exp (-r * T₁) * K₁ =
-      (market μ hW S m r σ).price R (ExDividendClaim.mk q (europeanCall K₂ T₂)) +
-        (market μ hW S m r σ).price R
+      (market μ hB.measurable S m r σ).price R (ExDividendClaim.mk q (europeanCall K₂ T₂)) +
+        (market μ hB.measurable S m r σ).price R
           (ExDividendClaim.mk q (compoundOption false true K₁ K₂ r q σ T₁ T₂)) := by
   obtain ⟨L, ⟨hL, hLK⟩, -⟩ := existsUnique_criticalPrice r q hK₁ hK₂ hσ
     (sub_pos.2 (NNReal.coe_lt_coe.2 hT))
-  have hc : (market μ hW S m r σ).price R (ExDividendClaim.mk q (europeanCall K₂ T₂)) =
-      (market μ hW S m r σ).price R (ExDividendClaim.mk q (gapCall K₂ K₂ T₂)) := by
+  have hc : (market μ hB.measurable S m r σ).price R (ExDividendClaim.mk q (europeanCall K₂ T₂)) =
+      (market μ hB.measurable S m r σ).price R (ExDividendClaim.mk q (gapCall K₂ K₂ T₂)) := by
     refine integral_congr_ae (.of_forall fun ω ↦ ?_)
     simp only [ExDividendClaim.pathPV_eq, HasCashflows.pathPV_contract]
     exact (gapCall_self_equiv K₂ T₂ _ _).symm
@@ -77,10 +77,10 @@ theorem first_add_second (hB : IsPreBrownianReal W μ) (hW : ∀ t, Measurable (
       bivariateNormalCDF (-a) b (-√((T₁ : ℝ) / T₂)) = Phi b := by
     rw [bivariateNormalCDF_comm a b hρ, bivariateNormalCDF_comm (-a) b (by rwa [neg_sq]),
       bivariateNormalCDF_flip_snd b a hρ]
-  rw [hc, price_gapCall_of_isPricingMeasure hB hW hWc hR K₂ q hS hK₂ hσ (hT₁.trans hT) hU,
-    price_compoundOption_of_isPricingMeasure hB hW hWc hR true true hS hK₂ hσ hT₁ hT
+  rw [hc, price_gapCall_of_isPricingMeasure hB hWc hR K₂ q hS hK₂ hσ (hT₁.trans hT) hU,
+    price_compoundOption_of_isPricingMeasure hB hWc hR true true hS hK₂ hσ hT₁ hT
       (hT.le.trans hU) hL hLK,
-    price_compoundOption_of_isPricingMeasure hB hW hWc hR false true hS hK₂ hσ hT₁ hT
+    price_compoundOption_of_isPricingMeasure hB hWc hR false true hS hK₂ hσ hT₁ hT
       (hT.le.trans hU) hL hLK]
   simp only [exerciseSide, Bool.cond_true, Bool.cond_false, BarrierDirection.eta_down,
     BarrierDirection.eta_up, one_mul, mul_one, neg_one_mul, Phi_neg]
@@ -89,15 +89,15 @@ theorem first_add_second (hB : IsPreBrownianReal W μ) (hW : ∀ t, Measurable (
       K₂ * Real.exp (-r * T₂) * hN (bsd2 S L (r - q) σ T₁) (bsd2 S K₂ (r - q) σ T₂)
 
 /-- **A client who pays both instalments never pays less (in discounted terms) than at once.** -/
-theorem call_le_instalments (hB : IsPreBrownianReal W μ) (hW : ∀ t, Measurable (W t))
+theorem call_le_instalments (hB : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω)
-    (hR : (market μ hW S m r σ).IsPricingMeasure U R) (q : ℝ) (hS : 0 < S) (hK₁ : 0 < K₁)
+    (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R) (q : ℝ) (hS : 0 < S) (hK₁ : 0 < K₁)
     (hK₂ : 0 < K₂) (hσ : 0 < σ) (hT₁ : 0 < T₁) (hT : T₁ < T₂) (hU : T₂ ≤ U) :
-    (market μ hW S m r σ).price R (ExDividendClaim.mk q (europeanCall K₂ T₂)) ≤
-      (market μ hW S m r σ).price R
+    (market μ hB.measurable S m r σ).price R (ExDividendClaim.mk q (europeanCall K₂ T₂)) ≤
+      (market μ hB.measurable S m r σ).price R
           (ExDividendClaim.mk q (compoundOption true true K₁ K₂ r q σ T₁ T₂)) +
         Real.exp (-r * T₁) * K₁ := by
-  rw [first_add_second hB hW hWc hR q hS hK₁ hK₂ hσ hT₁ hT hU]
+  rw [first_add_second hB hWc hR q hS hK₁ hK₂ hσ hT₁ hT hU]
   refine le_add_of_nonneg_right (integral_nonneg fun ω ↦ ?_)
   simp only [ExDividendClaim.pathPV_eq, TerminalClaim.pathPV_eq, deflator_market]
   exact mul_nonneg (Real.exp_pos _).le (le_max_right _ _)

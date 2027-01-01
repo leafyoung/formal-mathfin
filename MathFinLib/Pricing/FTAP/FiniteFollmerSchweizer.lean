@@ -89,8 +89,9 @@ theorem stronglyMeasurable_previousValue :
 
 variable [Finite Ω] [MeasurableSingletonClass Ω] [IsFiniteMeasure P]
 
-/-- The residual has conditional mean zero and is conditionally orthogonal to
-the martingale increment, even when the discounted price has drift. -/
+/-- If the martingale increment has a positive conditional variance, the residual has conditional
+mean zero and is conditionally orthogonal to the increment, even when the discounted price has
+drift. -/
 theorem conditionalNormalEquations
     (hvar : ∀ᵐ ω ∂P, 0 < P[(innovation 𝓕 P S t) ^ 2 | 𝓕 t] ω) :
     let R := U - previousValue 𝓕 P S t U - holding 𝓕 P S t U * (S (t + 1) - S t)

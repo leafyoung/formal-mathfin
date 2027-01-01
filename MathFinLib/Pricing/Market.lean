@@ -276,6 +276,12 @@ theorem deflator_of_numeraire_exp {M : Market ι Ω} {r : ℝ}
   simp only [deflator_of_numeraire hN.numeraire_eq, NNReal.coe_zero, mul_zero, Real.exp_zero,
     one_div, neg_mul, Real.exp_neg]
 
+/-- With the numéraire `e^{rt}` the deflated asset is the asset discounted by `e^{−rt}`. -/
+theorem deflated_of_numeraire_exp {M : Market ι Ω} {r : ℝ}
+    (hN : M.IsMoneyMarket r) (i : ι) (t : ℝ≥0) (ω : Ω) :
+    M.deflated i t ω = Real.exp (-r * t) * M.asset i t ω := by
+  rw [deflated, hN.numeraire_eq, neg_mul, Real.exp_neg, div_eq_inv_mul]
+
 /-- **A deterministic numéraire prices by a deterministic deflator**: if `N t ω = f t`, the price
 of a contract is its value with the deflator `f 0 / f t`. The money-market, Bachelier,
 clocked-volatility and one-date markets are instances. -/
@@ -769,7 +775,8 @@ variable [IsFiniteMeasure Q] (hN : ∀ t ω, 0 < N t ω) (hNa : StronglyAdapted 
   (hmart : Martingale (fun t ω ↦ N (min t T) ω / M.numeraire (min t T) ω) M.𝓕 Q)
 include hN hB₀ hN₀ hmart
 
-/-- On the information at `t ≤ T` the numéraire measures of the dates `t` and `T` agree. -/
+/-- If the new numéraire in units of the old one is a `Q`-martingale up to `T`, the numéraire
+measures of the dates `t ≤ T` and `T` agree on the information at `t`. -/
 theorem trim_numeraireMeasure (ht : t ≤ T) :
     (numeraireMeasure Q (M.numeraire T) (N T) b₀ n₀).trim (M.𝓕.le t) =
       (numeraireMeasure Q (M.numeraire t) (N t) b₀ n₀).trim (M.𝓕.le t) := by

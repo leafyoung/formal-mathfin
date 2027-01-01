@@ -151,6 +151,7 @@ def test_historical_index_is_an_explicit_lower_coverage_mode(tmp_path, capsys):
     assert "Historical coverage is limited" in capsys.readouterr().out
 
 
+@pytest.mark.compiled
 @pytest.mark.skipif(not os.getenv("MATHFINLIB_TEST_INDEX_COMMAND"), reason="requires the built Lean exporter")
 def test_kernel_signatures_and_both_import_routes(tmp_path):
     executable = Path(os.environ["MATHFINLIB_TEST_INDEX_COMMAND"]).resolve()

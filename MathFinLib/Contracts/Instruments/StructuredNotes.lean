@@ -20,14 +20,16 @@ coincide with their payments. All cash flows are in one settlement currency.
 
 ## Main definitions
 
-* `participationNote`, `reverseConvertible`, `bufferedNote`: funded option portfolios.
+* `participationNote`, `reverseConvertible`, `bufferedNote`, `cappedBufferedNote`: funded option
+  portfolios.
 * `rangeCoupon`, `rangeAccrual`: a single indicator coupon and its dated schedule.
 * `securedRedemption`: repayment limited by a given collateral payoff.
 
 ## Main results
 
 * `participation_reverse_equiv`: recombining the two exposures gives cash and a forward.
-* `pathPV_bufferedNote`: the buffer removes the loss inside the specified strike band.
+* `pathPV_bufferedNote`, `pathPV_cappedBufferedNote`: the buffer removes the loss inside the
+  specified strike band; the capped note also stops participating above its cap strike.
 * `pathPV_rangeAccrual`: the discounted sum over precisely the fixings inside the band.
 * `securedRedemption_add_residual`, `securedRedemption_add_protection`: two ways to complete a
   secured claim, by retaining the collateral surplus or buying shortfall insurance.
@@ -91,6 +93,24 @@ theorem pathPV_bufferedNote {L K : ℝ} (h : L ≤ K) (P : ℝ) (T : ℝ≥0) (s
   · simp [min_eq_left hK, max_eq_right h, max_eq_left (sub_nonneg.mpr hK),
       max_eq_right (sub_nonpos.mpr hL)]
     ring
+
+/-- A buffered note which also sells the call at `U`. For `L ≤ K ≤ U` the upside stops
+growing when the asset reaches `U`. -/
+noncomputable def cappedBufferedNote (P L K U : ℝ) (T : ℝ≥0) : Contract Unit :=
+  (bufferedNote P L K T).both ((europeanCall U T).scale (-1))
+
+theorem pathPV_cappedBufferedNote {L K : ℝ} (h : L ≤ K) (P U : ℝ) (T : ℝ≥0)
+    (s : Scenario Unit) (D : ℝ≥0 → ℝ) :
+    (cappedBufferedNote P L K U T).pathPV D s =
+      D T * (P + (min U (s () T) - max L (min K (s () T)))) := by
+  simp only [cappedBufferedNote, Contract.pathPV_both, Contract.pathPV_scale, pathPV_bufferedNote h,
+    europeanCall, europeanCallPayoff, Contract.pathPV_pay, Payoff.eval]
+  have hcap : s () T - max (s () T - U) 0 = min U (s () T) := by
+    rcases le_total (s () T) U with hU | hU
+    · simp [max_eq_right (sub_nonpos.mpr hU), min_eq_right hU]
+    · rw [max_eq_left (sub_nonneg.mpr hU), min_eq_left hU]
+      ring
+  linear_combination D T * hcap
 
 /-- One amount per eligible fixing, with a strict lower and inclusive upper endpoint. -/
 noncomputable def rangeCoupon (i : ι) (fixing : ℝ≥0) (lo hi amount : ℝ) : Payoff ι :=

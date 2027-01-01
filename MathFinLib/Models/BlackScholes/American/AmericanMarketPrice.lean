@@ -78,15 +78,12 @@ namespace MathFinLib.Contracts.BlackScholes
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ} {μ : Measure Ω}
   [IsProbabilityMeasure μ]
 
-variable (hWmeas : ∀ t, Measurable (W t))
-
-variable (hW : IsPreBrownianReal W μ)
-
 omit [IsProbabilityMeasure μ] in
 /-- **The physical asset is the risk-neutral asset of `B^θ`**, at every time up to the horizon `H`
 and on every path: `S₀ exp((m − σ²/2)t + σW_t) = S₀ exp((r − σ²/2)t + σ(W_t + θt))` for
 `θ = (m − r)/σ`. -/
-theorem asset_market_eq_gbmValue {S_0 m r σ : ℝ} (hσ : σ ≠ 0) {H t : ℝ≥0} (ht : t ≤ H) (ω : Ω) :
+theorem asset_market_eq_gbmValue (hWmeas : ∀ t, Measurable (W t))
+    {S_0 m r σ : ℝ} (hσ : σ ≠ 0) {H t : ℝ≥0} (ht : t ≤ H) (ω : Ω) :
     (market μ hWmeas S_0 m r σ).asset () t ω =
       gbmValue S_0 r σ t (girsanovDriver W ((m - r) / σ) H t ω) := by
   change S_0 * Real.exp ((m - σ ^ 2 / 2) * (t : ℝ) + σ * W t ω) = _
@@ -99,12 +96,15 @@ omit [IsProbabilityMeasure μ] in
 /-- **The deflated exercise value is the discounted payoff of the risk-neutral asset**, at every
 time up to the horizon `H` and on every path (`asset_market_eq_gbmValue`), if exercise at the time
 `t` pays `G` of the spot at `t`. -/
-theorem exerciseValue_market {S_0 m r σ : ℝ} (hσ : σ ≠ 0) {g : ℝ≥0 → Payoff Unit} {G : ℝ → ℝ}
+theorem exerciseValue_market (hWmeas : ∀ t, Measurable (W t))
+    {S_0 m r σ : ℝ} (hσ : σ ≠ 0) {g : ℝ≥0 → Payoff Unit} {G : ℝ → ℝ}
     {H t : ℝ≥0} (ht : t ≤ H) (hg : ∀ s : Scenario Unit, (g t).eval s = G (s () t)) (ω : Ω) :
     (market μ hWmeas S_0 m r σ).exerciseValue g t ω =
       Real.exp (-r * t) * G (gbmValue S_0 r σ t (girsanovDriver W ((m - r) / σ) H t ω)) := by
   rw [Market.exerciseValue, deflator_market, hg]
   simp only [scenarioAt, asset_market_eq_gbmValue hWmeas hσ ht]
+
+variable (hW : IsMeasurablePathPreBrownian W μ)
 
 /-- **Every pricing measure of the Black–Scholes market gives an American claim the same price.**
 Let `W` have continuous paths, `S₀ > 0` and `σ > 0`. Let exercise at a time `t ≤ T` pay `G` of the
@@ -117,18 +117,19 @@ theorem americanPrice_eq_stoppingValue_of_isPricingMeasure
     {g : ℝ≥0 → Payoff Unit} {G : ℝ → ℝ}
     (hg : ∀ t ≤ T, ∀ s : Scenario Unit, (g t).eval s = G (s () t))
     (hG : Continuous fun x ↦ G (Real.exp x)) {Q : Measure Ω}
-    (hQ : (market μ hWmeas S_0 m r σ).IsPricingMeasure T Q) :
-    (market μ hWmeas S_0 m r σ).americanPrice Q g T =
-      stoppingValue (constGirsanovMeasure hW hWmeas ((m - r) / σ) T) (natFiltration hWmeas)
+    (hQ : (market μ hW.measurable S_0 m r σ).IsPricingMeasure T Q) :
+    (market μ hW.measurable S_0 m r σ).americanPrice Q g T =
+      stoppingValue (constGirsanovMeasure hW ((m - r) / σ) T) (natFiltration hW.measurable)
         (fun (t : ℝ≥0) ω ↦ Real.exp (-r * t) *
           G (gbmValue S_0 r σ t (girsanovDriver W ((m - r) / σ) T t ω))) T := by
   rw [Market.americanPrice_eq_stoppingValue]
   refine (stoppingValue_congr fun t ht ω ↦
-    exerciseValue_market hWmeas hσ.ne' ht (hg t ht) ω).trans (stoppingValue_eq_of_trim_eq
+    exerciseValue_market hW.measurable hσ.ne' ht (hg t ht) ω).trans (stoppingValue_eq_of_trim_eq
       (StronglyAdapted.isStronglyProgressive_of_continuous (fun t ↦ ?_) fun ω ↦ ?_)
-      (trim_eq_of_isPricingMeasure hW hWmeas hpaths hS.ne' hσ.ne' le_rfl hQ))
-  · have h1 : StronglyMeasurable[natFiltration hWmeas t] (girsanovDriver W ((m - r) / σ) T t) :=
-      ((stronglyAdapted_natFiltration hWmeas t).measurable.add_const _).stronglyMeasurable
+      (trim_eq_of_isPricingMeasure hW hpaths hS.ne' hσ.ne' le_rfl hQ))
+  · have h1 : StronglyMeasurable[natFiltration hW.measurable t]
+        (girsanovDriver W ((m - r) / σ) T t) :=
+      ((stronglyAdapted_natFiltration hW.measurable t).measurable.add_const _).stronglyMeasurable
     have h2 : Continuous fun x ↦ Real.exp (-r * t) * G (gbmValue S_0 r σ t x) := by
       simp only [gbmValue_eq_exp hS]
       exact continuous_const.mul (hG.comp (by fun_prop))
@@ -137,7 +138,6 @@ theorem americanPrice_eq_stoppingValue_of_isPricingMeasure
     simp only [gbmValue_eq_exp hS]
     exact (by fun_prop : Continuous fun t : ℝ≥0 ↦ Real.exp (-r * t)).mul (hG.comp (by fun_prop))
 
-include hW in
 /-- **The American put of the Black–Scholes market.** Let `W` have continuous paths, `S₀ > 0` and
 `σ > 0`; the strike `K`, the rate `r` and the physical drift `m` are any real numbers. Under every
 pricing measure of `BlackScholes.market` up to `T` the American price of the put
@@ -146,14 +146,14 @@ value `brownianAmericanPut K r 0 σ S₀ T`. For `K ≤ 0` the claim pays nothin
 `0`. -/
 theorem americanPrice_market_europeanPutPayoff (hpaths : ∀ ω, Continuous fun t ↦ W t ω)
     {S_0 m r σ : ℝ} {T : ℝ≥0} (hσ : 0 < σ) (hS : 0 < S_0) (K : ℝ) {Q : Measure Ω}
-    (hQ : (market μ hWmeas S_0 m r σ).IsPricingMeasure T Q) :
-    (market μ hWmeas S_0 m r σ).americanPrice Q (europeanPutPayoff K) T =
+    (hQ : (market μ hW.measurable S_0 m r σ).IsPricingMeasure T Q) :
+    (market μ hW.measurable S_0 m r σ).americanPrice Q (europeanPutPayoff K) T =
       brownianAmericanPut K r 0 σ S_0 T := by
-  rw [americanPrice_eq_stoppingValue_of_isPricingMeasure hWmeas hW hpaths hσ hS
+  rw [americanPrice_eq_stoppingValue_of_isPricingMeasure hW hpaths hσ hS
       (G := fun S ↦ max (K - S) 0) (fun _ _ _ ↦ rfl) (by fun_prop) hQ,
     ← americanPutValue_eq_brownianAmericanPut
-      (isFilteredPreBrownian_girsanovDriver hW hWmeas
-        (hW.isFilteredPreBrownian hWmeas) ((m - r) / σ) T)
+      (isFilteredPreBrownian_girsanovDriver hW
+        hW.isFilteredPreBrownian_natural ((m - r) / σ) T)
       (fun ω ↦ continuous_girsanovDriver (hpaths ω) _ T) hS T, americanPutValue]
   exact stoppingValue_congr fun t _ ω ↦ by simp only [putRewardAt, putReward, sub_zero]
 
@@ -164,15 +164,15 @@ normalized time `σ²T/2`: the value of the canonical free-boundary problem. -/
 theorem americanPrice_market_europeanPutPayoff_eq_canonicalPrice
     (hpaths : ∀ ω, Continuous fun t ↦ W t ω) {S_0 m r σ K : ℝ} {T H : ℝ≥0} (hσ : 0 < σ)
     (hTH : T ≤ H) (hK : 0 < K) (hr : 0 ≤ r) (hS : 0 < S_0) :
-    (market μ hWmeas S_0 m r σ).IsPricingMeasure T
-        (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) ∧
-      (market μ hWmeas S_0 m r σ).americanPrice (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+    (market μ hW.measurable S_0 m r σ).IsPricingMeasure T
+        (constGirsanovMeasure hW ((m - r) / σ) H) ∧
+      (market μ hW.measurable S_0 m r σ).americanPrice (constGirsanovMeasure hW ((m - r) / σ) H)
           (europeanPutPayoff K) T =
         K * canonicalPrice (normalizedRate r σ) (normalizedRate 0 σ) (Real.log (S_0 / K))
           (σ ^ 2 / 2 * (T : ℝ)).toNNReal :=
-  ⟨isPricingMeasure_constGirsanovMeasure hW hWmeas hσ.ne' hTH, by
-    rw [americanPrice_market_europeanPutPayoff hWmeas hW hpaths hσ hS K
-        (isPricingMeasure_constGirsanovMeasure hW hWmeas hσ.ne' hTH),
+  ⟨isPricingMeasure_constGirsanovMeasure hW hσ.ne' hTH, by
+    rw [americanPrice_market_europeanPutPayoff hW hpaths hσ hS K
+        (isPricingMeasure_constGirsanovMeasure hW hσ.ne' hTH),
       brownianAmericanPut_normalization hK hr hσ hS T]⟩
 
 end MathFinLib.Contracts.BlackScholes

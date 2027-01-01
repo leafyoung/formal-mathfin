@@ -241,22 +241,18 @@ private lemma inner_wienerIncrementLp_eq (hB : IsPreBrownianReal B μ)
     {T : ℝ≥0} (i j : StepIndex T) :
     ⟪wienerIncrementLp B hB i, wienerIncrementLp B hB j⟫_ℝ =
       ⟪stepIndicatorLp T i, stepIndicatorLp T j⟫_ℝ := by
-  -- LHS: L2.inner_def reduces ⟪·, ·⟫ to ∫ ⟪f, g⟫_ℝ ∂μ; for real values
-  -- ⟪x, y⟫_ℝ = y * x (Mathlib star-product convention), so we commute via ring.
   have hLHS : ⟪wienerIncrementLp B hB i, wienerIncrementLp B hB j⟫_ℝ =
               max 0 ((min (i.hi : ℝ) j.hi) - (max (i.lo : ℝ) j.lo)) := by
-    rw [L2.inner_def]
+    rw [inner_eq_integral_mul]
     have h_eq : ∀ᵐ ω ∂μ,
-        (⟪(wienerIncrementLp B hB i : Ω → ℝ) ω,
-          (wienerIncrementLp B hB j : Ω → ℝ) ω⟫_ℝ : ℝ) =
+        (wienerIncrementLp B hB i : Ω → ℝ) ω *
+          (wienerIncrementLp B hB j : Ω → ℝ) ω =
         (B i.1.2 ω - B i.1.1 ω) * (B j.1.2 ω - B j.1.1 ω) := by
       filter_upwards [MemLp.coeFn_toLp (memLp_increment hB i.1.1 i.1.2),
                        MemLp.coeFn_toLp (memLp_increment hB j.1.1 j.1.2)]
         with ω hωI hωJ
       rw [show (wienerIncrementLp B hB i : Ω → ℝ) ω = B i.1.2 ω - B i.1.1 ω from hωI,
           show (wienerIncrementLp B hB j : Ω → ℝ) ω = B j.1.2 ω - B j.1.1 ω from hωJ]
-      change (B j.1.2 ω - B j.1.1 ω) * (B i.1.2 ω - B i.1.1 ω) = _
-      ring
     rw [integral_congr_ae h_eq]
     exact covariance_increment_aux hB i.1.1 i.1.2 j.1.1 j.1.2 i.2.1 j.2.1
   -- RHS: indicator inner product = volume of intersection = max 0 (min hi - max lo).

@@ -55,6 +55,7 @@ def test_comparator_key_sees_every_input(tmp_path: Path) -> None:
     seen = {key()}
     for name, old, new in [
             ("MathFinLib/Base.lean", "trivial", "by trivial"),  # reached through Main
+            ("MathFinLib/Main.lean", "Main.", "Another docstring."),
             ("Catedra/X/Challenge.lean", "True", "1 = 1"),
             ("Catedra/X/Solution.lean", ":= t", ":= (t)"),
             ("comparator/X.json", "{", '{"permitted_axioms": [], '),
@@ -67,14 +68,14 @@ def test_comparator_key_sees_every_input(tmp_path: Path) -> None:
         seen.add(key())
 
 
-def test_comparator_key_ignores_what_no_kernel_reads(tmp_path: Path) -> None:
+def test_comparator_ignores_unrelated_modules_but_requires_transitive_imports(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     before = ci_inputs.comparator_entries(root)
-    for name, old, new in [("MathFinLib/Other.lean", "trivial", "by trivial"),
-                           ("MathFinLib/Main.lean", "Main.", "Another docstring.")]:
-        path = root / name
-        path.write_text(path.read_text().replace(old, new, 1))
+    (root / "MathFinLib/Other.lean").unlink()
     assert ci_inputs.comparator_entries(root) == before
+    (root / "MathFinLib/Base.lean").unlink()
+    with pytest.raises(FileNotFoundError, match="MathFinLib.Base"):
+        ci_inputs.comparator_entries(root)
 
 
 def test_tree_key_leaves_out_only_the_ledger() -> None:

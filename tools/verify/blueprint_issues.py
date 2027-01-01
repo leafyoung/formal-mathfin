@@ -54,6 +54,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -118,6 +119,31 @@ class Issue:
     def must_name_node(self) -> bool:
         return (not self.is_pr and self.state == "open" and bool(self.labels & MATH_LABELS)
                 and not self.labels & EXEMPT_LABELS)
+
+
+def issue_labels(labels: Iterable[str | dict]) -> frozenset[str]:
+    """Read both `gh issue` label objects and the names in a tracker snapshot."""
+    return frozenset(x["name"] if isinstance(x, dict) else x for x in labels)
+
+
+def catalogue_issues(records: list[dict]) -> set[int]:
+    """A parked or solved record still owns its issue."""
+    return {r["issue_number"] for r in records if r.get("issue_number") is not None}
+
+
+def issue_owner(number: int, labels: frozenset[str], catalogue: set[int]) -> str | None:
+    """Who owns the work, not whether it is runnable. Even a mistyped chair reserves it."""
+    if (number in catalogue or "open-problem" in labels or "type:research" in labels
+            or "status:research" in labels or any(x.startswith("chair:") for x in labels)):
+        return "catedra"
+    if "type:proof" in labels and labels.isdisjoint(EXEMPT_LABELS):
+        return "solver"
+    return None
+
+
+def closes(body: str) -> set[int]:
+    """The issues that merging a pull request with this text closes."""
+    return {int(n) for n in _CLOSES.findall(body)}
 
 
 def named_nodes(body: str | None) -> list[str]:
@@ -275,9 +301,10 @@ def retired_problems(retired: dict[str, Retired], nodes: dict[str, Node]) -> lis
 
 # ------------------------------------------------------------------ issues
 
-def fetch_issues(repo: str = REPO) -> list[Issue]:
-    """Every issue and pull request, open and closed (the REST issues endpoint lists both)."""
-    return _fetch("--paginate", f"repos/{repo}/issues?state=all&per_page=100",
+def fetch_issues(repo: str = REPO, *, open_only: bool = False) -> list[Issue]:
+    """Issues and pull requests, including closed ones unless only the live queue is needed."""
+    state = "open" if open_only else "all"
+    return _fetch("--paginate", f"repos/{repo}/issues?state={state}&per_page=100",
                   "--jq", f".[] | {_FIELDS}")
 
 
@@ -299,7 +326,7 @@ def _fetch(*args: str) -> list[Issue]:
 
 def _issue(r: dict) -> Issue:
     return Issue(number=r["number"], title=r["title"], state=r["state"],
-                 labels=frozenset(r.get("labels", ())), body=r.get("body") or "",
+                 labels=issue_labels(r.get("labels", ())), body=r.get("body") or "",
                  is_pr=r.get("is_pr", False), author=r.get("author") or "", assigned=r.get("assigned", False))
 
 
@@ -390,8 +417,7 @@ def check(issues: list[Issue], nodes: dict[str, Node],
     any_named: dict[str, list[int]] = {}
     # an issue an open pull request closes takes its labels from that branch's tree once it
     # merges (blueprint-sync relabels it from main), so its drift here is the branch's, not a fault
-    closing = {int(k) for i in issues if i.is_pr and i.state == "open"
-               for k in _CLOSES.findall(i.body)}
+    closing = {k for i in issues if i.is_pr and i.state == "open" for k in closes(i.body)}
     for i in issues:
         for label in i.nodes:
             if label in retired and label not in nodes:

@@ -34,28 +34,11 @@
 
 
 [[node]]
-label = "thm:barrier-lookback-closed-forms"
-title = "The floating-strike lookback call in closed form"
-statement = "In the Black–Scholes model with rate r ≠ 0 and no dividend, the floating-strike lookback call, which pays the terminal price less the running minimum, is worth lookbackFloatingFormula when the minimum so far is at most the spot. The price follows from the law of the running minimum of Brownian motion with drift. The down-and-out call is proved (thm:continuous-down-out-call)."
-uses = ["thm:running-minimum-drift", "thm:bs-call"]
-core = ["mf-continuous-lookback-floating-strike"]
-area = "valuation/diffusions"
-family = "diffusions"
-
-[[node]]
 label = "thm:kou-jump-diffusion"
 title = "Kou double-exponential jump-diffusion"
 statement = "For a jump-diffusion with i.i.d. double-exponential jump sizes (Kou), the European call price is given in closed form: a Poisson mixture of Black–Scholes-type values whose terms involve the Hh function. The moment generating function of the jump law, the risk-neutral drift and the one Esscher measure that prices the stock are proved."
 uses = ["thm:jump-diffusion-law", "thm:bs-call"]
 core = ["mf-kou-jump-mgf-compensator", "mf-kou-esscher-parameter"]
-area = "valuation/jumps"
-family = "jumps"
-
-[[node]]
-label = "thm:merton-pide"
-title = "Merton PIDE"
-statement = "Before maturity the Merton call price solves ∂_tV + ½σ²S²∂²_SV + (r − Λk)S∂_SV − rV + Λ∫(V(t,Se^y) − V(t,S))ν(dy) = 0, with jump rate Λ, log-jump law ν and k = ∫(e^y − 1)ν(dy). It follows term by term from the Poisson mixture of Black–Scholes prices."
-uses = ["thm:jump-diffusion-mixing", "thm:bs-pde"]
 area = "valuation/jumps"
 family = "jumps"
 
@@ -84,50 +67,12 @@ area = "valuation/default"
 family = "default"
 
 [[node]]
-label = "thm:affine-term-structure"
-title = "Affine term structure: bond prices as expectations"
-statement = "Let b₀ and a₀ be continuous on [0,T], b₁ and a₁ constants, and r a solution of dr = (b₀(t) + b₁r) dt + √(a₀(t) + a₁r) dW with a₀(t) + a₁r_t ≥ 0 for all t ≤ T almost surely. Let A, B solve A′ = b₀B − ½a₀B², B′ = −1 − b₁B + ½a₁B² on [0,T] with A(T) = B(T) = 0, and put M_t = exp(A(t) − B(t)·r_t − ∫₀ᵗ r_s ds). Then M is a local martingale, and if E sup_{t≤T} M_t < ∞ then E[exp(−∫_t^T r_s ds) | F_t] = exp(A(t) − B(t)·r_t) for t ≤ T. Vasicek, Ho-Lee, Hull-White and Cox-Ingersoll-Ross are instances."
-uses = ["thm:affine-bond-pde", "thm:vasicek-bond-pde", "thm:sde-lipschitz-solution"]
-area = "valuation/term"
-family = "term"
-core = ["mf-affine-bond-pde-from-riccati", "mf-holee-bond-price", "sc-exponential-affine-transform", "mf-cir-bond-expectation"]
-[[node]]
-label = "thm:futures-forward-convexity"
-title = "Futures–forward convexity adjustment for a term rate"
-statement = "In the Ho–Lee model with volatility σ, the expectation under the pricing measure of the continuously compounded rate over [T₁, T₂], which is its futures rate, exceeds the forward rate by ½σ²T₁T₂."
-uses = ["thm:ho-lee-hjm", "thm:zero-coupon-bond-price", "thm:forward-measure"]
-area = "valuation/forwards"
-family = "term"
-
-[[node]]
 label = "thm:hjm-musiela"
 title = "HJM Musiela parametrization"
 statement = "With r(t,x) = f(t,t+x) in the HJM model under the drift condition, r satisfies the mild equation r(t,x) = r(0,t+x) + ∫₀ᵗ α(s,t+x)ds + ∫₀ᵗ σ(s,t+x)dW_s. When the initial curve and the coefficients are continuously differentiable in the maturity it solves dr(t,x) = (∂ₓr(t,x) + σ(t,t+x)∫₀ˣσ(t,t+y)dy)dt + σ(t,t+x)dW_t for each x."
 uses = ["def:hjm-model", "thm:stochastic-fubini-process"]
 area = "valuation/term"
 family = "term"
-
-[[node]]
-label = "thm:hjm-short-rate"
-title = "HJM induces a short-rate model"
-statement = "In the HJM model with the initial curve and the coefficients differentiable in the maturity with integrable derivatives, the short rate r(t) = f(t,t) solves dr = (∂_Tf(t,t) + α(t,t))dt + σ(t,t)dW. The exponential-volatility case is proved."
-uses = ["def:hjm-model", "thm:stochastic-fubini-process"]
-area = "valuation/term"
-family = "term"
-
-[[node]]
-label = "thm:clark-ocone"
-title = "Clark–Ocone"
-statement = "For a claim H on Brownian paths that is square-integrable with a square-integrable Malliavin derivative DH, H = E[H] + ∫ E[D_tH | 𝓕_t] dB_t."
-uses = ["thm:martingale-representation", "def:malliavin-derivative"]
-area = "probability/brownian"
-
-[[node]]
-label = "thm:novikov-density-martingale"
-title = "The Novikov density process is a martingale"
-statement = "For a predictable θ with E exp(½∫₀ᵀθ²) finite, the exponential density process Z satisfies E[Z_t | 𝓕_s] = Z_s for s ≤ t ≤ T."
-uses = ["thm:girsanov-brownian-characterisation", "def:continuous-doleans-exponential"]
-area = "probability/brownian"
 
 [[node]]
 label = "thm:semistatic-ftap"
@@ -179,13 +124,6 @@ uses = ["thm:survival-model"]
 area = "valuation/insurance"
 family = "insurance"
 
-[[node]]
-label = "thm:mack-reserve-error"
-title = "The error of the chain-ladder reserve"
-statement = "Let the cumulative claims C_ij > 0 of accident years i = 0, …, n at development years j = 0, …, n be square integrable, observed for i + j ≤ n. Let the accident years be independent and, for all i and j < n, E[C_{i,j+1} | C_i0, …, C_ij] = f_j C_ij and Var(C_{i,j+1} | C_i0, …, C_ij) = α_j² C_ij with constants f_j > 0 and α_j ≥ 0. Let D be the σ-algebra of the observed triangle, B_j that of the observed amounts with development year at most j, S_j = ∑_{i ≤ n−j−1} C_ij, f̂_j = ∑_{i ≤ n−j−1} C_{i,j+1}/S_j, m = n − i and Ĉ_in = C_im ∏_{j=m}^{n−1} f̂_j. Then E[f̂_j | B_j] = f_j, Var(f̂_j | B_j) = α_j²/S_j and E[∏_{j=m}^{n−1} f̂_j] = ∏_{j=m}^{n−1} f_j. For j ≤ n − 2 the estimator α̂_j² = (n−j−1)⁻¹ ∑_{i ≤ n−j−1} C_ij (C_{i,j+1}/C_ij − f̂_j)² has E[α̂_j² | B_j] = α_j². And E[(Ĉ_in − C_in)² | D] = Var(C_in | D) + C_im² (∏_{j=m}^{n−1} f̂_j − ∏_{j=m}^{n−1} f_j)², where Var(C_in | D) = C_im ∑_{k=m}^{n−1} (∏_{j=m}^{k−1} f_j) α_k² (∏_{j=k+1}^{n−1} f_j²). The second term is the true squared estimation error, which depends on the unknown factors; Mack's formula for it is an estimator, and nothing is claimed about it."
-uses = ["thm:mack-chain-ladder"]
-area = "valuation/insurance"
-family = "insurance"
 [[node]]
 label = "thm:bates-cf"
 title = "Bates European call pricing"
@@ -273,10 +211,10 @@ uses = ["thm:sde-lipschitz-solution"]
 area = "choice/dynamic"
 
 [[node]]
-label = "def:path-signature"
+label = "def:path-signature-bounded-variation"
 title = "Signature of a path of bounded variation"
-statement = "The signature of a path of bounded variation: its iterated integrals, one in each tensor power, with Chen's identity for the concatenation of paths and the tensor exponential of the increment for a linear path."
-ground = "Mathlib: tensor powers, Riemann–Stieltjes integration against functions of bounded variation"
+statement = "For a continuous path of bounded variation in ℝ^d on [a,b], the signature level n is the sum over words of length n of its iterated Stieltjes integrals. It equals the level of `def:path-signature` when the path is absolutely continuous, it satisfies Chen's identity over adjacent intervals, and its norm is at most the nth power of the length over n!."
+uses = ["def:path-signature"]
 area = "probability/brownian"
 
 [[node]]
@@ -390,14 +328,6 @@ area = "valuation/diffusions"
 family = "diffusions"
 
 [[node]]
-label = "thm:shout-floor-value"
-title = "The shout floor is the at-the-money put when r ≤ q"
-statement = "In the Black–Scholes market with dividend yield q ≥ r, the shout floor, the value of the right to choose a stopping time and receive then the European put struck at the current spot, equals the at-the-money European put, so that shouting at once is optimal."
-uses = ["def:american-price", "thm:bs-call", "thm:put-call-parity"]
-area = "valuation/american"
-family = "diffusions"
-
-[[node]]
 label = "thm:ito-integral-horizon-free"
 title = "The Itô integral of a continuous integrand on every horizon at once"
 statement = "For a predictable integrand with almost surely continuous paths there is one continuous local martingale t ↦ ∫₀ᵗ σ dB on ℝ≥0 whose restriction to [0, T] is the Itô integral on horizon T for every T, and Itô's formula holds along the Itô process built on it."
@@ -445,13 +375,6 @@ statement = "For κ, θ, v₀ ≥ 0, vol-of-variance ξ > 0 and no dividend, und
 uses = ["thm:heston-cf", "def:pricing-measure"]
 area = "valuation/volatility"
 family = "volatility"
-
-[[node]]
-label = "thm:brownian-superreplication-duality"
-title = "One superhedging duality for the Brownian market"
-statement = "For a deflated price X_0 + ∫σ dB with σ ≠ 0 almost everywhere and a bounded terminal claim, the superreplication price over square-integrable Itô strategies equals the least admissible superhedging capital of the no-free-lunch duality, and both equal the expectation under the unique local martingale law."
-uses = ["thm:market-completeness", "thm:continuous-superhedging", "thm:brownian-second-ftap"]
-area = "market"
 
 # ---- Dynamic choice
 
@@ -525,14 +448,6 @@ area = "choice/dynamic"
 family = "diffusions"
 
 [[node]]
-label = "thm:mean-variance-continuous"
-title = "Continuous-time mean-variance selection (Zhou-Li)"
-statement = "In the Black-Scholes market with θ = (m − r)/σ ≠ 0, among the square-integrable self-financing strategies from x whose expected terminal wealth is z ≥ x exp(rT), the least variance is (z − x exp(rT))²/(exp(θ²T) − 1). It is attained by holding the amount −(θ/σ)(X_t − g exp(−r(T − t))) in the stock, with g = (z − x exp((r − θ²)T))/(1 − exp(−θ²T))."
-uses = ["def:continuous-self-financing", "def:ito-integral-clm", "thm:ito-formula-c2", "def:gbm"]
-area = "choice/dynamic"
-family = "diffusions"
-
-[[node]]
 label = "def:equilibrium-control"
 title = "Equilibrium controls of a time-inconsistent problem"
 statement = "For a controlled diffusion whose reward J(t, x, u) depends on the start in a way that breaks dynamic programming, a feedback u* is an equilibrium if for every (t, x) and every alternative value v, using v on [t, t + h) and u* afterwards gains at most o(h)."
@@ -557,15 +472,6 @@ family = "diffusions"
 
 
 # ---- Trading: execution, impact, informed trading, market making, order flow
-
-[[node]]
-label = "thm:permanent-impact-linear"
-title = "Without price manipulation permanent impact is linear (Huberman-Stanzl)"
-statement = "Let trading at the rate v move the price permanently at the rate f(v), f continuous, so that a schedule has the expected impact cost ∫₀ᵀ v_t ∫₀ᵗ f(v_s) ds dt. No piecewise constant round trip (∫v = 0) has negative cost if and only if f(v) = κv for some real κ."
-uses = []
-area = "choice/trading"
-family = "mechanisms"
-ground = "Mathlib: interval integrals; continuity and a two-block round trip"
 
 [[node]]
 label = "thm:execution-nonlinear-impact"
@@ -595,12 +501,12 @@ ground = "Mathlib: conditional expectation, positive definite matrices"
 
 [[node]]
 label = "thm:obizhaeva-wang"
-title = "Obizhaeva-Wang: the optimal schedule under exponential resilience"
-statement = "For the decay kernel G(s) = exp(−ρs), ρ > 0, the cheapest way to trade x over the N + 1 equally spaced times of [0, T] is x/((N − 1)(1 − a) + 2) at the first and the last time and (1 − a) times that at each other time, a = exp(−ρT/N); and among signed measures X on [0, T] of total mass x the cost ½∬G(|t − s|) dX dX is least exactly for blocks of x/(ρT + 2) at 0 and T and trading at the constant rate ρx/(ρT + 2) between."
-uses = ["thm:propagator-no-arbitrage"]
+title = "Obizhaeva–Wang: the continuous optimal schedule under exponential resilience"
+statement = "For G(s) = exp(−ρs) with ρ > 0, among signed measures X on [0, T] of total mass x the cost ½∬G(|t − s|) dX(s) dX(t) is least exactly for blocks of x/(ρT + 2) at 0 and T and trading at the constant rate ρx/(ρT + 2) between."
+uses = ["thm:obizhaeva-wang-grid", "thm:transient-impact-optimal"]
 area = "choice/trading"
 family = "mechanisms"
-core = ["mf-propagator-no-manipulation"]
+core = ["mf-propagator-no-manipulation", "mf-obizhaeva-wang-schedule"]
 
 [[node]]
 label = "thm:transient-impact-optimal"
@@ -812,14 +718,6 @@ family = "insurance"
 
 
 # ---- Insurance risk: contracts and risk sharing
-
-[[node]]
-label = "thm:deductible-optimal"
-title = "Arrow's theorem: a deductible is the best contract for its price"
-statement = "Let X ≥ 0 be an integrable loss and R a part of it that the insured keeps, 0 ≤ R ≤ X. If d ≥ 0 gives min(X, d) the same mean as R, then min(X, d) is below R in convex order. So, among all contracts whose price depends only on the expected payment and is the same, the deductible contract max(X − d, 0) gives the largest expected utility to every risk-averse insured, and the smallest variance and expected shortfall of what is kept."
-uses = ["def:convex-order", "thm:es-convex-order", "def:expected-utility"]
-area = "risk/insurance"
-family = "insurance"
 
 [[node]]
 label = "thm:reinsurance-layers"
@@ -1182,22 +1080,6 @@ ground = "Mathlib: infinitely divisible laws and the Lévy-Khintchine formula ar
 core = ["mf-jump-diffusion-pricing-measure-iff"]
 
 [[node]]
-label = "thm:snell-envelope-continuous"
-title = "The Snell envelope in continuous time and its martingale dual"
-statement = "Let the filtration satisfy the usual conditions with trivial 𝓕₀ and let Z be an adapted càdlàg process with E[sup over t ≤ T of |Z_t|^p] finite for some p > 1. There is a smallest càdlàg supermartingale V ≥ Z on [0, T], with V_σ the essential supremum of E[Z_τ | 𝓕_σ] over stopping times τ in [σ, T]. Moreover V₀ equals the minimum, over martingales M with M₀ = 0 and sup|M| in L^p, of E[sup over t ≤ T of (Z_t − M_t)], and the martingale part of V attains it, with sup (Z_t − M_t) = V₀ almost surely (Rogers, Haugh-Kogan)."
-uses = ["thm:compensator", "thm:bounded-continuous-snell-envelope", "thm:bounded-continuous-exercise-dual"]
-area = "valuation/american"
-core = ["mf-snell-duality", "mf-continuous-martingale-exercise-dual", "mf-bounded-continuous-exercise-martingale-dual"]
-
-[[node]]
-label = "thm:american-superhedging-duality"
-title = "Superhedging an American claim (Kramkov)"
-statement = "Let S be a continuous semimartingale in ℝᵈ (discounted prices) on a filtration with the usual conditions and trivial 𝓕₀, with a nonempty set 𝓜 of equivalent local martingale measures, and let Z ≥ 0 be an adapted càdlàg payoff with v = sup over Q in 𝓜 and stopping times τ ≤ T of E_Q[Z_τ] finite. Then v is the least x for which some predictable S-integrable H has x + (H·S)_t ≥ Z_t for all t ≤ T almost surely, and the least is attained."
-uses = ["thm:snell-envelope-continuous", "thm:optional-decomposition-continuous", "def:american-price", "thm:bounded-american-superhedging"]
-core = ["mf-continuous-american-hedge-bound", "mf-robust-american-admissible-hedge", "mf-bounded-american-least-capital"]
-area = "valuation/american"
-
-[[node]]
 label = "thm:american-obstacle-viscosity"
 title = "The American value is the viscosity solution of the obstacle problem"
 statement = "Let dX = b(t, X) dt + σ(t, X) dW in ℝⁿ, W a Brownian motion, with b, σ continuous and Lipschitz in x uniformly on [0, T], let g be continuous with polynomial growth, r real, and u(t, x) the supremum of E[e^(−r(τ−t)) g(X_τ)] over stopping times τ of the completed filtration of W with values in [t, T], for X started at x at time t. Then u is the only continuous function of polynomial growth with u(T, ·) = g on [0, T] × ℝⁿ that is a viscosity solution on (0, T) × ℝⁿ of min(ru − ∂_t u − b·Du − tr(σσᵀD²u)/2, u − g) = 0."
@@ -1341,6 +1223,7 @@ title = "Two time scales under microstructure noise"
 statement = "Observe Y_i = X_{iT/n} + ε_i, i = 0, …, n, where dX = b dt + σ dW for a Brownian motion W, with b, σ adapted to its filtration, continuous and bounded, σ bounded away from zero, and the noise variables ε_i are independent of each other and of the σ-algebra F of (W, b, σ, X_0), with one law, mean zero and finite fourth moment. For integers K = K_n let RV_n(K) = (1/K) Σ_{i=K}^n (Y_i − Y_{i−K})², n̄ = (n − K + 1)/K and TS_n = RV_n(K) − (n̄/n) RV_n(1). If K/n^{2/3} → c > 0, then n^{1/6} (TS_n − ∫₀ᵀ σ_s² ds) converges stably in law to Z (8 c^{−2} (E ε²)² + c (4T/3) ∫₀ᵀ σ_s⁴ ds)^{1/2}, stably with respect to F, with Z standard normal independent of F."
 uses = ["thm:realised-variance-clt"]
 area = "statistics"
+core = ["mf-two-scale-realised-variance-mean", "mf-two-scale-realised-variance-consistency"]
 
 [[node]]
 label = "thm:garch-stationarity"
@@ -1361,30 +1244,6 @@ ground = "Mathlib: matrix power series and their analytic inverse"
 
 
 # ---- Portfolios, preferences and market makers
-
-[[node]]
-label = "thm:universal-portfolio"
-title = "Universal portfolios"
-statement = "Let m, n ≥ 1, let x_1, …, x_n ∈ ℝ^m be nonzero vectors of nonnegative price relatives, Δ = {b ∈ ℝ^m_+ : Σ_i b_i = 1} the simplex of portfolios, S_n(b) = Π_{t ≤ n} b · x_t and U_n the mean of S_n(b) over Δ with respect to the uniform law. U_n is the final wealth, from initial wealth 1, of the strategy b_t = ∫ b S_{t−1}(b) db / ∫ S_{t−1}(b) db ∈ Δ, which at time t uses only x_1, …, x_{t−1}, and U_n ≥ max_{b ∈ Δ} S_n(b) / binom(n + m − 1, m − 1) for every such sequence. Moreover, over all strategies b_t = b_t(x_1, …, x_{t−1}) ∈ Δ, t ≤ n, the largest value of the infimum over sequences of the ratio of final wealth to max_{b ∈ Δ} S_n(b) is 1/V_n, where V_n = Σ_{n_1+…+n_m = n} (n!/(n_1!⋯n_m!)) Π_i (n_i/n)^{n_i}, with 0⁰ = 1."
-uses = []
-area = "choice/portfolio"
-ground = "Mathlib: integrals over the standard simplex"
-
-[[node]]
-label = "thm:functionally-generated-portfolios"
-title = "Fernholz master formula"
-statement = "Let the market weights μ be a continuous semimartingale in the open unit simplex of ℝ^n, and measure wealth in units of the whole market, so that a self-financing strategy ϑ has wealth V = ϑ · μ = V_0 + ∫ ϑ · dμ. Let G > 0 be twice continuously differentiable on an open set of ℝ^n containing that simplex and put Γ_t = −½ Σ_{i,j} ∫₀ᵗ D²_ij G(μ) d⟨μ_i, μ_j⟩. The holdings ϑ_i = D_i G(μ) + Γ + G(μ) − Σ_j μ_j D_j G(μ) are self-financing with wealth G(μ) + Γ. The portfolio weights π_i = μ_i (1 + D_i log G(μ) − Σ_j μ_j D_j log G(μ)), that is the holdings π_i V/μ_i, give a positive wealth V with log(V_t/V_0) = log(G(μ_t)/G(μ_0)) + ∫₀ᵗ dΓ_s/G(μ_s)."
-uses = ["thm:ito-formula-continuous-semimartingales", "thm:semimartingale-integral"]
-core = ["mf-additive-portfolio-generation", "mf-multiplicative-portfolio-master-equation"]
-area = "choice/portfolio"
-
-[[node]]
-label = "thm:relative-arbitrage-volatility"
-title = "Enough volatility beats the market"
-statement = "Let n ≥ 2 and let the market weights μ be a continuous semimartingale under P in the open unit simplex of ℝ^n, with μ_0 constant, wealth being measured in units of the whole market, so that a self-financing strategy ϑ has wealth ϑ · μ = V_0 + ∫ ϑ · dμ. Let H(x) = −Σ x_i log x_i, Γ_t = ½ Σ_i ∫₀ᵗ d⟨μ_i⟩/μ_i, and let T > 0 be a deterministic time with Γ_T > H(μ_0) almost surely. Then the self-financing strategy generated additively by G = H/H(μ_0), namely ϑ_i = D_i G(μ) + Γ/H(μ_0) + G(μ) − Σ_j μ_j D_j G(μ), has wealth (H(μ_t) + Γ_t)/H(μ_0): it starts at 1, stays nonnegative and is above 1 at T almost surely. So no probability equivalent to P on F_T makes (μ_t)_{t ≤ T} a martingale. The condition on T holds for every T > H(μ_0)/η when Γ_t − ηt is nondecreasing for some η > 0."
-uses = ["thm:functionally-generated-portfolios", "thm:semimartingale-integral"]
-core = ["mf-entropy-generated-outperformance"]
-area = "choice/portfolio"
 
 [[node]]
 label = "thm:plug-in-portfolio-loss"
@@ -1716,14 +1575,6 @@ uses = ["thm:kramkov-schachermayer", "thm:jump-superhedging"]
 area = "choice/dynamic"
 
 [[node]]
-label = "thm:consumption-investment-duality"
-title = "Utility duality for consumption with a stochastic clock"
-statement = "Let S be a semimartingale in ℝᵈ on [0, ∞) with trivial 𝓕₀, such that for every T the terminal values X_T of the wealths X = 1 + H·S ≥ 0 are bounded in probability. Let κ be an adapted, nondecreasing, càdlàg clock with κ₀ = 0, κ_∞ ≤ A for a constant A and P(κ_∞ > 0) > 0. Let U(t, ω, x) be optional in (t, ω) and, in x > 0, strictly concave, strictly increasing and continuously differentiable with U′(0+) = ∞ and U′(∞) = 0, with V(t, ω, y) = sup_{x>0}(U(t, ω, x) − xy). Let 𝒜(x) be the optional c ≥ 0 with x + H·S ≥ ∫c dκ for some H; let 𝒵 be the positive càdlàg local martingales Z with Z₀ = 1 and ZX a local martingale for every wealth X = 1 + H·S ≥ 0; let 𝒴(y) be the closure, in dκ × P measure, of the optional Y ≥ 0 with Y ≤ yZ for some Z ∈ 𝒵. Put u(x) = sup_{c∈𝒜(x)} E∫U(t, c_t) dκ_t and v(y) = inf_{Y∈𝒴(y)} E∫V(t, Y_t) dκ_t, an expectation whose negative part is infinite being −∞ in u and its positive part infinite +∞ in v. If v(y) < ∞ for all y > 0 and u(x) > −∞ for all x > 0, then u and v are finite and conjugate; u and −v are strictly concave, strictly increasing, continuously differentiable and satisfy the Inada conditions; both optimisers exist and are unique; for y = u′(x) the dual optimiser is U′(t, ĉ_t) dκ × P-almost everywhere and E∫ĉ Ŷ dκ = xy; and v(y) = inf_{Z∈𝒵} E∫V(t, yZ_t) dκ_t."
-uses = ["thm:finite-dated-consumption-duality", "thm:abstract-utility-duality", "thm:bipolar-l0", "thm:optional-decomposition-jumps", "def:utility-conjugate"]
-area = "choice/dynamic"
-core = ["mf-dynamic-consumption-budget", "mf-finite-consumption-duality"]
-
-[[node]]
 label = "thm:utility-maximisation-stability"
 title = "The optimal wealth depends continuously on preferences and beliefs"
 statement = "Let S be a locally bounded semimartingale in ℝᵈ on [0, T] with an equivalent local martingale measure, U and Uₙ Inada utilities on (0, ∞) with Uₙ → U pointwise, and Pₙ probabilities equivalent to P with Pₙ → P in total variation. Let Vₙ be the conjugate of Uₙ and assume that some equivalent local martingale measure Q makes the family (dPₙ/dP) Vₙ⁺(y dQ/dPₙ), n ∈ ℕ, uniformly P-integrable for every y > 0. Let u(x; U, P) be the supremum of E_P U(X_T) over wealths X = x + H·S ≥ 0 and v(y; U, P) = sup_{x>0} (u(x; U, P) − xy). Then for xₙ → x > 0 and yₙ → y > 0 the values u(xₙ; Uₙ, Pₙ), v(yₙ; Uₙ, Pₙ) and their derivatives in x and y converge to those of (U, P), and the optimal terminal wealths converge in probability."
@@ -1758,14 +1609,6 @@ statement = "Let (Ω, 𝓕, μ) be a probability space and for m = 1, …, M let
 uses = ["thm:pareto-risk-sharing", "def:expected-utility"]
 ground = "Mathlib: integration on a probability space; a fixed-point lemma on the simplex (Knaster-Kuratowski-Mazurkiewicz), which Mathlib does not have yet"
 area = "choice/equilibrium"
-
-[[node]]
-label = "thm:follmer-schweizer-decomposition"
-title = "The Föllmer–Schweizer decomposition and local risk minimisation"
-statement = "Under the usual conditions, let S = S₀ + M + ∫d⟨M⟩λ be a continuous price in ℝᵈ, M a continuous square-integrable martingale and λ predictable with K_T = ∫₀ᵀ λᵀ d⟨M⟩ λ bounded by a constant. Then every ξ ∈ L²(𝓕_T) is ξ = H₀ + ∫₀ᵀ β dS + L_T with H₀ ∈ L²(𝓕₀), β predictable with E∫₀ᵀ βᵀd⟨M⟩β < ∞, and L a square-integrable martingale with L₀ = 0 and ⟨L, Mⁱ⟩ = 0 for every i; H₀, the integral β·S and L are unique. The strategy which holds β and has the value V_t = H₀ + ∫₀ᵗ β dS + L_t is the only one with V_T = ξ whose cost V − ∫β dS is a square-integrable martingale orthogonal to M. The density ℰ(−∫λ dM)_T is that of an equivalent martingale measure P̂, and V_t = E_P̂[ξ | 𝓕_t]."
-uses = ["thm:kunita-watanabe-decomposition", "thm:variance-optimal-hedge-jumps", "thm:finite-follmer-schweizer"]
-core = ["mf-finite-follmer-schweizer"]
-area = "valuation/general"
 
 [[node]]
 label = "thm:quantile-efficient-hedging"
@@ -2056,14 +1899,6 @@ label = "thm:conditional-risk-representation"
 title = "Robust representation of conditional convex risk measures"
 statement = "Let F_t ⊂ F and ρ_t : L∞(F) → L∞(F_t) be nondecreasing, with ρ_t(X + m) = ρ_t(X) + m for m ∈ L∞(F_t), ρ_t(λX + (1 − λ)Y) ≤ λρ_t(X) + (1 − λ)ρ_t(Y) for F_t-measurable λ with values in [0,1], and ρ_t(0) = 0. Let Q_t be the set of probabilities Q ≪ P with Q = P on F_t. Then the following are equivalent: (i) ρ_t(X) = ess sup_{Q∈Q_t} (E_Q[X | F_t] − α_t(Q)) for all X, for some penalty α_t with F_t-measurable values in ℝ ∪ {+∞}; (ii) the same with α_t(Q) = ess sup {E_Q[Y | F_t] : ρ_t(Y) ≤ 0}; (iii) ρ_t(X) ≤ liminf ρ_t(X_n) whenever (X_n) is bounded in L∞ and X_n → X almost surely; (iv) ρ_t(X_n) ↑ ρ_t(X) whenever X_n ↑ X almost surely, all in L∞."
 uses = ["thm:convex-risk-representation", "def:fatou-property", "def:convex-risk-measure"]
-area = "risk/measures"
-
-[[node]]
-label = "thm:m-stable-time-consistency"
-title = "A coherent risk measure is time consistent exactly when its densities are m-stable"
-statement = "Let (F_t), t = 0, …, T, be a filtration with F_0 trivial and F_T = F. Let Q be a convex set of probabilities Q ≪ P whose densities are closed in L¹(P), containing one equivalent to P, and ρ_t(X) = ess sup {E_Q[X | F_t] : Q ∈ Q, Q ∼ P} for losses X ∈ L∞. Call Q m-stable if for all Q¹, Q² ∈ Q with Q² ∼ P, every t and every A ∈ F_t, the probability with density Z¹_t (1_A Z²_T/Z²_t + 1_{Aᶜ} Z¹_T/Z¹_t) belongs to Q, where Zⁱ_t = E[dQⁱ/dP | F_t] and Z¹_t · Z¹_T/Z¹_t is read as Z¹_T. Then the following are equivalent: (i) ρ_0(ρ_t(X)) = ρ_0(X) for all t and X; (ii) Q is m-stable; (iii) ρ_s(ρ_t(X)) = ρ_s(X) for all s ≤ t and X."
-uses = ["thm:delbaen-representation", "thm:dynamic-risk-consistency", "thm:finite-conditional-risk-tower"]
-core = ["mf-finite-hedged-risk-capital-recursion"]
 area = "risk/measures"
 
 [[node]]
@@ -3720,7 +3555,7 @@ area = "probability/brownian"
 label = "thm:signature-length-conjecture"
 title = "Signature asymptotics recover the length of a tree-reduced path"
 statement = "MF-OP-029 (Medwed 2026; resolution reported, not in Lean): whether, for a tree-reduced path of bounded variation, (n!‖Sₙ‖)^{1/n} tends to the length of the path."
-uses = ["def:path-signature"]
+uses = ["def:path-signature-bounded-variation"]
 area = "probability/brownian"
 
 [[node]]

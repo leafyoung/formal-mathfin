@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import shutil
 import threading
@@ -10,13 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .models import (
-    Backend,
-    BackendResult,
-    ConfidenceLevel,
-    TheoremStatement,
-    VerificationStatus,
-)
+from .models import VerificationResult, VerificationStatus
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +39,8 @@ _SERVER_DEATH_MARKERS = (
 # elaborates in well under a minute); override via LEAN_ELAB_TIMEOUT for the rare
 # heavy file.
 _ELAB_TIMEOUT_S = float(os.environ.get("LEAN_ELAB_TIMEOUT", "180"))
+if not math.isfinite(_ELAB_TIMEOUT_S) or _ELAB_TIMEOUT_S <= 0:
+    raise ValueError("LEAN_ELAB_TIMEOUT must be a finite positive number of seconds")
 
 
 def _looks_like_server_death(exc: Exception) -> bool:
@@ -137,10 +134,6 @@ class LeanBackend:
         self._max_total_memory = max_total_memory
         self._max_process_memory = max_process_memory
 
-    @property
-    def name(self) -> str:
-        return "lean"
-
     def is_available(self) -> bool:
         try:
             import lean_interact  # noqa: F401
@@ -221,7 +214,7 @@ class LeanBackend:
         )
         logger.warning("Lean server respawned (fresh REPL against prebuilt project)")
 
-    def run_raw(self, code: str, *, attempts: int = 2) -> Any:
+    def run_raw(self, code: str, *, attempts: int = 2, timeout: float | None = None) -> Any:
         """Run one Lean command with **self-healing**.
 
         If the REPL subprocess dies (OOM / crash / accumulation over a long
@@ -230,6 +223,10 @@ class LeanBackend:
         for the rest of the session. A genuine Lean *elaboration* error is
         returned as a response (not an exception) and is never retried.
 
+        An explicit timeout bounds the elaboration, including any recovery and
+        retry, after one-time project setup. Each REPL call is also subject to
+        LEAN_ELAB_TIMEOUT. Daemon requests without a deadline keep that per-call cap.
+
         On exhausting retries the exception is re-raised, but the server is left
         freshly respawned so subsequent (different) requests still work. Caller
         must hold ``self._lock``.
@@ -237,10 +234,16 @@ class LeanBackend:
         from lean_interact import Command
 
         self._ensure_server()
+        command = Command(cmd=code)
+        deadline = None if timeout is None else time.monotonic() + timeout
         last_exc: Exception | None = None
         for attempt in range(attempts):
+            remaining = timeout if attempt == 0 or deadline is None else deadline - time.monotonic()
+            if remaining is not None and remaining <= 0:
+                raise TimeoutError(f"elaboration timed out after {timeout}s")
+            limit = _ELAB_TIMEOUT_S if remaining is None else min(_ELAB_TIMEOUT_S, remaining)
             try:
-                return self._server.run(Command(cmd=code), timeout=_ELAB_TIMEOUT_S)
+                response = self._server.run(command, timeout=limit)
             except TimeoutError as e:
                 # A bounded elaboration timed out: lean-interact has already KILLED
                 # the REPL process (the spinning tactic is gone). Do NOT retry — the
@@ -250,10 +253,10 @@ class LeanBackend:
                 # client, which then treats it as a failed check and moves on.
                 logger.warning(
                     "Lean elaboration timed out after %ss — REPL killed; "
-                    "next request respawns a fresh one", _ELAB_TIMEOUT_S,
+                    "next request respawns a fresh one", limit,
                 )
-                raise RuntimeError(
-                    f"elaboration timed out after {_ELAB_TIMEOUT_S}s (REPL killed)"
+                raise TimeoutError(
+                    f"elaboration timed out after {limit:g}s (REPL killed)"
                 ) from e
             except Exception as e:  # noqa: BLE001 — classify, then recover or re-raise
                 last_exc = e
@@ -264,49 +267,48 @@ class LeanBackend:
                     attempt + 1, attempts, e,
                 )
                 self._restart_server()
+            else:
+                if deadline is not None and time.monotonic() > deadline:
+                    raise TimeoutError(f"elaboration timed out after {timeout}s")
+                return response
         assert last_exc is not None
         raise last_exc
 
-    async def verify(
-        self,
-        theorem: TheoremStatement,
-        timeout: float = 60.0,
-    ) -> BackendResult:
-        """Verify a theorem using Lean 4."""
-        start = time.monotonic()
-
-        if not self.is_available():
-            return BackendResult(
-                backend=Backend.LEAN,
-                status=VerificationStatus.UNAVAILABLE,
-                error_message="lean-interact not installed",
-            )
-
-        code = theorem.code.get(Backend.LEAN)
-        if not code:
-            return BackendResult(
-                backend=Backend.LEAN,
-                status=VerificationStatus.NOT_ATTEMPTED,
+    def verify(self, code: str, timeout: float) -> VerificationResult:
+        """Check one snippet, serializing access to the shared REPL."""
+        if not code.strip():
+            return VerificationResult(
+                VerificationStatus.NOT_ATTEMPTED,
                 error_message="No Lean code provided for this theorem",
             )
 
+        if not self.is_available():
+            return VerificationResult(
+                VerificationStatus.UNAVAILABLE,
+                error_message="lean-interact or lake not installed",
+            )
+
         with self._lock:
+            start = time.monotonic()
             try:
-                self._ensure_server()
-                return self._run_verification(code, start)
-            except Exception as e:
-                elapsed = time.monotonic() - start
-                logger.error("Lean verification failed: %s", e)
-                return BackendResult(
-                    backend=Backend.LEAN,
-                    status=VerificationStatus.FAILED,
+                return self._run_verification(code, start, timeout)
+            except TimeoutError as e:
+                return VerificationResult(
+                    VerificationStatus.TIMEOUT,
                     error_message=str(e),
-                    elapsed_seconds=elapsed,
+                    elapsed_seconds=time.monotonic() - start,
+                )
+            except Exception as e:
+                logger.error("Lean verification failed: %s", e)
+                return VerificationResult(
+                    VerificationStatus.FAILED,
+                    error_message=str(e),
+                    elapsed_seconds=time.monotonic() - start,
                 )
 
-    def _run_verification(self, code: str, start: float) -> BackendResult:
+    def _run_verification(self, code: str, start: float, timeout: float) -> VerificationResult:
         """Execute Lean code and parse the response."""
-        response = self.run_raw(code)
+        response = self.run_raw(code, timeout=timeout)
         elapsed = time.monotonic() - start
         raw = str(response)
 
@@ -320,14 +322,16 @@ class LeanBackend:
         if not error_msgs and legacy_errors:
             error_msgs = legacy_errors
 
-        has_errors_attr = getattr(response, "has_errors", None)
-        if callable(has_errors_attr):
-            errored = has_errors_attr()
-        else:
-            errored = bool(error_msgs)
+        has_errors = getattr(response, "has_errors", None)
+        errored = bool(error_msgs) or (has_errors() if callable(has_errors) else has_errors)
+        if not errored and not any(hasattr(response, field) for field in ("messages", "errors", "sorries")):
+            raise ValueError(getattr(response, "message", None) or "No Lean command response")
 
-        sorries = getattr(response, "sorries", [])
-        sorry_count = len(sorries) if isinstance(sorries, list) else 0
+        sorries = getattr(response, "sorries", None)
+        sorry_count = len(sorries) if sorries else sum(
+            getattr(m, "severity", None) == "warning" and "declaration uses 'sorry'" in str(m.data)
+            for m in messages
+        )
 
         if errored:
             error_strs = []
@@ -341,32 +345,16 @@ class LeanBackend:
                         error_strs.append(str(data))
                 else:
                     error_strs.append(str(m))
-            return BackendResult(
-                backend=Backend.LEAN,
-                status=VerificationStatus.FAILED,
-                confidence=ConfidenceLevel.L0,
+            return VerificationResult(
+                VerificationStatus.FAILED,
                 raw_output=raw,
                 error_message="; ".join(error_strs) if error_strs else "(unknown error)",
                 elapsed_seconds=elapsed,
             )
 
-        if sorry_count > 0:
-            confidence = (
-                ConfidenceLevel.L4 if sorry_count == 1 else ConfidenceLevel.L3
-            )
-            return BackendResult(
-                backend=Backend.LEAN,
-                status=VerificationStatus.PARTIAL,
-                confidence=confidence,
-                raw_output=raw,
-                sorry_count=sorry_count,
-                elapsed_seconds=elapsed,
-            )
-
-        return BackendResult(
-            backend=Backend.LEAN,
-            status=VerificationStatus.SUCCESS,
-            confidence=ConfidenceLevel.L5,
+        return VerificationResult(
+            VerificationStatus.PARTIAL if sorry_count else VerificationStatus.SUCCESS,
+            sorry_count=sorry_count,
             raw_output=raw,
             elapsed_seconds=elapsed,
         )

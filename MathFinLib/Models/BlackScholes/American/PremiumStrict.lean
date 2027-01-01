@@ -193,29 +193,29 @@ American put value (no dividends) of the driver `W_u + θ min(u, H)` over the na
 which is strictly below the intrinsic value `K - S`, which the tower value dominates
 (`payoff_le_value`). -/
 theorem price_europeanPut_lt_americanPutValue_of_deep_in_the_money
-    (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+    (hW : IsMeasurablePathPreBrownian W μ)
     {S_0 m r σ K : ℝ} {T H : ℝ≥0} (hσ : 0 < σ) (hTH : T ≤ H)
     (hWj : Measurable W.uncurry)
     (hK : 0 < K) (hr : 0 < r) (hS : 0 < S_0) (hT : 0 < (T : ℝ))
     (hregion : S_0 < K * (1 - Real.exp (-(r * T)))) :
-    (market μ hWmeas S_0 m r σ).price (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+    (market μ hW.measurable S_0 m r σ).price (constGirsanovMeasure hW ((m - r) / σ) H)
         (europeanPut K T) <
-      americanPutValue (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (natFiltration hWmeas)
+      americanPutValue (constGirsanovMeasure hW ((m - r) / σ) H) (natFiltration hW.measurable)
         (girsanovDriver W ((m - r) / σ) H) K r 0 σ S_0 T := by
-  have := constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
-  have hzeroQ : ∀ᵐ ω ∂(constGirsanovMeasure hW hWmeas ((m - r) / σ) H),
+  have := constGirsanovMeasure_isProbabilityMeasure hW ((m - r) / σ) H
+  have hzeroQ : ∀ᵐ ω ∂(constGirsanovMeasure hW ((m - r) / σ) H),
       girsanovDriver W ((m - r) / σ) H 0 ω = 0 :=
-    (isPreBrownianReal_girsanovDriver hW hWmeas _ H).eval_zero_ae_eq_zero
-  have hprice : (market μ hWmeas S_0 m r σ).price
-        (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanPut K T)
+    (isMeasurablePathPreBrownian_girsanovDriver hW _ H).eval_zero_ae_eq_zero
+  have hprice : (market μ hW.measurable S_0 m r σ).price
+        (constGirsanovMeasure hW ((m - r) / σ) H) (europeanPut K T)
       = bsPutFormula K r σ S_0 T := by
     rw [bsPutFormula, ← neg_mul]
     exact price_europeanPut_constGirsanovMeasure (K := K) (T := T) (H := H) (m := m) (r := r)
-      hW hWmeas hTH hS hK hσ hT
+      hW hTH hS hK hσ hT
   have h1 := bsPutFormula_lt_intrinsic_of_deep_in_the_money (K := K) (r := r) (σ := σ) (S := S_0)
     (T := T) hr hT hS hregion
-  have h2 := payoff_le_value (P := constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
-    (𝓕 := natFiltration hWmeas) (W := girsanovDriver W ((m - r) / σ) H)
+  have h2 := payoff_le_value (P := constGirsanovMeasure hW ((m - r) / σ) H)
+    (𝓕 := natFiltration hW.measurable) (W := girsanovDriver W ((m - r) / σ) H)
     (K := K) (r := r) (q := 0) (σ := σ) (S := S_0) (T := T)
     (measurable_uncurry_girsanovDriver hWj _ H) hzeroQ hK.le hr.le hS.le
   rw [hprice]

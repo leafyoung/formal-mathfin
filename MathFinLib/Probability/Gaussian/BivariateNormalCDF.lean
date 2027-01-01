@@ -786,8 +786,7 @@ lemma integral_condDeriv_Iic (a b : ℝ) {r : ℝ} (hr : r ^ 2 < 1) :
           (inv_nonneg.2 (by positivity : (0:ℝ) ≤ Real.sqrt (2 * π)))
       have hpdf1 : gaussianPDFReal 0 1 y
           = (Real.sqrt (2 * π))⁻¹ * Real.exp (-(y ^ 2 / 2)) := by
-        rw [gaussianPDFReal, NNReal.coe_one]
-        simp only [mul_one, sub_zero, neg_div]
+        rw [gaussianPDFReal_zero_one_apply, neg_div]
       have hpdf4 : 2 * gaussianPDFReal 0 4 y
           = (Real.sqrt (2 * π))⁻¹ * Real.exp (-(y ^ 2 / 8)) := by
         have h2 : (0:ℝ) ≤ 2 * π := by positivity

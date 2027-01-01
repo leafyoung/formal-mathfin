@@ -8,6 +8,7 @@ module
 public import BrownianMotion.Gaussian.BrownianMotion
 public import MathFinLib.Probability.Analysis.IndepFreezing
 public import MathFinLib.Probability.Gaussian.StandardNormal
+public import MathFinLib.Probability.Brownian.Wiener.WienerMeasurablePath
 
 /-!
 # Brownian Markov property at the σ-algebra level
@@ -86,11 +87,10 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 the shifted increment map `ω ↦ (X (t₀ + t) ω − X t₀ ω)_t` is independent of
 the natural filtration `σ(X_u : u ≤ t₀)`. Upgrade of Degenne's
 `IsPreBrownianReal.indepFun_shift` via `Filtration.natural_eq_comap`. -/
-theorem shift_indep_natural (h : IsPreBrownianReal X P)
-    (hX : ∀ t, Measurable (X t)) (t₀ : ℝ≥0) :
+theorem shift_indep_natural (h : IsMeasurablePathPreBrownian X P) (t₀ : ℝ≥0) :
     Indep
       (MeasurableSpace.comap (fun ω (t : ℝ≥0) ↦ X (t₀ + t) ω - X t₀ ω) inferInstance)
-      (Filtration.natural X (fun t ↦ (hX t).stronglyMeasurable) t₀) P := by
+      (Filtration.natural X (fun t ↦ (h.measurable t).stronglyMeasurable) t₀) P := by
   rw [Filtration.natural_eq_comap]
   exact (IndepFun_iff_Indep _ _ _).1 (h.indepFun_shift t₀)
 
@@ -99,13 +99,12 @@ theorem shift_indep_natural (h : IsPreBrownianReal X P)
 `t ↦ X (t₀ + t) − X t₀` is itself a pre-Brownian motion, and it is
 independent of the natural filtration `𝓕ᵉ_{t₀} = σ(X_u : u ≤ t₀)` — the
 σ-algebra of the *entire* past, not merely finitely many past evaluations. -/
-theorem brownian_markov_property (h : IsPreBrownianReal X P)
-    (hX : ∀ t, Measurable (X t)) (t₀ : ℝ≥0) :
+theorem brownian_markov_property (h : IsMeasurablePathPreBrownian X P) (t₀ : ℝ≥0) :
     IsPreBrownianReal (fun t ω ↦ X (t₀ + t) ω - X t₀ ω) P ∧
     Indep
       (MeasurableSpace.comap (fun ω (t : ℝ≥0) ↦ X (t₀ + t) ω - X t₀ ω) inferInstance)
-      (Filtration.natural X (fun t ↦ (hX t).stronglyMeasurable) t₀) P :=
-  ⟨h.shift t₀, shift_indep_natural h hX t₀⟩
+      (Filtration.natural X (fun t ↦ (h.measurable t).stronglyMeasurable) t₀) P :=
+  ⟨h.shift t₀, shift_indep_natural h t₀⟩
 
 /-- **The Markov property as a conditional expectation.** For a pre-Brownian motion `X` with
 measurable sections, a time `t₀`, a `𝓕ᵉ_{t₀}`-measurable `Y` and a strongly measurable `g` with
@@ -119,23 +118,21 @@ the future increment path keeps the law of a Brownian motion started at `0`. The
 lemma `condExp_comp_prodMk_of_indep` applied to `shift_indep_natural`; the law of the
 shifted process is `gaussianLimit` because it is pre-Brownian (`IsPreBrownianReal.shift`,
 `IsPreBrownianReal.hasLaw_gaussianLimit`). -/
-theorem condExp_shift_eq_integral_gaussianLimit (h : IsPreBrownianReal X P)
-    (hX : ∀ t, Measurable (X t)) (t₀ : ℝ≥0) {α : Type*} {mα : MeasurableSpace α} {Y : Ω → α}
-    (hY : Measurable[Filtration.natural X (fun t ↦ (hX t).stronglyMeasurable) t₀] Y)
+theorem condExp_shift_eq_integral_gaussianLimit (h : IsMeasurablePathPreBrownian X P) (t₀ : ℝ≥0)
+    {α : Type*} {mα : MeasurableSpace α} {Y : Ω → α}
+    (hY : Measurable[Filtration.natural X (fun t ↦ (h.measurable t).stronglyMeasurable) t₀] Y)
     {g : α × (ℝ≥0 → ℝ) → ℝ} (hg : StronglyMeasurable g)
     (hgi : Integrable (fun ω ↦ g (Y ω, fun t ↦ X (t₀ + t) ω - X t₀ ω)) P) :
     P[fun ω ↦ g (Y ω, fun t ↦ X (t₀ + t) ω - X t₀ ω) |
-        Filtration.natural X (fun t ↦ (hX t).stronglyMeasurable) t₀]
+        Filtration.natural X (fun t ↦ (h.measurable t).stronglyMeasurable) t₀]
       =ᵐ[P] fun ω ↦ ∫ x, g (Y ω, x) ∂gaussianLimit := by
   have : IsProbabilityMeasure P := h.isGaussianProcess.isProbabilityMeasure
   have hshift : Measurable fun ω (t : ℝ≥0) ↦ X (t₀ + t) ω - X t₀ ω :=
-    .of_eval fun t ↦ (hX _).sub (hX _)
-  have hlaw : P.map (fun ω (t : ℝ≥0) ↦ X (t₀ + t) ω - X t₀ ω) = gaussianLimit :=
-    ((h.shift t₀).hasLaw_gaussianLimit hshift.aemeasurable).map_eq
-  rw [← hlaw]
+    .of_eval fun t ↦ (h.measurable _).sub (h.measurable _)
   exact condExp_comp_prodMk_of_indep
-    ((Filtration.natural X fun t ↦ (hX t).stronglyMeasurable).le t₀) hY hshift.aemeasurable
-    (shift_indep_natural h hX t₀) hg hgi
+    ((Filtration.natural X fun t ↦ (h.measurable t).stronglyMeasurable).le t₀) hY
+    ((h.shift t₀).hasLaw_gaussianLimit hshift.aemeasurable)
+    (shift_indep_natural h t₀) hg hgi
 
 /-- **The conditional expectation of a Brownian upper tail.** For a filtered pre-Brownian
 motion `C` under `R` and `s < T`, the conditional expectation given `𝓕 s` of the indicator of
@@ -161,8 +158,8 @@ theorem condExp_brownian_upperTail {R : Measure Ω} [IsProbabilityMeasure R]
   have hi : Integrable ((C T ⁻¹' Ioi k).indicator (fun _ ↦ (1 : ℝ))) R :=
     (integrable_const 1).indicator (hCT measurableSet_Ioi)
   have h := condExp_comp_prodMk_of_indep (𝓕.le s) (hC.stronglyAdapted s).measurable
-    hY.aemeasurable (hC.indep s T hs.le) hg.stronglyMeasurable (heq ▸ hi)
-  rw [← heq, hY.map_eq] at h
+    hY (hC.indep s T hs.le) hg.stronglyMeasurable (heq ▸ hi)
+  rw [← heq] at h
   filter_upwards [h] with ω hw
   rw [hw]
   have hf : (fun y ↦ g (C s ω, y)) = (Ioi (k - C s ω)).indicator (fun _ ↦ 1) := by

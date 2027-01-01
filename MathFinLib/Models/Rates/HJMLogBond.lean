@@ -181,8 +181,8 @@ end Fubini
 namespace HJMModel
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBmeas : ∀ t, Measurable (B t)} {H : ℝ≥0}
-  (M : HJMModel μ hB hBmeas H)
+  {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ} {H : ℝ≥0}
+  (M : HJMModel μ hB H)
 
 /-- **The stochastic term of the forward rate**
 `S(s,u) = f(s,u) - f(0,u) - ∫₀ˢ α(v,u) dv`. By the dynamics of the bundle it is, for `s ≤ u`,
@@ -200,7 +200,8 @@ noncomputable def logBondNoise (t T : ℝ≥0) (ω : Ω) : ℝ :=
 /-- The stochastic term is almost surely the Itô integral of the volatility: for `s ≤ u` and
 `s ≤ H`, `S(s,u) = (∫₀ˢ σ(·,u) dB)` in `L²(μ)`, the dynamics `fwd_ito` of the bundle. -/
 theorem stochTerm_ae_eq {s u : ℝ≥0} (hsu : s ≤ u) (hsH : s ≤ H) :
-    M.stochTerm s u =ᵐ[μ] ⇑(itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H s (M.volLp u)) := by
+    M.stochTerm s u =ᵐ[μ] ⇑(itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H s (M.volLp u))
+        := by
   filter_upwards [M.fwd_ito u s hsu hsH] with ω h
   rw [stochTerm, h]
   ring

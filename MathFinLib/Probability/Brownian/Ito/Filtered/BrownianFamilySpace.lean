@@ -92,7 +92,7 @@ theorem isBrownianFamily_of_iIndepFun {Ω J : Type*} [mΩ : MeasurableSpace Ω] 
         (hi.comp (fun _ w b ↦ F b w) fun _ ↦ measurable_pi_iff.2 hF) fun j ↦
           iIndepFun_bool ?_
       rw [IndepFun_iff_Indep]
-      exact indep_of_indep_of_le_right (shift_indep_natural (hB j) (hm j) s) (hpast j)
+      exact indep_of_indep_of_le_right (shift_indep_natural ⟨hB j, hm j⟩ s) (hpast j)
     have hdisj : Disjoint {p : J × Bool | p.2 = false} {p | p.2 = true} :=
       disjoint_left.2 fun p h1 h2 ↦ by simp_all
     refine indep_of_indep_of_le_left (indep_of_indep_of_le_right

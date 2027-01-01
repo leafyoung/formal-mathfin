@@ -6,6 +6,7 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Probability.Jumps.CompoundPoissonMoments
+public import MathFinLib.Probability.Laws.SundtJewell
 public import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import Mathlib.MeasureTheory.Function.Floor
 public import Mathlib.Probability.Distributions.Poisson.Basic
@@ -21,7 +22,7 @@ claim count `N` has mass function `p` and the claim sizes are i.i.d. on `ℕ` wi
 `g(s) = ∑ₙ pₙ f^{*n}(s)`, with `f^{*n}` the `n`-fold convolution of `f`. Computing this directly
 needs the convolution powers; Panjer's recursion avoids them when the claim count is in the
 `(a, b, 0)` class, `pₙ = (a + b/n) pₙ₋₁` for `n ≥ 1` (the Poisson, binomial and negative binomial
-laws; the Poisson law is proved to be in it here):
+laws, by the Sundt–Jewell theorem in `Probability/Laws/SundtJewell.lean`):
 
   `g(s) = ∑_{j=1}^{s} (a + b j / s) f(j) g(s − j)`, `g(0) = p₀`.
 
@@ -44,13 +45,12 @@ law of `n` independent claims, the coefficient of `Xˢ` in `Fⁿ`
 
 The claims are positive, `f(0) = 0`, in the recursion: the form in which it has no `g(s)` on its
 right hand side. The case `f(0) > 0` is a separate argument and is not covered. The `(a, b, 0)`
-class is the relation on the mass function `p` of the count (`IsAB0`); the Poisson law is in it
-(`isAB0_poissonMeasure`, `a = 0`, `b = λ`), the binomial and negative binomial instances are not
-formalized.
+class is the relation on the mass function `p` of the count (`IsAB0`). The Poisson, the binomial and
+the negative binomial laws are in it (`isAB0_poissonMeasure`, `isAB0_binomial`,
+`isAB0_negBinomialMass`); the Poisson case is written out here.
 
 ## Main definitions
 
-* `IsAB0`: the `(a, b, 0)` relation `p (n + 1) = (a + b / (n + 1)) * p n` of a mass function.
 * `compoundMass`: the mass function `g(s) = ∑ₙ pₙ f^{*n}(s)` of the compound distribution.
 
 ## Main results
@@ -58,7 +58,6 @@ formalized.
 * `compoundMass_recursion`: `s · g(s) = ∑_{i + j = s} (a s + b i) f(i) g(j)`, for `f(0) = 0`.
 * `compoundMass_panjer`: Panjer's recursion `g(s) = ∑_{j=1}^{s} (a + b j / s) f(j) g(s − j)`.
 * `compoundMass_zero`: `g(0) = p₀`.
-* `isAB0_poissonMeasure`: the Poisson mass function is `(0, λ, 0)`.
 * `compoundMass_poisson`, `compoundMass_poisson_zero`: the compound Poisson recursion.
 * `measureReal_sum_range_eq_coeff`: the law of `n` independent integer claims is the coefficient of
   `Xˢ` in `Fⁿ`.
@@ -115,18 +114,6 @@ theorem derivation_key {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (D 
     linear_combination ih + (F ^ M * D F) * hq M
 
 /-! ### The compound mass function -/
-
-/-- The **`(a, b, 0)` relation** of a mass function `p` on `ℕ`: `pₙ = (a + b/n) pₙ₋₁` for `n ≥ 1`,
-written with `n + 1` for `n`. The Poisson law is `(0, λ, 0)`, the binomial and the negative
-binomial laws are in the class with their own `a` and `b`. -/
-def IsAB0 (a b : ℝ) (p : ℕ → ℝ) : Prop :=
-  ∀ n : ℕ, p (n + 1) = (a + b / ((n : ℝ) + 1)) * p n
-
-lemma IsAB0.mul_eq {a b : ℝ} {p : ℕ → ℝ} (hp : IsAB0 a b p) (n : ℕ) :
-    ((n : ℝ) + 1) * p (n + 1) = (a * ((n : ℝ) + 1) + b) * p n := by
-  have hn : (n : ℝ) + 1 ≠ 0 := by positivity
-  rw [hp n]
-  field_simp
 
 /-- The **compound mass function** `g(s) = ∑ₙ pₙ f^{*n}(s)` of the aggregate loss `X₁ + ⋯ + X_N`,
 for a claim count `N` with mass function `p` and claim sizes on `ℕ` with mass function `f`,
@@ -265,17 +252,6 @@ theorem compoundMass_panjer {a b : ℝ} {p f : ℕ → ℝ} (hp : IsAB0 a b p) (
   field_simp
 
 /-! ### The Poisson count -/
-
-open ProbabilityTheory in
-/-- **The Poisson mass function is in the `(a, b, 0)` class** with `a = 0` and `b = λ`:
-`pₙ = (λ / n) pₙ₋₁`. -/
-theorem isAB0_poissonMeasure (r : NNReal) :
-    IsAB0 0 r (fun n ↦ (poissonMeasure r).real {n}) := by
-  intro n
-  simp only [poissonMeasure_real_singleton, Nat.factorial_succ]
-  push_cast
-  field_simp
-  ring
 
 open ProbabilityTheory in
 /-- **The compound Poisson recursion**: for a `Poisson(λ)` claim count and positive claim sizes

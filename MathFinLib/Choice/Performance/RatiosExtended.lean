@@ -5,10 +5,11 @@ Authors: Raphael Coelho
 -/
 module
 
-public import MathFinLib.Choice.Performance.Ratios
+public import MathFinLib.Choice.Performance.DownsideMetrics
 public import MathFinLib.Choice.Portfolio.CAPM
 public import MathFinLib.Probability.Analysis.FiniteMeasureCauchySchwarz
 public import Mathlib.Probability.Moments.Variance
+public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
 # Extended performance ratios: Sortino, Treynor, Information, gain-to-pain, upside capture
@@ -36,8 +37,8 @@ period set rather than combining summary moments.
 * **Gain-to-pain ratio** `(∑ r⁺) / (∑ r⁻)`, total gains over total losses
   (Schwager). Written with Mathlib's positive/negative parts `r⁺ = max r 0`,
   `r⁻ = max (-r) 0`, so `posPart_sub_negPart` supplies the decomposition
-  `∑ r⁺ − ∑ r⁻ = ∑ r` that turns "ratio ≥ 1" into "the period was profitable".
-* **Upside-capture ratio** `(∑_{up} p) / (∑_{up} b)`, portfolio gains over
+  `∑ r⁺ − ∑ r⁻ = ∑ r` that turns "ratio ≥ 1" into "the total return was nonnegative".
+* **Upside-capture ratio** `(∑_{up} p) / (∑_{up} b)`, signed portfolio returns over
   benchmark gains on the up-market periods (Morningstar).
 
 Both are quotients, and in Lean `x / 0 = 0`; the nonnegativity and homogeneity
@@ -55,8 +56,8 @@ comparable to `1` at all.
 * `trackingErrorSq`: `σ_p² − 2·cov + σ_b²`.
 * `gainToPain`: over a finite period set, the total of the positive parts of the returns over the
   total of the negative parts.
-* `upCapture`: over the up-market periods, the portfolio gains `∑ p` over the benchmark gains
-  `∑ b`.
+* `upCapture`: over the up-market periods, the signed portfolio returns `∑ p` divided by the
+  benchmark gains `∑ b`.
 
 ## Main results
 
@@ -72,7 +73,12 @@ comparable to `1` at all.
 * `variance_sub_eq_beta_sub_one_sq_add`: it splits into a market part `(β − 1)² Var[R_b]` and
   the variance of the residual `R_p − β R_b`.
 * `gainToPain_nonneg`, `one_le_gainToPain_iff`.
-* `upCapture_smul`.
+* `gainToPain_eq_omegaRatio`: gain-to-pain is empirical Omega at threshold zero, hence a
+  ratio of undiscounted call and put values (`gainToPain_eq_value_call_div_value_put`).
+* `one_le_empirical_call_div_put_iff`: their ratio reaches one exactly when total returns are
+  nonnegative, provided the sample contains losses.
+* `upCapture_smul`, `upCapture_smul_filter_eq_value_ratio`: homogeneity and the valuation
+  formula on benchmark-positive periods, which counts losses on those periods as well as gains.
 
 ## References
 
@@ -91,7 +97,8 @@ performance attribution, MSC 91G10, JEL G11
 
 namespace MathFinLib
 
-open Real MeasureTheory ProbabilityTheory
+open Real MeasureTheory ProbabilityTheory Contracts
+open scoped NNReal
 
 /-- **Sortino ratio** `(μ - target) / σ_down`. Inputs are the mean, the target
 return, and the downside semi-deviation. -/
@@ -167,7 +174,7 @@ lemma gainToPain_nonneg (s : Finset ι) (r : ι → ℝ) : 0 ≤ gainToPain s r 
   div_nonneg (Finset.sum_nonneg fun _ _ ↦ posPart_nonneg _)
     (Finset.sum_nonneg fun _ _ ↦ negPart_nonneg _)
 
-/-- **Gain-to-pain exceeds one exactly on a profitable period set**: since
+/-- **Gain-to-pain is at least one exactly when total return is nonnegative**: since
 `r⁺ - r⁻ = r` summand-wise, `∑ r⁺ ≥ ∑ r⁻` says precisely `∑ r ≥ 0`. Here the
 positive-pain hypothesis is load-bearing — it is what makes the quotient
 comparable to `1`. -/
@@ -177,7 +184,56 @@ lemma one_le_gainToPain_iff (s : Finset ι) (r : ι → ℝ)
   rw [gainToPain, one_le_div h, ← sub_nonneg, ← Finset.sum_sub_distrib]
   simp [posPart_sub_negPart]
 
-/-- **Upside-capture ratio** over the up-market periods `up`: portfolio gains
+/-- Gain-to-pain on a nonempty sample is the Omega ratio at zero under its uniform weights.
+The normalization by sample size cancels, without any assumption on the total losses. -/
+theorem gainToPain_eq_omegaRatio (s : Finset ι) (r : ι → ℝ) (hs : s.Nonempty) :
+    gainToPain s r = omegaRatio (fun _ : s ↦ (s.card : ℝ)⁻¹) (fun i ↦ r i) 0 := by
+  have hc : (s.card : ℝ) ≠ 0 := by exact_mod_cast hs.card_ne_zero
+  simp only [omegaRatio, omegaUpside, omegaDownside, sub_zero, zero_sub, ← Finset.mul_sum,
+    mul_div_mul_left _ _ (inv_ne_zero hc), Finset.univ_eq_attach, gainToPain, posPart_def,
+    negPart_def]
+  rw [Finset.sum_attach s (fun i ↦ max (r i) 0),
+    Finset.sum_attach s (fun i ↦ max (-r i) 0)]
+
+/-- The empirical gain-to-pain ratio is the ratio of the undiscounted values of a
+zero-strike call and put on the sample returns. Each period in the nonempty sample
+has probability `1 / s.card`; this does not assume a market pricing law. -/
+theorem gainToPain_eq_value_call_div_value_put [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    (s : Finset ι) (r : ι → ℝ) (hs : s.Nonempty) (T : ℝ≥0) :
+    let V (a : Payoff Unit) : ℝ := (Contract.pay T a).value
+      (∑ i : s, ENNReal.ofReal ((s.card : ℝ)⁻¹) • Measure.dirac i)
+      (fun _ _ ↦ 1) (fun _ _ i ↦ r i)
+    let u : Payoff Unit := .obs () T
+    gainToPain s r = V (u.call 0) / V (u.put 0) := by
+  have hc : (s.card : ℝ) ≠ 0 := by exact_mod_cast hs.card_ne_zero
+  have hw : (fun _ : s ↦ (s.card : ℝ)⁻¹) ∈ stdSimplex ℝ s := by
+    refine ⟨fun _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _), ?_⟩
+    change (∑ _i : s, (s.card : ℝ)⁻¹) = 1
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul, mul_inv_cancel₀ hc]
+  intro V u
+  rw [gainToPain_eq_omegaRatio s r hs]
+  exact (omegaRatio_eq_value_call_div_value_put hw (fun i ↦ r i) 0 T).1
+
+/-- If there is pain in the sample, the empirical zero-strike call-to-put value ratio
+reaches one exactly when the total realized return is nonnegative. -/
+theorem one_le_empirical_call_div_put_iff [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    (s : Finset ι) (r : ι → ℝ) (h : 0 < ∑ i ∈ s, (r i)⁻) (T : ℝ≥0) :
+    let V (a : Payoff Unit) : ℝ := (Contract.pay T a).value
+      (∑ i : s, ENNReal.ofReal ((s.card : ℝ)⁻¹) • Measure.dirac i)
+      (fun _ _ ↦ 1) (fun _ _ i ↦ r i)
+    let u : Payoff Unit := .obs () T
+    1 ≤ V (u.call 0) / V (u.put 0) ↔ 0 ≤ ∑ i ∈ s, r i := by
+  have hs : s.Nonempty := by
+    by_contra he
+    rw [Finset.not_nonempty_iff_eq_empty.mp he, Finset.sum_empty] at h
+    exact (lt_irrefl 0) h
+  intro V u
+  have hV : gainToPain s r = V (u.call 0) / V (u.put 0) :=
+    gainToPain_eq_value_call_div_value_put s r hs T
+  rw [← hV]
+  exact one_le_gainToPain_iff s r h
+
+/-- **Upside-capture ratio** over the up-market periods `up`: signed portfolio returns
 `∑ p` over benchmark gains `∑ b` (Morningstar). -/
 noncomputable def upCapture (up : Finset ι) (p b : ι → ℝ) : ℝ :=
   (∑ i ∈ up, p i) / (∑ i ∈ up, b i)
@@ -188,6 +244,29 @@ benchmark leg with no nonvanishing condition. -/
 lemma upCapture_smul (up : Finset ι) (p b : ι → ℝ) (c : ℝ) :
     upCapture up (c • p) b = c * upCapture up p b := by
   simp [upCapture, ← Finset.mul_sum, mul_div_assoc]
+
+/-- On periods with a positive benchmark return, the numerator is the **signed** portfolio
+return and the denominator is the benchmark return. As undiscounted single-payment values
+under counting measure on the sample, their ratio is upside capture; scaling the portfolio
+by `c` scales the ratio by `c`. Counting each period once instead of normalizing to probability
+weights leaves the quotient unchanged. -/
+theorem upCapture_smul_filter_eq_value_ratio [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    (s : Finset ι) (p b : ι → ℝ) (c : ℝ) (T : ℝ≥0) :
+    let X : Bool → ℝ≥0 → s → ℝ := fun j _ i ↦ if j = true then p i else b i
+    let V (a : Payoff Bool) : ℝ := (Contract.pay T a).value Measure.count (fun _ _ ↦ 1) X
+    let up : Payoff Bool := .indicatorLt (.const 0) (.obs false T)
+    upCapture (s.filter (fun i ↦ 0 < b i)) (c • p) b =
+      c * (V (.mul (.obs true T) up) / V (.mul (.obs false T) up)) := by
+  intro X V up
+  have hV (j : Bool) : V (.mul (.obs j T) up) =
+      ∑ i ∈ s.filter (fun i ↦ 0 < b i), if j = true then p i else b i := by
+    simp only [V, Contract.value_pay, one_mul, integral_count, Finset.univ_eq_attach,
+      Finset.sum_filter]
+    rw [← Finset.sum_attach s]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    by_cases h : 0 < b i <;> simp [up, X, Payoff.eval, scenarioAt, h]
+  rw [upCapture_smul]
+  simp [hV, upCapture]
 
 /-- Tracking variance vanishes exactly when the portfolio is the benchmark plus a constant. -/
 theorem variance_sub_eq_zero_iff {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}

@@ -48,7 +48,8 @@ moment bound on the densities:
 
 `θ` is predictable for a filtration `𝓕` relative to which `B` is a Brownian motion; Saporito's
 setting is the natural filtration. The condition is Novikov's at the horizon `T`, and the measure
-`Q = Z_T·μ` depends on `T`. The process `t ↦ Z_t` is not shown to be a martingale.
+`Q = Z_T·μ` depends on `T`. The companion module
+`NovikovDensityMartingale` proves the two-time identity for `Z`.
 
 ## References
 

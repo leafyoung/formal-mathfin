@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Yang Ye
 -/
 module
 
@@ -124,7 +124,7 @@ the fixed time `t`, and `A ∩ {τ = t} ∈ 𝓕 t`; independence and the law `g
 fixed-time restart give each piece, and the pieces add up because `τ` is finite almost surely
 (on `{τ = ⊤}` the path is restarted at `0`, a null event). -/
 theorem measure_inter_randomShift_preimage_of_countable {𝓕 : Filtration ℝ≥0 mΩ}
-    (h : IsPreBrownianReal X P) (hX : ∀ t, Measurable (X t))
+    (h : IsMeasurablePathPreBrownian X P)
     (hind : ∀ t : ℝ≥0, Indep (MeasurableSpace.comap (randomShift X fun _ ↦ t) inferInstance)
       (𝓕 t) P)
     {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime 𝓕 τ) (hfin : ∀ᵐ ω ∂P, τ ω ≠ ⊤)
@@ -143,7 +143,7 @@ theorem measure_inter_randomShift_preimage_of_countable {𝓕 : Filtration ℝ�
   have hEm (t : ℝ≥0) : MeasurableSet (A ∩ {ω | τ ω = t}) := 𝓕.le t _ (hE t)
   -- the fixed-time restart has law `gaussianLimit`
   have hshift (t : ℝ≥0) : Measurable (randomShift X fun _ ↦ t) :=
-    .of_eval fun _ ↦ (hX _).sub (hX _)
+    .of_eval fun _ ↦ (h.measurable _).sub (h.measurable _)
   have hlaw (t : ℝ≥0) : P (randomShift X (fun _ ↦ t) ⁻¹' C) = gaussianLimit C := by
     have hmap : P.map (randomShift X fun _ ↦ t) = gaussianLimit :=
       ((h.shift t).hasLaw_gaussianLimit (hshift t).aemeasurable).map_eq
@@ -212,19 +212,20 @@ theorem measurable_randomShift {𝓕 : Filtration ℝ≥0 mΩ} (hX : ∀ t, Meas
 of measures**: under the hypotheses of `measure_inter_randomShift_preimage_of_countable`, the law
 of the restarted path on an event `A ∈ 𝓕_τ` is `P(A)` times the Wiener measure `gaussianLimit`. -/
 theorem map_restrict_randomShift_of_countable {𝓕 : Filtration ℝ≥0 mΩ}
-    (h : IsPreBrownianReal X P) (hX : ∀ t, Measurable (X t))
+    (h : IsMeasurablePathPreBrownian X P)
     (hind : ∀ t : ℝ≥0, Indep (MeasurableSpace.comap (randomShift X fun _ ↦ t) inferInstance)
       (𝓕 t) P)
     {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime 𝓕 τ) (hfin : ∀ᵐ ω ∂P, τ ω ≠ ⊤)
     (hc : (Set.range τ).Countable) {A : Set Ω} (hA : MeasurableSet[hτ.measurableSpace] A) :
     (P.restrict A).map (randomShift X fun ω ↦ (τ ω).untopD 0) = P A • gaussianLimit := by
   have hW : Measurable (randomShift X fun ω ↦ (τ ω).untopD 0) :=
-    measurable_randomShift_of_countable hX ((WithTop.measurable_untopD 0).comp hτ.measurable')
+    measurable_randomShift_of_countable h.measurable
+      ((WithTop.measurable_untopD 0).comp hτ.measurable')
       (countable_range_untopD hc)
   ext C hC
   rw [Measure.map_apply hW hC, Measure.restrict_apply (hW hC), Set.inter_comm,
     smul_apply, smul_eq_mul,
-    measure_inter_randomShift_preimage_of_countable h hX hind hτ hfin hc hA hC]
+    measure_inter_randomShift_preimage_of_countable h hind hτ hfin hc hA hC]
 
 /-- **The strong Markov property of Brownian motion.** Let `X` be a pre-Brownian motion with
 measurable sections and continuous paths, and `𝓕` a filtration such that the path restarted at
@@ -243,7 +244,7 @@ agree when they integrate every bounded continuous function alike
 the integrals along `τ_n` are constant in `n` and converge to the one along `τ` by dominated
 convergence, since the restarted paths converge pointwise (`tendsto_randomShift`). -/
 theorem map_restrict_randomShift {𝓕 : Filtration ℝ≥0 mΩ}
-    (h : IsPreBrownianReal X P) (hX : ∀ t, Measurable (X t))
+    (h : IsMeasurablePathPreBrownian X P)
     (hcont : ∀ ω, Continuous fun t ↦ X t ω)
     (hind : ∀ t : ℝ≥0, Indep (MeasurableSpace.comap (randomShift X fun _ ↦ t) inferInstance)
       (𝓕 t) P)
@@ -261,11 +262,11 @@ theorem map_restrict_randomShift {𝓕 : Filtration ℝ≥0 mΩ}
     rw [nnrealApproxSeq, ← ht]
     exact WithTop.coe_ne_top
   have hn (n : ℕ) : (P.restrict A).map (Wn n) = P A • gaussianLimit :=
-    map_restrict_randomShift_of_countable h hX hind (hτn n) (hfinn n)
+    map_restrict_randomShift_of_countable h hind (hτn n) (hfinn n)
       (nnrealApproxSeq_countable τ n)
       (hτ.measurableSpace_mono (hτn n) (nnrealApproxSeq_le τ n) _ hA)
-  have hWm : Measurable W := measurable_randomShift hX hcont hτ
-  have hWnm (n : ℕ) : Measurable (Wn n) := measurable_randomShift hX hcont (hτn n)
+  have hWm : Measurable W := measurable_randomShift h.measurable hcont hτ
+  have hWnm (n : ℕ) : Measurable (Wn n) := measurable_randomShift h.measurable hcont (hτn n)
   have hlim (ω : Ω) : Tendsto (fun n ↦ Wn n ω) atTop (𝓝 (W ω)) :=
     tendsto_pi_nhds.2 fun s ↦ tendsto_randomShift hcont (tendsto_untopD_nnrealApproxSeq τ ω) s
   refine IsProjectiveLimit.unique (P := fun I ↦ (P A • gaussianLimit).map I.restrict)
@@ -298,7 +299,7 @@ pre-Brownian motion this is `IsFilteredPreBrownian.indep_randomShift`). For an a
 finite `𝓕`-stopping time `τ`, the process restarted at `τ`, `s ↦ X_{τ+s} − X_τ`, is a Brownian
 motion, and it is independent of the stopping-time σ-algebra `𝓕_τ`. -/
 theorem strong_markov_of_indep {𝓕 : Filtration ℝ≥0 mΩ}
-    (h : IsPreBrownianReal X P) (hX : ∀ t, Measurable (X t))
+    (h : IsMeasurablePathPreBrownian X P)
     (hcont : ∀ ω, Continuous fun t ↦ X t ω)
     (hind : ∀ t : ℝ≥0, Indep (MeasurableSpace.comap (randomShift X fun _ ↦ t) inferInstance)
       (𝓕 t) P)
@@ -307,14 +308,14 @@ theorem strong_markov_of_indep {𝓕 : Filtration ℝ≥0 mΩ}
       Indep (MeasurableSpace.comap (randomShift X fun ω ↦ (τ ω).untopD 0) inferInstance)
         hτ.measurableSpace P := by
   have : IsProbabilityMeasure P := h.isGaussianProcess.isProbabilityMeasure
-  have hW := measurable_randomShift hX hcont hτ
+  have hW := measurable_randomShift h.measurable hcont hτ
   have hlaw : P.map (randomShift X fun ω ↦ (τ ω).untopD 0) = gaussianLimit := by
-    simpa using map_restrict_randomShift h hX hcont hind hτ hfin (A := Set.univ) .univ
+    simpa using map_restrict_randomShift h hcont hind hτ hfin (A := Set.univ) .univ
   refine ⟨⟨HasLaw.IsPreBrownianReal ⟨hW.aemeasurable, hlaw⟩, ae_of_all _ fun ω ↦
     ((hcont ω).comp (continuous_const.add continuous_id)).sub continuous_const⟩,
     (Indep_iff _ _ _).2 ?_⟩
   rintro _ A ⟨C, hC, rfl⟩ hA
-  have hmap := congrArg (· C) (map_restrict_randomShift h hX hcont hind hτ hfin hA)
+  have hmap := congrArg (· C) (map_restrict_randomShift h hcont hind hτ hfin hA)
   simp only [Measure.map_apply hW hC, Measure.restrict_apply (hW hC), smul_apply,
     smul_eq_mul] at hmap
   rw [hmap, mul_comm, ← hlaw, Measure.map_apply hW hC]
@@ -365,8 +366,8 @@ theorem _root_.ProbabilityTheory.IsFilteredPreBrownian.strong_markov {𝓕 : Fil
     filter_upwards [hB.mk_ae_forall_eq] with ω hω
     funext s
     simp only [randomShift, hω]
-  obtain ⟨h1, h2⟩ := strong_markov_of_indep h'.isBrownianReal_mk.toIsPreBrownianReal
-    h'.measurable_mk h'.continuous_mk
+  obtain ⟨h1, h2⟩ := strong_markov_of_indep
+    ⟨h'.isBrownianReal_mk.toIsPreBrownianReal, h'.measurable_mk⟩ h'.continuous_mk
     (fun t ↦ indep_comap_of_ae_eq (hshift _).symm (h.indep_randomShift t)) hτ hfin
   refine ⟨⟨h1.toIsPreBrownianReal.congr fun s ↦ ?_, ?_⟩, indep_comap_of_ae_eq (hshift _) h2⟩
   · filter_upwards [hshift fun ω ↦ (τ ω).untopD 0] with ω hω

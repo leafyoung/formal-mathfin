@@ -99,8 +99,8 @@ theorem LocalIto.PathwiseSquareIntegrable.hasLaw_localItoMod_of_deterministic {B
   have h1 := localItoMod_eq_of_le_filtration (natural_le hB) hB' hB hBc hσ' hσ
   have h2 := localItoMod_eq_continuousMod hB' hBc hσ' φ hφk
   have h3 := itoContinuousMod_modification hB' t hBc φ le_rfl
-  have h4 := MathFinLib.WienerIntegralIto.itoProcessCLM_eq_wiener_of_det hB.toIsPreBrownianReal
-    hBm le_rfl φ f F hFm2.coeFn_toLp (by
+  have h4 := MathFinLib.WienerIntegralIto.itoProcessCLM_eq_wiener_of_det
+    hB.toIsMeasurablePathPreBrownian le_rfl φ f F hFm2.coeFn_toLp (by
       filter_upwards [hφF] with p hp _ using hp)
   filter_upwards [h1, h2, h3] with ω h1 h2 h3
   rw [h1 t le_rfl, h2 t le_rfl, h3, h4]

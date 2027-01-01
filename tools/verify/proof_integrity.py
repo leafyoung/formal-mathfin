@@ -17,6 +17,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import library
@@ -66,10 +67,18 @@ def changed_paths(root: Path, base: str) -> set[Path]:
     return {Path(os.fsdecode(name)) for name in names.split(b"\0") if name}
 
 
-def run_backend(root: Path, path: Path, args: list[str], expected: dict) -> dict:
+def lake_environment(root: Path) -> dict[str, str]:
+    """The environment `lake env` sets, read once: loading the workspace costs seconds, and the
+    source audit starts one process per file."""
+    dump = "import json, os; print(json.dumps(dict(os.environ)))"
+    return json.loads(subprocess.check_output(
+        ["lake", "env", sys.executable, "-c", dump], cwd=root, text=True))
+
+
+def run_backend(root: Path, path: Path, args: list[str], expected: dict, env: dict[str, str]) -> dict:
     path.unlink(missing_ok=True)
     binary = root / ".lake" / "build" / "bin" / EXECUTABLE
-    run = subprocess.run(["lake", "env", str(binary), *args], cwd=root, check=False)
+    run = subprocess.run([str(binary), *args], cwd=root, env=env, check=False)
     if not path.is_file():
         raise ValueError(f"Lean wrote no {expected['mode']} proof report (exit {run.returncode})")
     result = json.loads(path.read_text(encoding="utf-8"))
@@ -91,7 +100,8 @@ def run_backend(root: Path, path: Path, args: list[str], expected: dict) -> dict
     return result
 
 
-def audit(root: Path, output: Path, *, revision: str | None, base: str | None, source_mode: str) -> int:
+def audit(root: Path, output: Path, *, revision: str | None, base: str | None, source_mode: str,
+          shard: str = "1/1", jobs: int = 1) -> int:
     report: dict = {"schema": 1, "status": "error"}
     try:
         head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
@@ -101,6 +111,10 @@ def audit(root: Path, output: Path, *, revision: str | None, base: str | None, s
         modules = [library.module_name(path) for path in inputs]
         changed = changed_paths(root, base) if base is not None else set()
         selected = select_sources(inputs, source_mode, changed)
+        index, count = map(int, shard.split("/"))
+        if not 1 <= index <= count or (count > 1 and (source_mode != "all" or count > len(selected))):
+            raise ValueError("expected nonempty i/N shards of --source-mode all")
+        selected = selected[index - 1::count]
         report.update({
             "revision": head,
             "toolchain_pin": (root / "lean-toolchain").read_text(encoding="utf-8").strip(),
@@ -112,16 +126,21 @@ def audit(root: Path, output: Path, *, revision: str | None, base: str | None, s
             "source_audits": [],
         })
         subprocess.run(["lake", "build", EXECUTABLE], cwd=root, check=True)
+        env = lake_environment(root)
         with tempfile.TemporaryDirectory(prefix="mathfin-proof-audit-") as directory:
             path = Path(directory) / "proof.json"
             report["compiled"] = run_backend(root, path, [str(path), *modules],
-                                             {"mode": "compiled", "modules": modules})
-            for source in selected:
-                name = source.as_posix()
-                module = library.module_name(source)
-                result = run_backend(root, path, ["--source", str(path), name, module],
-                                     {"mode": "source", "source": name, "module": module})
-                report["source_audits"].append(result)
+                                             {"mode": "compiled", "modules": modules}, env)
+
+            def check(source: Path) -> dict:
+                name, module = source.as_posix(), library.module_name(source)
+                path = Path(directory) / f"{module}.json"
+                return run_backend(root, path, ["--source", str(path), name, module],
+                                   {"mode": "source", "source": name, "module": module}, env)
+
+            # `map` keeps the order of `selected` and raises the first error a file met.
+            with ThreadPoolExecutor(jobs) as pool:
+                report["source_audits"].extend(pool.map(check, selected))
         compiled = report["compiled"]
         count = sum(result["declarations_checked"] for result in report["source_audits"])
         failed = compiled["status"] == "failed" or any(
@@ -143,12 +162,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, required=True, help="output audit JSON")
     parser.add_argument("--revision", help="require this checked-out commit")
+    parser.add_argument("--shard", default="1/1", help="source shard i/N of an all-source audit")
+    parser.add_argument("--jobs", type=int, default=1,
+                        help="source files to re-elaborate at once (about 1 GB of memory each)")
     parser.add_argument("--base", help="also re-elaborate scoped Lean files changed since this commit")
     parser.add_argument("--source-mode", choices=("examples", "all", "none"), default="examples",
                         help="re-elaborate example and changed sources, every source, or no sources")
     args = parser.parse_args()
     return audit(REPO, args.report.resolve(), revision=args.revision, base=args.base,
-                 source_mode=args.source_mode)
+                 source_mode=args.source_mode, shard=args.shard, jobs=args.jobs)
 
 
 if __name__ == "__main__":

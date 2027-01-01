@@ -1423,7 +1423,7 @@
     {
       "id": "qrm-one-factor-default-covariance",
       "name": "Default Covariance in the One-Factor Gaussian Threshold Model",
-      "description": "In the one-factor Gaussian threshold model (F and ε₁, …, εₙ independent standard normals, asset correlation ρ < 1, default when √ρ F + √(1 − ρ) εᵢ ≤ Φ⁻¹(π)), two distinct obligors satisfy P(Dᵢ ∩ Dⱼ) − P(Dᵢ)P(Dⱼ) = Var(p(F)), with p(f) = Φ((Φ⁻¹(π) − √ρ f)/√(1 − ρ)) the default probability given the factor.",
+      "description": "In the one-factor Gaussian threshold model (F and ε₁, …, εₙ independent standard normals, a parameter ρ < 1 (the asset correlation for ρ ≥ 0), default when √ρ F + √(1 − ρ) εᵢ ≤ Φ⁻¹(π)), two distinct obligors satisfy P(Dᵢ ∩ Dⱼ) − P(Dᵢ)P(Dⱼ) = Var(p(F)), with p(f) = Φ((Φ⁻¹(π) − √ρ f)/√(1 − ρ)) the default probability given the factor.",
       "domain": "mathematical_finance",
       "code": {
         "lean": "import MathFinLib.Risk.Credit.BernoulliMixture\n\nopen MeasureTheory ProbabilityTheory Set Filter Topology\nopen scoped NNReal ENNReal\nopen MathFinLib\n\ntheorem oneFactor_measureReal_inter_default_sub_mul_thm {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {ι : Type*} [Fintype ι] {π ρ : ℝ} {F : Ω → ℝ} {ε : ι → Ω → ℝ} (hF : HasLaw F (gaussianReal 0 1) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 1) P) (hεind : iIndepFun ε P) (hFε : F ⟂ᵢ[P] fun ω i ↦ ε i ω) (hρ : ρ < 1) {i j : ι} (hij : i ≠ j) :\n    P.real ({ω | √ρ * F ω + √(1 - ρ) * ε i ω ≤ PhiInv π} ∩ {ω | √ρ * F ω + √(1 - ρ) * ε j ω ≤ PhiInv π}) - P.real {ω | √ρ * F ω + √(1 - ρ) * ε i ω ≤ PhiInv π} * P.real {ω | √ρ * F ω + √(1 - ρ) * ε j ω ≤ PhiInv π} = Var[fun ω ↦ oneFactorPD π ρ (F ω); P] :=\n  MathFinLib.oneFactor_measureReal_inter_default_sub_mul hF hε hεind hFε hρ hij\n"
@@ -1467,7 +1467,7 @@
     {
       "id": "qrm-large-portfolio-lln",
       "name": "Large-Portfolio Loss Fraction Converges to the Conditional PD",
-      "description": "In the one-factor Gaussian threshold model with pairwise independent N(0, 1) idiosyncratic terms (any factor F, any π, ρ < 1), the default fraction of the first m obligors converges almost surely to p(F) = Φ((Φ⁻¹(π) − √ρ F)/√(1 − ρ)).",
+      "description": "In the one-factor Gaussian threshold model with pairwise independent N(0, 1) idiosyncratic terms (any factor F, ρ < 1; π is a default probability in (0, 1) and ρ ≥ 0 in the model), the default fraction of the first m obligors converges almost surely to p(F) = Φ((Φ⁻¹(π) − √ρ F)/√(1 − ρ)).",
       "domain": "mathematical_finance",
       "code": {
         "lean": "import MathFinLib.Risk.Credit.VasicekIRB\n\nopen MeasureTheory ProbabilityTheory Set Filter Topology\nopen scoped NNReal ENNReal\nopen MathFinLib\n\ntheorem tendsto_oneFactorLossFraction_ae_thm {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {π : ℝ} {ρ : ℝ} {ε : ℕ → Ω → ℝ} (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 1) P) (hind : Pairwise fun i j ↦ ε i ⟂ᵢ[P] ε j) (hρ : ρ < 1) (F : Ω → ℝ) :\n    ∀ᵐ ω ∂P, Tendsto (fun m ↦ oneFactorLossFraction π ρ F ε m ω) atTop (𝓝 (oneFactorPD π ρ (F ω))) :=\n  MathFinLib.tendsto_oneFactorLossFraction_ae hε hind hρ F\n\n"
@@ -1496,7 +1496,7 @@
     {
       "id": "qrm-basel-irb-formula",
       "name": "The ASRF Quantile Is the Limit of Portfolio VaR",
-      "description": "In the one-factor Gaussian threshold model (standard normal factor, pairwise independent standard normal idiosyncratic terms, α ∈ (0, 1), ρ < 1), VaR_α of the default fraction of the first m obligors converges as m → ∞ to Φ((Φ⁻¹(π) + √ρ·Φ⁻¹(α))/√(1 − ρ)) (asrfQuantile), the worst-case default rate at the core of the Basel IRB formula. Loss given default, expected-loss subtraction and the maturity adjustment are not modelled.",
+      "description": "In the one-factor Gaussian threshold model (standard normal factor, pairwise independent standard normal idiosyncratic terms, α ∈ (0, 1), ρ < 1; the formula is the supervisory one for ρ ≥ 0), VaR_α of the default fraction of the first m obligors converges as m → ∞ to Φ((Φ⁻¹(π) + √ρ·Φ⁻¹(α))/√(1 − ρ)) (asrfQuantile), the worst-case default rate at the core of the Basel IRB formula. Loss given default, expected-loss subtraction and the maturity adjustment are not modelled.",
       "domain": "mathematical_finance",
       "code": {
         "lean": "import MathFinLib.Risk.Credit.VasicekIRB\n\nopen MeasureTheory ProbabilityTheory Set Filter Topology\nopen scoped NNReal ENNReal\nopen MathFinLib\n\ntheorem tendsto_valueAtRisk_oneFactorLossFraction_thm {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {π : ℝ} {ρ : ℝ} {α : ℝ} {F : Ω → ℝ} {ε : ℕ → Ω → ℝ} (hF : HasLaw F (gaussianReal 0 1) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 1) P) (hind : Pairwise fun i j ↦ ε i ⟂ᵢ[P] ε j) (hρ : ρ < 1) (hα : α ∈ Ioo 0 1) :\n    Tendsto (fun m ↦ valueAtRisk (oneFactorLossFraction π ρ F ε m) P α) atTop (𝓝 (asrfQuantile π ρ α)) :=\n  MathFinLib.tendsto_valueAtRisk_oneFactorLossFraction hF hε hind hρ hα\n\n"
@@ -2030,6 +2030,39 @@
           "upstream": "MathFinLib/Probability/Discrete/RegimeFilter.lean",
           "note": "The formalization was substantially AI-assisted (2026-12). A first version for two regimes, stated as a ratio of sums of cylinder probabilities under full support, was drafted with ZCode/GLM-5.3. claude-opus-5-6 restated it as a conditional probability for finitely many regimes without the support hypotheses, rewrote the proofs, and drafted the forecast theorem and the worked application MathFinLibExamples/Applications/RegimeAlarm.lean.",
           "model": "ZCode/GLM-5.3; claude-opus-5-6"
+        }
+      }
+    },
+    {
+      "id": "mf-sequential-variance-test-delay",
+      "name": "The Delay of a Sequential Test for a New Variance",
+      "description": "Let X₀, X₁, … be independent with law N(0, v) under P₀ and N(0, r·v) under P₁, with v, r ≠ 0 and r ≠ 1. Let τ_α be the first n at which the sum of the first n logarithms of density ratios of N(0, r·v) over N(0, v) is at least ln(1/α), and let D = (r − 1 − ln r)/2. For 0 < α < 1: P₀(τ_α < ∞) ≤ α; under P₁ the time τ_α is finite almost surely and integrable, and E₁[τ_α] ≥ ln(1/α)/D. As α decreases to 0, E₁[τ_α]·D/ln(1/α) → 1. The observations under P₁ have the new variance from the first one: this is a test that starts in the new regime, not the detection of a change at an unknown date.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Probability.Laws.SequentialVarianceTest\n\nopen MeasureTheory ProbabilityTheory MathFinLib Filter Topology\nopen scoped NNReal\n\nvariable {Ω : Type*} {mΩ : MeasurableSpace Ω}\n\n/-- **The delay of the sequential test for a new variance.** False alarms have probability at most\n`α`, the mean delay is finite and at least `ln(1/α)/D`, and it is `ln(1/α)/D` to leading order. -/\ntheorem sequential_variance_test (P₀ P₁ : Measure Ω) (X : ℕ → Ω → ℝ) {r v : ℝ≥0}\n    (hv : v ≠ 0) (hr : r ≠ 0) (hr1 : r ≠ 1) (hX : ∀ k, Measurable (X k))\n    (h₀ : iIndepFun X P₀) (hlaw₀ : ∀ k, HasLaw (X k) (gaussianReal 0 v) P₀)\n    (h₁ : iIndepFun X P₁) (hlaw₁ : ∀ k, HasLaw (X k) (gaussianReal 0 (r * v)) P₁) :\n    (∀ α : ℝ, 0 < α → α < 1 →\n      P₀ {ω | varianceTestTime r v X α ω ≠ ⊤} ≤ ENNReal.ofReal α ∧\n      (∀ᵐ ω ∂P₁, varianceTestTime r v X α ω ≠ ⊤) ∧\n      Integrable (fun ω ↦ ((varianceTestTime r v X α ω).untopA : ℝ)) P₁ ∧\n      Real.log (1 / α) / (((r : ℝ) - 1 - Real.log r) / 2)\n        ≤ ∫ ω, ((varianceTestTime r v X α ω).untopA : ℝ) ∂P₁) ∧\n    Tendsto (fun α : ℝ ↦ (∫ ω, ((varianceTestTime r v X α ω).untopA : ℝ) ∂P₁)\n      * (((r : ℝ) - 1 - Real.log r) / 2) / Real.log (1 / α)) (𝓝[>] 0) (𝓝 1) :=\n  ⟨fun _ hα hα1 ↦ ⟨measure_varianceTestTime_ne_top_le hv hr hX h₀ hlaw₀ hα,\n      (integrable_varianceTestTime hv hr hr1 hX h₁ hlaw₁ hα hα1).1,\n      (integrable_varianceTestTime hv hr hr1 hX h₁ hlaw₁ hα hα1).2,\n      log_div_le_integral_varianceTestTime hv hr hr1 hX h₁ hlaw₁ hα hα1⟩,\n    tendsto_integral_varianceTestTime_mul_div hv hr hr1 hX h₁ hlaw₁⟩"
+      },
+      "metadata": {
+        "chapter": 21,
+        "reference": "Bagaria, Notes on Fixed Income Derivative Pricing, §21.3, eq. (21.2); Durrett, Probability: Theory and Examples, 5th ed., Theorems 2.6.2 and 2.6.3; Wald, Sequential Analysis (1947)",
+        "citations": [
+          {
+            "key": "Durrett2019",
+            "locator": "Theorems 2.6.2 and 2.6.3"
+          },
+          {
+            "key": "Wald1947"
+          },
+          {
+            "key": "BagariaFIDP",
+            "locator": "§21.3, eq. (21.2)"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written, in MathFinLib/Probability/Laws/SequentialVarianceTest.lean on MathFinLib/Probability/Discrete/WaldIdentity.lean. The false-alarm bound is the maximal inequality for the likelihood-ratio martingale. The lower bound is Wald's identity E[∑_{k<τ} X_k] = E[τ]E[X₀], proved for a stopping time of finite mean. The upper bound behind the limit cuts the increments at a constant, because for r > 1 they are not bounded above. LIMITS: Bagaria's notes state the delay as an approximation for the detection of a change; that problem, the optimality of the test, the exact false-alarm probability and the size of E₁[τ_α] − ln(1/α)/D are not proved. Both variances are known to the test. Wald's book was not opened: it is cited for the test, without a page. Theorem 2.6.3 of Durrett is for positive increments; the increments here can be negative. Axioms-clean.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
         }
       }
     },

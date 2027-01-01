@@ -54,40 +54,40 @@ variable {Ω : Type*} [MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ} {μ : Me
 
 /-- The price of the American put less the price of the European put, in the Black–Scholes market
 under its pricing measure for the horizon `T`. -/
-noncomputable def premium (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+noncomputable def premium (hW : IsMeasurablePathPreBrownian W μ)
     (S₀ m r σ K : ℝ) (T : ℝ≥0) : ℝ :=
-  (market μ hWmeas S₀ m r σ).americanPrice (constGirsanovMeasure hW hWmeas ((m - r) / σ) T)
+  (market μ hW.measurable S₀ m r σ).americanPrice (constGirsanovMeasure hW ((m - r) / σ) T)
       (europeanPutPayoff K) T -
-    (market μ hWmeas S₀ m r σ).price (constGirsanovMeasure hW hWmeas ((m - r) / σ) T)
+    (market μ hW.measurable S₀ m r σ).price (constGirsanovMeasure hW ((m - r) / σ) T)
       (europeanPut K T)
 
 /-- **Early exercise is worth at most the interest on the strike**, at every spot and volatility. -/
-theorem premium_le (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+theorem premium_le (hW : IsMeasurablePathPreBrownian W μ)
     (hpaths : ∀ ω, Continuous fun t ↦ W t ω) (hσ : 0 < σ) (hK : 0 < K) (hr : 0 ≤ r) (hS : 0 < S₀)
-    (hT : 0 < T) : premium hW hWmeas S₀ m r σ K T ≤ K * (1 - Real.exp (-r * T)) :=
-  sub_le_iff_le_add'.mpr (americanPrice_le_price_europeanPut_add_interest hWmeas hW hpaths hσ le_rfl
+    (hT : 0 < T) : premium hW S₀ m r σ K T ≤ K * (1 - Real.exp (-r * T)) :=
+  sub_le_iff_le_add'.mpr (americanPrice_le_price_europeanPut_add_interest hW hpaths hσ le_rfl
     hK hr hS hT)
 
 /-- **A six-month put struck at 100, at a rate of 4%.** At every spot and volatility the European
 price is too low for the American put, by at most 2. -/
-theorem half_year_put (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+theorem half_year_put (hW : IsMeasurablePathPreBrownian W μ)
     (hpaths : ∀ ω, Continuous fun t ↦ W t ω) (hσ : 0 < σ) (hS : 0 < S₀) :
-    0 < premium hW hWmeas S₀ m (4 / 100) σ 100 (1 / 2) ∧
-      premium hW hWmeas S₀ m (4 / 100) σ 100 (1 / 2) ≤ 2 := by
-  refine ⟨sub_pos.mpr ((price_europeanPut_lt_americanPrice_iff hWmeas hW hpaths hσ le_rfl
+    0 < premium hW S₀ m (4 / 100) σ 100 (1 / 2) ∧
+      premium hW S₀ m (4 / 100) σ 100 (1 / 2) ≤ 2 := by
+  refine ⟨sub_pos.mpr ((price_europeanPut_lt_americanPrice_iff hW hpaths hσ le_rfl
     (by norm_num) (by norm_num) hS (by norm_num)).mpr (by norm_num)), ?_⟩
-  refine (premium_le hW hWmeas hpaths hσ (by norm_num) (by norm_num) hS (by norm_num)).trans ?_
+  refine (premium_le hW hpaths hσ (by norm_num) (by norm_num) hS (by norm_num)).trans ?_
   have h := Real.add_one_le_exp (-(4 / 100) * ((1 / 2 : ℝ≥0) : ℝ))
   push_cast at h ⊢
   linarith
 
 /-- **At a zero rate early exercise is worth nothing**: the two prices agree. -/
-theorem zero_rate (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+theorem zero_rate (hW : IsMeasurablePathPreBrownian W μ)
     (hpaths : ∀ ω, Continuous fun t ↦ W t ω) (hσ : 0 < σ) (hK : 0 < K) (hS : 0 < S₀) (hT : 0 < T) :
-    premium hW hWmeas S₀ m 0 σ K T = 0 := by
+    premium hW S₀ m 0 σ K T = 0 := by
   refine le_antisymm ?_ ?_
-  · simpa using premium_le (m := m) hW hWmeas hpaths hσ hK le_rfl hS hT
-  · rw [premium, americanPrice_eq_price_europeanPut_add_premium hWmeas hW hpaths hσ le_rfl hK le_rfl
+  · simpa using premium_le (m := m) hW hpaths hσ hK le_rfl hS hT
+  · rw [premium, americanPrice_eq_price_europeanPut_add_premium hW hpaths hσ le_rfl hK le_rfl
       hS hT]
     simp
 

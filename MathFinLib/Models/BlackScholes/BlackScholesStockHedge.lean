@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -80,59 +80,58 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilit
 
 /-- **The volatility of the discounted stock**, as a class of `Lp ℝ 2 (trimMeasureT T)`: the
 process `σ S̃_s = σ S₀ exp(−σ²s/2 + σB_s)`, the diffusion coefficient of `pathAssets S₀ 0 σ B`. -/
-noncomputable def stockVol (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t))
+noncomputable def stockVol (hB : IsMeasurablePathPreBrownian B μ)
     (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) (T : ℝ≥0) (S_0 σ : ℝ) :
-    Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)) :=
-  (memLp_two_diffusion_pathAssets hB hBmeas hBcont T S_0 0 σ).toLp _
+    Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hB.measurable)) :=
+  (memLp_two_diffusion_pathAssets hB hBcont T S_0 0 σ).toLp _
 
 /-- The class `stockVol` is the process `σ S̃` almost everywhere. -/
-theorem stockVol_ae_eq (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t))
+theorem stockVol_ae_eq (hB : IsMeasurablePathPreBrownian B μ)
     (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) (T : ℝ≥0) (S_0 σ : ℝ) :
-    stockVol hB hBmeas hBcont T S_0 σ =ᵐ[trimMeasureT (μ := μ) T (natFiltration hBmeas)]
+    stockVol hB hBcont T S_0 σ =ᵐ[trimMeasureT (μ := μ) T (natFiltration hB.measurable)]
       Function.uncurry fun (s : ℝ≥0) ω ↦ σ * pathAssets S_0 0 σ B () s ω :=
   MemLp.coeFn_toLp _
 
 /-- **The volatility of the discounted stock is nonzero** almost everywhere, for a positive spot
 and a nonzero volatility `σ`: it is `σ S̃` with `S̃ > 0`. -/
-theorem stockVol_ne_zero (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t))
+theorem stockVol_ne_zero (hB : IsMeasurablePathPreBrownian B μ)
     (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) (T : ℝ≥0) {S_0 σ : ℝ} (hS₀ : 0 < S_0)
     (hσ : σ ≠ 0) :
-    ∀ᵐ z ∂(trimMeasureT (μ := μ) T (natFiltration hBmeas)),
-      (stockVol hB hBmeas hBcont T S_0 σ : ℝ≥0 × Ω → ℝ) z ≠ 0 := by
-  filter_upwards [stockVol_ae_eq hB hBmeas hBcont T S_0 σ] with z hz
+    ∀ᵐ z ∂(trimMeasureT (μ := μ) T (natFiltration hB.measurable)),
+      (stockVol hB hBcont T S_0 σ : ℝ≥0 × Ω → ℝ) z ≠ 0 := by
+  filter_upwards [stockVol_ae_eq hB hBcont T S_0 σ] with z hz
   rw [hz]
   exact mul_ne_zero hσ (mul_pos hS₀ (Real.exp_pos _)).ne'
 
 /-- **The price with the volatility `σ S̃` is the discounted stock** `S̃`, at every date up to `T`,
 almost surely. -/
-theorem pricePath_stockVol_ae_eq (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t))
+theorem pricePath_stockVol_ae_eq (hB : IsMeasurablePathPreBrownian B μ)
     (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) (T : ℝ≥0) (S_0 σ : ℝ) {t : ℝ≥0}
     (ht : t ≤ T) :
-    MarketCompletenessInPrice.pricePath (hB.isFilteredPreBrownian hBmeas) T S_0
-      (stockVol hB hBmeas hBcont T S_0 σ) t
+    MarketCompletenessInPrice.pricePath hB.isFilteredPreBrownian_natural T S_0
+      (stockVol hB hBcont T S_0 σ) t
       =ᵐ[μ] pathAssets S_0 0 σ B () t := by
-  have hF := hB.isFilteredPreBrownian hBmeas
+  have hF := hB.isFilteredPreBrownian_natural
   have h := HasItoDifferential.ae_eq_add_itoProcessCLM hF hBcont
     (((hasItoDifferential_pathAssets hF hBcont T S_0 0 σ).nullAugmentation fun _ ↦ hBcont).congr
       (ae_of_all _ fun _ _ _ ↦ rfl) (ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ zero_mul _)
       fun _ ↦ ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl)
-    (measurable_pathAssets_natFiltration hBmeas S_0 0 σ () 0)
-    (memLp_two_diffusion_pathAssets hB hBmeas hBcont T S_0 0 σ) ht
+    (measurable_pathAssets_natFiltration hB.measurable S_0 0 σ () 0)
+    (memLp_two_diffusion_pathAssets hB hBcont T S_0 0 σ) ht
   filter_upwards [h, hB.eval_zero_ae_eq_zero] with ω h1 h2
   have h3 : pathAssets S_0 0 σ B () 0 ω = S_0 := by simp [pathAssets, h2]
   rw [h1, h3]
   rfl
 
 /-- The same with the stock and the discount written out. -/
-theorem pricePath_stockVol_ae_eq_discounted (hB : IsPreBrownianReal B μ)
-    (hBmeas : ∀ t, Measurable (B t))
+theorem pricePath_stockVol_ae_eq_discounted (hB : IsMeasurablePathPreBrownian B μ)
     (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) (T : ℝ≥0) (S_0 r σ : ℝ) {t : ℝ≥0}
     (ht : t ≤ T) :
-    MarketCompletenessInPrice.pricePath (hB.isFilteredPreBrownian hBmeas) T S_0
-      (stockVol hB hBmeas hBcont T S_0 σ) t
+    MarketCompletenessInPrice.pricePath hB.isFilteredPreBrownian_natural T S_0
+      (stockVol hB hBcont T S_0 σ) t
       =ᵐ[μ] fun ω ↦ Real.exp (-r * t) * pathAssets S_0 r σ B () t ω := by
   simpa only [exp_neg_mul_pathAssets, sub_self] using
-    pricePath_stockVol_ae_eq hB hBmeas hBcont T S_0 σ ht
+    pricePath_stockVol_ae_eq hB hBcont T S_0 σ ht
 
 /-! ### The hedge in the stock -/
 
@@ -149,54 +148,54 @@ square-integrable. Then
 So the contract's value is the initial cost of replicating it in the stock. The wealth is in
 discounted units, and this statement does not identify `ψ` (for the call it is the delta,
 `europeanCall_hedge_in_stock_eq_delta`). -/
-theorem exists_unique_hedge_in_stock (hB : IsPreBrownianReal B μ)
-    (hBmeas : ∀ t, Measurable (B t)) (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) (T : ℝ≥0)
-    {S_0 r σ : ℝ} (hS₀ : 0 < S_0) (hσ : σ ≠ 0) {c : Contract Unit} (hc : c.FixedDated)
-    (hobs : ∀ p ∈ c.obsList, p.2 ≤ T) (hdates : ∀ t ∈ c.dates, t ≤ T)
+theorem exists_unique_hedge_in_stock (hB : IsMeasurablePathPreBrownian B μ)
+    (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) (T : ℝ≥0) {S_0 r σ : ℝ} (hS₀ : 0 < S_0)
+    (hσ : σ ≠ 0) {c : Contract Unit} (hc : c.FixedDated) (hobs : ∀ p ∈ c.obsList, p.2 ≤ T)
+    (hdates : ∀ t ∈ c.dates, t ≤ T)
     (hL2 : MemLp (fun ω ↦ c.pathPV (fun u ↦ Real.exp (-r * u))
       (scenarioAt (pathAssets S_0 r σ B) ω)) 2 μ) :
     (∀ t : ℝ≥0, t ≤ T →
-      MarketCompletenessInPrice.pricePath (hB.isFilteredPreBrownian hBmeas) T S_0
-        (stockVol hB hBmeas hBcont T S_0 σ) t
+      MarketCompletenessInPrice.pricePath hB.isFilteredPreBrownian_natural T S_0
+        (stockVol hB hBcont T S_0 σ) t
         =ᵐ[μ] fun ω ↦ Real.exp (-r * t) * pathAssets S_0 r σ B () t ω) ∧
-    ∃! ψ : Lp ℝ 2 (bracketMeasure (μ := μ) T (stockVol hB hBmeas hBcont T S_0 σ)),
+    ∃! ψ : Lp ℝ 2 (bracketMeasure (μ := μ) T (stockVol hB hBcont T S_0 σ)),
       (fun ω ↦ c.pathPV (fun u ↦ Real.exp (-r * u)) (scenarioAt (pathAssets S_0 r σ B) ω))
         =ᵐ[μ] fun ω ↦ c.value μ (fun u _ ↦ Real.exp (-r * u)) (pathAssets S_0 r σ B)
-          + (itoIntegralAgainstCLM (hB.isFilteredPreBrownian hBmeas) T
-            (stockVol hB hBmeas hBcont T S_0 σ) ψ :
+          + (itoIntegralAgainstCLM hB.isFilteredPreBrownian_natural T
+            (stockVol hB hBcont T S_0 σ) ψ :
               Ω → ℝ) ω := by
-  refine ⟨fun _ ht ↦ pricePath_stockVol_ae_eq_discounted hB hBmeas hBcont T S_0 r σ ht, ?_⟩
-  exact Contract.exists_unique_hedge_in_price hB hBmeas hBcont T
-    (stockVol hB hBmeas hBcont T S_0 σ) (stockVol_ne_zero hB hBmeas hBcont T hS₀ hσ) hc
+  refine ⟨fun _ ht ↦ pricePath_stockVol_ae_eq_discounted hB hBcont T S_0 r σ ht, ?_⟩
+  exact Contract.exists_unique_hedge_in_price hB hBcont T
+    (stockVol hB hBcont T S_0 σ) (stockVol_ne_zero hB hBcont T hS₀ hσ) hc
     (D := fun u _ ↦ Real.exp (-r * u)) (X := pathAssets S_0 r σ B) (fun _ ↦ measurable_const)
-    (measurable_pathAssets_natFiltration hBmeas S_0 r σ) hobs hdates hL2
+    (measurable_pathAssets_natFiltration hB.measurable S_0 r σ) hobs hdates hL2
 
 /-- **The Black–Scholes call is replicated by a unique holding in the stock, at the Black–Scholes
 price.** The discounted payoff of `europeanCall K T` on the stock is `bsCallPrice K r σ S₀ T + ∫₀ᵀ ψ
 dS̃`
 almost surely for a unique holding `ψ` in the price `S₀ + (stockVol●B)`, which is the discounted
 stock at every `t ≤ T`. That `ψ` is the delta `Φ(d₁)` is `europeanCall_hedge_in_stock_eq_delta`. -/
-theorem europeanCall_hedge_in_stock (hB : IsPreBrownianReal B μ)
-    (hBmeas : ∀ t, Measurable (B t)) (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) {T : ℝ≥0}
-    (hT : 0 < (T : ℝ)) {S_0 K r σ : ℝ} (hS₀ : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) :
+theorem europeanCall_hedge_in_stock (hB : IsMeasurablePathPreBrownian B μ)
+    (hBcont : ∀ ω, Continuous fun s : ℝ≥0 ↦ B s ω) {T : ℝ≥0} (hT : 0 < (T : ℝ)) {S_0 K r σ : ℝ}
+    (hS₀ : 0 < S_0) (hK : 0 < K) (hσ : 0 < σ) :
     (∀ t : ℝ≥0, t ≤ T →
-      MarketCompletenessInPrice.pricePath (hB.isFilteredPreBrownian hBmeas) T S_0
-        (stockVol hB hBmeas hBcont T S_0 σ) t
+      MarketCompletenessInPrice.pricePath hB.isFilteredPreBrownian_natural T S_0
+        (stockVol hB hBcont T S_0 σ) t
         =ᵐ[μ] fun ω ↦ Real.exp (-r * t) * pathAssets S_0 r σ B () t ω) ∧
-    ∃! ψ : Lp ℝ 2 (bracketMeasure (μ := μ) T (stockVol hB hBmeas hBcont T S_0 σ)),
+    ∃! ψ : Lp ℝ 2 (bracketMeasure (μ := μ) T (stockVol hB hBcont T S_0 σ)),
       (fun ω ↦ (europeanCall K T).pathPV (fun u ↦ Real.exp (-r * u))
           (scenarioAt (pathAssets S_0 r σ B) ω)) =ᵐ[μ]
         fun ω ↦ bsCallPrice K r σ S_0 T
-          + (itoIntegralAgainstCLM (hB.isFilteredPreBrownian hBmeas) T
-            (stockVol hB hBmeas hBcont T S_0 σ) ψ :
+          + (itoIntegralAgainstCLM hB.isFilteredPreBrownian_natural T
+            (stockVol hB hBcont T S_0 σ) ψ :
               Ω → ℝ) ω := by
   have hfix : (europeanCall K T).FixedDated := by simp [europeanCall, Contract.FixedDated]
   have hobs : ∀ p ∈ (europeanCall K T).obsList, p.2 ≤ T := by
     simp [europeanCall, europeanCallPayoff, Contract.obsList, Payoff.obsList]
   have hdates : ∀ t ∈ (europeanCall K T).dates, t ≤ T := by
     simp [europeanCall, Contract.dates]
-  obtain ⟨h1, h2⟩ := exists_unique_hedge_in_stock hB hBmeas hBcont T hS₀ hσ.ne' hfix hobs hdates
-    (memLp_two_europeanCall_pathPV hB hBmeas hT hS₀ hK hσ)
-  exact ⟨h1, by rwa [value_europeanCall_pathAssets hB hT] at h2⟩
+  obtain ⟨h1, h2⟩ := exists_unique_hedge_in_stock hB hBcont T hS₀ hσ.ne' hfix hobs hdates
+    (memLp_two_europeanCall_pathPV hB hT hS₀ hK hσ)
+  exact ⟨h1, by rwa [value_europeanCall_pathAssets hB.toIsPreBrownianReal hT] at h2⟩
 
 end MathFinLib.Contracts.BlackScholes

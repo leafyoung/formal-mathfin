@@ -90,11 +90,10 @@ theorem potentialFutureExposure_gaussian {Z : Ω₁ → ℝ}
     (hα : α ∈ Ioo 0 1) :
     potentialFutureExposure (fun s ω ↦ m + σ * √s * Z ω) ν s α
       = max (gaussianVaR m (σ * √s) (PhiInv α)) 0 := by
-  have hL : HasLaw (fun ω ↦ m + σ * √s * Z ω)
-      (gaussianReal m (NNReal.mk ((σ * √s) ^ 2) (sq_nonneg _))) ν := by
-    simpa using gaussianReal_const_add (gaussianReal_const_mul hZ (σ * √s)) m
-  rw [potentialFutureExposure_of_hasLaw_gaussianReal (V := fun s ω ↦ m + σ * √s * Z ω) hL hα,
-    NNReal.coe_mk, Real.sqrt_sq (by positivity)]
+  rw [potentialFutureExposure_of_hasLaw_gaussianReal (V := fun s ω ↦ m + σ * √s * Z ω)
+    (hasLaw_const_add_mul_of_stdNormal hZ m (σ * √s)) hα]
+  change max (gaussianVaR m √((σ * √s) ^ 2) (PhiInv α)) 0 = _
+  rw [Real.sqrt_sq (by positivity)]
 
 /-- **Netting reduces exposure**: `E[(∑ᵢ Vᵢ)⁺] ≤ ∑ᵢ E[Vᵢ⁺]` for a finite family of integrable
 real-valued exposures on a common measure. Proved via pointwise subadditivity of `max (·) 0`

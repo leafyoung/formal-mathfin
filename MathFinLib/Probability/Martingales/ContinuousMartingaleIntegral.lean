@@ -195,20 +195,16 @@ theorem isFiniteMeasure_doleans_of_memLp [IsFiniteMeasure P] (hL2 : ∀ t, MemLp
 theorem norm_simpleTerminal (V : TBoundedSP T 𝓕)
     [IsFiniteMeasure (hA.doleans T P)] :
     ‖simpleTerminal hL2 T V‖ = ‖simpleAssemblyOfMeasure T 𝓕 (hA.doleans T P) V‖ := by
-  have h (ρ : Type _) [MeasurableSpace ρ] (μ : Measure ρ) (f : Lp ℝ 2 μ) :
-      ‖f‖ ^ 2 = ∫ x, (f x) ^ 2 ∂μ := by
-    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-    exact integral_congr_ae (.of_forall fun x ↦ by simp [sq])
   have h2 : ‖simpleAssemblyOfMeasure T 𝓕 (hA.doleans T P) V‖ ^ 2
       = ∫ z, (V.val z.1 z.2) ^ 2 ∂hA.doleans T P := by
-    rw [@h (ℝ≥0 × Ω) 𝓕.predictable]
+    rw [lp_two_norm_sq]
     exact integral_congr_ae ((coeFn_simpleAssemblyOfMeasure T 𝓕 _ V).mono fun z hz ↦ by
       change _ ^ 2 = _ ^ 2
       rw [hz]
       rfl)
   have h1 : ‖simpleTerminal hL2 T V‖ ^ 2
       = ∫ ω, (SimpleProcess.integral (ContinuousLinearMap.mul ℝ ℝ) V.val M T ω) ^ 2 ∂P := by
-    rw [h]
+    rw [lp_two_norm_sq]
     exact integral_congr_ae ((memLp_simpleInt hL2 V.val T).coeFn_toLp.mono fun ω hω ↦ by
       change ((memLp_simpleInt hL2 V.val T).toLp _ ω) ^ 2 = _
       rw [hω])
@@ -280,12 +276,11 @@ theorem exists_integralProcess (H : Lp ℝ 2 (hA.doleans T P)) :
         = simpleTerminal hL2 T (V n) - simpleTerminal hL2 T (V m) := map_sub _ _ _
     have h1 : ∫ ω, (X n T ω - X m T ω) ^ 2 ∂P
         = ‖simpleTerminal hL2 T (V n - V m)‖ ^ 2 := by
-      rw [← real_inner_self_eq_norm_sq, L2.inner_def, hd]
+      rw [lp_two_norm_sq, hd]
       refine integral_congr_ae ?_
       filter_upwards [hXT n, hXT m, Lp.coeFn_sub (simpleTerminal hL2 T (V n))
         (simpleTerminal hL2 T (V m))] with ω h1 h2 h3
       rw [h3, Pi.sub_apply, h1, h2]
-      simp [sq]
     rw [h1, hA.norm_simpleTerminal hM hL2 T, hβ, map_sub]
     refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
     refine (norm_sub_le_norm_sub_add_norm_sub _ H _).trans ?_

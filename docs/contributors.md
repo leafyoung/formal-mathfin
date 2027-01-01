@@ -125,5 +125,9 @@ the [bibliography](references.bib) credits the mathematical sources.
   Lean proofs of uniqueness for the Zakai equation with a singular control, of one Snell envelope
   for a nondominated family of laws, and of Schrödinger potentials for the joint calibration to SPX
   and VIX (the first public written accounts of these three are Zhouding Liu's).
+- [Félix Alfonso Camacho Moya](https://github.com/SymmetricSymplectic) proved the predictable
+  Novikov density identity and its application to a binary payoff with AI assistance.
+- [Amadeo Rodríguez Ribas](https://github.com/amadeorr5): the Sundt–Jewell characterization of the
+  `(a, b, 0)` class of claim counts.
 
 Each module's header names its authors.

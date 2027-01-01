@@ -6,6 +6,7 @@ Authors: Yang Ye
 module
 
 public import MathFinLib.Choice.Performance.DownsideMetrics
+public import MathFinLib.Pricing.Market
 
 /-!
 # Relative drawdown is scale invariant
@@ -34,6 +35,10 @@ is positive.
 
 * `relativeDrawdown_const_mul`: for `c > 0`, the relative drawdown of `c E` equals that of `E`.
 * `maxRelativeDrawdown_const_mul`: hence so does the maximum relative drawdown up to any time.
+* `relativeDrawdown_eq_sub_div`: when the running peak is positive, the relative drawdown is
+  the absolute peak-to-current loss divided by that peak.
+* `Market.maxRelativeDrawdown_cash_add_le`: in cash-account units, a nonnegative cash sleeve
+  cannot increase the maximum relative drawdown of a positive-sized equity position.
 * `partialSups_mul_relativeDrawdown_le_maximumDrawdown`: on a finite path the two notions are
   tied: the relative drawdown at `t`, scaled back up by the running peak `partialSups E t`, is
   at most `maximumDrawdown E`.
@@ -75,6 +80,52 @@ theorem relativeDrawdown_const_mul {c : ℝ} (hc : 0 < c) (E : ι → ℝ) :
 theorem maxRelativeDrawdown_const_mul {c : ℝ} (hc : 0 < c) (E : ι → ℝ) :
     maxRelativeDrawdown (fun s ↦ c * E s) = maxRelativeDrawdown E :=
   congrArg (fun f t ↦ partialSups f t) (relativeDrawdown_const_mul hc E)
+
+/-- At a positive running peak, the absolute peak-to-current decline divided by that peak
+is exactly the relative drawdown. -/
+theorem relativeDrawdown_eq_sub_div (E : ι → ℝ) (t : ι) (h : 0 < partialSups E t) :
+    relativeDrawdown E t = (partialSups E t - E t) / partialSups E t := by
+  rw [relativeDrawdown, sub_div, div_self h.ne']
+
+private theorem relativeDrawdown_const_add_le (E : ι → ℝ) (t : ι) {x : ℝ}
+    (hx : 0 ≤ x) (hp : 0 < partialSups E t) :
+    relativeDrawdown (fun s ↦ x + E s) t ≤ relativeDrawdown E t := by
+  have hpeak : partialSups (fun s ↦ x + E s) t = x + partialSups E t :=
+    map_partialSups (OrderIso.addLeft x) E t
+  have hpos : 0 < partialSups (fun s ↦ x + E s) t := by
+    rw [hpeak]
+    exact add_pos_of_nonneg_of_pos hx hp
+  rw [relativeDrawdown_eq_sub_div _ _ hpos, relativeDrawdown_eq_sub_div _ _ hp, hpeak,
+    add_sub_add_left_eq_sub]
+  exact div_le_div_of_nonneg_left (sub_nonneg.mpr (le_partialSups E t)) hp
+    (le_add_of_nonneg_left hx)
+
+open scoped NNReal in
+/-- Hold `x ≥ 0` units of the cash numéraire and `c > 0` shares of one traded asset.
+For a fixed scenario and ordered sampling dates, the maximum relative drawdown of this
+account, measured in units of the cash numéraire, cannot exceed that of the asset alone
+in the same units. The running peaks of the sampled asset in cash units must be positive. -/
+theorem Market.maxRelativeDrawdown_cash_add_le {κ Ω : Type*} {mΩ : MeasurableSpace Ω}
+    (M : Market κ Ω) (i : κ) (date : ι →o ℝ≥0) (ω : Ω) (t : ι)
+    {x c : ℝ} (hx : 0 ≤ x) (hc : 0 < c)
+    (hpeak : ∀ s ≤ t, 0 < partialSups (fun k ↦ M.deflated i (date k) ω) s) :
+    maxRelativeDrawdown (fun k ↦ (x * M.numeraire (date k) ω + c * M.asset i (date k) ω) /
+      M.numeraire (date k) ω) t ≤ maxRelativeDrawdown (fun k ↦ M.deflated i (date k) ω) t := by
+  let E : ι → ℝ := fun k ↦ M.deflated i (date k) ω
+  have hwealth : (fun k ↦ (x * M.numeraire (date k) ω + c * M.asset i (date k) ω) /
+      M.numeraire (date k) ω) = fun k ↦ x + c * E k := by
+    funext k
+    simp only [E, Market.deflated, add_div, mul_div_assoc,
+      div_self (M.numeraire_pos (date k) ω).ne', mul_one]
+  change _ ≤ maxRelativeDrawdown E t
+  rw [hwealth, ← maxRelativeDrawdown_const_mul hc E]
+  apply partialSups_le_iff.mpr
+  intro s hs
+  have hp : 0 < partialSups (fun k ↦ c * E k) s := by
+    rw [partialSups_const_mul₀ hc]
+    exact mul_pos hc (hpeak s hs)
+  exact (relativeDrawdown_const_add_le (fun k ↦ c * E k) s hx hp).trans
+    (le_partialSups_of_le _ hs)
 
 /-- **Relative drawdown, rescaled by the running peak, is bounded by the absolute maximum
 drawdown**: for a nonzero running peak, `(max_{s ≤ t} E s) · relativeDrawdown E t` is the

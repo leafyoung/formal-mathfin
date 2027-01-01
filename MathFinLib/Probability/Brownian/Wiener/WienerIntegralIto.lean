@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho, axknxla
+Authors: Raphael Coelho, axknxla, Yang Ye
 -/
 module
 
@@ -19,7 +19,7 @@ predictable `L²` space `Lp ℝ 2 (trimMeasureT T)`) are built by the same `exte
 construction. This file identifies them: embedding `f ∈ L²((0, T])` as the deterministic process
 `(s, ω) ↦ f s` (`detEmbed`, an isometry), the Wiener integral is the Itô integral of that process,
 
-  `wienerIntegralLp B hB T = itoIntegralCLM _ T ∘ detEmbed T hBmeas`.
+  `wienerIntegralLp B hB.toIsPreBrownianReal T = itoIntegralCLM _ T ∘ detEmbed T hB.measurable`.
 
 ## Main definitions
 
@@ -36,8 +36,8 @@ construction. This file identifies them: embedding `f ∈ L²((0, T])` as the de
 
 ## Scope
 
-The bridge needs the measurability hypothesis `hBmeas : ∀ t, Measurable (B t)`, because the Itô side
-is defined through the natural filtration of `B`; the Wiener integral does not. It only identifies
+The bridge takes `IsMeasurablePathPreBrownian`, because the Itô side is defined through the natural
+filtration of `B` and needs every `B t` measurable; the Wiener integral does not. It only identifies
 the two continuous linear maps on `L²((0, T])`. It does not reprove the Wiener isometry, linearity
 or Gaussian law, which stay where they are.
 
@@ -81,6 +81,14 @@ lemma measurePreserving_coe_timeMeasureHorizon (T : ℝ≥0) :
     exact ⟨hy, by exact_mod_cast h0, by exact_mod_cast hT⟩
   · rintro ⟨hx, h0, hT⟩
     exact ⟨⟨x, h0.le⟩, ⟨hx, by exact_mod_cast h0, by exact_mod_cast hT⟩, rfl⟩
+
+/-- A function of a real variable is integrable on `(0, T]` exactly when, read on `ℝ≥0`, it is
+integrable there for the time measure. -/
+lemma integrableOn_timeMeasure_coe_iff {g : ℝ → ℝ} {T : ℝ≥0} :
+    IntegrableOn (fun s : ℝ≥0 ↦ g s) (Set.Ioc 0 T) ItoIntegralL2.timeMeasure
+      ↔ IntegrableOn g (Set.Ioc 0 (T : ℝ)) :=
+  (measurePreserving_coe_timeMeasureHorizon T).integrable_comp_emb
+    ItoIntegralL2.measurableEmbedding_nnrealCoe
 
 /-- The time coordinate `ℝ≥0 × Ω → ℝ≥0` is measurable for the predictable σ-algebra. -/
 lemma measurable_fst_predictable (𝓕 : Filtration ℝ≥0 mΩ) :
@@ -175,14 +183,13 @@ lemma detEmbed_stepIndicatorLp (T : ℝ≥0) (hBmeas : ∀ t, Measurable (B t)) 
 
 open WienerIntegralL2 in
 /-- The elementary Itô integral of `𝟙_{(lo, hi] × Ω}` is the Brownian increment `B_hi − B_lo`. -/
-lemma itoSimpleLp_iocSPHorizon (hB : IsPreBrownianReal B μ) (T : ℝ≥0)
-    (hBmeas : ∀ t, Measurable (B t))
+lemma itoSimpleLp_iocSPHorizon (hB : IsMeasurablePathPreBrownian B μ) (T : ℝ≥0)
     (i : StepIndex T) :
-    FilteredIto.itoSimpleLp (hB.isFilteredPreBrownian hBmeas)
-      (iocSPT (natFiltration hBmeas) i.2.1 i.2.2 (F := Set.univ) MeasurableSet.univ).val =
-        wienerIncrementLp B hB i :=
+    FilteredIto.itoSimpleLp hB.isFilteredPreBrownian_natural
+      (iocSPT (natFiltration hB.measurable) i.2.1 i.2.2 (F := Set.univ) MeasurableSet.univ).val =
+        wienerIncrementLp B hB.toIsPreBrownianReal i :=
   MemLp.toLp_congr _ _ (Filter.Eventually.of_forall fun ω ↦
-    (congrFun (FilteredIto.itoSimple_iocSPT (natFiltration hBmeas) i.2.1 i.2.2
+    (congrFun (FilteredIto.itoSimple_iocSPT (natFiltration hB.measurable) i.2.1 i.2.2
       (F := Set.univ) MeasurableSet.univ) ω).trans (by rw [Set.indicator_univ]))
 
 open WienerIntegralL2 in
@@ -190,24 +197,23 @@ open WienerIntegralL2 in
 the two continuous linear maps agree: `wienerIntegralLp = itoIntegralCLM _ T ∘ detEmbed`. Both are
 continuous, they agree on step indicators (each sends `𝟙_{(s, t]}` to `B_t − B_s`), and step
 indicators are dense. -/
-theorem wienerIntegralLp_eq_itoIntegralCLM (hB : IsPreBrownianReal B μ) (T : ℝ≥0)
-    (hBmeas : ∀ t, Measurable (B t)) :
-    wienerIntegralLp B hB T =
-      (itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T).comp
-          (detEmbed (μ := μ) T hBmeas).toContinuousLinearMap := by
-  have key (i : StepIndex T) : wienerIntegralLp B hB T (stepIndicatorLp T i) =
-      itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T
-          (detEmbed (μ := μ) T hBmeas (stepIndicatorLp T i)) := by
+theorem wienerIntegralLp_eq_itoIntegralCLM (hB : IsMeasurablePathPreBrownian B μ) (T : ℝ≥0) :
+    wienerIntegralLp B hB.toIsPreBrownianReal T =
+      (itoIntegralCLM hB.isFilteredPreBrownian_natural T).comp
+          (detEmbed (μ := μ) T hB.measurable).toContinuousLinearMap := by
+  have key (i : StepIndex T) : wienerIntegralLp B hB.toIsPreBrownianReal T (stepIndicatorLp T i) =
+      itoIntegralCLM hB.isFilteredPreBrownian_natural T
+          (detEmbed (μ := μ) T hB.measurable (stepIndicatorLp T i)) := by
     rw [wienerIntegralLp_stepIndicator, detEmbed_stepIndicatorLp]
-    erw [FilteredIto.itoIntegralCLM_simpleAssembly, itoSimpleLp_iocSPHorizon]
+    erw [FilteredIto.itoIntegralCLM_simpleAssembly, itoSimpleLp_iocSPHorizon hB T i]
   refine DFunLike.coe_injective <| (stepAssembly_denseRange T).equalizer
-    (wienerIntegralLp B hB T).continuous
-    ((itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T).comp
-      (detEmbed (μ := μ) T hBmeas).toContinuousLinearMap).continuous ?_
+    (wienerIntegralLp B hB.toIsPreBrownianReal T).continuous
+    ((itoIntegralCLM hB.isFilteredPreBrownian_natural T).comp
+      (detEmbed (μ := μ) T hB.measurable).toContinuousLinearMap).continuous ?_
   refine congrArg DFunLike.coe (Finsupp.lhom_ext
-    (φ := (wienerIntegralLp B hB T).toLinearMap ∘ₗ stepAssembly T)
-    (ψ := ((itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T).comp
-      (detEmbed (μ := μ) T hBmeas).toContinuousLinearMap).toLinearMap ∘ₗ stepAssembly T)
+    (φ := (wienerIntegralLp B hB.toIsPreBrownianReal T).toLinearMap ∘ₗ stepAssembly T)
+    (ψ := ((itoIntegralCLM hB.isFilteredPreBrownian_natural T).comp
+      (detEmbed (μ := μ) T hB.measurable).toContinuousLinearMap).toLinearMap ∘ₗ stepAssembly T)
     fun i a ↦ ?_)
   simp only [LinearMap.comp_apply, stepAssembly, Finsupp.linearCombination_single,
     ContinuousLinearMap.coe_coe, map_smul, key]

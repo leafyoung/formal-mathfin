@@ -370,8 +370,7 @@ omit hW in
 /-- The isometry, for two values: `E[W g W h] = ⟪g, h⟫`. -/
 theorem integral_mul_eq (W : 𝓗 →ₗᵢ[ℝ] Lp ℝ 2 P) (g h : 𝓗) :
     ∫ ω, W g ω * W h ω ∂P = ⟪g, h⟫_ℝ := by
-  rw [← W.inner_map_map, L2.inner_def]
-  exact integral_congr_ae (ae_of_all _ fun ω ↦ by simp [mul_comm])
+  rw [← W.inner_map_map, inner_eq_integral_mul]
 
 /-- The covariance of two values. -/
 theorem covariance_eq (g h : 𝓗) : cov[W g, W h; P] = ⟪g, h⟫_ℝ := by

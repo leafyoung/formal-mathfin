@@ -8,6 +8,8 @@ module
 public import MathFinLib.Probability.Analysis.EveryLp
 public import MathFinLib.Probability.Brownian.SDE.LipschitzSolution
 public import MathFinLib.Probability.Brownian.SDE.LpEstimate
+public import BrownianMotion.Continuity.HasBoundedInternalCoveringNumber
+public import BrownianMotion.Continuity.KolmogorovChentsov
 
 /-!
 # The solution of a Lipschitz equation as a continuous function of its start
@@ -47,6 +49,8 @@ derivative along every segment, and so `x ↦ X x ω t` is continuously differen
 
 * `exists_continuous_modification_of_lintegral_runningSup_rpow_le`: Kolmogorov's criterion for
   fields of paths.
+* `FilteredIto.exists_continuous_adapted_version`: an adapted continuous modification from
+  increment moments along nonnegative time.
 * `forall_hasLpFDerivAt_iff`: differentiability in every `Lᵖ` in terms of `IsLpNull`.
 * `HasLpFDerivAt.ae_forall_hasFDerivAt`: if the field and its derivative in `L¹` are continuous in
   the point, and the derivative has bounded first moments, then `x ↦ X x ω t` is differentiable
@@ -317,7 +321,7 @@ theorem HasLpFDerivAt.ae_forall_hasFDerivAt {V F Ω : Type*} [NormedAddCommGroup
   exact hasFDerivAt_of_forall_sub_eq_integral
     (hYj.comp (by fun_prop : Continuous fun y : V ↦ (y, t))) fun v ↦ h2 (x, v, t)
 
-/-! ### Lipschitz equations -/
+/-! ### Adapted paths and Lipschitz equations -/
 
 namespace FilteredIto
 
@@ -327,6 +331,76 @@ open MathFinLib.ItoLocalMartingale (nullsAlg nullsAlg_le exists_nullsAlg_of_ae
 variable {ι J Ω : Type*} [Fintype J] {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   [IsProbabilityMeasure μ] {ℱ : Filtration ℝ≥0 mΩ} {B : J → ℝ≥0 → Ω → ℝ}
   {hB : IsBrownianFamily B ℱ μ} {b : ℝ≥0 → (ι → ℝ) → ι → ℝ} {σ : ℝ≥0 → (ι → ℝ) → ι → J → ℝ}
+
+/-- A strongly adapted process starting at zero almost surely has a strongly adapted,
+pathwise continuous version when its increment moments have exponent greater than one
+on each finite horizon. The filtration contains the null sets at time zero. -/
+theorem exists_continuous_adapted_version [Fintype ι] (h0 : nullsAlg mΩ μ ≤ ℱ 0)
+    {U : ℝ≥0 → Ω → ι → ℝ} (hU : StronglyAdapted ℱ U) (hU0 : ∀ᵐ ω ∂μ, U 0 ω = 0) {p q : ℝ}
+    (hp : 0 < p) (hq : 1 < q) (h : ∀ N : ℕ, ∃ M : ℝ≥0, ∀ s t, s ≤ t → t ≤ (N : ℝ≥0) →
+      ∫⁻ ω, ‖U t ω - U s ω‖ₑ ^ p ∂μ ≤ M * ((t - s : ℝ≥0) : ℝ≥0∞) ^ q) :
+    ∃ Z : ℝ≥0 → Ω → ι → ℝ, StronglyAdapted ℱ Z ∧ (∀ ω, Continuous fun t ↦ Z t ω) ∧
+      ∀ t, Z t =ᵐ[μ] U t := by
+  have key (i : ι) : ∃ Z : ℝ≥0 → Ω → ℝ, StronglyAdapted ℱ Z ∧ (∀ ω, Continuous fun t ↦ Z t ω) ∧
+      (∀ ω, Z 0 ω = 0) ∧ ∀ t, Z t =ᵐ[μ] fun ω ↦ U t ω i := by
+    refine exists_continuous_version_of_forall h0 fun n ↦ ?_
+    obtain ⟨M, hM⟩ := h n
+    set V : ℝ≥0 → Ω → ℝ := fun t ω ↦ U (min t n) ω i with hV
+    have hVa : StronglyAdapted ℱ V := fun t ↦ (continuous_apply i).comp_stronglyMeasurable
+      ((hU _).mono (ℱ.mono (min_le_left _ _)))
+    have hVm (t : ℝ≥0) : Measurable (V t) := ((hVa t).mono (ℱ.le t)).measurable
+    have hinc (s t : ℝ≥0) (hst : s ≤ t) :
+        ∫⁻ ω, edist (V s ω) (V t ω) ^ p ∂μ ≤ M * edist s t ^ q := by
+      have hd : min t n - min s n ≤ t - s := by
+        rw [tsub_le_iff_right]
+        rcases le_total s n with hs | hs
+        · rw [min_eq_left hs, tsub_add_cancel_of_le hst]
+          exact min_le_left _ _
+        · rw [min_eq_right hs]
+          exact (min_le_right _ _).trans le_add_self
+      have he : edist s t = ((t - s : ℝ≥0) : ℝ≥0∞) := by
+        rw [edist_nndist, NNReal.nndist_eq, tsub_eq_zero_of_le hst, max_eq_right zero_le]
+      rw [he]
+      refine le_trans (lintegral_mono fun ω ↦ ENNReal.rpow_le_rpow ?_ hp.le)
+        ((hM _ _ (min_le_min_right _ hst) (min_le_right _ _)).trans (mul_le_mul' le_rfl
+          (ENNReal.rpow_le_rpow (ENNReal.coe_le_coe.2 hd) (zero_le_one.trans hq.le))))
+      rw [edist_comm, eDist_eq_eNorm_sub]
+      exact eNorm_le_iff_norm_le.2 (norm_le_pi_norm (U (min t n) ω - U (min s n) ω) i)
+    have hKol : IsKolmogorovProcess V μ p q M := by
+      refine .mk_of_secondCountableTopology hVm (fun s t ↦ ?_) hp (zero_lt_one.trans hq)
+      rcases le_total s t with hst | hst
+      · exact hinc s t hst
+      · simp only [edist_comm (V s _), edist_comm s t]
+        exact hinc t s hst
+    obtain ⟨Y, hYm, hYV, hYc⟩ := exists_modification_holder_iSup
+      isCoverWithBoundedCoveringNumber_Ico_nnreal (fun _ ↦ hKol.IsAEKolmogorovProcess)
+      (fun _ ↦ by finiteness) zero_lt_one (fun _ ↦ hq)
+    have hr : 0 < (q - 1) / p := div_pos (sub_pos.2 hq) hp
+    have hcont (ω : Ω) : Continuous fun t ↦ Y t ω := by
+      refine continuous_iff_continuousAt.2 fun x ↦ ?_
+      obtain ⟨W, hW, hWβ⟩ := hYc ω x ((q - 1) / p / 2).toNNReal (by simpa using half_pos hr) (by
+        rw [ciSup_const, Real.coe_toNNReal _ (half_pos hr).le]
+        exact half_lt_self hr)
+      obtain ⟨C, hC⟩ := hWβ
+      exact (hC.continuousOn (by simpa using half_pos hr)).continuousAt hW
+    have hY0 : ∀ᵐ ω ∂μ, Y 0 ω = 0 := by
+      filter_upwards [hYV 0, hU0] with ω h1 h2
+      rw [h1]
+      simp [hV, h2]
+    have hZV (t : ℝ≥0) : (fun ω ↦ Y t ω - Y 0 ω) =ᵐ[μ] V t := by
+      filter_upwards [hYV t, hY0] with ω h1 h2
+      rw [h1, h2, sub_zero]
+    refine ⟨fun t ω ↦ Y t ω - Y 0 ω, ?_, fun ω ↦ (hcont ω).sub continuous_const,
+      fun ω ↦ sub_self _, fun t ht ↦ ?_⟩
+    · exact stronglyAdapted_of_ae_eq h0 hVa (fun t ↦ (hYm t).sub (hYm 0)) hZV
+    · refine (hZV t).trans (Eventually.of_forall fun ω ↦ ?_)
+      simp only [hV, min_eq_left ht]
+  choose Z hZa hZc _ hZU using key
+  refine ⟨fun t ω i ↦ Z i t ω, fun t ↦ Measurable.stronglyMeasurable <|
+    @Measurable.of_eval _ _ _ (ℱ t) _ _ fun i ↦ (hZa i t).measurable,
+    fun ω ↦ continuous_pi fun i ↦ hZc i ω, fun t ↦ ?_⟩
+  filter_upwards [ae_all_iff.2 fun i ↦ hZU i t] with ω h
+  exact funext h
 
 /-- A random path that agrees almost surely with a solution is a solution, if the filtration
 contains the null sets at time zero and the coefficients are integrable along continuous paths. -/

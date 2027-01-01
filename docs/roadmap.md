@@ -8,10 +8,10 @@ the live backlog is the issue tracker, indexed in [`status.md`](status.md).
 
 A place to learn, use and extend mathematical finance in Lean, on Mathlib and Degenne's
 BrownianMotion and nothing else, organized as the field organizes itself
-([`organization.md`](organization.md)): one object, a price system; three questions asked of it,
-valuation, risk and choice; the model families as a second axis; probability and statistics as
-the tools. A result is worth adding when it turns a hypothesis somewhere in the library into a
-theorem, or when it connects two parts of the library that were apart.
+([`organization.md`](organization.md)): dated payoffs and trading gains at the center; valuation,
+risk and choice with distinct dual domains; the model families as a second axis; probability and
+statistics as the tools. A result is worth adding when it turns a hypothesis somewhere in the
+library into a theorem, or when it connects two parts of the library that were apart.
 
 What the library is not trying to be: the largest theorem count, or a catalogue of closed forms.
 
@@ -34,8 +34,7 @@ Every module connects to the library (`tests/test_architecture.py`):
 * A formula the library can derive is derived, not posited. A cost-of-carry forward comes from
   `forward_price_from_no_arbitrage`; a bond price comes from a pricing measure the library
   constructs.
-* A module is imported by another module or cited by a corpus entry. A result that nothing uses
-  and nothing cites is a claim nobody checks.
+* A module has a [consumer](architecture.md#module-consumers). An import alone does not count.
 * Imports follow the layers of [`architecture.md`](architecture.md), and a join lives in the module
   that consumes it.
 
@@ -59,9 +58,10 @@ The next rungs, each carried by an open issue; the blueprint's
   with jumps, with σ-martingale laws if the jumps are not locally bounded. A next step is an
   infinite horizon.
 * **Interest rates.** The Heath–Jarrow–Morton drift condition is proved for regular models with one
-  driver, and the CMS convexity adjustment in the linear terminal swap-rate model. Next are several
-  drivers, the change from the physical to a pricing measure, the equation of the short rate and the
-  Musiela parametrization ([#138](https://github.com/formal-applied-math/mathfinlib/issues/138);
+  driver, and the CMS convexity adjustment in the linear terminal swap-rate model. The
+  equation of the short rate `f(t,t)` is proved for one driver, coefficients that are absolutely
+  continuous in the maturity and a short rate with continuous paths. Next are several drivers, the
+  change from the physical to a pricing measure and the Musiela parametrization ([#138](https://github.com/formal-applied-math/mathfinlib/issues/138);
   [`hjm-program.md`](hjm-program.md#what-is-open)).
 * **Jumps.** The compound-Poisson jump-diffusion ([#305](https://github.com/formal-applied-math/mathfinlib/issues/305))
   is in the library with càdlàg paths (`exists_jumpDiffusionDrivers`), and its price solves
@@ -69,8 +69,10 @@ The next rungs, each carried by an open issue; the blueprint's
   coefficients it satisfies the Itô–Lévy formula and, for a bounded `σ`, a bounded `f'` and a bounded
   jump term, solves the martingale problem of its generator
   (`JumpDiffusionDrivers.ito_levy_formula_jumps`, `JumpDiffusionDrivers.martingale_generator`); the
-  general form covers infinitely many jumps of finite variation (`IsItoLevyProcess.ito_levy_formula`). Next is
-  the pricing PIDE ([#133](https://github.com/formal-applied-math/mathfinlib/issues/133)). The formula
+  general form covers infinitely many jumps of finite variation (`IsItoLevyProcess.ito_levy_formula`). The
+  Merton call price solves the pricing PIDE, by differentiation of its Poisson series
+  (`mertonCallPrice_satisfies_pide`). Next is the PIDE from the martingale property of the discounted price
+  ([#1582](https://github.com/formal-applied-math/mathfinlib/issues/1582)). The formula
   with compensated small jumps is open.
 * **Coherence.** The [pricing trunk](architecture.md#the-pricing-trunk) now connects each
   price in the audited inventory to the shared pricing functional. Connect corpus results to
@@ -121,8 +123,8 @@ theorem.
 * Consumption and an infinite horizon: `thm:hjb-verification-infinite-horizon` →
   `thm:merton-consumption` → `thm:davis-norman`, the first one proved.
 * Duality: `def:utility-conjugate` → `thm:abstract-utility-duality` → `thm:kramkov-schachermayer`,
-  and → `thm:robust-utility-duality`, all four proved. The same abstract theorem gives
-  `thm:transaction-cost-duality`.
+  and → `thm:robust-utility-duality`, all four proved. The same abstract theorem should give
+  `thm:transaction-cost-duality`, which is not proved yet.
 * Exponential utility: `thm:minimal-entropy-martingale-measure` → `thm:exponential-entropy-duality`
   → `thm:indifference-price-superhedging-limit`, all three proved.
 * Backward equations: `thm:bsde-lipschitz` → `thm:bsde-comparison`, and `thm:bsde-quadratic` →
@@ -288,14 +290,16 @@ bounds when the calls are known exactly. The results below say what happens arou
 * Slightly wrong call prices: on the line the bounds change little
   (`thm:martingale-transport-stability`, proved). In two or more dimensions the statement is false (Brückerhoff and Juillet, arXiv:2101.06964).
 * A slightly wrong model: a distance between laws of price paths that respects what is known at each
-  date bounds the change of the hedging error, for finitely many dates
+  date bounds the change of the hedging error of a Lipschitz claim with bounded holdings, for
+  finitely many dates
   (`thm:adapted-wasserstein-hedging`, proved). It adds up the differences of the prices, so the bound
   gets worse with more trading dates. The version that compares martingale
   parts by their quadratic variation holds in continuous time
   (`thm:adapted-wasserstein-semimartingale`, proved).
 * Costs that depend on the conditional law of the next price: existence and duality are proved
-  (`thm:weak-transport-duality`). They give the martingale with given laws at two dates
-  that has the greatest mean exposure `E ∫ σ dt` to a Brownian motion
+  (`thm:weak-transport-duality`). For two laws with second moments that
+  are in convex order and irreducible on an interval, they give the martingale with these laws at
+  two dates that has the greatest mean exposure `E ∫ σ dt` to a Brownian motion
   (`thm:bass-martingale`, proved).
 
 ## What stays out

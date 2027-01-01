@@ -69,6 +69,7 @@ names = [
   "MathFinLib.escrowedCallValue", "MathFinLib.discountedTreeValue",
   "MathFinLib.Contracts.twoFactorBondPrice", "MathFinLib.TenorGrid.price",
   "MathFinLib.currencySwapValue", "MathFinLib.Contracts.bermudanValue",
+  "MathFinLib.Market.cashflowExerciseValueOf",
   "MathFinLib.Contracts.callableValue",
   "MathFinLib.BlackScholes.AmericanPut.Stopping.canonicalDiscountedPrice",
   "MathFinLib.BlackScholes.AmericanPut.Stopping.canonicalPerpetualPrice",
@@ -89,6 +90,7 @@ asset_dynamics = [
   "MathFinLib.bsLogPrice",
   "MathFinLib.poissonLogPrice",
   "MathFinLib.gbmValue",
+  "MathFinLib.DCF.ContinuousTCF.gbmValue",
   "MathFinLib.jumpDiffusionPrice",
   "MathFinLib.storageSpotPrice",
   "MathFinLib.rollPriceChange",
@@ -96,6 +98,7 @@ asset_dynamics = [
   "MathFinLib.MarketCompletenessInPrice.pricePathCondExp",
   "MathFinLib.PricePathDrift.pricePathDrift",
   "MathFinLib.vectorPrice",
+  "MathFinLib.GJRGarch.price", "MathFinLib.GJRGarch.discountedPrice",
 ]
 # Observed or strategic quotes, pool exchange rates and input vectors.
 quotes = [
@@ -113,16 +116,19 @@ quotes = [
   "MathFinLib.quoteConstA",
   "MathFinLib.quoteConstB",
 ]
-# Marked holdings or accumulated trading gains at a supplied asset price.
+# Holdings or accumulated trading gains at supplied asset prices, before valuation.
 holdings = [
   "MathFinLib.ContinuousMarket.portfolioValue",
   "MathFinLib.Market.priceGain",
   "MathFinLib.DeFi.cpPoolValue",
   "MathFinLib.DeFi.v3PositionValue",
+  "MathFinLib.SpxVix.quoteCertificateDelta",
+  "MathFinLib.SpxVix.quoteCertificateGamma",
 ]
-# Discounted reward at exercise before optimizing or taking expectations.
+# Realized rewards or portfolio payoffs before optimizing or taking expectations.
 payoff = [
   "MathFinLib.Market.exerciseValue",
+  "MathFinLib.SpxVix.quoteCertificatePayoff",
 ]
 # Insurance loading rules on supplied moments. Expected-value scaling is also checked below.
 loading = [
@@ -141,11 +147,12 @@ game_values = [
   "MathFinLib.dynkinValue",
   "MathFinLib.dynkinValueAux",
 ]
-# Conditional values of a stopping problem over a family of laws, from which its Snell envelope is built.
+# Conditional values of stopping problems for given rewards and laws, before market valuation.
 conditional_values = [
   "MathFinLib.ConditionalLaws.condValue",
   "MathFinLib.ConditionalLaws.realValue",
   "MathFinLib.ConditionalLaws.rightValue",
+  "MathFinLib.refractionValue",
 ]
 # Comparison functions, transforms and numerical recursions, without a claim of exact valuation.
 exercise_analysis = [
@@ -167,6 +174,7 @@ control_values = [
   "MathFinLib.MertonPortfolio.value", "MathFinLib.MertonPortfolio.derivValue",
   "MathFinLib.MertonPortfolio.timeDerivValue", "MathFinLib.MertonPortfolio.secondDerivValue",
   "MathFinLib.primalUtilityValue", "MathFinLib.dualUtilityValue", "MathFinLib.gainUtilityValue",
+  "MathFinLib.randomPrimalUtilityValue", "MathFinLib.randomDualUtilityValue",
   "MathFinLib.robustUtilityValue", "MathFinLib.robustDualValue", "MathFinLib.robustGainUtilityValue",
 ]
 # Values read from a process and values formed by local quadratic hedge regression.
@@ -192,10 +200,14 @@ sensitivities = [
   "MathFinLib.fxPremiumIncludedDelta",
 ]
 
+# Fixed terms specified in the contract, not prices computed by valuation.
+contract_terms = [
+  "MathFinLib.Contracts.MinimumOfftake.unitPrice",
+]
 # Premium cash flows and their accrued balance before valuation.
 premium_flows = [
   "MathFinLib.Contracts.cdsPremiumAccount", "MathFinLib.Contracts.cdsPremiumLeg",
-  "MathFinLib.Contracts.cdsPremiumLegAccrual",
+  "MathFinLib.Contracts.cdsPremiumLegAccrual", "MathFinLib.Contracts.creditPremiumAmount",
 ]
 # Coefficients in the DCF sum and the market maker's quadratic objective.
 coefficients = [

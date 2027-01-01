@@ -1,207 +1,139 @@
 name: ledger sweep
 
-# CORPUS-SCALE RE-VERIFICATION, on a runner — the sweep the memory doctrine
-# says belongs here rather than on the maintainer's machine (CLAUDE.md, "Full-environment
-# batch work runs on GitHub runners").
-#
-# Why it has to exist: a substantive pin bump moves the pin segment of every
-# entry's input hash, so all ~341 benchmark entries restale at once, and
-# `ledger rebase-pins` is explicitly NOT a shortcut for that case ("never as a
-# shortcut after substantive pin bumps — those won't match the proof gate
-# anyway, by design"). The only honest way back to a fresh ledger is to
-# re-verify, and re-verifying the corpus serially is 4-6 hours of Lean.
-#
-# Shape: `verify --exec` re-checks each snippet with a stateless
-# `lake env lean` (~30-90 s each, immune to the daemon's cold-start
-# pathology). Twelve shards, dealt round-robin off the import-set ordering so
-# no shard inherits all the cold import sets, bring that to ~30 min of
-# wall-clock (fewer shards when fewer entries are stale: the preflight sizes the matrix). Each shard writes only the rows it verified (`--fragment`); a
-# final job folds them together (`merge-fragments`) and commits the refreshed
-# ledger back to the branch, because a ledger nobody committed proves nothing.
-#
-# Triggering: pin-file PRs (a bump is exactly when the whole corpus restales)
-# plus manual dispatch. It is deliberately NOT on every PR — an ordinary proof
-# change restales a handful of entries, which build.yml verifies in the pull
-# request's own run (up to 60). For more than that, or on a branch without a
-# pull request, dispatch it with `scope: stale` to re-verify just those entries;
-# `scope: all` (the default, and what pin-file PRs get) re-verifies everything.
-#
-# Loop safety: the merge job pushes a commit to the PR branch, which re-triggers
-# this workflow (the PR's diff still touches the pin files). That second run
-# finds the ledger already fresh, the preflight short-circuits it, and no
-# further commit is made. The recursion terminates after exactly one extra
-# no-op run.
-
 on:
-  pull_request:
-    paths:
-      - 'lean-toolchain'
-      - 'lakefile.lean'
-      - 'lake-manifest.json'
+  workflow_call:
+    inputs:
+      scope:
+        description: Verify all entries or only stale and missing evidence
+        required: true
+        type: string
+      planned:
+        description: Use the canonical run's vetted starting ledger
+        type: boolean
+        default: false
+      prebuilt:
+        description: The caller already saved the compiled library for this revision
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       scope:
-        description: "all = re-verify every entry (a pin bump); stale = only entries whose inputs changed"
+        description: Re-verify every entry (all) or reconcile the ledger (stale)
+        required: true
         type: choice
         options: [all, stale]
         default: all
 
-concurrency:
-  group: ledger-sweep-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
-  contents: write
+  contents: read
+
+env:
+  SCOPE: ${{ inputs.scope }}
 
 jobs:
-  # Cheap stdlib-only gate: if nothing is stale there is no sweep to run, and
-  # this is also what stops the push-retrigger recursion.
-  preflight:
-    name: is anything stale?
-    runs-on: ubuntu-latest
+  prepare:
+    name: plan sweep and supply the compiled library
+    runs-on: ubuntu-24.04
     outputs:
-      stale: ${{ steps.check.outputs.stale }}
-      shards: ${{ steps.check.outputs.shards }}
-      count: ${{ steps.check.outputs.count }}
+      count: ${{ steps.plan.outputs.count }}
+      shards: ${{ steps.plan.outputs.shards }}
     steps:
-      - uses: actions/checkout@v4
-      # Every shard pays a full `lake build` before it verifies anything, so the shard count
-      # follows the work: about 15 entries a shard, at most 12. Re-verifying two entries is one
-      # runner, not twelve.
-      - id: check
-        env:
-          SCOPE: ${{ inputs.scope || 'all' }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/ledger-inputs
+        if: inputs.planned
+      - id: plan
+        shell: bash
         run: |
-          if python3 -m tools.verify.ledger status > status.txt; then
-            echo "ledger is already fresh — nothing to sweep"
-            echo "stale=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          python3 -m tools.verify.ledger status > status.txt || true
-          head -1 status.txt
-          n=$(python3 - "$SCOPE" <<'PY'
-          import re, sys
-          f, s, m = map(int, re.findall(r"\d+", open("status.txt").readline())[:3])
-          print(f + s + m if sys.argv[1] == "all" else s + m)
-          PY
-          )
-          k=$(( (n + 14) / 15 )); [ "$k" -lt 1 ] && k=1; [ "$k" -gt 12 ] && k=12
+          n=$(python3 -m tools.verify.ledger plan --strict --scope "$SCOPE" | jq -er '.selected')
+          # Size the matrix by selected work, not freshness: all includes fresh entries.
+          k=$(( (n + 14) / 15 ))
+          if (( k > 12 )); then k=12; fi
           echo "$n entries to verify on $k shard(s)"
-          echo "stale=true" >> "$GITHUB_OUTPUT"
           echo "count=$k" >> "$GITHUB_OUTPUT"
-          echo "shards=$(python3 -c "import json; print(json.dumps(list(range(1, $k + 1))))")" >> "$GITHUB_OUTPUT"
+          jq -nr --argjson k "$k" '"shards=\([range(1; $k + 1)])"' >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/lean-setup
+        if: steps.plan.outputs.count != '0' && !inputs.prebuilt
+      - run: lake build
+        if: steps.plan.outputs.count != '0' && !inputs.prebuilt
+      - uses: ./.github/actions/save-build
+        if: steps.plan.outputs.count != '0' && !inputs.prebuilt
 
   verify:
-    name: shard ${{ matrix.shard }}/${{ needs.preflight.outputs.count }}
-    needs: preflight
-    if: needs.preflight.outputs.stale == 'true'
-    runs-on: ubuntu-latest
+    name: shard ${{ matrix.shard }}/${{ needs.prepare.outputs.count }}
+    needs: prepare
+    if: needs.prepare.outputs.count != '0'
+    runs-on: ubuntu-24.04
     timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.preflight.outputs.shards) }}
+        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.ref }}
-
-      - name: Lean, Mathlib and the compiled library
-        uses: ./.github/actions/lean-setup
-
-      # Each shard needs the library's oleans for `lake env lean`. After a build of the same branch
-      # they are restored; otherwise the shard compiles what differs from main. `lint: false` as in
-      # pin-bump.yml: a lint finding must not fail a sweep.
-      - name: Build (elan + Mathlib cache + lake build)
-        uses: leanprover/lean-action@v1
-        with:
-          lint: "false"
-          use-mathlib-cache: "false"
-          use-github-cache: "false"
-
-      # LEDGER_EXEC_LOCAL: run `lake env lean` in THIS environment rather than
-      # `docker exec`-ing into the local daemon container.
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/restore-build
+      - uses: ./.github/actions/ledger-inputs
+        if: inputs.planned
       - name: Verify this shard
         env:
-          LEDGER_EXEC_LOCAL: "1"
-          SCOPE: ${{ inputs.scope || 'all' }}
+          LEDGER_EXEC_LOCAL: '1'
+          SHARD: ${{ matrix.shard }}/${{ needs.prepare.outputs.count }}
         run: |
-          python3 -m tools.verify.ledger verify "--${SCOPE}" --exec \
-            --shard "${{ matrix.shard }}/${{ needs.preflight.outputs.count }}" \
-            --fragment "fragment-${{ matrix.shard }}.json" \
-            --timeout 600
-
-      # Uploaded even on failure: a shard that verified 25 of its 29 entries
-      # still moves the ledger forward, and throwing that away would mean
-      # re-running an hour of Lean to recover it.
-      - name: Upload the rows this shard verified
+          python3 -m tools.verify.ledger verify --strict "--$SCOPE" --exec \
+            --shard "$SHARD" --fragment "$RUNNER_TEMP/fragment.json" --timeout 600
+      # Partial evidence is useful for diagnosis but cannot reach the writer.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: ledger-fragment-${{ matrix.shard }}
-          path: fragment-${{ matrix.shard }}.json
-          if-no-files-found: warn
+          name: ledger-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/fragment.json
+          if-no-files-found: error
+          overwrite: true
 
   merge:
-    name: merge fragments + commit the refreshed ledger
-    needs: verify
-    if: always() && needs.verify.result != 'skipped'
-    runs-on: ubuntu-latest
+    name: publish the complete verified fragment
+    needs: [prepare, verify]
+    if: needs.verify.result == 'success'
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: actions/download-artifact@v4
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: ledger-fragment-*
-          path: fragments
-          merge-multiple: true
-
-      - name: Fold the fragments into verification_ledger.json
+          pattern: ledger-shard-*
+          path: ${{ runner.temp }}/shards
+      - uses: ./.github/actions/ledger-inputs
+        if: inputs.planned
+      - name: Check every shard against the inventory at the planned revision
+        shell: bash
+        env:
+          COUNT: ${{ needs.prepare.outputs.count }}
         run: |
           shopt -s nullglob
-          files=(fragments/fragment-*.json)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "no fragments — nothing verified"; exit 1
+          shards=("$RUNNER_TEMP"/shards/*)
+          if (( ${#shards[@]} != COUNT )); then
+            echo "::error::Expected $COUNT shard artifacts, got ${#shards[@]}"
+            exit 1
           fi
-          python3 -m tools.verify.ledger merge-fragments "${files[@]}"
-
-      - name: Report the resulting freshness
-        id: status
-        run: |
-          python3 -m tools.verify.ledger status | head -1
-          python3 -m tools.verify.ledger status > /dev/null \
-            && echo "fresh=true" >> "$GITHUB_OUTPUT" \
-            || echo "fresh=false" >> "$GITHUB_OUTPUT"
-
-      - name: Commit
-        env:
-          SCOPE: ${{ inputs.scope || 'all' }}
-        run: |
-          if git diff --quiet -- verification_ledger.json; then
-            echo "ledger unchanged — nothing to commit"; exit 0
-          fi
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add verification_ledger.json
-          if [ "$SCOPE" = stale ]; then
-            git commit \
-              -m "chore(ledger): re-verify the entries whose inputs changed" \
-              -m "Sharded 'ledger verify --stale --exec' on runners (ledger-sweep.yml, scope: stale). Every row here is a snippet re-elaborated against its changed inputs, not a rehash."
-          else
-            git commit \
-              -m "chore(ledger): re-verify the corpus at the new pin" \
-              -m "Sharded 'ledger verify --all --exec' sweep on runners (ledger-sweep.yml). Every row here is a snippet re-elaborated against the new pin, not a rehash — 'rebase-pins' is not valid after a substantive pin bump."
-          fi
-          git push
-
-      # The sweep is only "done" if the ledger is actually fresh afterwards.
-      # A shard that failed entries leaves them stale, and that must be loud.
-      - name: Fail if entries remain stale
-        if: steps.status.outputs.fresh != 'true'
-        run: |
-          echo "::error::sweep incomplete — entries are still stale (see the shard logs for FAILs)"
-          python3 -m tools.verify.ledger status | head -40
-          exit 1
+          # Preserve numeric order (10 follows 9) and require every numbered artifact.
+          files=()
+          for ((i = 1; i <= COUNT; i++)); do
+            files+=("$RUNNER_TEMP/shards/ledger-shard-$i/fragment.json")
+          done
+          python3 -m tools.verify.ledger plan --strict --scope "$SCOPE" --shards "$COUNT" \
+            > "$RUNNER_TEMP/plan.json"
+          python3 -m tools.verify.ledger merge-fragments --strict --scope "$SCOPE" \
+            --expected "$RUNNER_TEMP/plan.json" --output "$RUNNER_TEMP/fragment-build.json" "${files[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ledger-fragment-build
+          path: ${{ runner.temp }}/fragment-build.json
+          if-no-files-found: error
+          overwrite: true

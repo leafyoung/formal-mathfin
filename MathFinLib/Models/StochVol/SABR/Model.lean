@@ -74,6 +74,12 @@ theorem sabrVol_eq (α ν : ℝ) (Z : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω 
   ring
 
 omit mΩ in
+/-- The volatility at `ν = 0` is the constant `α`. -/
+theorem sabrVol_const_zero (α : ℝ) (Z : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) :
+    sabrVol α 0 Z t ω = α := by
+  simp [sabrVol_eq]
+
+omit mΩ in
 theorem continuous_sabrVol (hZc : ∀ ω, Continuous fun t ↦ Z t ω) (ω : Ω) :
     Continuous fun t ↦ sabrVol α ν Z t ω := by
   have := hZc ω

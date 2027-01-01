@@ -12,9 +12,9 @@ hypothesis is stated and every step is checked by Lean's kernel. It covers stoch
 no-arbitrage theory, derivative pricing, fixed income, portfolio choice, risk measures and
 actuarial mathematics.
 
-The [corpus](docs/glossary.md#corpus) records 1647 results in [`benchmarks/`](benchmarks), each
-with a Lean statement, proof and literature references. Of these, 1609 are proved in
-full, 19 restate a lemma from Mathlib or BrownianMotion, and 19 are
+The [corpus](docs/glossary.md#corpus) records 1724 results in [`benchmarks/`](benchmarks), each
+with a Lean statement, proof and literature references. Of these, 1688 are proved in
+full, 19 restate a lemma from Mathlib or BrownianMotion, and 17 are
 [reduced cores](docs/glossary.md#status) that prove less than the result they are named after,
 and say so. The library contains no `sorry`, and a build-time audit checks that every library
 theorem the corpus cites depends only on the axioms `propext`, `Classical.choice` and
@@ -87,10 +87,13 @@ the Lean statements of selected results below and describes the scope of each.
   American put price with the premium for early exercise, and by Donsker's invariance principle the
   law of the whole path of the log-price.
 - **The smile.** An exact polynomial-sign certificate for butterfly-free raw SVI; calendar
-  arbitrage as monotone total variance; Dupire's equation in the sense of distributions, with no
-  smoothness assumed of the call surface.
-- **The American put.** Its exercise boundary is convex in time to expiry for 0 ≤ q ≤ r, an open
-  question settled here by Robert Martin's proof.
+  arbitrage as monotone total variance; Dupire's equation in the sense of distributions, for a
+  driftless Itô process with bounded volatility and no smoothness assumed of the call surface.
+  An exact rational checker rejects incompatible SPX/VIX quotes when the call bid exceeds
+  the quoted index and log-leg costs plus a settlement reserve. It does not infer the log quote
+  or settlement bound from a finite list of call prices.
+- **The American put.** Its exercise boundary is convex in time to expiry for 0 ≤ q ≤ r and r > 0,
+  an open question settled here by Robert Martin's proof.
 - **Jumps and rates.** Merton's jump-diffusion price derived from a model whose price process solves
   `dS = S₋ dX`, as a series and by Fourier inversion; Vasicek, Hull–White and Cox–Ingersoll–Ross
   bonds, Jamshidian's bond options, swaptions under the annuity measure; the Heath–Jarrow–Morton
@@ -111,20 +114,22 @@ the Lean statements of selected results below and describes the scope of each.
 
 - **Every entry has a status**, and only `full` and `library_wrapper` entries may be cited as the
   named theorem. Each entry also publishes, beside its description, what it leaves out.
-- **Reduced cores.** Nineteen of the results prove less than the theorem they are named after.
+- **Reduced cores.** Seventeen of the results prove less than the theorem they are named after.
   The [coverage table](docs/coverage.md#remaining-reduced-cores) lists the missing conclusions
   and assumptions for every one.
-- **Known gaps.** Girsanov is proved for predictable θ under Novikov's condition at the horizon.
-  The martingale property of the density process is still open in that generality.
-  A formula for the integrand of a general Brownian claim remains open
-  (Clark–Ocone, [#886](https://github.com/formal-applied-math/mathfinlib/issues/886)).
-  In continuous time the [first fundamental theorem](docs/ftap.md) covers finitely many
+- **Scope of continuous-time trading.** The [first fundamental theorem](docs/ftap.md) covers finitely many
   semimartingale prices with jumps, on a finite horizon. If the jumps are not locally bounded, the
   pricing laws make the prices σ-martingales. The second theorem and the
   optional decomposition hold for the same prices. The [finite-family Itô
   formula](docs/coverage.md#local-brownian-integrals) allows a random start and predictable
   coefficients without global bounds, and functions with one continuous time derivative and two
   continuous space derivatives on an open set of times and states.
+- **Scope of stochastic-clock utility.** For a nonzero bounded clock, the usual filtration
+  conditions with trivial initial information and no unbounded profit with bounded risk on each
+  finite horizon suffice, for a random Inada utility with finite primal and dual values, for
+  [whole-clock utility duality](docs/coverage.md#whole-clock-consumption).
+  An equivalent local pricing law in the original market is not assumed. The dual value is an
+  infimum over bare deflators; the optimizer lives in their closed solid hull.
 - **Below the elaborator.** Axiom pins on every constant the corpus cites, a comparator check of
   the [Palomar](docs/palomar.md) statements, and a monthly `leanchecker` replay of every module.
   BrownianMotion has `sorry`s of its own; the pins show that no cited theorem depends on one.
@@ -134,12 +139,12 @@ the Lean statements of selected results below and describes the scope of each.
 
 ## How the library is organized
 
-Financial mathematics has one economic object, a price system: positions in a market and the set
-of pricing measures that price them. Its deep theorems are three dualities of that set: with
-trading gains (valuation), with the positions a risk measure accepts (risk), and with the positions
-an investor prefers (choice). The library is one tree: probability at the roots, the price system
-as the trunk, valuation, choice and risk as the limbs, with the model families as a second axis.
-Contracts are terms of their own language, priced by any model.
+Dated payoffs and admissible trading gains are the common objects. The library is one tree:
+probability at the roots, markets and trading gains at the trunk, and valuation, risk and choice
+as the limbs. Valuation uses laws that respect trading and quotes; risk uses loss scenarios and
+penalties; choice uses marginal utility or a wealth dual domain. Theorems connect these domains
+under explicit hypotheses; they are not one set of measures. The model families form a second
+axis. The contract language specifies what is paid without choosing the pricing model.
 
 The [program tree](https://formal-applied-math.github.io/mathfinlib/tree.html) draws it, with
 what is proved and what is stated next. [`docs/organization.md`](docs/organization.md) gives the
@@ -204,6 +209,8 @@ For upgrades from v3, see [Upgrading to v4](docs/migration-v4.md), and from v2 t
   <a href="https://github.com/leafyoung"><img src="https://github.com/leafyoung.png?size=88" width="44" height="44" alt="Yang Ye" title="Yang Ye"></a>
   <a href="https://github.com/akiezun"><img src="https://github.com/akiezun.png?size=88" width="44" height="44" alt="Adam Kiezun" title="Adam Kiezun"></a>
   <a href="https://github.com/axknxla"><img src="https://github.com/axknxla.png?size=88" width="44" height="44" alt="axknxla" title="axknxla"></a>
+  <a href="https://github.com/SymmetricSymplectic"><img src="https://github.com/SymmetricSymplectic.png?size=88" width="44" height="44" alt="Félix Alfonso Camacho Moya" title="Félix Alfonso Camacho Moya"></a>
+  <a href="https://github.com/amadeorr5"><img src="https://github.com/amadeorr5.png?size=88" width="44" height="44" alt="Amadeo Rodríguez Ribas" title="Amadeo Rodríguez Ribas (GitHub: Amadeo Rodriguez Ribas)"></a>
 </p>
 
 Raphael Coelho maintains the library. What each contributor did is in the

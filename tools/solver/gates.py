@@ -180,7 +180,10 @@ def assemble(job: dict, issues: Path, out: Path, patch: bytes) -> bytes:
             (made / f"Entry{i}.lean").write_text(code)
         box(name, f"{tree}:/app:ro", f"{made}:/made")
         try:
-            said = lean("bash", "-c", f"lake build {' '.join(TARGETS)} 2>&1", says="The library does not build with this change", timeout=2400).decode()
+            # A missing project cache means a full build, not an incremental solver edit.
+            warm = (workspace.REPO / ".lake/build/lib/lean/MathFinLib.olean").is_file()
+            said = lean("bash", "-c", f"lake build {' '.join(TARGETS)} 2>&1",
+                        says="The library does not build with this change", timeout=(40 if warm else 120) * 60).decode()
             stream.write(said.encode())
             with noted(found):
                 check_warnings(changes, warnings(said))

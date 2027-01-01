@@ -376,8 +376,7 @@ theorem HasItoDifferential.ae_forall_nonpos_of_terminal (hBc : ∀ j ω, Continu
       · exact .inr (indicator_of_mem h _)
       · exact .inl (indicator_of_notMem h _)
     have hU : HasItoDifferential hB.nullAugmentation T (fun _ ↦ u) (fun _ _ ↦ 0) fun _ _ _ ↦ 0 :=
-      HasItoDifferential.of_driftPath _ hBc hu (.const 0)
-        (ae_of_all _ fun ω t _ ↦ by simp [driftPath])
+      .of_measurable_zero _ hBc T hu
     have hUZ : HasItoDifferential hB.nullAugmentation T (fun t ω ↦ u ω * Z t ω)
         (fun s ω ↦ -(u ω * g s ω)) fun j s ω ↦ u ω * τ j s ω :=
       (HasItoDifferential.mul hBc h0 hU hZ).congr (ae_of_all _ fun ω t _ ↦ rfl)

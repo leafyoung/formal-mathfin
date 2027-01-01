@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Function.L2Space
+import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # The theorem of Pythagoras for families and for random variables
@@ -26,6 +27,7 @@ of `X` to a variable known to a σ-algebra `m` is the distance to `E[X | m]` plu
 ## Main results
 
 * `norm_sum_sq_of_pairwise_inner_eq_zero`: `‖∑ fᵢ‖² = ∑ ‖fᵢ‖²` for pairwise orthogonal `fᵢ`.
+* `norm_sq_toLp`: the squared norm of a real `L²` class is the second moment of its representative.
 * `integral_norm_add_sq_of_integral_inner_eq_zero`, `integral_add_sq_of_integral_mul_eq_zero`:
   `E‖a + b‖² = E‖a‖² + E‖b‖²` for orthogonal `a` and `b` in `L²`.
 * `integral_sq_sub_eq_add_condExp`: the case of the conditional expectation.
@@ -62,6 +64,12 @@ theorem norm_sum_sq_of_pairwise_inner_eq_zero (s : Finset ι) (f : ι → E)
   simpa using hV.norm_sum (fun i ↦ ⟨f i, Submodule.mem_span_singleton_self (f i)⟩) s
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+
+/-- The squared norm of a real `L²` class is the integral of the squared representative. -/
+theorem norm_sq_toLp {f : Ω → ℝ} (hf : MemLp f 2 P) :
+    ‖hf.toLp f‖ ^ 2 = ∫ ω, f ω ^ 2 ∂P := by
+  rw [lp_two_norm_sq]
+  exact integral_congr_ae (hf.coeFn_toLp.mono fun ω hw ↦ by simp [hw])
 
 /-- **Pythagoras for random vectors**: `E‖a + b‖² = E‖a‖² + E‖b‖²` if `a` and `b` are square
 integrable and `E⟨a, b⟩ = 0`. The measure is arbitrary. -/

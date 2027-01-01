@@ -1,0 +1,122 @@
+name: release assurance
+
+# Independent, costly checks are opt-in. No tag, credential or publication is involved.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: assurance-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  clean:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/verified-main
+      - uses: ./.github/actions/lean-setup
+        with:
+          restore: 'false'
+      - name: Build from source without any project cache
+        run: |
+          python3 -m tools.verify.ledger status --strict
+          lake build
+          lake lint
+          lake build mathfinlib_proof_integrity mathfinlib_index
+      - uses: ./.github/actions/save-build
+
+  downstream:
+    needs: clean
+    uses: ./.github/workflows/downstream.yml
+
+  replay:
+    needs: clean
+    uses: ./.github/workflows/kernel-replay.yml
+    with:
+      prebuilt: true
+
+  benchmarks:
+    needs: clean
+    uses: ./.github/workflows/ledger-sweep.yml
+    with:
+      prebuilt: true
+      scope: all
+
+  comparator:
+    needs: clean
+    uses: ./.github/workflows/comparator.yml
+
+  doppio:
+    needs: clean
+    uses: ./.github/workflows/doppio.yml
+    with:
+      prebuilt: true
+      scope: landmarks
+
+  source:
+    needs: clean
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/restore-build
+      - name: Audit every source, including macro-generated anonymous examples
+        run: |
+          python3 -m tools.verify.proof_integrity --revision "$GITHUB_SHA" --source-mode all --jobs 4 \
+            --shard '${{ matrix.shard }}/8' --report source.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: source-evidence-${{ matrix.shard }}
+          path: source.json
+          if-no-files-found: error
+          overwrite: true
+
+  evidence:
+    needs: [clean, downstream, replay, benchmarks, comparator, doppio, source]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every check on the release candidate
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'length == 7 and all(.[]; .result == "success")' <<< "$RESULTS"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: source-evidence-*
+          path: audited
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{ledger-fragment-build,replay-evidence,comparator-evidence,doppio-certificates}'
+          path: evidence
+          merge-multiple: true
+      - name: Reconcile the exact release inventory
+        run: |
+          rm evidence/doppio.ndjson.gz
+          python3 -m tools.verify.ci_evidence sources
+          mv all-sources.json evidence/
+          python3 -m tools.verify.ledger merge-fragments --scope all --strict --output "$RUNNER_TEMP/checked.json" evidence/fragment-build.json
+          python3 -m tools.verify.ci_evidence manifest evidence assurance "$GITHUB_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assurance
+          path: evidence/
+          retention-days: 90
+          if-no-files-found: error
+          overwrite: true

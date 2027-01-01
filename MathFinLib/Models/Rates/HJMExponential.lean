@@ -51,8 +51,8 @@ open ItoIntegralL2 WienerIntegralL2
 open FilteredIto
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBm : ∀ s, Measurable (B s)}
-  {H : ℝ≥0} (M : HJMModel μ hB hBm H)
+  {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ}
+  {H : ℝ≥0} (M : HJMModel μ hB H)
 
 /-- Exponential HJM data with initial curve induced by the forcing `θ`. The drift restriction
 is integrated in maturity. Neither a short-rate equation nor a bond price is assumed. -/
@@ -100,14 +100,14 @@ the exponential loading from observation to maturity. -/
 theorem forward_eq {t u : ℝ≥0} (htu : t ≤ u) (htH : t ≤ H) :
     M.fwd t u =ᵐ[μ] fun ω ↦ HullWhite.deterministic θ κ r₀ u -
       σ ^ 2 / (2 * κ ^ 2) * (1 - Real.exp (-(κ * ((u : ℝ) - t)))) ^ 2 +
-      Real.exp (-(κ * ((u : ℝ) - t))) * vasicekDiffusionTerm hB κ σ t ω := by
+      Real.exp (-(κ * ((u : ℝ) - t))) * vasicekDiffusionTerm hB.toIsPreBrownianReal κ σ t ω := by
   let c := Real.exp (-(κ * ((u : ℝ) - t))) * σ
   let f := ouKernelLp κ t
   have hf : ⇑(c • f) =ᵐ[volume.restrict (Ioc (0 : ℝ) t)]
       fun s ↦ c * ouKernel κ t s := by
     filter_upwards [Lp.coeFn_smul c f, ouKernelLp_coeFn κ t] with s hs he
     rw [hs, Pi.smul_apply, smul_eq_mul, show f s = _ from he]
-  have hI := WienerIntegralIto.itoProcessCLM_eq_wiener_of_det hB hBm htH (M.volLp u)
+  have hI := WienerIntegralIto.itoProcessCLM_eq_wiener_of_det hB htH (M.volLp u)
     (c • f) _ hf (by
       filter_upwards [M.volLp_ae u] with p hp hs
       rw [hp, h.vol _ _ _ (hs.trans htu)]
@@ -118,14 +118,14 @@ theorem forward_eq {t u : ℝ≥0} (htu : t ≤ u) (htH : t ≤ H) :
   rw [map_smul] at hI
   have he := M.fwd_ito u t htu htH
   rw [hI] at he
-  filter_upwards [he, Lp.coeFn_smul c (wienerIntegralLp B hB t f)] with ω hω hc
+  filter_upwards [he, Lp.coeFn_smul c (wienerIntegralLp B hB.toIsPreBrownianReal t f)] with ω hω hc
   rw [hω, hc, Pi.smul_apply, smul_eq_mul, h.initial, h.drift_integral hκ htu]
   dsimp [c, f, vasicekDiffusionTerm]
   ring
 
 /-- The diagonal forward equals the Hull–White short rate almost surely at each fixed time. -/
 theorem shortRate_eq {t : ℝ≥0} (ht : t ≤ H) :
-    M.shortRate t =ᵐ[μ] HullWhite.shortRate hB θ κ σ r₀ t := by
+    M.shortRate t =ᵐ[μ] HullWhite.shortRate hB.toIsPreBrownianReal θ κ σ r₀ t := by
   filter_upwards [h.forward_eq hκ le_rfl ht] with ω he
   simpa [shortRate, HullWhite.shortRate, vasicekDiffusionTerm] using he
 
@@ -133,11 +133,13 @@ theorem shortRate_eq {t : ℝ≥0} (ht : t ≤ H) :
 as a modification. The latter solves the Hull–White SDE on the whole horizon. -/
 theorem shortRate_sde (hBc : ∀ ω, Continuous fun t ↦ B t ω) (hθ : Continuous θ) :
     (∀ t ≤ H, M.shortRate t =ᵐ[μ] Rates.gaussRatePath θ κ σ r₀ B t) ∧
-      IsScalarSDESolution (.singleton (hB.isFilteredPreBrownian hBm)) (fun t r ↦ θ t - κ * r)
+      IsScalarSDESolution (.singleton (hB.isFilteredPreBrownian hB.measurable)) (fun t r ↦ θ t - κ
+          * r)
         (fun _ _ _ ↦ σ) H (fun _ ↦ r₀) (Rates.gaussRatePath θ κ σ r₀ B) :=
   ⟨fun t ht ↦ (h.shortRate_eq hκ ht).trans
-    (Rates.shortRate_ae_eq_gaussRatePath hB hBm hBc θ κ σ r₀ t),
-    Rates.isScalarSDESolution_gaussRatePath (hB.isFilteredPreBrownian hBm) hBc hθ κ σ r₀ H⟩
+    (Rates.shortRate_ae_eq_gaussRatePath hB hBc θ κ σ r₀ t),
+    Rates.isScalarSDESolution_gaussRatePath (hB.isFilteredPreBrownian hB.measurable) hBc hθ κ σ r₀
+        H⟩
 
 omit h in
 private lemma integral_forward (hθ : Continuous θ) (σ r₀ z : ℝ) {t T : ℝ≥0} (ht : t ≤ T) :
@@ -174,11 +176,11 @@ theorem bond_affine (hθ : Continuous θ) {t T : ℝ≥0} (ht : t ≤ T) (htH : 
     (hm : Measurable fun p : ℝ≥0 × Ω ↦ M.fwd t p.1 p.2) :
     M.bond t T =ᵐ[μ] fun ω ↦ HullWhite.bondA (fun s ↦ θ ((t : ℝ) + s)) σ κ ((T - t : ℝ≥0) : ℝ)
       * Real.exp (-(vasicekBondB κ ((T - t : ℝ≥0) : ℝ) *
-        HullWhite.shortRate hB θ κ σ r₀ t ω)) := by
+        HullWhite.shortRate hB.toIsPreBrownianReal θ κ σ r₀ t ω)) := by
   let G := fun (u z : ℝ) ↦ HullWhite.deterministic θ κ r₀ u -
     σ ^ 2 / (2 * κ ^ 2) * (1 - Real.exp (-(κ * (u - t)))) ^ 2 +
     Real.exp (-(κ * (u - t))) * z
-  let Z := vasicekDiffusionTerm hB κ σ t
+  let Z := vasicekDiffusionTerm hB.toIsPreBrownianReal κ σ t
   have hz : Measurable Z := measurable_const.mul (Lp.stronglyMeasurable _).measurable
   have hG : Measurable (fun p : ℝ≥0 × Ω ↦ G p.1 (Z p.2)) := by
     have hd := (HullWhite.continuous_deterministic θ hθ κ r₀).measurable
@@ -203,10 +205,10 @@ theorem bond_affine (hθ : Continuous θ) {t T : ℝ≥0} (ht : t ≤ T) (htH : 
 theorem bond_eq_hullWhite (hθ : Continuous θ) {t T : ℝ≥0} (ht : t ≤ T) (htH : t ≤ H)
     (hm : Measurable fun p : ℝ≥0 × Ω ↦ M.fwd t p.1 p.2) :
     M.bond t T =ᵐ[μ] Contracts.bondPrice μ (Filtration.natural B fun s ↦
-      (hBm s).stronglyMeasurable) (Contracts.shortRateDiscount
-        (HullWhite.integratedRate hB θ κ σ r₀ hκ)) t T :=
+      (hB.measurable s).stronglyMeasurable) (Contracts.shortRateDiscount
+        (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ)) t T :=
   (h.bond_affine hκ hθ ht htH hm).trans
-    (Contracts.bondPrice_hullWhite hB hBm hθ κ σ r₀ hκ ht).symm
+    (Contracts.bondPrice_hullWhite hB hθ κ σ r₀ hκ ht).symm
 
 omit h in
 /-- Constant forcing gives the Vasicek affine formula evaluated at the HJM short rate. -/
@@ -226,9 +228,10 @@ theorem bond_eq_vasicek_discount {a : ℝ} (hv : M.HasExponentialVol (fun _ ↦ 
     {t T : ℝ≥0} (ht : t ≤ T) (htH : t ≤ H)
     (hm : Measurable fun p : ℝ≥0 × Ω ↦ M.fwd t p.1 p.2) :
     M.bond t T =ᵐ[μ] fun ω ↦ ∫ η,
-      Real.exp (-(vasicekIntegratedRate hB (M.shortRate t ω) a σ hκ (T - t) η)) ∂μ := by
+      Real.exp (-(vasicekIntegratedRate hB.toIsPreBrownianReal (M.shortRate t ω) a σ hκ (T - t) η))
+          ∂μ := by
   filter_upwards [hv.bond_eq_vasicek hκ ht htH hm] with ω he
-  rw [he, vasicekBondPrice_affine hB _ a σ hκ (T - t)]
+  rw [he, vasicekBondPrice_affine hB.toIsPreBrownianReal _ a σ hκ (T - t)]
 
 omit h in
 /-- The unit payment at remaining maturity has exactly the HJM bond value when
@@ -237,7 +240,8 @@ theorem bond_eq_vasicek_value {ι : Type*} {a : ℝ}
     (hv : M.HasExponentialVol (fun _ ↦ κ * a) κ σ r₀) {t T : ℝ≥0} (ht : t ≤ T) (htH : t ≤ H)
     (hm : Measurable fun p : ℝ≥0 × Ω ↦ M.fwd t p.1 p.2) (X : ι → ℝ≥0 → Ω → ℝ) :
     M.bond t T =ᵐ[μ] fun ω ↦ (Contracts.zeroCouponBond (T - t) : Contracts.Contract ι).value μ
-      (Contracts.shortRateDiscount (vasicekIntegratedRate hB (M.shortRate t ω) a σ hκ)) X := by
+      (Contracts.shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal (M.shortRate t ω)
+        a σ hκ)) X := by
   filter_upwards [hv.bond_eq_vasicek_discount hκ ht htH hm] with ω he
   rw [he, Contracts.zeroCouponBond, Contracts.Contract.value_pay]
   simp [Contracts.shortRateDiscount, Contracts.Payoff.eval]

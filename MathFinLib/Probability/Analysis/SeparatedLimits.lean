@@ -368,8 +368,9 @@ theorem eq_zero_of_tendsto_nsmul {G : Type*} [NormedAddCommGroup G] {a c : G}
   simp only [succ_nsmul, add_sub_cancel_left, sub_self] at h1
   exact tendsto_nhds_unique tendsto_const_nhds h1
 
-/-- **Uniqueness of the potentials.** Two representations of a function as a sum of potentials,
-almost everywhere for the product measure, differ by a change (*). No measurability is needed. -/
+/-- **Uniqueness of the potentials**, when no nonzero affine function of `T` vanishes almost
+everywhere. Two representations of a function as a sum of potentials, almost everywhere for the
+product measure, differ by a change (*). No measurability is needed. -/
 theorem potentials_unique [SFinite μ] [SFinite θ] [SFinite ν] [NeZero μ] [NeZero θ]
     (hT : ∀ A : E →ᵃ[ℝ] ℝ, (∀ᵐ y ∂ν, A (T y) = 0) → A = 0)
     {f f' : 𝒳 → ℝ} {g g' : 𝒱 → ℝ} {h h' : 𝒴 → ℝ} {p p' : 𝒳 × 𝒱 → StrongDual ℝ E}
@@ -417,9 +418,10 @@ theorem potentials_unique [SFinite μ] [SFinite θ] [SFinite ν] [NeZero μ] [Ne
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- **Closedness, with the limits of the potentials.** If the sums of measurable potentials converge
-almost everywhere to `φ`, then after a change (*) for each `n` the potentials converge almost
-everywhere to measurable functions, and these are potentials of `φ`. -/
+/-- **Closedness, with the limits of the potentials**, when no nonzero affine function of `T`
+vanishes almost everywhere. If the sums of measurable potentials converge almost everywhere to `φ`,
+then after a change (*) for each `n` the potentials converge almost everywhere to measurable
+functions, and these are potentials of `φ`. -/
 theorem exists_change_tendsto_measurable [l.NeBot] [l.IsCountablyGenerated] [SFinite μ] [SFinite θ]
     [SFinite ν] [NeZero μ] [NeZero θ]
     (hT : ∀ A : E →ᵃ[ℝ] ℝ, (∀ᵐ y ∂ν, A (T y) = 0) → A = 0) (hTm : AEMeasurable T ν)

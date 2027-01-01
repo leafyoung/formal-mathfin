@@ -84,7 +84,7 @@ private theorem digitalPayoff_price : (∫ ω, digitalPayoff ω ∂gaussianLimit
 stock information through expiry. -/
 theorem digital_price (R : Measure (ℝ≥0 → ℝ)) (hR : digitalMarket.IsPricingMeasure 1 R) :
     (∫ ω, digitalPayoff ω ∂R) = 1 / 2 := by
-  have htrim := Bachelier.trim_eq_of_isPricingMeasure hW measurable_brownian
+  have htrim := Bachelier.trim_eq_of_isPricingMeasure ⟨hW, measurable_brownian⟩
     continuous_brownian one_ne_zero hR
   rw [digitalPayoff_measurable.stronglyMeasurable.integral_eq_of_trim_eq htrim, digitalPayoff_price]
 
@@ -128,7 +128,7 @@ theorem digital_stock_hedge :
     cases j
     simpa only [digitalMarket, Bachelier.deflated_market, one_mul, add_sub_add_left_eq_sub]
       using hint
-  have htest := exists_brownian_replication_iff_bounded_changes hW measurable_brownian hstock
+  have htest := exists_brownian_replication_iff_bounded_changes ⟨hW, measurable_brownian⟩ hstock
     (fun _ ↦ σ) hkernel continuous_brownian digitalLp_terminal (1 / 2)
   obtain ⟨θ, hθ⟩ := htest.2 fun R hR _ hm ↦ by
     rw [integral_congr_ae (hR.ac.ae_eq digitalLp_ae)]
@@ -145,8 +145,8 @@ theorem digital_stock_hedge :
 /-- The same digital has a unique `L²` Brownian driver holding at capital 1/2. -/
 theorem digital_unique_driver_hedge :
     ∃! θ : Lp ℝ 2 (trimMeasureT (μ := gaussianLimit) 1 (natFiltration measurable_brownian)),
-      Replicates hW 1 measurable_brownian (1 / 2) θ digitalPayoff := by
-  have hrep := exists_replicating_strategy hW measurable_brownian continuous_brownian 1
+      Replicates ⟨hW, measurable_brownian⟩ 1 (1 / 2) θ digitalPayoff := by
+  have hrep := exists_replicating_strategy ⟨hW, measurable_brownian⟩ continuous_brownian 1
     digitalLp digitalLp_terminal
   rw [integral_congr_ae digitalLp_ae, digitalPayoff_price] at hrep
   obtain ⟨θ, hθ, hu⟩ := hrep

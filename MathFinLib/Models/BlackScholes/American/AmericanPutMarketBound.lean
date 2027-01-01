@@ -59,15 +59,15 @@ nonzero volatility `σ`, at the Girsanov pricing measure `Q` of `θ = (m − r)/
 filtration of `W`, for the stopping rules bounded by `T`. The deterministic rule `T` is admissible,
 and its expected discounted payoff is the market price because the physical asset is the
 risk-neutral asset of the driver. `W` is assumed jointly measurable in time and scenario. -/
-theorem price_europeanPut_le_americanPutValue (hW : IsPreBrownianReal W μ)
-    (hWmeas : ∀ t, Measurable (W t)) {S_0 m r σ K : ℝ} {T H : ℝ≥0} (hσ : σ ≠ 0) (hTH : T ≤ H)
+theorem price_europeanPut_le_americanPutValue (hW : IsMeasurablePathPreBrownian W μ)
+    {S_0 m r σ K : ℝ} {T H : ℝ≥0} (hσ : σ ≠ 0) (hTH : T ≤ H)
     (hWj : Measurable W.uncurry)
     (hK : 0 ≤ K) (hr : 0 ≤ r) (hS : 0 ≤ S_0) :
-    (market μ hWmeas S_0 m r σ).price (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+    (market μ hW.measurable S_0 m r σ).price (constGirsanovMeasure hW ((m - r) / σ) H)
         (europeanPut K T) ≤
-      americanPutValue (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (natFiltration hWmeas)
+      americanPutValue (constGirsanovMeasure hW ((m - r) / σ) H) (natFiltration hW.measurable)
         (girsanovDriver W ((m - r) / σ) H) K r 0 σ S_0 T := by
-  haveI := constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
+  haveI := constGirsanovMeasure_isProbabilityMeasure hW ((m - r) / σ) H
   rw [price_market, europeanPut, europeanPutPayoff, Contract.value_pay]
   refine (integral_congr_ae ?_).trans_le (european_expectation_le_value
     (measurable_uncurry_girsanovDriver hWj _ H) hK hr hS)

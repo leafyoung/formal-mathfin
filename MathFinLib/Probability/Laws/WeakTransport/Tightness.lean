@@ -188,8 +188,8 @@ theorem exists_tendsto_of_lintegral_sub_le (hw : ∀ y, 1 ≤ w y) {u : ℕ → 
   have h := (ENNReal.tendsto_toReal (a := ∫⁻ y, W y ∂q.toMeasure) hfin).comp ht
   simpa only [Function.comp_def, htr] using h
 
-/-- The laws with a bounded sum of the means of the weight off increasing compact sets form a
-compact set. -/
+/-- If the sum of the weights off increasing compact sets is lower semicontinuous, the laws under
+which its mean is at most `M` form a compact set. -/
 theorem isCompact_setOf_lintegral_le (hw : ∀ y, 1 ≤ w y) {K : ℕ → Set Y} (hK : ∀ k, IsCompact (K k))
     (hKm : Monotone K) (hφ : LowerSemicontinuous fun y ↦
       ∑' k, (K k)ᶜ.indicator (fun y ↦ ENNReal.ofReal (w y)) y) (M : ℝ≥0) :
