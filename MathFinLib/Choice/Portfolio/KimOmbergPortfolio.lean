@@ -499,22 +499,20 @@ def sliceDT (κ θ ξ ρ γ r : ℝ) (τ : ℝ) (y : Fin 2 → ℝ) : ℝ :=
 def valueT (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
   -sliceDT κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2
 
-/-- The derivative of the value function in the wealth coordinate: the marginal utility of the
-discounted wealth, times the exponential quadratic factor. -/
+/-- The derivative of the value function in the wealth coordinate: the marginal utility
+`(1 - γ) · V / wealth`. -/
 def valueW (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
-  (p.2 0 * Real.exp (r * ((T : ℝ) - p.1))) ^ (-γ) * Real.exp (r * ((T : ℝ) - p.1))
-    * Real.exp (kimOmbergA κ θ ξ ρ γ ((T : ℝ) - p.1)
-      + kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1) * p.2 1
-      + kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1) * p.2 1 ^ 2 / 2)
+  (1 - γ) * valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 / p.2 0
 
 /-- The derivative of the value function in the price of risk. -/
 def valueX (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
   valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2
     * (kimOmbergB κ θ ξ ρ γ ((T : ℝ) - p.1) + kimOmbergC κ ξ ρ γ ((T : ℝ) - p.1) * p.2 1)
 
-/-- The second derivative of the value function in the wealth coordinate. -/
+/-- The second derivative of the value function in the wealth coordinate:
+`-γ (1 - γ) · V / wealth²`. -/
 def valueWW (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
-  -γ * valueW κ θ ξ ρ γ r T p / p.2 0
+  -(γ * (1 - γ)) * valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 / p.2 0 ^ 2
 
 /-- The mixed second derivative of the value function. -/
 def valueWX (κ θ ξ ρ γ r : ℝ) (T : ℝ≥0) (p : ℝ × (Fin 2 → ℝ)) : ℝ :=
@@ -599,6 +597,13 @@ private theorem rpow_marginal {γ z y0 : ℝ} (hγ1 : γ ≠ 1) (hz : 0 < z) :
     z ^ (-γ) * (z / y0) = (1 - γ) * crraUtility γ z / y0 := by
   rw [← mul_div_assoc, ← Real.rpow_add_one hz.ne', show (-γ : ℝ) + 1 = 1 - γ by ring, crraUtility]
   field_simp
+
+/-- The e-form of the marginal utility identity. -/
+private theorem rpow_marginal_e {γ z y0 : ℝ} (hγ1 : γ ≠ 1) (hz : 0 < z) (hy0 : y0 ≠ 0)
+    {e : ℝ} (he : e = z / y0) :
+    z ^ (-γ) * e = (1 - γ) * crraUtility γ z / y0 := by
+  rw [he]
+  exact rpow_marginal hγ1 hz
 
 /-- The wealth-direction derivative of the candidate value function. -/
 private theorem hasDerivAt_slice_w (hγ : 1 < γ) {τ : ℝ} (y : Fin 2 → ℝ) (hy0 : 0 < y 0) :
@@ -688,13 +693,18 @@ theorem hasLineDerivAt_value_w (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1
   have hw := hasDerivAt_slice_w (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (r := r)
       (τ := ((T : ℝ) - p.1)) hγ p.2 hy0
   simp only [HasLineDerivAt, value]
-  refine hw.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)
-  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one,
-    mul_zero, add_zero, Pi.add_apply, Pi.smul_apply]
-  congr 2
-  funext i
-  fin_cases i <;>
-    simp [Function.update, Pi.single_apply, valueW]
+  refine (hw.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)).congr_deriv ?_
+  · simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one,
+      mul_zero, add_zero, Pi.add_apply, Pi.smul_apply]
+    congr 2
+    funext i
+    fin_cases i <;> simp [Function.update, Pi.single_apply]
+  · have hz : 0 < p.2 0 * Real.exp (r * ((T : ℝ) - p.1)) := mul_pos hy0 (Real.exp_pos _)
+    rw [rpow_marginal_e hγ.ne' hz hy0.ne'
+      (show Real.exp (r * ((T : ℝ) - p.1))
+        = (p.2 0 * Real.exp (r * ((T : ℝ) - p.1))) / p.2 0 from by field_simp), valueW,
+      valueSlice]
+    field_simp
 
 /-- The price-of-risk-direction line derivative of the value function. -/
 theorem hasLineDerivAt_value_x {T : ℝ≥0} (p : ℝ × (Fin 2 → ℝ)) :
@@ -709,5 +719,41 @@ theorem hasLineDerivAt_value_x {T : ℝ≥0} (p : ℝ × (Fin 2 → ℝ)) :
   funext i
   fin_cases i <;>
     simp [Function.update, Pi.single_apply, valueX]
+
+/-- The wealth coefficient function is the marginal utility times the slice over the wealth. -/
+private theorem valueW_eq (hγ : 1 < γ) {T : ℝ≥0} (p : ℝ × (Fin 2 → ℝ)) (hy0 : 0 < p.2 0) :
+    valueW κ θ ξ ρ γ r T p = (1 - γ) * valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 / p.2 0 := rfl
+
+/-- The second derivative of the value function in the wealth coordinate, along the wealth
+direction. -/
+theorem hasLineDerivAt_value_ww (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {T : ℝ≥0}
+    (p : ℝ × (Fin 2 → ℝ)) (hp : p.1 < (T : ℝ)) (hy0 : 0 < p.2 0) :
+    HasLineDerivAt ℝ (valueW κ θ ξ ρ γ r T) (valueWW κ θ ξ ρ γ r T p) p (0, Pi.single 0 1) := by
+  have hτ0 : 0 < (T : ℝ) - p.1 := by linarith
+  have hy0' : 0 + p.2 0 ≠ 0 := by rw [zero_add]; exact hy0.ne'
+  have hw := hasDerivAt_slice_w (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (r := r)
+    (τ := ((T : ℝ) - p.1)) hγ p.2 hy0
+  have hz : 0 < p.2 0 * Real.exp (r * ((T : ℝ) - p.1)) := mul_pos hy0 (Real.exp_pos _)
+  simp only [HasLineDerivAt, valueW]
+  refine ((((hw.const_mul (1 - γ)).div ((hasDerivAt_id' 0).add_const (p.2 0)) hy0')
+    ).congr_of_eventuallyEq (Filter.eventuallyEq_of_mem univ_mem fun s _ ↦ ?_)).congr_deriv ?_
+  · have hzero : p.2 0 + s * ((Pi.single (0 : Fin 2) 1 : Fin 2 → ℝ) 0) = s + p.2 0 := by
+      simp [add_comm]
+    have hvec : p.2 + s • Pi.single (0 : Fin 2) 1 = Function.update p.2 0 (p.2 0 + s) := by
+      funext i
+      fin_cases i <;> simp [Function.update]
+    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_zero,
+      add_zero, Pi.add_apply, Pi.smul_apply]
+    rw [hzero, hvec]
+    rfl
+  · have hupd : valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) (Function.update p.2 0 (p.2 0))
+      = valueSlice κ θ ξ ρ γ r ((T : ℝ) - p.1) p.2 := by
+      simp [valueSlice]
+    rw [add_zero, hupd, valueWW, valueSlice, rpow_marginal_e hγ.ne' hz hy0.ne'
+      (show Real.exp (r * ((T : ℝ) - p.1))
+        = (p.2 0 * Real.exp (r * ((T : ℝ) - p.1))) / p.2 0 from by field_simp)]
+    have hy0'' : p.2 0 ≠ 0 := hy0.ne'
+    field_simp
+    ring
 
 end MathFinLib.KimOmbergPortfolio
