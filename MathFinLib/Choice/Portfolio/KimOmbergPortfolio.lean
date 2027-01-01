@@ -294,9 +294,9 @@ theorem kimOmbergC_neg (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) {τ : 
 
 /-! ### The linear coefficients B and A -/
 
-/-- The rate of the linear equation of `kimOmbergB`: `riccatiLin + ξ² · C`. -/
+/-- The rate of the linear equation of `kimOmbergB`: `riccatiLin + riccatiQuad · C`. -/
 def kimOmbergRate (κ ξ ρ γ : ℝ) (τ : ℝ) : ℝ :=
-  riccatiLin κ ξ ρ γ + ξ ^ 2 * kimOmbergC κ ξ ρ γ τ
+  riccatiLin κ ξ ρ γ + riccatiQuad ξ ρ γ * kimOmbergC κ ξ ρ γ τ
 
 /-- The integrating factor of the linear equation: the exponential of the integral of the rate. -/
 def kimOmbergFactor (κ ξ ρ γ : ℝ) (τ : ℝ) : ℝ :=
@@ -359,7 +359,7 @@ theorem hasDerivAt_kimOmbergFactor (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| �
     (hcont.measurable.aestronglyMeasurable).stronglyMeasurableAtFilter
   have hRAt : ContinuousAt (kimOmbergRate κ ξ ρ γ) τ :=
     (((hasDerivAt_const τ (riccatiLin κ ξ ρ γ)).add
-      ((hasDerivAt_const τ (ξ ^ 2)).mul
+      ((hasDerivAt_const τ (riccatiQuad ξ ρ γ)).mul
         (hasDerivAt_kimOmbergC (κ := κ) hγ hξ hρ τ))).continuousAt)
   refine (((intervalIntegral.integral_hasDerivAt_right hint hmeas hRAt).exp
     ).congr_deriv (by rw [kimOmbergFactor]; ring))
