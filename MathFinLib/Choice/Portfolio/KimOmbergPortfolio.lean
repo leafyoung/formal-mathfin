@@ -865,13 +865,10 @@ theorem hasLineDerivAt_value_xx {T : ℝ≥0} (p : ℝ × (Fin 2 → ℝ)) :
 
 /-- The domain of the value function at horizon `T`: strictly before the horizon, positive
 wealth. -/
-private def kimDomain (T : ℝ≥0) : Set (ℝ × (Fin 2 → ℝ)) :=
+def kimDomain (T : ℝ≥0) : Set (ℝ × (Fin 2 → ℝ)) :=
   {p : ℝ × (Fin 2 → ℝ) | p.1 < (T : ℝ) ∧ 0 < p.2 0}
 
-private theorem kimDomain_mem {T : ℝ≥0} (p : ℝ × (Fin 2 → ℝ)) :
-    p ∈ kimDomain T ↔ p.1 < (T : ℝ) ∧ 0 < p.2 0 := Iff.rfl
-
-private theorem isOpen_kimDomain {T : ℝ≥0} : IsOpen (kimDomain T) :=
+theorem isOpen_kimDomain {T : ℝ≥0} : IsOpen (kimDomain T) :=
   isOpen_lt continuous_fst continuous_const |>.inter
     (isOpen_Ioi.preimage (((continuous_apply 0).comp continuous_snd)))
 
@@ -1143,5 +1140,40 @@ theorem kimOmberg_gap (hγ : 1 < γ) (hρ : |ρ| ≤ 1) (hσ : σ ≠ 0) {T : �
   set C := kimOmbergC κ ξ ρ γ ((T : ℝ) - t) with hCdef
   field_simp
   ring
+
+/-- The candidate value function is a classical supersolution of the Kim-Omberg problem: the
+Hamilton-Jacobi-Bellman gap is the completed square of `kimOmberg_gap`, and negative value with
+negative `1 - γ` makes it nonnegative. -/
+theorem isSupersolution_value (hγ : 1 < γ) (hξ : ξ ≠ 0) (hρ : |ρ| ≤ 1) (hσ : σ ≠ 0) {T : ℝ≥0} :
+    (kimOmbergProblem κ θ ξ ρ γ r σ T).IsSupersolution (value κ θ ξ ρ γ r T)
+      (valueT κ θ ξ ρ γ r T)
+      ![valueW κ θ ξ ρ γ r T, valueX κ θ ξ ρ γ r T]
+      ![![valueWW κ θ ξ ρ γ r T, valueWX κ θ ξ ρ γ r T],
+        ![valueWX κ θ ξ ρ γ r T, valueXX κ θ ξ ρ γ r T]] (kimDomain T) := by
+  refine ⟨isOpen_kimDomain, fun t ht x hx ↦ ⟨ht, hx⟩, hasC12On_value hγ hξ hρ, ?_,
+    fun t ht x hx a ↦ ?_, fun t ht x hx hcase ↦ ?_⟩
+  · have hsubsi : Icc 0 ((T : ℝ)) ×ˢ {y : Fin 2 → ℝ | 0 < y 0} ⊆
+        {p : ℝ × (Fin 2 → ℝ) | 0 < p.2 0} := by
+      intro p hp
+      exact hp.2
+    exact ((continuousOn_comp_pair (continuousOn_valueSlicePair (κ := κ) (θ := θ) (ξ := ξ)
+      (ρ := ρ) (γ := γ) (r := r) hγ hξ hρ) T).mono hsubsi).congr fun p _ ↦ rfl
+  · have hg := kimOmberg_gap (κ := κ) (θ := θ) (ξ := ξ) (ρ := ρ) (γ := γ) (r := r)
+      (T := T) hγ hρ hσ t x hx a
+    rw [hg]
+    have hVneg : valueSlice κ θ ξ ρ γ r ((T : ℝ) - t) x < 0 := valueSlice_neg hγ x hx
+    have hgam : 0 ≤ γ * σ ^ 2 / 2 :=
+      div_nonneg (mul_nonneg (le_of_lt (by linarith : (0:ℝ) < γ)) (sq_nonneg σ)) (by norm_num)
+    have hk : (1 - γ) * (γ * σ ^ 2 / 2)
+        * (a - x 0 * (x 1 + ρ * ξ * (kimOmbergB κ θ ξ ρ γ ((T : ℝ) - t)
+            + kimOmbergC κ ξ ρ γ ((T : ℝ) - t) * x 1)) / (γ * σ)) ^ 2 ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg
+        (mul_nonpos_of_nonpos_of_nonneg (by linarith) hgam) (sq_nonneg _)
+    exact div_nonneg (mul_nonneg_of_nonpos_of_nonpos (le_of_lt hVneg) hk) (sq_nonneg _)
+  · rcases hcase with htT | hnd
+    · obtain ⟨hC0, hB0, hA0⟩ := kimOmbergBA_zero (κ := κ) (θ := θ) hγ hξ hρ
+      simp only [kimOmbergProblem, htT, value, valueSlice, sub_self, hC0, hB0, hA0,
+        mul_zero, zero_mul, add_zero, zero_div, Real.exp_zero, mul_one, le_refl]
+    · exact absurd hx hnd
 
 end MathFinLib.KimOmbergPortfolio
