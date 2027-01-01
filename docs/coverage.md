@@ -745,8 +745,8 @@ adjusted moneyness, `κ₃ A₃` and `(κ₄−3) A₄`, for the signed density.
 Where the weight is nonnegative and that condition holds,
 `exists_isStockPriceModel_price_eq_edgeworthCallIntegral` gives a stock-price market whose call price
 is the integral (`MathFinLib/Models/BlackScholes/EdgeworthCall.lean`). No price dynamics is modelled
-and no approximation error is bounded. The 2004 working paper of Duan, Gauthier, Sasseville and
-Simonato prints a minus sign before `σ²Φ(d̃)` in `A₃`; the integral gives a plus sign.
+and no approximation error is bounded. The 2004 working paper of Duan, Gauthier, Simonato and
+Sasseville prints a minus sign before `σ²Φ(d̃)` in `A₃`; the integral gives a plus sign.
 
 ### The price of a jump diffusion has a density (2026-12-31)
 
