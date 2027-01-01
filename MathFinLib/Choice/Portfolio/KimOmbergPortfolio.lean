@@ -66,7 +66,7 @@ control, intertemporal hedging, MSC 91G10, MSC 49L20, JEL G11, JEL C61
 noncomputable section
 namespace MathFinLib.KimOmbergPortfolio
 
-open MeasureTheory Filter Set Topology Real
+open MeasureTheory Filter Set Topology Real MathFinLib.StochasticControl
 open scoped NNReal ENNReal
 
 /-! ### The coefficients of the Riccati equation -/
@@ -1086,5 +1086,29 @@ private theorem valueSlice_neg (hγ : 1 < γ) {τ : ℝ} (y : Fin 2 → ℝ) (hy
   have hneg : (y 0 * Real.exp (r * τ)) ^ (1 - γ) / (1 - γ) < 0 :=
     div_neg_of_pos_of_neg hp (by linarith)
   exact mul_neg_of_neg_of_pos hneg (Real.exp_pos _)
+
+/-! ### The Kim-Omberg problem and its Hamilton-Jacobi-Bellman gap -/
+
+/-- The Kim-Omberg investment problem with a mean-reverting price of risk: the wealth holds `a`
+dollars in the stock, whose excess return is `σ x`, and the price of risk `x` follows an
+Ornstein-Uhlenbeck process. -/
+def kimOmbergProblem (κ θ ξ ρ γ r σ : ℝ) (T : ℝ≥0) :
+    ControlProblem (Fin 2) (Fin 2) ℝ where
+  drift i _ y a := if i = 0 then r * y 0 + a * σ * y 1 else κ * (θ - y 1)
+  noise i j _ y a :=
+    if i = 0 then if j = 0 then a * σ else 0
+    else if j = 0 then ξ * ρ else ξ * Real.sqrt (1 - ρ ^ 2)
+  running _ _ _ := 0
+  payoff _ y := crraUtility γ (y 0)
+  domain := {y | 0 < y 0}
+  states := {y | 0 < y 0}
+  horizon := T
+  isOpen_domain := isOpen_lt continuous_const (continuous_apply 0)
+  domain_subset := subset_rfl
+  measurable_drift i := by fun_prop
+  measurable_noise i j := by fun_prop
+  measurable_running := measurable_const
+  measurable_payoff := (measurable_crraUtility γ).comp
+    ((measurable_pi_apply 0).comp measurable_snd)
 
 end MathFinLib.KimOmbergPortfolio
