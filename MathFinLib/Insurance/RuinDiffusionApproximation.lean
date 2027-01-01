@@ -69,6 +69,7 @@ noncomputable def scaledRuinProb (θ : ℝ) (n : ℕ) (x : ℝ) : ℝ :=
     cramerLundbergSurplus x ((Real.sqrt (n : ℝ) + θ) * (rate : ℝ) * ∫ ω, Y 0 ω ∂P)
       (fun t ω ↦ N ((n : ℝ≥0) * t) ω) (fun k ω ↦ Y k ω / Real.sqrt (n : ℝ)) t ω < 0}
 
+omit [IsProbabilityMeasure P] in
 /-- A Poisson process of rate `λ`, read at `n`-fold time scale, is a Poisson process of rate
 `n λ`. -/
 private lemma isPoissonProcess_speedUp (hN : IsPoissonProcess N rate P) (n : ℕ) :
@@ -405,5 +406,357 @@ private lemma ruin_le_of_supersolution {S ψ u : ℝ → ℝ} {m₀ Bu : ℝ}
   linarith
 
 end Engine
+
+
+section Moments
+
+variable {γ B : ℝ} {m : ℕ}
+
+/-- Splitting helper: a constant shift on the lintegral side. -/
+private lemma lintegral_ofReal_add_const {g : Ω → ℝ} (a : ℝ) :
+    ∫⁻ ω, ENNReal.ofReal (a + g ω) ∂P
+      ≤ ENNReal.ofReal a + ∫⁻ ω, ENNReal.ofReal (g ω) ∂P := by
+  refine le_trans (lintegral_mono (f := fun ω ↦ ENNReal.ofReal (a + g ω))
+      (g := fun ω ↦ ENNReal.ofReal a + ENNReal.ofReal (g ω))
+      (fun ω ↦ ENNReal.ofReal_add_le)) ?_
+  have h1 : ∫⁻ ω, (ENNReal.ofReal a + ENNReal.ofReal (g ω)) ∂P
+      = ∫⁻ ω, ENNReal.ofReal a ∂P + ∫⁻ ω, ENNReal.ofReal (g ω) ∂P :=
+    lintegral_add_left (μ := P) (by fun_prop : Measurable (fun ω ↦ ENNReal.ofReal a))
+      (fun ω ↦ ENNReal.ofReal (g ω))
+  have h2 : ∫⁻ ω, ENNReal.ofReal a ∂P = ENNReal.ofReal a := by
+    simp [lintegral_const]
+  rw [h1, h2]
+
+/-- Junk-free core of the level-zero moment hypothesis: the tilted square is lintegral-bounded
+by `B` times the level-zero tail. -/
+private lemma lintegral_tilted_sq_le (hmY : Measurable (Y 0)) (hX0 : 0 ≤ᵐ[P] Y 0)
+    (hyp : ∀ d : ℝ, 0 ≤ d →
+      ∫⁻ ω, ENNReal.ofReal ((Y 0 ω - d) ^ 2 * Real.exp (γ * (Y 0 ω - d) / Real.sqrt m))
+          ∂(P.restrict {ω | d < Y 0 ω})
+        ≤ ENNReal.ofReal (B * P.real {ω | d < Y 0 ω})) :
+    ∫⁻ ω, ENNReal.ofReal ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m)) ∂P
+      ≤ ENNReal.ofReal (B * P.real {ω | 0 < Y 0 ω}) := by
+  have hzero : ∫⁻ ω in ({ω | 0 < Y 0 ω} : Set Ω)ᶜ,
+      ENNReal.ofReal ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m)) ∂P = 0 := by
+    have hae : (({ω | 0 < Y 0 ω} : Set Ω)ᶜ).indicator
+        (fun ω ↦ ENNReal.ofReal ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m)))
+        =ᵐ[P] fun _ ↦ (0 : ℝ≥0∞) := by
+      filter_upwards [hX0] with ω hX
+      by_cases hω : Y 0 ω ≤ 0
+      · have hy0 : Y 0 ω = 0 := le_antisymm hω hX
+        rw [Set.indicator_of_mem (not_lt.2 hω)]
+        simp [hy0]
+      · rw [Set.indicator_of_notMem (show ω ∉ ({ω | 0 < Y 0 ω} : Set Ω)ᶜ from
+          fun hc ↦ hc (not_le.1 hω))]
+    rw [← lintegral_indicator
+      (show MeasurableSet (({ω | 0 < Y 0 ω} : Set Ω)ᶜ) from
+        (measurableSet_lt measurable_const hmY).compl)
+      (f := fun ω ↦ ENNReal.ofReal ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m))),
+      lintegral_congr_ae hae]
+    simp
+  have hsplit : ∫⁻ ω in ({ω | 0 < Y 0 ω} : Set Ω),
+      ENNReal.ofReal ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m)) ∂P
+      + ∫⁻ ω in ({ω | 0 < Y 0 ω} : Set Ω)ᶜ,
+      ENNReal.ofReal ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m)) ∂P
+      = ∫⁻ ω, ENNReal.ofReal ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m)) ∂P :=
+    lintegral_add_compl (μ := P)
+      (f := fun ω ↦ ENNReal.ofReal ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m)))
+      (measurableSet_lt measurable_const hmY)
+  have h1 := hyp 0 le_rfl
+  simp only [sub_zero] at h1
+  rw [← hsplit, hzero, add_zero]
+  exact h1
+
+/-- The tilted second moment is integrable, and bounded by the level-zero bound. -/
+private lemma moment_tilted_sq_le (hB : 0 ≤ B) (hmY : Measurable (Y 0)) (hX0 : 0 ≤ᵐ[P] Y 0)
+    (hyp : ∀ d : ℝ, 0 ≤ d →
+      ∫⁻ ω, ENNReal.ofReal ((Y 0 ω - d) ^ 2 * Real.exp (γ * (Y 0 ω - d) / Real.sqrt m))
+          ∂(P.restrict {ω | d < Y 0 ω})
+        ≤ ENNReal.ofReal (B * P.real {ω | d < Y 0 ω})) :
+    Integrable (fun ω ↦ (Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m)) P ∧
+      ∫ ω, (Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m) ∂P
+        ≤ B * P.real {ω | 0 < Y 0 ω} := by
+  have hfpos : 0 ≤ᵐ[P] fun ω ↦ (Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m) := by
+    filter_upwards [hX0] with ω hX
+    exact mul_nonneg (pow_nonneg hX 2) (Real.exp_nonneg _)
+  have hbnd := lintegral_tilted_sq_le hmY hX0 hyp
+  refine ⟨⟨(by fun_prop : Measurable
+    (fun ω ↦ (Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m))).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal hfpos).2 (lt_of_le_of_lt hbnd (by simp))⟩, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae hfpos (by fun_prop : AEStronglyMeasurable
+      (fun ω ↦ (Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt m)) P)]
+  have key := (ENNReal.toReal_le_toReal (ne_of_lt (lt_of_le_of_lt hbnd (by simp)))
+    ENNReal.ofReal_ne_top).mpr hbnd
+  rwa [ENNReal.toReal_ofReal (mul_nonneg hB (measureReal_nonneg))] at key
+
+/-- Junk-free square bound: the second moment is at most `1 + B` times the level-zero tail. -/
+private lemma lintegral_sq_le (hγ : 0 ≤ γ) (hB : 0 ≤ B) (hmY : Measurable (Y 0))
+    (hX0 : 0 ≤ᵐ[P] Y 0)
+    (hyp : ∀ d : ℝ, 0 ≤ d →
+      ∫⁻ ω, ENNReal.ofReal ((Y 0 ω - d) ^ 2 * Real.exp (γ * (Y 0 ω - d) / Real.sqrt m))
+          ∂(P.restrict {ω | d < Y 0 ω})
+        ≤ ENNReal.ofReal (B * P.real {ω | d < Y 0 ω})) :
+    ∫⁻ ω, ENNReal.ofReal ((Y 0 ω) ^ 2) ∂P
+      ≤ ENNReal.ofReal (1 + B * P.real {ω | 0 < Y 0 ω}) := by
+  have hdom : ∀ᵐ ω ∂P, ENNReal.ofReal ((Y 0 ω) ^ 2)
+      ≤ ENNReal.ofReal (1 + (Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ))) := by
+    filter_upwards [hX0] with ω hX
+    refine ENNReal.ofReal_le_ofReal ?_
+    rcases le_total (Y 0 ω) 1 with hY1 | hY1
+    · have h3 : Y 0 ω * Y 0 ω ≤ Y 0 ω * 1 := mul_le_mul_of_nonneg_left hY1 hX
+      have hy2 : (Y 0 ω) ^ 2 ≤ 1 := by
+        have h1 : (Y 0 ω) ^ 2 = Y 0 ω * Y 0 ω := pow_two _
+        linarith
+      linarith [mul_nonneg (pow_nonneg hX 2)
+        (Real.exp_nonneg (γ * Y 0 ω / Real.sqrt (m : ℝ)))]
+    · have he1 : 1 ≤ Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ)) :=
+        Real.one_le_exp (div_nonneg (mul_nonneg hγ hX) (Real.sqrt_nonneg (m : ℝ)))
+      linarith [mul_le_mul_of_nonneg_left he1 (pow_nonneg hX 2)]
+  refine le_trans (lintegral_mono_ae hdom) ?_
+  refine le_trans (lintegral_ofReal_add_const
+    (g := fun ω ↦ (Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ))) 1) ?_
+  rw [ENNReal.ofReal_one, ENNReal.ofReal_add (by norm_num : (0:ℝ) ≤ 1)
+    (mul_nonneg hB (measureReal_nonneg)), ENNReal.ofReal_one]
+  gcongr
+  exact lintegral_tilted_sq_le hmY hX0 hyp
+
+/-- The square of the claim size is integrable. -/
+private lemma moment_sq_le (hγ : 0 ≤ γ) (hB : 0 ≤ B) (hmY : Measurable (Y 0))
+    (hX0 : 0 ≤ᵐ[P] Y 0)
+    (hyp : ∀ d : ℝ, 0 ≤ d →
+      ∫⁻ ω, ENNReal.ofReal ((Y 0 ω - d) ^ 2 * Real.exp (γ * (Y 0 ω - d) / Real.sqrt m))
+          ∂(P.restrict {ω | d < Y 0 ω})
+        ≤ ENNReal.ofReal (B * P.real {ω | d < Y 0 ω})) :
+    Integrable (fun ω ↦ (Y 0 ω) ^ 2) P ∧
+      ∫ ω, (Y 0 ω) ^ 2 ∂P ≤ 1 + B * P.real {ω | 0 < Y 0 ω} := by
+  have hfpos : 0 ≤ᵐ[P] fun ω ↦ (Y 0 ω) ^ 2 := by
+    filter_upwards [hX0] with ω hX
+    exact pow_nonneg hX 2
+  have hb := lintegral_sq_le hγ hB hmY hX0 hyp
+  refine ⟨⟨(by fun_prop : Measurable (fun ω ↦ (Y 0 ω) ^ 2)).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal hfpos).2 (lt_of_le_of_lt hb (by simp))⟩, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae hfpos (by fun_prop : AEStronglyMeasurable
+      (fun ω ↦ (Y 0 ω) ^ 2) P)]
+  have key := (ENNReal.toReal_le_toReal (ne_of_lt (lt_of_le_of_lt hb (by simp)))
+    ENNReal.ofReal_ne_top).mpr hb
+  rwa [ENNReal.toReal_ofReal
+    (add_nonneg (by norm_num : (0:ℝ) ≤ 1) (mul_nonneg hB (measureReal_nonneg)))] at key
+
+/-- The claim size is integrable. -/
+private lemma moment_first_le (hγ : 0 ≤ γ) (hB : 0 ≤ B) (hmY : Measurable (Y 0))
+    (hX0 : 0 ≤ᵐ[P] Y 0)
+    (hyp : ∀ d : ℝ, 0 ≤ d →
+      ∫⁻ ω, ENNReal.ofReal ((Y 0 ω - d) ^ 2 * Real.exp (γ * (Y 0 ω - d) / Real.sqrt m))
+          ∂(P.restrict {ω | d < Y 0 ω})
+        ≤ ENNReal.ofReal (B * P.real {ω | d < Y 0 ω})) :
+    Integrable (fun ω ↦ Y 0 ω) P ∧
+      ∫ ω, Y 0 ω ∂P ≤ 2 + B * P.real {ω | 0 < Y 0 ω} := by
+  have hfpos : 0 ≤ᵐ[P] fun ω ↦ Y 0 ω := by
+    filter_upwards [hX0] with ω hX
+    exact hX
+  have hdom : ∀ᵐ ω ∂P, ENNReal.ofReal (Y 0 ω)
+      ≤ ENNReal.ofReal (1 + (Y 0 ω) ^ 2) := by
+    filter_upwards [hX0] with ω hX
+    refine ENNReal.ofReal_le_ofReal ?_
+    rcases le_total (Y 0 ω) 1 with hY1 | hY1
+    · linarith [pow_nonneg hX 2]
+    · have hsq2 : (Y 0 ω) ^ 2 = Y 0 ω * Y 0 ω := pow_two _
+      have hge : Y 0 ω ≤ Y 0 ω * Y 0 ω := by nlinarith
+      linarith
+  have hb : ∫⁻ ω, ENNReal.ofReal (Y 0 ω) ∂P
+      ≤ ENNReal.ofReal (2 + B * P.real {ω | 0 < Y 0 ω}) := by
+    have h1 : ∫⁻ ω, ENNReal.ofReal (Y 0 ω) ∂P
+        ≤ ENNReal.ofReal 1 + ∫⁻ ω, ENNReal.ofReal ((Y 0 ω) ^ 2) ∂P :=
+      le_trans (lintegral_mono_ae hdom) (lintegral_ofReal_add_const
+        (g := fun ω ↦ (Y 0 ω) ^ 2) 1)
+    have h2 := lintegral_sq_le hγ hB hmY hX0 hyp
+    have h3 : ENNReal.ofReal (2 + B * P.real {ω | 0 < Y 0 ω})
+        = ENNReal.ofReal 1 + ENNReal.ofReal (1 + B * P.real {ω | 0 < Y 0 ω}) := by
+      have hadd : (0:ℝ) ≤ 1 + B * P.real {ω | 0 < Y 0 ω} :=
+        add_nonneg (by norm_num) (mul_nonneg hB (measureReal_nonneg))
+      rw [show (2 + B * P.real {ω | 0 < Y 0 ω})
+          = 1 + (1 + B * P.real {ω | 0 < Y 0 ω}) from by ring,
+        ENNReal.ofReal_add (by norm_num) hadd]
+    refine le_trans h1 ?_
+    rw [h3]
+    exact add_le_add (le_of_eq rfl) h2
+  refine ⟨⟨(by fun_prop : Measurable (fun ω ↦ Y 0 ω)).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal hfpos).2 (lt_of_le_of_lt hb (by simp))⟩, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae hfpos (by fun_prop : AEStronglyMeasurable
+      (fun ω ↦ Y 0 ω) P)]
+  have key := (ENNReal.toReal_le_toReal (ne_of_lt (lt_of_le_of_lt hb (by simp)))
+    ENNReal.ofReal_ne_top).mpr hb
+  rwa [ENNReal.toReal_ofReal
+    (add_nonneg (by norm_num : (0:ℝ) ≤ 2) (mul_nonneg hB (measureReal_nonneg)))] at key
+
+/-- The scaled exponential is integrable for every coarser scaling. -/
+private lemma integrable_exp_scaled (hγ : 0 ≤ γ) (hm0 : 0 < m) (hnm : m ≤ n)
+    (hmY : Measurable (Y 0)) (hX0 : 0 ≤ᵐ[P] Y 0)
+    (hyp : ∀ d : ℝ, 0 ≤ d →
+      ∫⁻ ω, ENNReal.ofReal ((Y 0 ω - d) ^ 2 * Real.exp (γ * (Y 0 ω - d) / Real.sqrt m))
+          ∂(P.restrict {ω | d < Y 0 ω})
+        ≤ ENNReal.ofReal (B * P.real {ω | d < Y 0 ω})) :
+    Integrable (fun ω ↦ Real.exp (γ * Y 0 ω / Real.sqrt n)) P := by
+  have hsq : Real.sqrt (m : ℝ) ≤ Real.sqrt (n : ℝ) := Real.sqrt_le_sqrt (Nat.cast_le.2 hnm)
+  have hsm0 : 0 < Real.sqrt (m : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast hm0)
+  have hdom : ∀ᵐ ω ∂P, ENNReal.ofReal (Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ)))
+      ≤ ENNReal.ofReal (Real.exp (γ / Real.sqrt (m : ℝ))
+        + (Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ))) := by
+    filter_upwards [hX0] with ω hX
+    refine ENNReal.ofReal_le_ofReal ?_
+    rcases le_total (Y 0 ω) 1 with hY1 | hY1
+    · have h0 : (0:ℝ) ≤ γ * Y 0 ω := mul_nonneg hγ hX
+      have h1 : γ * Y 0 ω / Real.sqrt (n : ℝ) ≤ γ * Y 0 ω / Real.sqrt (m : ℝ) :=
+        div_le_div_of_nonneg_left h0 hsm0 hsq
+      have h2 : γ * Y 0 ω ≤ γ :=
+        le_trans (mul_le_mul_of_nonneg_left hY1 hγ) (le_of_eq (mul_one γ))
+      have h3 : γ * Y 0 ω / Real.sqrt (m : ℝ) ≤ γ / Real.sqrt (m : ℝ) := by
+        rw [div_eq_mul_inv, div_eq_mul_inv]
+        exact mul_le_mul_of_nonneg_right h2 (inv_nonneg.2 (Real.sqrt_nonneg (m : ℝ)))
+      have h4 : Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ))
+          ≤ Real.exp (γ / Real.sqrt (m : ℝ)) :=
+        le_trans (Real.exp_le_exp.2 h1) (Real.exp_le_exp.2 h3)
+      exact le_trans h4 (le_add_of_nonneg_right (mul_nonneg
+        (pow_nonneg hX 2) (Real.exp_nonneg (γ * Y 0 ω / Real.sqrt (m : ℝ)))))
+    · have hstep1 : Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ))
+          ≤ Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ)) :=
+        Real.exp_le_exp.2 (div_le_div_of_nonneg_left (mul_nonneg hγ hX) hsm0 hsq)
+      have hY2 : (1 : ℝ) ≤ (Y 0 ω) ^ 2 := by
+        have hsq2 : (Y 0 ω) ^ 2 = Y 0 ω * Y 0 ω := pow_two _
+        nlinarith
+      have hstep2 : Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ))
+          ≤ (Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ)) :=
+        le_mul_of_one_le_left (Real.exp_nonneg _) hY2
+      refine le_trans hstep1 (le_trans hstep2
+        (le_add_of_nonneg_left (Real.exp_nonneg (γ / Real.sqrt (m : ℝ)))))
+  have hsum : ∫⁻ ω, ENNReal.ofReal (Real.exp (γ / Real.sqrt (m : ℝ))
+        + (Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ))) ∂P
+      ≤ ENNReal.ofReal (Real.exp (γ / Real.sqrt (m : ℝ)))
+        + ∫⁻ ω, ENNReal.ofReal ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ))) ∂P :=
+    lintegral_ofReal_add_const
+      (g := fun ω ↦ (Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ)))
+      (Real.exp (γ / Real.sqrt (m : ℝ)))
+  have hfin : ∫⁻ ω, ENNReal.ofReal (Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ))) ∂P < ∞ := by
+    refine lt_of_le_of_lt (le_trans (lintegral_mono_ae hdom) hsum) ?_
+    refine ENNReal.add_lt_top.2 ⟨?_,
+      lt_of_le_of_lt (lintegral_tilted_sq_le hmY hX0 hyp) (by simp)⟩
+    simp
+  exact ⟨(by fun_prop : Measurable
+    (fun ω ↦ Real.exp (γ * Y 0 ω / Real.sqrt n))).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal
+      (Filter.Eventually.of_forall fun ω ↦ Real.exp_nonneg _)).2 hfin⟩
+
+/-- Tilted first moment: `Y e^{γY/√n}` is integrable and controlled by the first moment plus
+the level-zero tilted constant, uniformly over coarser scalings. -/
+private lemma moment_tilted_first_le (hγ : 0 ≤ γ) (hB : 0 ≤ B) (hm0 : 0 < m) (hnm : m ≤ n)
+    (hmY : Measurable (Y 0)) (hX0 : 0 ≤ᵐ[P] Y 0)
+    (hyp : ∀ d : ℝ, 0 ≤ d →
+      ∫⁻ ω, ENNReal.ofReal ((Y 0 ω - d) ^ 2 * Real.exp (γ * (Y 0 ω - d) / Real.sqrt m))
+          ∂(P.restrict {ω | d < Y 0 ω})
+        ≤ ENNReal.ofReal (B * P.real {ω | d < Y 0 ω})) :
+    Integrable (fun ω ↦ Y 0 ω * Real.exp (γ * Y 0 ω / Real.sqrt n)) P ∧
+      ∫ ω, Y 0 ω * Real.exp (γ * Y 0 ω / Real.sqrt n) ∂P
+        ≤ (∫ ω, Y 0 ω ∂P) + γ / Real.sqrt (n : ℝ) * (B * P.real {ω | 0 < Y 0 ω}) := by
+  have hsq : Real.sqrt (m : ℝ) ≤ Real.sqrt (n : ℝ) := Real.sqrt_le_sqrt (Nat.cast_le.2 hnm)
+  have hsm0 : 0 < Real.sqrt (m : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast hm0)
+  have hn0 : 0 < Real.sqrt (n : ℝ) :=
+    Real.sqrt_pos.mpr (by exact_mod_cast lt_of_lt_of_le hm0 hnm)
+  have hYint := moment_first_le hγ hB hmY hX0 hyp
+  have hfpos : 0 ≤ᵐ[P] fun ω ↦ Y 0 ω * Real.exp (γ * Y 0 ω / Real.sqrt n) := by
+    filter_upwards [hX0] with ω hX
+    exact mul_nonneg hX (Real.exp_nonneg _)
+  have hdom : ∀ᵐ ω ∂P, ENNReal.ofReal (Y 0 ω * Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ)))
+      ≤ ENNReal.ofReal (Y 0 ω + γ / Real.sqrt (n : ℝ)
+        * ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ)))) := by
+    filter_upwards [hX0] with ω hX
+    have hγY : 0 ≤ γ * Y 0 ω := mul_nonneg hγ hX
+    have hE2 : Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ))
+        ≤ Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ)) :=
+      Real.exp_le_exp.2 (div_le_div_of_nonneg_left hγY hsm0 hsq)
+    have hE1 : Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ)) - 1
+        ≤ (γ * Y 0 ω / Real.sqrt (n : ℝ)) * Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ)) := by
+      have hv0 : 0 < Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ)) := Real.exp_pos _
+      have h2 : 1 - Real.exp (-(γ * Y 0 ω / Real.sqrt (n : ℝ)))
+          ≤ γ * Y 0 ω / Real.sqrt (n : ℝ) := by
+        linarith [Real.add_one_le_exp (-(γ * Y 0 ω / Real.sqrt (n : ℝ)))]
+      have h5 : Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ)) - 1
+          = (1 - Real.exp (-(γ * Y 0 ω / Real.sqrt (n : ℝ))))
+            * Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ)) := by
+        rw [Real.exp_neg, sub_mul, inv_mul_cancel₀ hv0.ne']
+        ring
+      rw [h5]
+      exact mul_le_mul_of_nonneg_right h2 hv0.le
+    have hrew : Y 0 ω * ((γ * Y 0 ω / Real.sqrt (n : ℝ))
+          * Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ)))
+        = γ / Real.sqrt (n : ℝ) * ((Y 0 ω) ^ 2
+          * Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ))) := by
+      field_simp [hn0]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hsplit : Y 0 ω * Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ))
+        = Y 0 ω + Y 0 ω * (Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ)) - 1) := by ring
+    rw [hsplit]
+    have h1' : Y 0 ω * (Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ)) - 1)
+        ≤ γ / Real.sqrt (n : ℝ) * ((Y 0 ω) ^ 2
+          * Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ))) := by
+      have h1a := mul_le_mul_of_nonneg_left hE1 hX
+      rw [hrew] at h1a
+      exact h1a
+    linarith [h1', mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_right hE2 (pow_nonneg hX 2))
+      (div_nonneg hγ (Real.sqrt_nonneg (n : ℝ)))]
+  have hbd : ∫⁻ ω, ENNReal.ofReal (Y 0 ω * Real.exp (γ * Y 0 ω / Real.sqrt (n : ℝ))) ∂P
+      ≤ ∫⁻ ω, ENNReal.ofReal (Y 0 ω) ∂P
+        + ENNReal.ofReal (γ / Real.sqrt (n : ℝ))
+          * ENNReal.ofReal (B * P.real {ω | 0 < Y 0 ω}) := by
+    refine le_trans (lintegral_mono_ae hdom) ?_
+    refine le_trans (lintegral_mono (f := fun ω ↦ ENNReal.ofReal
+      (Y 0 ω + γ / Real.sqrt (n : ℝ) * ((Y 0 ω) ^ 2
+        * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ)))))
+      (g := fun ω ↦ ENNReal.ofReal (Y 0 ω) + ENNReal.ofReal (γ / Real.sqrt (n : ℝ)
+        * ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ)))))
+      (fun ω ↦ ENNReal.ofReal_add_le)) ?_
+    refine le_trans (le_of_eq (lintegral_add_left (by fun_prop : Measurable
+      (fun ω ↦ ENNReal.ofReal (Y 0 ω))) (fun ω ↦ ENNReal.ofReal (γ / Real.sqrt (n : ℝ)
+        * ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ))))))) ?_
+    refine le_trans ?_ (le_refl _)
+    have hint : ∫⁻ ω, ENNReal.ofReal (γ / Real.sqrt (n : ℝ)
+          * ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ)))) ∂P
+        = ENNReal.ofReal (γ / Real.sqrt (n : ℝ))
+          * ∫⁻ ω, ENNReal.ofReal ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ))) ∂P := by
+      simp only [ENNReal.ofReal_mul (div_nonneg hγ (Real.sqrt_nonneg (n : ℝ))),
+        lintegral_const_mul (ENNReal.ofReal (γ / Real.sqrt (n : ℝ))) (by fun_prop : Measurable
+          (fun ω ↦ ENNReal.ofReal ((Y 0 ω) ^ 2 * Real.exp (γ * Y 0 ω / Real.sqrt (m : ℝ)))))]
+    rw [hint]
+    gcongr
+    exact lintegral_tilted_sq_le hmY hX0 hyp
+  have hposY : 0 ≤ᵐ[P] (fun ω ↦ Y 0 ω) := by
+    filter_upwards [hX0] with ω hX
+    exact hX
+  have hfin1 : ∫⁻ ω, ENNReal.ofReal (Y 0 ω) ∂P < ∞ :=
+    (hasFiniteIntegral_iff_ofReal hposY).1 hYint.1.2
+  have hfin2 : ENNReal.ofReal (γ / Real.sqrt (n : ℝ))
+        * ENNReal.ofReal (B * P.real {ω | 0 < Y 0 ω}) < ∞ := by
+    have hE : ENNReal.ofReal (γ / Real.sqrt (n : ℝ))
+          * ENNReal.ofReal (B * P.real {ω | 0 < Y 0 ω})
+        = ENNReal.ofReal (γ / Real.sqrt (n : ℝ) * (B * P.real {ω | 0 < Y 0 ω})) :=
+      (ENNReal.ofReal_mul (div_nonneg hγ (Real.sqrt_nonneg (n : ℝ)))).symm
+    exact lt_of_le_of_lt (le_of_eq hE) (by simp)
+  refine ⟨⟨(by fun_prop : Measurable
+    (fun ω ↦ Y 0 ω * Real.exp (γ * Y 0 ω / Real.sqrt n))).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal hfpos).2
+      (lt_of_le_of_lt hbd (ENNReal.add_lt_top.2 ⟨hfin1, hfin2⟩))⟩, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae hfpos (by fun_prop : AEStronglyMeasurable
+      (fun ω ↦ Y 0 ω * Real.exp (γ * Y 0 ω / Real.sqrt n)) P)]
+  have key := (ENNReal.toReal_le_toReal
+    (ne_of_lt (lt_of_le_of_lt hbd (ENNReal.add_lt_top.2 ⟨hfin1, hfin2⟩)))
+    (ENNReal.add_ne_top.2 ⟨ne_of_lt hfin1, ne_of_lt hfin2⟩)).mpr hbd
+  rw [ENNReal.toReal_add (ne_of_lt hfin1) (ne_of_lt hfin2), ENNReal.toReal_mul,
+    ← integral_eq_lintegral_of_nonneg_ae hposY (by fun_prop : AEStronglyMeasurable
+      (fun ω ↦ Y 0 ω) P),
+    ENNReal.toReal_ofReal (div_nonneg hγ (Real.sqrt_nonneg (n : ℝ))),
+    ENNReal.toReal_ofReal (mul_nonneg hB (measureReal_nonneg))] at key
+  exact key
+
+end Moments
 
 end MathFinLib.IsPoissonProcess
