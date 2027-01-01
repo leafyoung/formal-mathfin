@@ -35,10 +35,13 @@ prices, as Merton's call is a Poisson mixture of them.
 
 ## Main results
 
-* `integral_exp_vgLogReturnLaw`: the compensator identity `E[e^{rT + ωT + X}] = e^{rT}`, from
-  the gamma moment-generating function at `θ + σ²/2`.
-* `isPricingMeasure_vgMarket`: under the compensator condition the reference law prices the
-  one-date variance-gamma market.
+All hold for `ν, T > 0` and `θν + σ²ν/2 < 1`; the two on the call also need a positive spot, strike
+and `σ`.
+
+* `integral_exp_vgLogReturnLaw`: the compensator identity `E[e^{rT + ωT + X}] = e^{rT}` for
+  `X = θG + σ√G·Z`, from the gamma moment-generating function at `θ + σ²/2`.
+* `isPricingMeasure_vgMarket`: at `ω = vgOmega θ σ ν` the reference law prices the one-date
+  variance-gamma market.
 * `integral_vgTerminal`: `E[S_T] = S₀e^{rT}` — the expected terminal price is the risk-free
   growth of the spot.
 * `integrable_bsCallFormula_vgClock`: the conditional Black-Scholes price is integrable over the
@@ -127,7 +130,7 @@ noncomputable def VarianceGamma.market (S_0 r ω θ σ T ν : ℝ) : Market Unit
 
 /-- The European call in the one-date variance-gamma market, valued under its reference
 law. The reference-law valuation is an arbitrage-free price when the law prices the
-market, which holds under the compensator condition `θν + σ²ν/2 < 1`
+market, which holds at `ω = vgOmega θ σ ν` for `0 < ν`, `0 < T` and `θν + σ²ν/2 < 1`
 (`isPricingMeasure_vgMarket`). -/
 noncomputable def vgCallPrice (S_0 K r ω θ σ T ν : ℝ) : ℝ :=
   let M := VarianceGamma.market S_0 r ω θ σ T ν
@@ -272,10 +275,9 @@ private theorem exp_vgOmega_mul_T (θ σ ν T : ℝ) (h : θ * ν + σ ^ 2 * ν 
       = Real.log (1 - θ * ν - σ ^ 2 * ν / 2) * (T / ν) from by ring,
     Real.exp_mul, Real.exp_log hc]
 
-/-- **The variance-gamma compensator identity**: under the compensator condition
-`θν + σ²ν/2 < 1`, the exponential of the total log return has mean the risk-free growth,
-`E[e^{rT + ωT + X}] = e^{rT}`: the integral of `e^y` under the variance-gamma log-return
-law is `e^{rT}`. -/
+/-- **The variance-gamma compensator identity**: for `0 < ν`, `0 < T` and `θν + σ²ν/2 < 1`, the
+exponential of the total log return has mean the risk-free growth, `E[e^{rT + ωT + X}] = e^{rT}`
+with `X = θG + σ√G·Z` and `ω = vgOmega θ σ ν`. -/
 theorem integral_exp_vgLogReturnLaw (r θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 < T)
     (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
     ∫ y, rexp y ∂(vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) = rexp (r * T) := by
@@ -322,15 +324,16 @@ private theorem integrable_exp_vgLogReturnLaw (r θ σ ν T : ℝ) (hν : 0 < ν
   change ‖rexp (1 * y)‖ = ‖rexp y‖
   rw [Real.norm_eq_abs, Real.norm_eq_abs, one_mul]
 
-/-- The expected variance-gamma terminal price is the risk-free growth of the spot:
-`E[S_T] = S₀ e^{rT}`. -/
+/-- The expected variance-gamma terminal price at `ω = vgOmega θ σ ν` is the risk-free growth of
+the spot, `E[S_T] = S₀ e^{rT}`, for `0 < ν`, `0 < T` and `θν + σ²ν/2 < 1`. -/
 theorem integral_vgTerminal (S_0 r θ σ ν T : ℝ) (hν : 0 < ν) (hT : 0 < T)
     (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
     ∫ y, S_0 * rexp y ∂(vgLogReturnLaw r (vgOmega θ σ ν) θ σ T ν) = S_0 * rexp (r * T) := by
   rw [integral_const_mul, integral_exp_vgLogReturnLaw r θ σ ν T hν hT h]
 
-/-- Under the compensator condition the reference law of the one-date variance-gamma
-market is a pricing measure: the compensator identity is its mean condition. -/
+/-- For `0 < ν`, `0 < T` and `θν + σ²ν/2 < 1`, the reference law of the one-date variance-gamma
+market at `ω = vgOmega θ σ ν` is a pricing measure: the compensator identity is its mean
+condition. -/
 theorem isPricingMeasure_vgMarket (S_0 r θ σ ν T : ℝ) (hν : 0 < ν)
     (hT : 0 < T) (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
     (VarianceGamma.market S_0 r (vgOmega θ σ ν) θ σ T ν).IsPricingMeasure T.toNNReal
@@ -419,7 +422,8 @@ private theorem integral_vgDiscountedPayoff_ae (S_0 K r ω θ σ ν T : ℝ) (hS
       HasLaw.id⟩, hK⟩
 
 /-- The conditional Black-Scholes price is integrable over the gamma clock: the call is worth at
-most the conditional spot, which has finite mean under `θν + σ²ν/2 < 1`. -/
+most the conditional spot, which has finite mean under `θν + σ²ν/2 < 1`. The spot, the strike,
+`σ`, `ν` and `T` are positive. -/
 theorem integrable_bsCallFormula_vgClock (S_0 K r ω θ σ ν T : ℝ) (hS_0 : 0 < S_0) (hK : 0 < K)
     (hσ : 0 < σ) (hν : 0 < ν) (hT : 0 < T) (h : θ * ν + σ ^ 2 * ν / 2 < 1) :
     Integrable (fun g ↦ bsCallFormula K r (vgCondVol σ T g) (vgSpot S_0 ω θ σ T g) T)
@@ -430,7 +434,8 @@ theorem integrable_bsCallFormula_vgClock (S_0 K r ω θ σ ν T : ℝ) (hS_0 : 0
   exact (integrable_vgDiscountedPayoff S_0 K r ω θ σ ν T hS_0 hK hν hT h).integral_prod_left.congr
     (integral_vgDiscountedPayoff_ae S_0 K r ω θ σ ν T hS_0 hK hσ hT)
 
-/-- **The variance-gamma call price is a gamma mixture of Black-Scholes prices**: the value
+/-- **The variance-gamma call price is a gamma mixture of Black-Scholes prices**: for positive
+spot, strike, `σ`, `ν` and `T`, and `θν + σ²ν/2 < 1`, the value
 of the European call in the one-date variance-gamma market under its reference law is the
 expectation over the clock of the Black-Scholes price at rate `r` and maturity `T`, at the
 conditional spot `S₀ e^{ωT + θg + σ²g/2}` and the conditional volatility `σ√(g/T)` — the
