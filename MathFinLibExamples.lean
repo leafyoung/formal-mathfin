@@ -83,6 +83,7 @@ public import MathFinLibExamples.Applications.FadingWingSurface
 public import MathFinLibExamples.Applications.FairCoin
 public import MathFinLibExamples.Applications.FallingForwardCurve
 public import MathFinLibExamples.Applications.FarStrikeDigital
+public import MathFinLibExamples.Applications.FatTailedCall
 public import MathFinLibExamples.Applications.FilteredItoGains
 public import MathFinLibExamples.Applications.FinancedContinuation
 public import MathFinLibExamples.Applications.FiniteDynamicLog
@@ -445,6 +446,8 @@ Each application states what the library supplies and what it does not.
   a stopped payoff with a random initial state.
 * `Applications.FinancedContinuation`: a firm with debt at half its market value: every growing
   continuation solves the pricing recursion, and the discounted payments stay worth one.
+* `Applications.FatTailedCall`: with kurtosis four and no skew, a stock-price market in which the
+  call is worth the base term plus a kurtosis term.
 * `Applications.FiniteDynamicLog`: rebalances a portfolio and prices cash in units of the optimal
   portfolio at two nodes.
 * `Applications.FiniteUtilityMarket`: solves a three-state investment problem with redundant

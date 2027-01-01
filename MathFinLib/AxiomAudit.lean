@@ -13111,4 +13111,22 @@ geometric Brownian motion of Black and Scholes, and there it exists without the 
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Contracts.BlackScholes.isLeast_superhedge_of_bounded
 
+/-! ## The Edgeworth-corrected call price -/
+
+/-- info: 'MathFinLib.edgeworthCallPrice_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFinLib.edgeworthCallPrice_eq
+
+/-- info: 'MathFinLib.edgeworthMeanCondition_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFinLib.edgeworthMeanCondition_iff
+
+/-- info: 'MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallPrice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFinLib.exists_isStockPriceModel_price_eq_edgeworthCallPrice
+
+/-- info: 'MathFinLib.integral_pow_four_mul_edgeworthDensity' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MathFinLib.integral_pow_four_mul_edgeworthDensity
+
 end MathFinLib.AxiomAudit

@@ -735,6 +735,19 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The call price under an Edgeworth-corrected normal density (2027-01-01)
+
+`mf-edgeworth-call-price` (`benchmarks/black_scholes.json`, `full`). The log-return is `μ + σz`,
+where `z` has the normal density times `1 + κ₃/6 He₃(z) + (κ₄−3)/24 He₄(z)`.
+`edgeworthCallPrice_eq` splits the discounted call integral into the Black-Scholes term at the
+adjusted moneyness, `κ₃ A₃` and `(κ₄−3) A₄`, for the signed density. The five moment theorems give
+`1, 0, 1, κ₃, κ₄`, and `edgeworthMeanCondition_iff` says when the discounted price has mean `S₀`.
+Where the weight is nonnegative and that condition holds,
+`exists_isStockPriceModel_price_eq_edgeworthCallPrice` gives a stock-price market whose call price
+is the integral (`MathFinLib/Models/BlackScholes/EdgeworthCall.lean`). No price dynamics is modelled
+and no approximation error is bounded. The 2004 working paper of Duan, Gauthier, Sasseville and
+Simonato prints a minus sign before `σ²Φ(d̃)` in `A₃`; the integral gives a plus sign.
+
 ### The price of a jump diffusion has a density (2026-12-31)
 
 `mf-jump-diffusion-price-pdf` (`benchmarks/jumps_and_variance_swaps.json`, `full`). For a

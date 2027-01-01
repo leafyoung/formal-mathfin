@@ -9,6 +9,7 @@ public import MathFinLib.Probability.Gaussian.StandardNormal
 public import MathFinLib.Probability.Gaussian.GaussianCDFDeriv
 public import MathFinLib.Probability.Gaussian.GaussianMoments
 public import MathFinLib.Probability.Gaussian.NormalQuantile
+public import MathFinLib.Probability.Gaussian.PolynomialStein
 
 /-!
 # Partial moments of the standard normal
@@ -24,6 +25,9 @@ of the library are built from:
   `E[(Z − z)⁺] = ϕ(z) − z·(1 − Φ(z))` for `Z ~ N(0,1)`.
 * `gaussian_call_formula`, `gaussian_put_formula`: the stop-loss transform of an arbitrary
   Gaussian law `N(m, v)`, `v ≠ 0`, at a strike of either sign.
+* `integrable_pow_mul_gaussianPDFReal_m_volume`, `integral_gaussianPDFReal_m_Ioi` and the
+  centred partial moments of orders two, three and four of `N(m, 1)` over `(a, ∞)`
+  (`integral_sub_id_sq_mul_gaussianPDFReal_m_Ioi` and its `cube` and `pow_four` siblings).
 
 The Bachelier call (`Models/Bachelier/Bachelier`), the Rockafellar–Uryasev characterisation of
 Gaussian CVaR (`Risk/RockafellarUryasev`) and the normal tail bounds
@@ -373,17 +377,8 @@ withDensity identification of the Gaussian law (the general-power sibling of
 `integrable_id_mul_gaussianPDFReal_m_volume`). -/
 lemma integrable_pow_mul_gaussianPDFReal_m_volume (m : ℝ) (j : ℕ) :
     Integrable (fun z : ℝ ↦ z ^ j * gaussianPDFReal m 1 z) volume := by
-  rcases eq_or_ne j 0 with rfl | hj
-  · simpa [pow_zero] using integrable_gaussianPDFReal m 1
-  have h2 := (memLp_id_gaussianReal (μ := m) (v := 1) (j : ℝ≥0)).integrable_norm_pow
-    (p := j) (by exact_mod_cast hj)
-  simp only [id_eq, Real.norm_eq_abs] at h2
-  have hmeas : Measurable (fun x : ℝ ↦ x ^ j) := by fun_prop
   have h3 : Integrable (fun x : ℝ ↦ x ^ j) (gaussianReal m 1) := by
-    refine h2.mono' hmeas.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun x ↦ ?_)
-    simp only [Real.norm_eq_abs, abs_pow]
-    exact le_rfl
+    simpa using integrable_eval_gaussianReal (Polynomial.X ^ j) m 1
   rw [gaussianReal_of_var_ne_zero m (one_ne_zero : (1 : ℝ≥0) ≠ 0)] at h3
   have hpdfm : Measurable (gaussianPDF m 1) := by
     unfold gaussianPDF; fun_prop
@@ -432,7 +427,7 @@ private lemma tendsto_sub_id_pow_mul_gaussianPDFReal_m_atTop (m : ℝ) (j : ℕ)
     intro b
     exact ⟨b + m, fun x hx => by linarith⟩
   rw [hshift]
-  show Tendsto ((fun u : ℝ ↦ u ^ j * gaussianPDFReal 0 1 u)
+  change Tendsto ((fun u : ℝ ↦ u ^ j * gaussianPDFReal 0 1 u)
       ∘ (fun z : ℝ ↦ z - m)) atTop (𝓝 0)
   exact Tendsto.comp (tendsto_pow_mul_gaussianPDFReal_atTop j) hinner
 
