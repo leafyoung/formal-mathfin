@@ -93,10 +93,10 @@ theorem Martingale.of_indexComap_min {ι κ : Type*} [LinearOrder ι] [LinearOrd
       obtain ⟨b, hb, hbj⟩ := hsurj (min_le_right j (φ T))
       have hab : φ (max a b) = min j (φ T) := by
         rw [hφ.map_max, hbj, max_eq_right (le_min hij hi)]
-      have h := hf.2 a (max a b) (le_max_left a b)
-      simp only [min_eq_left (max_le ha hb), min_eq_left (Set.mem_Iic.1 ha), hab] at h
-      simp only [min_eq_left hi]
-      exact h
+      have h : μ[f (φ (min (max a b) T)) | 𝓕 (φ a)] =ᵐ[μ] f (φ (min a T)) :=
+        hf.2 a (max a b) (le_max_left a b)
+      rw [min_eq_left (max_le ha hb), min_eq_left (Set.mem_Iic.1 ha), hab] at h
+      simpa only [min_eq_left hi] using h
 
 /-- **The two-step filtration** of `ℕ`: nothing is known at date `0`, everything from date `1`
 on. It is the information of a one-period market with trivial initial information. -/
