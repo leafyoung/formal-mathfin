@@ -6,6 +6,9 @@ Authors: Yang Ye
 module
 
 public import MathFinLib.Choice.Utility.RiskAversion
+public import MathFinLib.Choice.Utility.StatePriceDensity
+public import MathFinLib.Pricing.FTAP.OnePeriodUtility
+public import MathFinLib.Probability.Analysis.AffineMinorant
 public import MathFinLib.Risk.EntropicRisk
 public import Mathlib.Analysis.Convex.Deriv
 
@@ -162,20 +165,7 @@ private theorem deriv_strictAnti (hu : IsUtilityProfile u) (i : ι) : StrictAnti
     (Set.mem_univ _) (Set.mem_univ _) h
 
 private theorem deriv_pos (hu : IsUtilityProfile u) (i : ι) (x : ℝ) : 0 < deriv (u i) x :=
-  ((hu i).2.1.monotone.deriv_nonneg (x := x + 1)).trans_lt
-    (deriv_strictAnti hu i (lt_add_one x))
-
-private theorem le_tangent (hu : IsUtilityProfile u) (i : ι) (x z : ℝ) :
-    u i z ≤ u i x + deriv (u i) x * (z - x) := by
-  have hc := (hu i).2.2.concaveOn
-  rcases lt_trichotomy z x with h | rfl | h
-  · have hs := hc.deriv_le_slope (Set.mem_univ z) (Set.mem_univ x) h ((hu i).1 x)
-    rw [slope_def_field, le_div_iff₀ (sub_pos.2 h)] at hs
-    linarith
-  · simp
-  · have hs := hc.slope_le_deriv (Set.mem_univ x) (Set.mem_univ z) h ((hu i).1 x)
-    rw [slope_def_field, div_le_iff₀ (sub_pos.2 h)] at hs
-    linarith
+  (hu i).2.2.concaveOn.deriv_pos_of_strictMono (hu i).2.1 (hu i).1 x
 
 variable [Fintype ι]
 
@@ -186,7 +176,8 @@ private theorem sum_mul_le_of_borch (hu : IsUtilityProfile u) {α : ι → ℝ} 
     ∑ i, α i * u i (z i) ≤ ∑ i, α i * u i (y i) := by
   have h (i : ι) : α i * u i (z i) ≤ α i * u i (y i) + l * (z i - y i) := by
     rw [← hl i, mul_assoc, ← mul_add]
-    exact mul_le_mul_of_nonneg_left (le_tangent hu i (y i) (z i)) (hα i).le
+    exact mul_le_mul_of_nonneg_left ((hu i).2.2.concaveOn.le_add_deriv_mul_sub (Set.mem_univ _)
+      (Set.mem_univ _) ((hu i).1 _)) (hα i).le
   refine (sum_le_sum fun i _ ↦ h i).trans_eq ?_
   rw [sum_add_distrib, ← mul_sum, sum_sub_distrib, hs, sub_self, mul_zero, add_zero]
 
@@ -266,12 +257,9 @@ private theorem not_isParetoOptimal_of_lt (hu : IsUtilityProfile u) (hp : ∀ ω
   have hG0 (k : ι) : G k 0 = expectedUtility univ (fun σ ↦ u k (Y k σ)) p := by simp [G]
   have hG (k : ι) : HasDerivAt (G k)
       (s k * (p ω * deriv (u k) (Y k ω) - r * (p ω₀ * deriv (u k) (Y k ω₀)))) 0 := by
-    have hd (σ : Ω) : HasDerivAt (fun t ↦ p σ * u k (Y k σ + t * (s k * a σ)))
-        (p σ * (deriv (u k) (Y k σ) * (1 * (s k * a σ)))) 0 :=
-      (HasDerivAt.comp_of_eq 0 ((hu k).1 (Y k σ)).hasDerivAt
-        (((hasDerivAt_id' 0).mul_const _).const_add _) (by simp)).const_mul _
-    refine (HasDerivAt.fun_sum fun σ (_ : σ ∈ univ) ↦ hd σ).congr_deriv ?_
-    have he (σ : Ω) : p σ * (deriv (u k) (Y k σ) * (1 * (s k * a σ)))
+    refine (hasDerivAt_expectedUtility_line p (u k) (Y k) (fun σ ↦ s k * a σ)
+      fun σ ↦ (hu k).1 _).congr_deriv ?_
+    have he (σ : Ω) : p σ * deriv (u k) (Y k σ) * (s k * a σ)
         = s k * (p σ * deriv (u k) (Y k σ) * (Pi.single ω 1 : Ω → ℝ) σ
           - p σ * deriv (u k) (Y k σ) * (Pi.single ω₀ r : Ω → ℝ) σ) := by
       simp only [a, Pi.sub_apply]; ring

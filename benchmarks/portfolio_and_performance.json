@@ -3155,7 +3155,11 @@
         ],
         "difficulty": "medium",
         "formalization_status": "full",
-        "formalization_scope": "Finitely many agents, at least one in the entropic part, each with a positive risk aversion; a risk-neutral agent (γᵢ = 0) is not covered. In the entropic part the loss and its parts are in L∞ and a split is an equality in L∞. In the Borch part the state space is finite with a positive weight on every state, the utilities are defined on all of ℝ, so there is no constraint that consumption be positive, and Pareto optimal means that a split of S leaving every agent at least as well off in expected utility leaves every agent exactly as well off. The cited statement of Borch's theorem (Niakh, Thm 2.5) is for disutilities of a loss. The improvement of an arbitrary split by a comonotone one is not proved."
+        "formalization_scope": "Finitely many agents, at least one in the entropic part, each with a positive risk aversion; a risk-neutral agent (γᵢ = 0) is not covered. In the entropic part the loss and its parts are in L∞ and a split is an equality in L∞. In the Borch part the state space is finite with a positive weight on every state, the utilities are defined on all of ℝ, so there is no constraint that consumption be positive, and Pareto optimal means that a split of S leaving every agent at least as well off in expected utility leaves every agent exactly as well off. The cited statement of Borch's theorem (Niakh, Thm 2.5) is for disutilities of a loss. The improvement of an arbitrary split by a comonotone one is not proved.",
+        "provenance": {
+          "model": "Claude Opus 5.6",
+          "note": "First drafted with ZCode/GLM-5.3-flash, then rewritten with Claude Code under the contributor's direction: the statements, proofs and corpus entry."
+        }
       }
     }
   ]
