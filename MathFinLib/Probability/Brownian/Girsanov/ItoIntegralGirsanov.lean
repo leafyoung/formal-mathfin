@@ -19,8 +19,8 @@ continuous paths, the Itô integral against `B^θ` under `Q` and the Itô integr
 
   `∫₀ᵗ σ dB^θ = ∫₀ᵗ σ dB + ∫₀ᵗ σ θ ds`,
 
-for `T > 0` and all `t ≤ T` at once, `Q`-almost surely. So an equation driven by `B` under `μ` becomes an
-equation driven by `B^θ` under `Q`, with the drift lowered by `σ θ`.
+for `T > 0` and all `t ≤ T` at once, `Q`-almost surely. So an equation driven by `B` under `μ`
+becomes an equation driven by `B^θ` under `Q`, with the drift lowered by `σ θ`.
 
 Both are limits of Riemann sums over the same partitions, one in `Q`-measure and one in
 `μ`-measure, and the sums differ by the Riemann sums of `∫ σ θ ds`.

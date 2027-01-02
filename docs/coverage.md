@@ -771,8 +771,8 @@ goes from 1729 to 1730 entries.
   this mean exceeds the one under the first measure for `λ ξ < 0` and `v₀ > 0`
   (`Heston.integral_driftPath_lt_riskAdjusted`). The last three are for `T > 0`.
 
-Not proved: that the density has mean one for `|λ ξ| > κ`. The log-price under the new measure is not
-treated, so that measure is not claimed to be a pricing measure for the asset.
+Not proved: that the density has mean one for `|λ ξ| > κ`. The log-price under the new measure is
+not treated, so that measure is not claimed to be a pricing measure for the asset.
 
 ### The price of a jump diffusion has a density (2026-12-31)
 
