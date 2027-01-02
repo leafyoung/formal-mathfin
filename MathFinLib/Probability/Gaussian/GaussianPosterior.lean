@@ -34,8 +34,8 @@ posterior parameters are the affine update
 bounded above by the prior covariance in the positive semidefinite order. With noiseless
 quotes (`R = 0`) the posterior mean reprices them exactly, and for invertible `K` and `R` the
 updated mean satisfies the Black-Litterman normal equation, so `blPosteriorMean` in
-`MathFinLib.Choice.Portfolio.BlackLittermanND` is the conditional mean for any number of views
-(`isBLPosteriorMean_linearGaussian`, `blPosteriorMean_eq_linearGaussian`).
+`MathFinLib.Choice.Portfolio.BlackLittermanND` coincides with the posterior-mean formula (7.8)
+for any number of views (`isBLPosteriorMean_linearGaussian`, `blPosteriorMean_eq_linearGaussian`).
 
 The law facts proved here are the Gaussian inputs of that story: a translate of a multivariate
 Gaussian is multivariate Gaussian (`multivariateGaussian_map_const_add`), and an affine image
@@ -122,24 +122,17 @@ theorem dotProduct_mulVec_move {ι κ : Type*} [Fintype ι] [Fintype κ]
     (B : Matrix κ ι ℝ) (u : κ → ℝ) (t : ι → ℝ) : (Bᵀ *ᵥ u) ⬝ᵥ t = u ⬝ᵥ (B *ᵥ t) := by
   rw [dotProduct_mulVec, ← vecMul_transpose, Matrix.transpose_transpose]
 
-/-- A symmetric matrix may move across a dot product. -/
-theorem dotProduct_mulVec_symm {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
-    (hA : A.IsSymm) (v t : Fin n → ℝ) : v ⬝ᵥ (A *ᵥ t) = (A *ᵥ v) ⬝ᵥ t := by
-  rw [dotProduct_mulVec, ← vecMul_transpose, hA.eq]
-
 /-- The posterior covariance is at most the prior covariance in the quadratic form:
-`x ⬝ᵥ ((K - K * Hᵀ * S⁻¹ * H * K) *ᵥ x) ≥ 0` whenever `K` and `R` are positive semidefinite
-and `S = H * K * Hᵀ + R` is invertible. Proof: with `v = H *ᵥ K *ᵥ x` and `w = S⁻¹ *ᵥ v`, the
-subtracted quadratic form is `v ⬝ᵥ w`, the prior-covariance form `⟪x, Hᵀ *ᵥ w⟫_K` of `x` and
-`Hᵀ *ᵥ w`. Cauchy–Schwarz in that semidefinite form bounds its square by the form of `x`
-times the form of `Hᵀ *ᵥ w`; the latter is `w ⬝ᵥ ((H * K * Hᵀ) *ᵥ w) ≤ w ⬝ᵥ (S *ᵥ w) =
-v ⬝ᵥ w` because `R` contributes nonnegatively. So `v ⬝ᵥ w ≤ x ⬝ᵥ (K *ᵥ x)` unless `v ⬝ᵥ w` is
-negative, which it cannot be since `S⁻¹` is positive semidefinite. -/
+`x ⬝ᵥ ((K - K * Hᵀ * S⁻¹ * H * K) *ᵥ x) ≤ x ⬝ᵥ (K *ᵥ x)` whenever `K` and `R` are positive
+semidefinite and `S = H * K * Hᵀ + R` is invertible. Proof: with `v = H *ᵥ K *ᵥ x` and
+`w = S⁻¹ *ᵥ v`, the difference of the two quadratic forms is `v ⬝ᵥ w`, which is nonnegative
+because `S⁻¹` is positive semidefinite (`S` is positive semidefinite, and so is its inverse,
+by the `v ⬝ᵥ (S⁻¹ *ᵥ v) = (S⁻¹ *ᵥ v) ⬝ᵥ (S *ᵥ (S⁻¹ *ᵥ v))` computation). -/
 theorem linearGaussianPosteriorCov_mulVec_le {K : Matrix (Fin n) (Fin n) ℝ}
     (hK : K.PosSemidef) {H : Matrix (Fin m) (Fin n) ℝ} {R : Matrix (Fin m) (Fin m) ℝ}
     (hR : R.PosSemidef) {S : Matrix (Fin m) (Fin m) ℝ} (hS : S = H * K * Hᵀ + R)
     (hSd : S.det ≠ 0) (x : Fin n → ℝ) :
-    0 ≤ x ⬝ᵥ ((linearGaussianPosteriorCov K H S) *ᵥ x) := by
+    x ⬝ᵥ ((linearGaussianPosteriorCov K H S) *ᵥ x) ≤ x ⬝ᵥ (K *ᵥ x) := by
   have hKsymm : K.IsSymm := isHermitian_iff_isSymm.mp hK.isHermitian
   have hKR : (H * K * Hᵀ).PosSemidef := by
     simpa [conjTranspose_eq_transpose_of_trivial] using hK.conjTranspose_mul_mul_same Hᵀ
@@ -163,8 +156,58 @@ theorem linearGaussianPosteriorCov_mulVec_le {K : Matrix (Fin n) (Fin n) ℝ}
     rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
       ← Matrix.mulVec_mulVec, ← hv, ← hw]
   have hsub : x ⬝ᵥ (K *ᵥ (Hᵀ *ᵥ w)) = v ⬝ᵥ w := by
-    rw [dotProduct_mulVec_symm hKsymm, dotProduct_comm, dotProduct_mulVec_move, hv]
-    exact dotProduct_comm w _
+    rw [hKsymm.dotProduct_mulVec_comm, dotProduct_mulVec_move, hv, dotProduct_comm]
+  have h3 : 0 ≤ v ⬝ᵥ w := by
+    rw [hw]
+    simpa using hSinvPSD.dotProduct_mulVec_nonneg v
+  rw [hAmul, dotProduct_sub, hsub]
+  linarith
+
+/-- The posterior covariance is positive semidefinite whenever the prior covariance and the
+noise covariance are, and `S = H * K * Hᵀ + R` is invertible. Proof: the quadratic form of the
+posterior covariance is the prior form minus `v ⬝ᵥ w` with `v = H *ᵥ K *ᵥ x` and `w = S⁻¹ *ᵥ v`.
+Cauchy–Schwarz in the semidefinite form `a ⬝ᵥ (K *ᵥ b)` bounds `(v ⬝ᵥ w)²` by the prior form of
+`x` times the form of `Hᵀ *ᵥ w`, and the latter is at most `v ⬝ᵥ w` because `R` contributes
+nonnegatively. When `v ⬝ᵥ w` is negative, `S⁻¹` positive semidefinite makes it nonnegative, so
+either way `v ⬝ᵥ w ≤ x ⬝ᵥ (K *ᵥ x)`. -/
+theorem linearGaussianPosteriorCov_posSemidef {K : Matrix (Fin n) (Fin n) ℝ}
+    (hK : K.PosSemidef) {H : Matrix (Fin m) (Fin n) ℝ} {R : Matrix (Fin m) (Fin m) ℝ}
+    (hR : R.PosSemidef) {S : Matrix (Fin m) (Fin m) ℝ} (hS : S = H * K * Hᵀ + R)
+    (hSd : S.det ≠ 0) : (linearGaussianPosteriorCov K H S).PosSemidef := by
+  have hKsymm : K.IsSymm := isHermitian_iff_isSymm.mp hK.isHermitian
+  have hKR : (H * K * Hᵀ).PosSemidef := by
+    simpa [conjTranspose_eq_transpose_of_trivial] using hK.conjTranspose_mul_mul_same Hᵀ
+  have hSy : S.PosSemidef := by rw [hS]; exact hKR.add hR
+  have hKSsymm : S.IsSymm := isHermitian_iff_isSymm.mp hSy.isHermitian
+  have hSinv : S * S⁻¹ = 1 := Matrix.mul_nonsing_inv S (isUnit_iff_ne_zero.mpr hSd)
+  have hSinvPSD : (S⁻¹).PosSemidef := by
+    refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ ?_
+    · change (S⁻¹)ᵀ = S⁻¹
+      rw [Matrix.transpose_nonsing_inv, hKSsymm.eq]
+    · intro v
+      calc v ⬝ᵥ (S⁻¹ *ᵥ v) = (S⁻¹ *ᵥ v) ⬝ᵥ v := dotProduct_comm _ _
+        _ = (S⁻¹ *ᵥ v) ⬝ᵥ (S *ᵥ (S⁻¹ *ᵥ v)) := by
+            rw [Matrix.mulVec_mulVec, hSinv, Matrix.one_mulVec]
+        _ ≥ 0 := by simpa using hSy.dotProduct_mulVec_nonneg (S⁻¹ *ᵥ v)
+  have hGsymm : (K * Hᵀ * S⁻¹ * H * K).IsSymm := by
+    change (K * Hᵀ * S⁻¹ * H * K)ᵀ = K * Hᵀ * S⁻¹ * H * K
+    rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_mul,
+      Matrix.transpose_mul, hKsymm.eq, Matrix.transpose_transpose,
+      Matrix.transpose_nonsing_inv, hKSsymm.eq]
+    simp only [Matrix.mul_assoc]
+  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
+    (Matrix.IsHermitian.sub (isHermitian_iff_isSymm.mpr hKsymm)
+      (isHermitian_iff_isSymm.mpr hGsymm)) ?_
+  intro x
+  obtain ⟨v, hv⟩ : ∃ v, v = H *ᵥ K *ᵥ x := ⟨_, rfl⟩
+  obtain ⟨w, hw⟩ : ∃ w, w = S⁻¹ *ᵥ v := ⟨_, rfl⟩
+  have hAmul : (linearGaussianPosteriorCov K H S) *ᵥ x = K *ᵥ x - K *ᵥ (Hᵀ *ᵥ w) := by
+    rw [linearGaussianPosteriorCov, sub_mulVec]
+    congr 1
+    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+      ← Matrix.mulVec_mulVec, ← hv, ← hw]
+  have hsub : x ⬝ᵥ (K *ᵥ (Hᵀ *ᵥ w)) = v ⬝ᵥ w := by
+    rw [hKsymm.dotProduct_mulVec_comm, dotProduct_mulVec_move, hv, dotProduct_comm]
   have hG11 : (Hᵀ *ᵥ w) ⬝ᵥ (K *ᵥ (Hᵀ *ᵥ w)) ≤ v ⬝ᵥ w := by
     calc (Hᵀ *ᵥ w) ⬝ᵥ (K *ᵥ (Hᵀ *ᵥ w))
         = w ⬝ᵥ ((H * K * Hᵀ) *ᵥ w) := by
@@ -201,42 +244,21 @@ theorem linearGaussianPosteriorCov_mulVec_le {K : Matrix (Fin n) (Fin n) ℝ}
     have h10 : G 1 0 = b ⬝ᵥ (K *ᵥ a) := by simp [hGdef, Matrix.of_apply, hudef]
     have h11 : G 1 1 = b ⬝ᵥ (K *ᵥ b) := by simp [hGdef, Matrix.of_apply, hudef]
     rw [h00, h01e, h10, h11] at hdet
-    have h01 : a ⬝ᵥ (K *ᵥ b) = b ⬝ᵥ (K *ᵥ a) := by
-      rw [dotProduct_comm, dotProduct_mulVec_symm hKsymm]
+    have h01 : a ⬝ᵥ (K *ᵥ b) = b ⬝ᵥ (K *ᵥ a) := hKsymm.dotProduct_mulVec_comm
     rw [h01] at hdet ⊢
     nlinarith
   have hG00 : 0 ≤ x ⬝ᵥ (K *ᵥ x) := by simpa using hK.dotProduct_mulVec_nonneg x
+  have h3 : 0 ≤ v ⬝ᵥ w := by
+    rw [hw]
+    simpa using hSinvPSD.dotProduct_mulVec_nonneg v
   have hge : v ⬝ᵥ w ≤ x ⬝ᵥ (K *ᵥ x) := by
     have h1 := hCS x (Hᵀ *ᵥ w)
     rw [hsub] at h1
-    have h3 : 0 ≤ v ⬝ᵥ w := by
-      rw [hw]
-      simpa using hSinvPSD.dotProduct_mulVec_nonneg v
     nlinarith [h1, hG11, h3, hG00]
-  rw [hAmul, dotProduct_sub]
-  linarith
-
-/-- The posterior covariance is positive semidefinite whenever the prior covariance and the
-noise covariance are, and `S = H * K * Hᵀ + R` is invertible. -/
-theorem linearGaussianPosteriorCov_posSemidef {K : Matrix (Fin n) (Fin n) ℝ}
-    (hK : K.PosSemidef) {H : Matrix (Fin m) (Fin n) ℝ} {R : Matrix (Fin m) (Fin m) ℝ}
-    (hR : R.PosSemidef) {S : Matrix (Fin m) (Fin m) ℝ} (hS : S = H * K * Hᵀ + R)
-    (hSd : S.det ≠ 0) : (linearGaussianPosteriorCov K H S).PosSemidef := by
-  have hKsymm : K.IsSymm := isHermitian_iff_isSymm.mp hK.isHermitian
-  have hKR : (H * K * Hᵀ).PosSemidef := by
-    simpa [conjTranspose_eq_transpose_of_trivial] using hK.conjTranspose_mul_mul_same Hᵀ
-  have hSy : S.PosSemidef := by rw [hS]; exact hKR.add hR
-  have hKSsymm : S.IsSymm := isHermitian_iff_isSymm.mp hSy.isHermitian
-  have hGsymm : (K * Hᵀ * S⁻¹ * H * K).IsSymm := by
-    change (K * Hᵀ * S⁻¹ * H * K)ᵀ = K * Hᵀ * S⁻¹ * H * K
-    rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_mul,
-      Matrix.transpose_mul, hKsymm.eq, Matrix.transpose_transpose,
-      Matrix.transpose_nonsing_inv, hKSsymm.eq]
-    simp only [Matrix.mul_assoc]
-  exact Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
-    (Matrix.IsHermitian.sub (isHermitian_iff_isSymm.mpr hKsymm)
-      (isHermitian_iff_isSymm.mpr hGsymm))
-    fun x ↦ linearGaussianPosteriorCov_mulVec_le hK hR hS hSd x
+  have hfin : 0 ≤ x ⬝ᵥ (linearGaussianPosteriorCov K H S *ᵥ x) := by
+    rw [hAmul, dotProduct_sub, hsub]
+    linarith
+  exact hfin
 
 end Positivity
 

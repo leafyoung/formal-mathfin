@@ -300,12 +300,12 @@ theorem isMinOn_blLoss_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Meas
   rw [hω]
   exact isMinOn_iff.2 fun y _ ↦ blackLitterman_one_dim_loss_le _ _ _ _ hx he y
 
-/-- **The Gaussian posterior mean satisfies the Black-Litterman normal equation** (for
+/-- **The Gaussian posterior-mean formula satisfies the Black-Litterman normal equation** (for
 invertible prior and view-noise covariances). With `S = H * K * Hᵀ + R` invertible, the
-conditional mean `μ + K * Hᵀ * S⁻¹ * (z - H *ᵥ μ)` of the Gaussian model
-(`GaussianPosterior`) satisfies the Black-Litterman normal equation with the precisions
-`K⁻¹` and `R⁻¹`. The key identity is the Woodbury form
-`(K⁻¹ + Hᵀ * R⁻¹ * H) * (K * Hᵀ * S⁻¹) = Hᵀ * R⁻¹`. -/
+posterior-mean formula `μ + K * Hᵀ * S⁻¹ * (z - H *ᵥ μ)` of the Gaussian posterior
+(`linearGaussianPosteriorMean` in `GaussianPosterior`, Bagaria's (7.8)) satisfies the
+Black-Litterman normal equation with the precisions `K⁻¹` and `R⁻¹`. The key identity is the
+Woodbury form `(K⁻¹ + Hᵀ * R⁻¹ * H) * (K * Hᵀ * S⁻¹) = Hᵀ * R⁻¹`. -/
 theorem isBLPosteriorMean_linearGaussian {n m : ℕ} (μ₀ : Fin n → ℝ) (z₀ : Fin m → ℝ)
     (K : Matrix (Fin n) (Fin n) ℝ) (H : Matrix (Fin m) (Fin n) ℝ)
     (R : Matrix (Fin m) (Fin m) ℝ)
@@ -334,11 +334,10 @@ theorem isBLPosteriorMean_linearGaussian {n m : ℕ} (μ₀ : Fin n → ℝ) (z�
   simp only [Matrix.mul_assoc]
   abel
 
-/-- **The Black-Litterman posterior mean is the Gaussian conditional mean** (for invertible
-prior and view-noise covariances): when the posterior precision `K⁻¹ + Hᵀ * R⁻¹ * H` is
-invertible, the explicit Black-Litterman mean equals the Gaussian-posterior mean
-`μ + K * Hᵀ * S⁻¹ * (z - H *ᵥ μ)`, so the Black-Litterman mean is the mean of the
-conditional law for any number of views. -/
+/-- **The Black-Litterman posterior mean equals the Gaussian posterior-mean formula** (for
+invertible prior and view-noise covariances): when the posterior precision `K⁻¹ + Hᵀ * R⁻¹ * H`
+is invertible, the explicit Black-Litterman mean coincides with the posterior-mean formula
+`μ + K * Hᵀ * S⁻¹ * (z - H *ᵥ μ)` for any number of views. -/
 theorem blPosteriorMean_eq_linearGaussian {n m : ℕ} (μ₀ : Fin n → ℝ) (z₀ : Fin m → ℝ)
     (K : Matrix (Fin n) (Fin n) ℝ) (H : Matrix (Fin m) (Fin n) ℝ)
     (R : Matrix (Fin m) (Fin m) ℝ)

@@ -727,10 +727,9 @@ parameters (7.8) and (7.9) are definitions (`linearGaussianPosteriorMean`,
 `linearGaussianPosteriorCov`). Proved: an affine image `x ↦ c + B x` of a multivariate
 Gaussian is multivariate Gaussian with mean `c + B μ` and covariance `B S Bᵀ`
 (`multivariateGaussian_map_toLpLin_add`, with the matrix adjoint lemma
-`toLpLin_adjoint`); the posterior covariance is bounded above by the prior covariance in the
-quadratic form, by Cauchy–Schwarz in the prior covariance's semidefinite form
-(`linearGaussianPosteriorCov_mulVec_le`), and is positive semidefinite
-(`linearGaussianPosteriorCov_posSemidef`); with noiseless quotes the posterior mean reprices
+`toLpLin_adjoint`); the posterior covariance is at most the prior covariance in the quadratic
+form (`linearGaussianPosteriorCov_mulVec_le`) and is positive semidefinite, by Cauchy–Schwarz
+in the prior covariance's semidefinite form (`linearGaussianPosteriorCov_posSemidef`); with noiseless quotes the posterior mean reprices
 them and carries no residual variance (`linearGaussianPosteriorMean_quotes`,
 `linearGaussianPosteriorCov_quotes`); and in `BlackLittermanND.lean` the Gaussian posterior
 mean satisfies the Black-Litterman normal equation with precisions `K⁻¹`, `R⁻¹`
