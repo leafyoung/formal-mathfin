@@ -274,7 +274,7 @@ lean = ["MathFinLib.Contracts.europeanCall", "MathFinLib.Contracts.europeanCallP
 library = ["MathFinLib.Contracts.value_europeanCall_ge_of_integral", "MathFinLib.Contracts.value_europeanCall_ge_of_yield_martingale"]
 have = "Black–Scholes, binomial (CRR → BS), Bachelier, CEV, jump-diffusion, variance gamma, local vol, Carr–Madan, Breeden–Litzenberger, Roper, SVI"
 targets = "the reference row. Missing as `Market.price` theorems: Heston and Bates (characteristic functions only), SABR, Kou"
-nodes = ["thm:bs-call", "thm:bachelier-call", "thm:jump-diffusion-price", "thm:cev-call", "frontier:thm:variance-gamma-call", "frontier:thm:kou-jump-diffusion", "thm:bates-terminal-cf", "frontier:thm:bates-cf"]
+nodes = ["thm:bs-call", "thm:bachelier-call", "thm:jump-diffusion-price", "thm:cev-call", "thm:variance-gamma-call", "frontier:thm:kou-jump-diffusion", "thm:bates-terminal-cf", "frontier:thm:bates-cf"]
 
 [[contract]]
 n = 13
