@@ -4876,7 +4876,7 @@
   "name":
   "MathFinLib.Contracts.TimeDepVol.isPricingMeasure_constGirsanovMeasure",
   "module": "MathFinLib.Models.LocalVol.TimeDependentVol",
-  "line": 148,
+  "line": 166,
   "leanOk": true,
   "latexEnv": "theorem",
   "label": "thm:time-dependent-vol-market",
