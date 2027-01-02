@@ -71,7 +71,7 @@ theorem Martingale.of_indexComap {𝓕 : Filtration ι m} {f : ι → Ω → E} 
 
 /-- **The converse up to a horizon**: let the time change `φ` reach every time up to `φ T` at a time
 up to `T`. If the process `f` frozen at `φ T` is a martingale when read along `φ`, it is a
-martingale. Nothing is asked of `φ` after `T`, and `φ` may be constant on intervals. -/
+martingale. After `T` only monotonicity is asked of `φ`, and `φ` may be constant on intervals. -/
 theorem Martingale.of_indexComap_min {ι κ : Type*} [LinearOrder ι] [LinearOrder κ]
     [CompleteSpace E] {𝓕 : Filtration ι m} [SigmaFiniteFiltration μ 𝓕] {f : ι → Ω → E} {φ : κ → ι}
     (hφ : Monotone φ) {T : κ} (hsurj : Set.SurjOn φ (Set.Iic T) (Set.Iic (φ T)))

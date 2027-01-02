@@ -69,8 +69,8 @@ non-constant price of risk in the clock.
 * `MathFinLib.Contracts.TimeDepVol.trim_eq_of_isPricingMeasure`: every pricing measure agrees on the
   information at `T` with the Girsanov measure of `θ`.
 * `MathFinLib.Contracts.TimeDepVol.price_eq_of_isPricingMeasure`,
-  `price_europeanCall_of_isPricingMeasure`: so every pricing measure gives a contract settled by `T`
-  one value, and the European call the formula above.
+  `price_europeanCall_of_isPricingMeasure`: so every pricing measure gives a fixed-dated contract
+  observed and paid by `T` one value, and the European call the formula above.
 
 ## References
 
