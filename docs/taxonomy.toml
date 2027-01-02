@@ -528,7 +528,8 @@ modules = ["MathFinLib.Insurance.StandardDeviationPrinciple", "MathFinLib.Insura
   "MathFinLib.Insurance.DistortionReinsurance",
   "MathFinLib.Insurance.Lundberg", "MathFinLib.Insurance.CramerLundberg", "MathFinLib.Insurance.AggregateClaims",
   "MathFinLib.Insurance.CramerLundbergProcess", "MathFinLib.Insurance.PoissonRuin",
-  "MathFinLib.Insurance.CompensatedClaims", "MathFinLib.Insurance.OptimalDividends"]
+  "MathFinLib.Insurance.CompensatedClaims", "MathFinLib.Insurance.OptimalDividends",
+  "MathFinLib.Risk.RiskSharing"]
 subjects = ["MSC 91G05", "JEL G22"]
 
 # ───────────────────────────── families ─────────────────────────────

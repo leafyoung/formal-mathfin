@@ -9775,7 +9775,7 @@ attribute [blueprint "thm:pareto-risk-sharing"
   $\alpha_i\,u_i'(Y_i\,\omega)$ the same over agents in each state $\omega$
   (`borch_of_isParetoOptimal`); conversely such weights make a feasible split Pareto optimal
   (`isParetoOptimal_of_borch`); and under the condition each share $Y_i\,\omega$ is
-  nondecreasing in $S\,\omega$ (`shares_mono_of_borch`). -/)]
+  nondecreasing in $S\,\omega$ (`shares_mono_of_isParetoOptimal`). -/)]
   MathFinLib.RiskSharing.borch_of_isParetoOptimal
 
 attribute [blueprint "thm:entropic-risk-sharing"

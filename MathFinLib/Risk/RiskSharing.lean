@@ -32,7 +32,7 @@ representative: weights `αᵢ > 0` with `αᵢ uᵢ'(Yᵢ ω)` the same over ag
 inequality for concave utilities; necessity moves a small amount between two agents in one
 state and back in another, where different marginal-utility ratios let both agents gain, so
 no separation theorem is used. Under the condition each share rises with the total endowment
-(`shares_mono_of_borch`).
+(`shares_mono_of_isParetoOptimal`).
 
 ## Main definitions
 
@@ -49,14 +49,14 @@ no separation theorem is used. Under the condition each share rises with the tot
   Pareto optimality.
 * `MathFinLib.RiskSharing.borch_of_isParetoOptimal`: on a finite space with positive state
   weights, Pareto optimality implies the marginal-utility condition.
-* `MathFinLib.RiskSharing.shares_mono_of_borch`: under the condition, each share is nondecreasing
+* `MathFinLib.RiskSharing.shares_mono_of_isParetoOptimal`: under the condition, each share is nondecreasing
   in the total endowment.
 * `MathFinLib.RiskSharing.isParetoOptimal_entropicSplit`: the two halves meet — for exponential
   utilities `uᵢ x = -exp (-γᵢ x)` the entropic-optimal split `(γ/γᵢ) • X` is Pareto optimal.
 
 ## References
 
-* [P. Barrieu, N. El Karoui, *Inf-convolution of risk measures and optimizing risk
+* [P. Barrieu, N. El Karoui, *Inf-convolution of risk measures and optimal risk
   transfer*][BarrieuElKaroui2005], §4
 * [K. Borch, *Equilibrium in a reinsurance market*][Borch1962], §3
 * [F. Niakh, *A fixed point approach for computing actuarially fair Pareto optimal
@@ -583,7 +583,7 @@ monotonically — the finite-space form of "each `Yᵢ` is a nondecreasing funct
 Pareto optimality produces the marginal-utility representative (`borch_of_isParetoOptimal`),
 and under it each share is nondecreasing in the total endowment: the common value `lam` is
 the channel, and the strict antitonicity of `uᵢ'` does the rest. -/
-theorem shares_mono_of_borch {u : ι → ℝ → ℝ} (hu : IsUtilityProfile u) {p : Ω → ℝ}
+theorem shares_mono_of_isParetoOptimal {u : ι → ℝ → ℝ} (hu : IsUtilityProfile u) {p : Ω → ℝ}
     (hp : ∀ ω, 0 < p ω) {S : Ω → ℝ} {Y : ι → Ω → ℝ}
     (hY : IsParetoOptimal u p S Y) (i : ι) :
     ∀ ω ω' : Ω, S ω ≤ S ω' → Y i ω ≤ Y i ω' := by
