@@ -115,7 +115,7 @@ An arrow means that the second result is proved with the first.
   heavy tails, `thm:subexponential-ruin`.
 * Scale functions: `def:scale-function` → `thm:scale-function-exit` → `thm:dividend-barrier-levy`.
 * Dividends: `thm:dividend-barrier-brownian` → `thm:dividend-capital-injection`.
-* Contracts and risk sharing: `thm:deductible-optimal`, `thm:pareto-risk-sharing`.
+* Contracts and risk sharing: `thm:deductible-optimal`, `thm:pareto-risk-sharing`, both proved.
 
 **Portfolio choice over time.** Starts from Merton's problem without consumption and the verification
 theorem.
