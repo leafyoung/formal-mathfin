@@ -47,13 +47,13 @@ of `V` under `Q` and the two results on its mean are for `T > 0`.
 
 * `pathwiseSquareIntegrable_varianceRiskKernel`: the market price of variance risk has an Itô
   integral.
-* `novikov_varianceRiskKernel`: Novikov's condition for `|λ ξ| ≤ κ`.
+* `novikov_varianceRiskKernel`: Novikov's condition for `|λ ξ| ≤ κ` and `ξ ≠ 0`.
 * `isEquivProbMeasure_varianceGirsanovMeasure`: under Novikov's condition, `Q` is a probability
   measure equivalent to `μ`.
 * `isFilteredPreBrownian_varianceGirsanovMeasure`: under Novikov's condition, `B⁰ + λ ∫ √V ds` is a
   Brownian motion of the filtration under `Q`.
 * `isSquareRootDiffusion_riskAdjusted`: the equation of `V` under `Q`.
-* `integral_driftPath_div_riskAdjusted`: the fair variance.
+* `integral_driftPath_div_riskAdjusted`: the fair variance, for `κ^Q ≠ 0`.
 * `integral_driftPath_lt_riskAdjusted`: the variance premium is positive for `λ ξ < 0` and
   `v₀ > 0`.
 

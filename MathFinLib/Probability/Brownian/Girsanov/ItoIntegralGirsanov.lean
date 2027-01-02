@@ -19,7 +19,7 @@ continuous paths, the Itô integral against `B^θ` under `Q` and the Itô integr
 
   `∫₀ᵗ σ dB^θ = ∫₀ᵗ σ dB + ∫₀ᵗ σ θ ds`,
 
-for all `t ≤ T` at once, `Q`-almost surely. So an equation driven by `B` under `μ` becomes an
+for `T > 0` and all `t ≤ T` at once, `Q`-almost surely. So an equation driven by `B` under `μ` becomes an
 equation driven by `B^θ` under `Q`, with the drift lowered by `σ θ`.
 
 Both are limits of Riemann sums over the same partitions, one in `Q`-measure and one in
@@ -130,8 +130,8 @@ private theorem localItoMod_BthetaPred_at (hB : IsFilteredPreBrownian B ℱ μ)
   obtain ⟨ms, hms, haeμ⟩ := (hμsum.comp hns.tendsto_atTop).exists_seq_tendsto_ae
   have haeμQ : ∀ᵐ ω ∂Q, Tendsto
       (fun k : ℕ ↦ riemannσ (B := B) σ t (ns (ms k)) ω)
-      atTop (𝓝 (localItoMod hB hσL t ω)) := by
-    exact hQμ.ae_le haeμ
+      atTop (𝓝 (localItoMod hB hσL t ω)) :=
+    hQμ.ae_le haeμ
   filter_upwards [haeQ, haeμQ] with ω h1 h2
   have h1c : Tendsto
       (fun k : ℕ ↦ riemannσ (B := BthetaPred B θpr T) σ t (ns (ms k)) ω)
