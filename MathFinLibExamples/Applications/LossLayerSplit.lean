@@ -16,9 +16,10 @@ each pays a fixed fraction. Which treaty is efficient?
 
 ## Main results
 
-* `not_isParetoOptimal_layers`: the layers are not Pareto optimal, whatever the two positive
-  risk aversions and the positive probabilities of the two states. The first insurer pays the same in both states and the second does not,
-  so their ratios of marginal utility between the states differ.
+* `not_isParetoOptimal_layers`: the layers are not Pareto optimal, whatever the two positive risk
+  aversions and the positive probabilities of the two states. The first insurer pays the same in
+  both states and the second does not, so their ratios of marginal utility between the states
+  differ.
 * `isParetoOptimal_quota`: for risk aversions `1` and `3` the quotas `3/4` and `1/4` are Pareto
   optimal.
 
