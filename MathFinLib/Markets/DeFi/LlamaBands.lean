@@ -118,7 +118,7 @@ namespace MathFinLib
 
 namespace DeFi
 
-/-- **Band top edge price** `p↑(n)`: grown from the base price `p_base` by one band
+/-- **Band top edge price** `p↑(n)`: the base price `p_base` scaled by one band
 ratio `(A − 1)/A` per band index, `((A − 1)/A)^n · p_base` (eq. (11)). A price where
 `A > 1` and `p_base > 0` (`bandUpperPrice_pos`); at `A = 0` the ratio is junk. -/
 noncomputable def bandUpperPrice (A p_base : ℝ) (n : ℕ) : ℝ :=
