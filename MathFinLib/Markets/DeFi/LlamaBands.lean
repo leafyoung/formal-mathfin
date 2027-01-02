@@ -39,7 +39,8 @@ band `n` at that value, `A > 1`, `p_base > 0` and `p_o`, `y₀` nonzero, the poo
 `p_o³/p↑(n)²` when the band holds only collateral and `p_o³/p↓(n)²` when it holds only
 stablecoin (eq. (8), `spotPrice_all_collateral`, `spotPrice_all_stablecoin`). So the pool's
 price in band `n` holding only stablecoin is the pool's price in band `n + 1` holding only
-collateral (`spotPrice_no_gap`).
+collateral (`spotPrice_no_gap`). These are identities for nonzero parameters; the values are
+prices when `p_o` and `y₀` are also positive, which makes the shifted reserves positive.
 
 The per-band reduction: at a fixed oracle price the band trades on the curve of the
 library's constant-product pool of `ConstantProductAMM.lean` at the **shifted reserves**
@@ -94,7 +95,8 @@ across several bands and the liquidation dynamic.
 * `spotPrice_all_stablecoin`: for `A > 1`, `p_base > 0`, `p_o`, `y₀` nonzero and the invariant
   of band `n` at that value, the pool's price at `y = 0` is `p_cu` (eq. (8)).
 * `spotPrice_no_gap`: under those conditions in bands `n` and `n + 1`, the two prices at the
-  shared edge are equal (eq. (12) and (13)).
+  shared edge are equal (eq. (12) and (13)). In these three, the values are prices for
+  `A > 1` and `p_o`, `p_up`, `y₀` positive.
 * `bandInvariantSq_eq`, `bandSwapOut_eq`, `bandSwap_preserves_invariant`,
   `bandSpotPrice_eq`: the per-band reduction to the constant-product pool
   at positive shifted reserves `(x + f, y + g)`, with a deposit `Δ > 0` for the swaps.
@@ -235,7 +237,8 @@ theorem llammaInvariant_at_top (A p_o y₀ : ℝ) :
 first formula): for `A`, `p_o`, `p_up` and `y₀` nonzero, with `x = 0` and the invariant at the
 value `p_o · A² · y₀²` of eq. (4), the price `(x + f)/(y + g)` of eq. (5) is `p_o³/p_up²`. It is
 the library's spot price of the equal-weight two-token pool with the collateral reserve first,
-stablecoin per collateral. -/
+stablecoin per collateral. The identity needs only nonzero parameters; the value is a price for
+`A`, `p_o`, `p_up` and `y₀` positive, where both shifted reserves are positive. -/
 theorem spotPrice_all_collateral (A p_o p_up y₀ y : ℝ) (hA : A ≠ 0) (hp_o : p_o ≠ 0)
     (hp_up : p_up ≠ 0) (hy₀ : y₀ ≠ 0)
     (hI : llammaInvariant 0 y (virtualF A p_o p_up y₀) (virtualG A p_o p_up y₀)
@@ -256,7 +259,8 @@ theorem spotPrice_all_collateral (A p_o p_up y₀ y : ℝ) (hA : A ≠ 0) (hp_o 
 /-- **The pool's price at the all-stablecoin state is the current up price** (eq. (8), second
 formula): for `A > 1`, `p_base > 0` and `p_o`, `y₀` nonzero, with `y = 0` and the invariant of
 band `n` at the value `p_o · A² · y₀²` of eq. (4), the price `(x + f)/(y + g)` of eq. (5) is
-`p_o³/p↓(n)²`. The spot price is read as in `spotPrice_all_collateral`. -/
+`p_o³/p↓(n)²`. The spot price is read as in `spotPrice_all_collateral`, and is a price for `p_o`
+and `y₀` positive. -/
 theorem spotPrice_all_stablecoin (A p_base p_o y₀ x : ℝ) (n : ℕ) (hA : 1 < A)
     (hp : 0 < p_base) (hp_o : p_o ≠ 0) (hy₀ : y₀ ≠ 0)
     (hI : llammaInvariant x 0 (virtualF A p_o (bandUpperPrice A p_base n) y₀)
@@ -283,7 +287,8 @@ theorem spotPrice_all_stablecoin (A p_base p_o y₀ x : ℝ) (n : ℕ) (hA : 1 <
 /-- **No gaps between the bands' pools** (eq. (12) and (13)): at one oracle price, the pool's
 price in band `n` holding only stablecoin equals the pool's price in band `n + 1` holding only
 collateral. Each band has its own deposit measure, `y₀` and `y₀'`, and its invariant at the value
-of eq. (4). The conditions are `A > 1`, `p_base > 0` and `p_o`, `y₀`, `y₀'` nonzero. -/
+of eq. (4). The conditions are `A > 1`, `p_base > 0` and `p_o`, `y₀`, `y₀'` nonzero; the two
+values are prices for `p_o`, `y₀` and `y₀'` positive. -/
 theorem spotPrice_no_gap (A p_base p_o y₀ y₀' x y : ℝ) (n : ℕ) (hA : 1 < A)
     (hp : 0 < p_base) (hp_o : p_o ≠ 0) (hy₀ : y₀ ≠ 0) (hy₀' : y₀' ≠ 0)
     (hI : llammaInvariant x 0 (virtualF A p_o (bandUpperPrice A p_base n) y₀)

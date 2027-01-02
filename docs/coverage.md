@@ -1032,7 +1032,8 @@ balances multiply to `p_o·A·(A−1)·y₀²` (`virtualF_mul_virtualG`), and at
 invariant of band `n` at that value, `A > 1`, `p_base > 0` and `p_o`, `y₀` nonzero, the pool's price
 is `p_o³/p↑(n)²` at `x = 0` (`spotPrice_all_collateral`, stated for any `p_up ≠ 0` and `A ≠ 0`) and
 `p_o³/p↓(n)²` at `y = 0` (`spotPrice_all_stablecoin`). So the pool's price in band `n` holding only
-stablecoin is that of band `n + 1` holding only collateral (`spotPrice_no_gap`).
+stablecoin is that of band `n + 1` holding only collateral (`spotPrice_no_gap`). The values are
+prices when `p_o` and `y₀` are positive, which makes the shifted reserves positive.
 
 With the oracle price fixed, the band is reduced to the constant-product pool at the shifted reserves
 `(x + f, y + g)`: for positive shifted reserves the invariant is the squared two-token equal-weight
