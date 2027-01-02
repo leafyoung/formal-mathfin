@@ -741,8 +741,8 @@ Each application states what the library supplies and what it does not.
   tick is a fair game, and a trend makes the ticks come less often than without one, by 40% if nine
   of ten go up.
 * `Applications.LossLayerSplit`: two insurers share a loss. Splitting it by layers is not Pareto
-  optimal, whatever their risk aversions. At risk aversions `1` and `3`, paying `3/4` and `1/4` of
-  it is.
+  optimal, whatever their positive risk aversions, if both states have positive probability. At
+  risk aversions `1` and `3`, paying `3/4` and `1/4` of it is.
 * `Applications.TradingWithoutAModel`: the two-asset minimax ratio, the discounted price of
   hindsight, and entropy and mirror portfolios with self-financing wealth certificates.
 * `Applications.TwoModels`: an investor who trusts neither of two models gets the value of the

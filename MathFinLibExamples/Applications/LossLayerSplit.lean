@@ -16,8 +16,8 @@ each pays a fixed fraction. Which treaty is efficient?
 
 ## Main results
 
-* `not_isParetoOptimal_layers`: the layers are not Pareto optimal, whatever the risk aversions
-  and the probabilities. The first insurer pays the same in both states and the second does not,
+* `not_isParetoOptimal_layers`: the layers are not Pareto optimal, whatever the two positive
+  risk aversions and the positive probabilities of the two states. The first insurer pays the same in both states and the second does not,
   so their ratios of marginal utility between the states differ.
 * `isParetoOptimal_quota`: for risk aversions `1` and `3` the quotas `3/4` and `1/4` are Pareto
   optimal.
@@ -40,7 +40,8 @@ open MathFinLib.RiskSharing
 variable {p : Fin 2 → ℝ}
 
 /-- The treaty in which the first insurer pays the first unit of the loss and the second pays the
-rest is not Pareto optimal. -/
+rest is not Pareto optimal when both insurers are risk averse and both states have positive
+probability. -/
 theorem not_isParetoOptimal_layers {γ : Fin 2 → ℝ} (hγ : ∀ i, 0 < γ i) (hp : ∀ ω, 0 < p ω) :
     ¬ IsParetoOptimal (fun i ↦ caraUtility (γ i)) p ![-1, -2] ![![-1, -1], ![0, -1]] := by
   intro h
