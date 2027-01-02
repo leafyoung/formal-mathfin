@@ -15,8 +15,9 @@ public import MathFinLib.Probability.Martingales.EquivMeasure
 # The Heston variance under a market price of variance risk
 
 Let `(X, V)` be a Heston state (`IsHestonState`) under `μ`. Its variance solves
-`dV = κ (θ - V) dt + ξ √V dB⁰` from `v₀`, where `B⁰` is the first of the two Brownian motions. Let the market price of variance risk be `λ √V`, for a constant `λ`, and let `Q` have the
-density `exp(-λ ∫₀ᵀ √V dB⁰ - ½ λ² ∫₀ᵀ V ds)`. Under `Q` the process `B⁰_t + λ ∫₀^{t∧T} √V ds` is a
+`dV = κ (θ - V) dt + ξ √V dB⁰` from `v₀`, where `B⁰` is the first of the two Brownian motions.
+Let the market price of variance risk be `λ √V`, for a constant `λ`, and let `Q` have the density
+`exp(-λ ∫₀ᵀ √V dB⁰ - ½ λ² ∫₀ᵀ V ds)`. Under `Q` the process `B⁰_t + λ ∫₀^{t∧T} √V ds` is a
 Brownian motion of the same filtration, and `V` solves the same equation driven by it, with the
 parameters
 
