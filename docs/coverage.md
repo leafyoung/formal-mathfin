@@ -766,11 +766,12 @@ goes from 1729 to 1730 entries.
   (`Heston.IsHestonState`) with `κ θ ≥ 0` and `v₀ ≥ 0`, and the market price of variance risk
   `λ √V`: Novikov's condition when `|λ ξ| ≤ κ` and `ξ ≠ 0` (`Heston.novikov_varianceRiskKernel`);
   under Novikov's condition, the equivalent measure
-  (`Heston.isEquivProbMeasure_varianceGirsanovMeasure`); and the equation of `V` under it with
-  `κ + λ ξ ≠ 0` and `κ θ / (κ + λ ξ)` (`Heston.isSquareRootDiffusion_riskAdjusted`), the mean of
-  `(1/T) ∫₀ᵀ V ds` under it (`Heston.integral_driftPath_div_riskAdjusted`), and that this mean
-  exceeds the one under the first measure for `λ ξ < 0` and `v₀ > 0`
-  (`Heston.integral_driftPath_lt_riskAdjusted`). The last three are for `T > 0` and `κ + λ ξ ≠ 0`.
+  (`Heston.isEquivProbMeasure_varianceGirsanovMeasure`); and the equation of `V` under it with the
+  speed `κ + λ ξ`, the level `κ θ / (κ + λ ξ)` and the same `ξ`
+  (`Heston.isSquareRootDiffusion_riskAdjusted`), the mean of `(1/T) ∫₀ᵀ V ds` under it
+  (`Heston.integral_driftPath_div_riskAdjusted`), and that this mean exceeds the one under the first
+  measure for `λ ξ < 0` and `v₀ > 0` (`Heston.integral_driftPath_lt_riskAdjusted`). The last three
+  are for `T > 0` and `κ + λ ξ ≠ 0`.
 
 Not proved: that the density has mean one for `|λ ξ| > κ`. The log-price under the new measure is
 not treated, so that measure is not claimed to be a pricing measure for the asset.
