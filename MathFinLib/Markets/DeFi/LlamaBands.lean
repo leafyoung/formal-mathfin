@@ -36,8 +36,8 @@ virtual balances are `virtualF` and `virtualG` (eq. (3)). Their product is
 where `p_o = p_up` and the band holds only collateral (`x = 0`, `y = y₀`), the invariant
 equals `p_o · A² · y₀²` (eq. (4), `llammaInvariant_at_top`). With the invariant at that
 value, `p_o`, `p_up`, `y₀` nonzero and `A > 1`, the pool's price is `p_o³/p_up²` when the
-band holds only collateral and `p_o³/p_down²` when it holds only stablecoin (eq. (8),
-`internalPrice_all_collateral`, which needs only `A ≠ 0`, and
+band holds only collateral and `p_o³/p_down²` when it holds only stablecoin, with
+`p_down/p_up = (A − 1)/A` (eq. (8), `internalPrice_all_collateral`, which needs only `A ≠ 0`, and
 `internalPrice_all_stablecoin`).
 
 The per-band reduction: at a fixed oracle price the band trades on the curve of the
@@ -89,7 +89,8 @@ and the liquidation dynamic.
   (`x = 0`, `y = y₀`, `p_o = p_up`), the invariant is `p_o · A² · y₀²` (eq. (4)).
 * `internalPrice_all_collateral`, `internalPrice_all_stablecoin`: with the invariant at
   `p_o · A² · y₀²`, `p_o`, `p_up`, `y₀` nonzero and `A > 1` (`A ≠ 0` for the first), the
-  pool's prices at the two one-sided states are `p_cd` and `p_cu` (eq. (8)).
+  pool's prices at the two one-sided states are `p_cd` and, with `p_down/p_up = (A − 1)/A`,
+  `p_cu` (eq. (8)).
 * `bandInvariantSq_eq`, `bandSwapOut_eq`, `bandSwap_preserves_invariant`,
   `bandSpotPrice_eq`: the per-band reduction to the constant-product pool
   at shifted reserves `(x + f, y + g)`.
