@@ -36,23 +36,21 @@ The common finite-prefix measurability and integrability theorems apply to both.
 
 On the paths `omega : Nat → Bool × Bool` of step-pairs drawn i.i.d. from that pair
 (`pairFlipMeasure`), each asset's own moves are i.i.d. Bernoulli: pushing the joint law forward
-under either asset's move sequence gives the one-asset coin-flip measure
-`coinFlipMeasure q1`, `coinFlipMeasure q2` (`pairFlipMeasure_map_fst`,
-`pairFlipMeasure_map_snd`), which is what makes the marginals of the two-asset tree the
-one-asset tree's marginals. The joint law itself is the Markov path measure of the constant
-correlated-pair kernel on `Bool × Bool` (`pairFlipMeasure_eq_markovPathMeasure`), the two-asset
-form of `coinFlipMeasure_eq_markovPathMeasure`. The **two-asset market** `twoAssetMarket` trades
-both spots (`twoSpot1`, `twoSpot2`, each a `spotPath` read off one flip of each step-pair)
-against the money market `e^{r n}`. Under no-arbitrage for each asset, the joint law with marginals
-the two
+under either asset's move sequence gives the one-asset coin-flip measure `coinFlipMeasure q1`,
+`coinFlipMeasure q2` (`pairFlipMeasure_map_fst`, `pairFlipMeasure_map_snd`), which is what makes the
+marginals of the two-asset tree the one-asset tree's marginals. The joint law itself is the Markov
+path measure of the constant correlated-pair kernel on `Bool × Bool`
+(`pairFlipMeasure_eq_markovPathMeasure`), the two-asset form of
+`coinFlipMeasure_eq_markovPathMeasure`. The **two-asset market** `twoAssetMarket` trades both spots
+(`twoSpot1`, `twoSpot2`, each a `spotPath` read off one flip of each step-pair) against the money
+market `e^{r n}`. Under no-arbitrage for each asset, the joint law with marginals the two
 risk-neutral up-probabilities `crrUpProb (u i) (d i) r` and a strictly feasible correlation is a
-pricing measure of the market at every horizon
-(`isPricingMeasure_pairFlipMeasure`): each deflated spot is a pair-filtration martingale
-(`martingale_pair_discountedSpot1`, `martingale_pair_discountedSpot2`), because the four-cell
-node average of one asset's discounted spot collapses to that asset's two-cell average
-(`pairMass_firstCoordMoment`, `pairMass_secondCoordMoment`), and the joint law and the physical
-law are equivalent on the information of the horizon
-(`pairFlipMeasure_trim_equiv`).
+pricing measure of the market at every horizon, when the physical coins are also i.i.d. pairs with
+four positive cell masses (`isPricingMeasure_pairFlipMeasure`): each deflated spot is a
+pair-filtration martingale (`martingale_pair_discountedSpot1`, `martingale_pair_discountedSpot2`),
+because the four-cell node average of one asset's discounted spot collapses to that asset's two-cell
+average (`pairMass_firstCoordMoment`, `pairMass_secondCoordMoment`), and the joint law and the
+physical law are equivalent on the information of the horizon (`pairFlipMeasure_trim_equiv`).
 
 An option on the joint moves is priced by the finite sum over the `4^N` step-pair patterns
 weighted by the products of the one-step masses (`integral_comp_pairFlips`,
@@ -157,10 +155,10 @@ theorem pairMass_sum (q1 q2 rho : ℝ) : ∑ b : Bool × Bool, pairMass q1 q2 rh
   simp
   ring
 
-/-- **The row/column sums.** Each row of the table sums to `q1` and each column to `q2`, for
-any parameters; for `q1, q2 ∈ [0, 1]` these are the Bernoulli marginals of the two assets'
-moves (outside that range the sums are the same identities, but no longer marginals of
-anything). -/
+/-- **The row/column sums.** The row of the up move sums to `q1` and the other row to `1 - q1`, for
+any parameters (the columns are `pairMass_marginal_col`); for `q1, q2 ∈ [0, 1]` these are the
+Bernoulli marginals of the two assets' moves (outside that range the sums are the same identities,
+but no longer marginals of anything). -/
 theorem pairMass_marginal_row (q1 q2 rho : ℝ) (x : Bool) :
     ∑ b : Bool, pairMass q1 q2 rho (x, b) = if x then q1 else 1 - q1 := by
   cases x <;> simp <;> ring

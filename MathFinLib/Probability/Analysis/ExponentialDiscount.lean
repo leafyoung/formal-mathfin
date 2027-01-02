@@ -1,21 +1,24 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
 public import MathFinLib.Init
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Analysis.Calculus.ContDiff.Deriv
+public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Tactic.LinearCombination
 
 /-!
 # The exponential-discount / cumulative-rate principle
 
-Five apparently distinct quantities in this library share *one* structural
-identity:
+One structural identity covers the first four rows below; the Vasicek rate in the
+last row only contains such a factor:
 
   *quantity*  =  `exp(−H(t))`,        where `H(t) = ∫₀^t rate(u) du`.
 
@@ -62,6 +65,9 @@ identity as `rate_eq_neg_log_deriv` below.
 * `survivalFromIntensity_zero`, `survivalFromIntensity_pos`,
   `hasDerivAt_neg_log_survivalFromIntensity`: the survival of an
   intensity starts at `1` and the intensity is its negative log-derivative.
+* `eqOn_of_survivalFromIntensity_eq`, `exists_survivalFromIntensity_eq`: a continuous intensity is
+  determined by its survival curve, and a positive `C¹` nonincreasing curve from `1` is the
+  survival curve of a continuous nonnegative intensity.
 * `constantRateFactor_self`, `constantRateFactor_pos`, `neg_log_constantRateFactor_div`: the
   constant-rate factor is `1` over no time, positive, and has yield (spread) equal to its rate;
   `survivalFromIntensity_const`: it is the survival of a constant intensity.
@@ -180,5 +186,46 @@ theorem hasDerivAt_neg_log_survivalFromIntensity {r : ℝ → ℝ} (hr : Continu
   rate_eq_neg_log_deriv (H := cumulativeIntensity r)
     (intervalIntegral.integral_hasDerivAt_right (hr.intervalIntegrable 0 t)
       (hr.stronglyMeasurableAtFilter _ _) hr.continuousAt)
+
+/-- **A survival curve determines its continuous intensity**: two continuous intensities with the
+same survival at every date `T ≥ 0` agree on `[0, ∞)`. -/
+theorem eqOn_of_survivalFromIntensity_eq {r r' : ℝ → ℝ} (hr : Continuous r) (hr' : Continuous r')
+    (h : ∀ T, 0 ≤ T → survivalFromIntensity r T = survivalFromIntensity r' T) :
+    Set.EqOn r r' (Set.Ici 0) := by
+  intro t ht
+  have hd {w : ℝ → ℝ} (hw : Continuous w) :=
+    (hasDerivAt_neg_log_survivalFromIntensity hw t).hasDerivWithinAt (s := Set.Ici 0)
+  exact (uniqueDiffOn_Ici (0 : ℝ) t ht).eq_deriv _ (hd hr) ((hd hr').congr
+    (fun x hx ↦ congrArg (fun y ↦ -Real.log y) (h x hx))
+    (congrArg (fun y ↦ -Real.log y) (h t ht)))
+
+/-- **A survival curve has an intensity**: if `Q` is positive, nonincreasing and continuously
+differentiable on `[0, ∞)` with `Q 0 = 1`, there is a continuous nonnegative intensity whose
+survival at every date `T ≥ 0` is `Q T`. -/
+theorem exists_survivalFromIntensity_eq {Q : ℝ → ℝ} (hQ : ContDiffOn ℝ 1 Q (Set.Ici 0))
+    (hpos : ∀ t, 0 ≤ t → 0 < Q t) (h0 : Q 0 = 1) (hanti : AntitoneOn Q (Set.Ici 0)) :
+    ∃ r : ℝ → ℝ, Continuous r ∧ (∀ t, 0 ≤ r t) ∧
+      ∀ T, 0 ≤ T → survivalFromIntensity r T = Q T := by
+  have hL : ContDiffOn ℝ 1 (fun t ↦ Real.log (Q t)) (Set.Ici 0) :=
+    hQ.log fun t ht ↦ (hpos t ht).ne'
+  have hLa : AntitoneOn (fun t ↦ Real.log (Q t)) (Set.Ici 0) := fun x hx y hy hxy ↦
+    Real.log_le_log (hpos y hy) (hanti hx hy hxy)
+  have hc := hL.continuousOn_derivWithin (uniqueDiffOn_Ici 0) le_rfl
+  refine ⟨fun t ↦ -derivWithin (fun t ↦ Real.log (Q t)) (Set.Ici 0) (max t 0),
+    (hc.comp_continuous (continuous_id.max continuous_const) fun t ↦ le_max_right t 0).neg,
+    fun t ↦ neg_nonneg.2 hLa.derivWithin_nonpos, fun T hT ↦ ?_⟩
+  have hsub : Set.Icc 0 T ⊆ Set.Ici 0 := Set.Icc_subset_Ici_self
+  have h1 : ∫ t in (0 : ℝ)..T, -derivWithin (fun t ↦ Real.log (Q t)) (Set.Ici 0) (max t 0)
+      = ∫ t in (0 : ℝ)..T, -derivWithin (fun t ↦ Real.log (Q t)) (Set.Ici 0) t :=
+    intervalIntegral.integral_congr fun t ht ↦ by
+      rw [Set.uIcc_of_le hT] at ht
+      simp only [max_eq_left ht.1]
+  have h2 := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hT
+    (hL.continuousOn.mono hsub) (fun x hx ↦
+      (hL.differentiableOn one_ne_zero x hx.1.le).hasDerivWithinAt.hasDerivAt
+        (Ici_mem_nhds hx.1))
+    ((hc.mono (Set.uIcc_of_le hT ▸ hsub)).intervalIntegrable)
+  rw [survivalFromIntensity, cumulativeIntensity, h1, intervalIntegral.integral_neg, h2, h0,
+    Real.log_one, sub_zero, neg_neg, Real.exp_log (hpos T hT)]
 
 end MathFinLib

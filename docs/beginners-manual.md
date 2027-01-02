@@ -18,7 +18,7 @@ A build takes 5 to 15 minutes the first time, and none of the following needs on
   [landmarks page](https://formal-applied-math.github.io/mathfinlib/landmarks.html) lists the
   library's headline results with their exact Lean statements and what each leaves out. Each area of the library has a page of its own,
   and each module has a page with its docstring and declarations.
-- [`MathFinLibExamples/Applications/`](../MathFinLibExamples/Applications) holds nine worked examples
+- [`MathFinLibExamples/Applications/`](../MathFinLibExamples/Applications) holds the worked examples
   (a binomial tree, put–call parity, a bootstrapped discount curve, a risk report, and others).
   Each file states what the library supplies and what it does not. GitHub renders them, so they
   can be read in the browser.
@@ -320,7 +320,7 @@ Use Lean's convention `x / 0 = 0` to compute `crrUpProb` in this case.
 example (u r : ℝ) : crrUpProb u u r = 0 := sorry
 ```
 
-Exercise 6 is why `BinomialNoArb` appears in every pricing theorem of the binomial model, and why
+Exercise 6 is why the binomial theorems that read `crrUpProb` as a probability assume `BinomialNoArb`, and why
 Exercise 5 is a statement about prices only where `BinomialNoArb` holds.
 
 ## 7. Where to go next

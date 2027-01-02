@@ -11,14 +11,15 @@ public import MathFinLib.Models.ModelFree.RoperConverse
 public import MathFinLib.Models.ModelFree.SVI.Market.TailCondition
 
 /-!
-# The SVI smile and the market: butterfly-free exactly when realised
+# The SVI smile and the market: butterfly-free slices and pricing measures
 
 The static fundamental theorem meets the SVI sign formula in both directions. Forward
-(`Market.IsPricingMeasure.isNormalizedCallPrice`): if the calls of a market with a pricing
-measure, in units of the forward, are the SVI-smiled Black prices, and the parameters are
-admissible, then `butterflyFreeFormula` holds. Converse (`exists_market_of_isNormalizedCallPrice`,
-Roper's converse): a butterfly-free slice is the call price function, at maturity one, of a market
-with unit numéraire, a nonnegative asset of forward one and a pricing measure.
+(`Market.IsPricingMeasure.isNormalizedCallPrice`): if the calls of a market with unit numéraire, a
+positive asset and a pricing measure, in units of the forward, are the SVI-smiled Black prices, and
+the parameters are admissible, then `butterflyFreeFormula` holds. Converse
+(`exists_market_of_isNormalizedCallPrice`, Roper's converse): a butterfly-free slice is the call
+price function, at maturity one, of a market with unit numéraire, a nonnegative asset of forward one
+and a pricing measure.
 
 ## Main results
 

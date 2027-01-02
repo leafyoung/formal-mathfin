@@ -255,8 +255,8 @@ theorem lintegral_iSup_sq_integralProcess_sub (H G : Lp ℝ 2 (hA.doleans T P)) 
     rw [h1, Pi.sub_apply, ← h2, ← h3]
   have hDL2 : MemLp (D T) 2 P := (Lp.memLp _).ae_eq hDT.symm
   have hnorm : ∫ ω, D T ω ^ 2 ∂P = ‖H - G‖ ^ 2 := by
-    rw [← hA.norm_integralCLM hM hL2 T (H - G), ← real_inner_self_eq_norm_sq, L2.inner_def]
-    exact integral_congr_ae (hDT.mono fun ω hω ↦ by simp [hω, sq])
+    rw [← hA.norm_integralCLM hM hL2 T (H - G), lp_two_norm_sq]
+    exact integral_congr_ae (hDT.mono fun ω hω ↦ by simp [hω])
   have hlin : ∫⁻ ω, ‖D T ω‖ₑ ^ 2 ∂P = ENNReal.ofReal (‖H - G‖ ^ 2) := by
     rw [← hnorm, ofReal_integral_eq_lintegral_ofReal hDL2.integrable_sq
       (.of_forall fun ω ↦ sq_nonneg _)]

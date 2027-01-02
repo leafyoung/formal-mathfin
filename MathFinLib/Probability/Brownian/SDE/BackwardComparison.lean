@@ -29,8 +29,9 @@ version of `(X⁺)²`, in which the noise term absorbs `‖σ‖`. If `X ≤ 0`,
 up to an exponential factor `√(ε - X)` has no upward drift, and `ε` tends to zero. The drivers are
 not linearised, and the measure is not changed.
 
-**Linear equations.** For the driver `β y + ∑ⱼ γⱼ zⱼ + φ` the solution is
-`Y_t = E[Γ_T ξ + ∫_t^T Γ_s φ_s ds | ℱ_t] / Γ_t`, where `dΓ = Γ (β dt + ∑ⱼ γⱼ dBʲ)`. In finance `Γ`
+**Linear equations.** For a Lipschitz driver `β y + ∑ⱼ γⱼ zⱼ + φ` and `ξ ∈ L²` the solution has
+`Γ_t Y_t = E[Γ_T ξ + ∫_t^T Γ_s φ_s ds | ℱ_t]`, where `Γ` is adapted with
+`dΓ = Γ (β dt + ∑ⱼ γⱼ dBʲ)` and `E sup_{t ≤ T} Γ_t² < ∞`. In finance `Γ`
 is a state-price density. The process `Γ` is an argument of the theorem, and its existence is not
 shown here.
 
@@ -48,7 +49,8 @@ shown here.
   comparison theorem, with the Lipschitz condition on the one or the other driver.
 * `FilteredIto.IsScalarBSDESolution.ae_eq_of_eq`: strict comparison.
 * `FilteredIto.IsScalarBSDESolution.mul_ae_eq_condExp`: the solution of a linear equation.
-* `FilteredIto.IsLipschitzDriver.exists_unique_isScalarBSDESolution`: existence and uniqueness.
+* `FilteredIto.IsLipschitzDriver.exists_unique_isScalarBSDESolution`: existence and uniqueness, for
+  `ξ ∈ L²` known at `T`, under predictable representation, with the null sets in `ℱ 0`.
 
 ## References
 
@@ -376,8 +378,7 @@ theorem HasItoDifferential.ae_forall_nonpos_of_terminal (hBc : ∀ j ω, Continu
       · exact .inr (indicator_of_mem h _)
       · exact .inl (indicator_of_notMem h _)
     have hU : HasItoDifferential hB.nullAugmentation T (fun _ ↦ u) (fun _ _ ↦ 0) fun _ _ _ ↦ 0 :=
-      HasItoDifferential.of_driftPath _ hBc hu (.const 0)
-        (ae_of_all _ fun ω t _ ↦ by simp [driftPath])
+      .of_measurable_zero _ hBc T hu
     have hUZ : HasItoDifferential hB.nullAugmentation T (fun t ω ↦ u ω * Z t ω)
         (fun s ω ↦ -(u ω * g s ω)) fun j s ω ↦ u ω * τ j s ω :=
       (HasItoDifferential.mul hBc h0 hU hZ).congr (ae_of_all _ fun ω t _ ↦ rfl)

@@ -43,9 +43,10 @@ variable {Ω ι : Type*} [Fintype ι] {m : MeasurableSpace Ω} {𝓕 : Filtratio
   {P : Measure Ω} [IsProbabilityMeasure P] [𝓕.IsComplete P] [𝓕.IsRightContinuous]
   {S : ι → ℝ≥0 → Ω → ℝ} {T : ℝ≥0}
 
-/-- On a finite horizon, boundedness in probability of nonnegative unit-capital terminal wealth
-supplies a positive local martingale deflator. The equivalent sigma-martingale law is used only
-in units of an attained maximal wealth, not in units of the original cash account. -/
+/-- On a finite horizon and with trivial initial information, boundedness in probability of
+nonnegative unit-capital terminal wealth supplies a positive local martingale deflator. The
+equivalent sigma-martingale law is used only in units of an attained maximal wealth, not in units of
+the original cash account. -/
 theorem exists_isClockDeflator_of_boundedInMeasure (hS : ∀ i, IsIntegrator 𝓕 P (S i))
     (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a)
     (hb : BoundedInMeasure P ((· T) '' admissibleWealth 𝓕 P S T)) :
@@ -141,8 +142,9 @@ theorem exists_isClockDeflator_of_boundedInMeasure (hS : ∀ i, IsIntegrator �
   have hcash := hwealth 1 0 ((isAdmissibleIntegral_zero hS T).mono zero_le_one)
   simpa only [Pi.zero_apply, add_zero, one_mul, Z, min_assoc, min_self] using hcash
 
-/-- If nonnegative terminal wealth is bounded in probability at every finite date, one
-local martingale deflator works on all dates, regardless of jumps or unbounded prices. -/
+/-- With trivial initial information, if nonnegative terminal wealth is bounded in probability at
+every finite date, one local martingale deflator works on all dates, regardless of jumps or
+unbounded prices. -/
 theorem exists_isClockDeflator_forall_horizon_of_boundedInMeasure
     (hS : ∀ i, IsIntegrator 𝓕 P (S i))
     (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a)

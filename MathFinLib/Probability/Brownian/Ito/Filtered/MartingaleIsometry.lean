@@ -152,10 +152,10 @@ theorem isL2Martingale_of_martingale [IsProbabilityMeasure P] {N : ℝ≥0 → �
     have hpull := condExp_mul_of_stronglyMeasurable_left hW.stronglyMeasurable_mk hint
       ((hN.integrable t).sub (hN.integrable s))
     calc ⟪W, b t - b s⟫_ℝ = ∫ ω, hW.mk W ω * (N t - N s) ω ∂P := by
-          rw [L2.inner_def]
+          rw [inner_eq_integral_mul]
           refine integral_congr_ae ?_
           filter_upwards [hW.ae_eq_mk, hsub] with ω h1 h2
-          rw [RCLike.inner_apply, conj_trivial, mul_comm, ← h1, h2]
+          rw [← h1, h2]
       _ = ∫ ω, P[fun ω ↦ hW.mk W ω * (N t - N s) ω | 𝓕 s] ω ∂P := (integral_condExp (𝓕.le s)).symm
       _ = 0 := by
           refine integral_eq_zero_of_ae ?_
@@ -558,10 +558,10 @@ theorem exists_continuous_version_le [IsProbabilityMeasure P] (h0 : nullsAlg mΩ
       simpa using this.pow 2)
     fun n m hnm ↦ by
       have : ∫ ω, (N n (min T T) ω - N m (min T T) ω) ^ 2 ∂P = ‖y n T - y m T‖ ^ 2 := by
-        rw [← real_inner_self_eq_norm_sq, L2.inner_def]
+        rw [lp_two_norm_sq]
         refine integral_congr_ae ?_
         filter_upwards [hy n T, hy m T, Lp.coeFn_sub (y n T) (y m T)] with ω h1 h2 h3
-        rw [h3, Pi.sub_apply, h1, h2, real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs]
+        rw [h3, Pi.sub_apply, h1, h2]
       rw [this]
       exact pow_le_pow_left₀ (norm_nonneg _) (hdist n m hnm) 2
   refine ⟨X, hX.stronglyAdapted, hXc, fun ω ↦ hX0 ω fun n ↦ ?_, fun t ht ↦ ?_⟩

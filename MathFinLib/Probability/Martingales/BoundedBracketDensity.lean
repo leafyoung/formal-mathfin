@@ -6,7 +6,7 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Probability.Martingales.BMOMartingale
-public import MathFinLib.Probability.Martingales.Semimartingale.DensityProcess
+public import MathFinLib.Probability.Martingales.Semimartingale.FrozenDensity
 
 /-!
 # Exponential densities of continuous martingales with capped brackets
@@ -140,16 +140,12 @@ theorem isDensityProcess_exp_of_terminal_le (hA : IsLocalBracket 𝓕 P M A)
     let Q := P.withDensity (fun ω ↦ ENNReal.ofReal (Z T ω))
     IsEquivProbMeasure P Q ∧ IsDensityProcess 𝓕 P Q Z := by
   let Z (t : ℝ≥0) (ω : Ω) := Real.exp (M (min t T) ω - A (min t T) ω / 2)
-  have hz : Martingale Z 𝓕 P := hA.martingale_exp_of_terminal_le hM hMa hMc h0 hK
-  have hmean : ∫ ω, Z T ω ∂P = 1 := by
-    simpa [Z, h0, hA.zero] using (hz.setIntegral_eq (zero_le (a := T)) MeasurableSet.univ).symm
-  refine ⟨isEquivProbMeasure_withDensity P (fun _ ↦ Real.exp_pos _) (hz.integrable T) hmean, ?_⟩
   have hc (ω : Ω) : Continuous (Z · ω) :=
     Real.continuous_exp.comp (((hMc ω).sub ((hA.continuous ω).div_const 2)).comp
       (continuous_id.min continuous_const))
-  have hf : (fun t ↦ Z (min t T)) = Z := funext₂ fun t ω ↦ by
-    simp only [Z, min_assoc, min_self]
-  simpa only [hf] using isDensityProcess_min hz (fun ω ↦ (hc ω).isCadlag)
-    (fun _ _ ↦ (Real.exp_pos _).le) T
+  exact isDensityProcess_of_martingale_frozen (L := Z)
+    (hA.martingale_exp_of_terminal_le hM hMa hMc h0 hK) (fun ω ↦ (hc ω).isCadlag)
+    (.of_forall fun _ _ ↦ Real.exp_pos _) (.of_forall fun ω ↦ by simp [Z, h0, hA.zero])
+    fun t ht ↦ by simp only [Z, min_eq_right ht, min_self]
 
 end MathFinLib.IsLocalBracket

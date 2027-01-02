@@ -34,6 +34,8 @@ steps are close in mean square only, is in `PicardIteration.lean`.
 
 * `exists_forall_mul_lintegral_exp_le`: an exponential weight that makes a locally integrable
   convolution kernel small.
+* `exists_exp_bound_of_le_add_convolution`: the same weight bounds every individually bounded
+  nonnegative subsolution with common forcing and convolution coefficient.
 * `eq_of_volterra`: uniqueness on `[0, R]`.
 * `exists_volterra`: existence on `[0, ∞)`, as the limit of the iterates.
 * `stronglyAdapted_picardIter`: the iterates of an equation with adapted data are adapted.
@@ -107,6 +109,62 @@ theorem exists_forall_mul_lintegral_exp_le {w : ℝ≥0 → ℝ≥0∞} (hw : Me
   rw [hrev, mul_left_comm, mul_comm (2⁻¹ : ℝ≥0∞)]
   refine mul_le_mul' le_rfl (le_trans ?_ hn)
   exact mul_le_mul' le_rfl (lintegral_mono_set (Ioc_subset_Ioc_right ht))
+
+/-- A bounded subsolution of `u ≤ A + c (w ⋆ u)` has an exponential bound on `(0, T]`. The
+exponent depends on the kernel, horizon and convolution coefficient, not on the bound previously
+known for `u`. In particular it applies to a family with a separate finite bound for each member. -/
+theorem exists_exp_bound_of_le_add_convolution {w : ℝ≥0 → ℝ≥0∞} (hw : Measurable w)
+    (hwt : ∀ r, w r ≠ ∞) {T : ℝ≥0} (hfin : ∫⁻ r in Ioc 0 T, w r ∂timeMeasure ≠ ∞)
+    {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    ∃ β : ℝ, 0 ≤ β ∧ ∀ {u : ℝ≥0 → ℝ≥0∞} {A M : ℝ≥0∞}, M ≠ ∞ →
+      (∀ t, 0 < t → t ≤ T → u t ≤ M) →
+      (∀ t, 0 < t → t ≤ T → u t ≤ A + c * ∫⁻ s in Ioc 0 t, w (t - s) * u s ∂timeMeasure) →
+      ∀ t, 0 < t → t ≤ T → u t ≤ 2 * A * ENNReal.ofReal (Real.exp (β * t)) := by
+  obtain ⟨β, hβ0, hβ⟩ := exists_forall_mul_lintegral_exp_le hw hwt hfin hc
+  refine ⟨β, hβ0, fun {u A M} hM hu h t ht0 ht ↦ ?_⟩
+  let e (s : ℝ≥0) : ℝ≥0∞ := ENNReal.ofReal (Real.exp (β * s))
+  have he₁ (s : ℝ≥0) : 1 ≤ e s :=
+    ENNReal.one_le_ofReal.2 (Real.one_le_exp (mul_nonneg hβ0 s.2))
+  have hhalf : 2 * A * (2 : ℝ≥0∞)⁻¹ = A := by
+    rw [mul_comm 2 A, mul_assoc, ENNReal.mul_inv_cancel (by norm_num) ENNReal.ofNat_ne_top,
+      mul_one]
+  have hb (n : ℕ) : ∀ t, 0 < t → t ≤ T → u t ≤ (2 * A + M * 2⁻¹ ^ n) * e t := by
+    induction n with
+    | zero =>
+      intro s hs0 hs
+      rw [pow_zero, mul_one]
+      exact (hu s hs0 hs).trans ((le_add_self : M ≤ 2 * A + M).trans
+        (le_mul_of_one_le_right zero_le (he₁ s)))
+    | succ n ih =>
+      intro s hs0 hs
+      have hm : Measurable (fun r ↦ w (s - r) * e r) :=
+        (hw.comp (measurable_const.sub measurable_id)).mul (by fun_prop)
+      have hconv : c * ∫⁻ r in Ioc 0 s, w (s - r) * u r ∂timeMeasure
+          ≤ (2 * A + M * 2⁻¹ ^ n) * (2⁻¹ * e s) := by
+        calc
+          _ ≤ c * ∫⁻ r in Ioc 0 s, (2 * A + M * 2⁻¹ ^ n) * (w (s - r) * e r) ∂timeMeasure :=
+            mul_le_mul' le_rfl (setLIntegral_mono' measurableSet_Ioc fun r hr ↦
+              (mul_le_mul' le_rfl (ih r hr.1 (hr.2.trans hs))).trans_eq (by ring))
+          _ = (2 * A + M * 2⁻¹ ^ n) * (c * ∫⁻ r in Ioc 0 s, w (s - r) * e r ∂timeMeasure) := by
+            rw [lintegral_const_mul _ hm]
+            ring
+          _ ≤ _ := mul_le_mul' le_rfl (hβ s hs)
+      calc
+        _ ≤ A + c * ∫⁻ r in Ioc 0 s, w (s - r) * u r ∂timeMeasure := h s hs0 hs
+        _ ≤ A * e s + (2 * A + M * 2⁻¹ ^ n) * (2⁻¹ * e s) :=
+          add_le_add (le_mul_of_one_le_right zero_le (he₁ s)) hconv
+        _ = (A + 2 * A * 2⁻¹ + M * 2⁻¹ ^ n * 2⁻¹) * e s := by ring
+        _ = _ := by rw [hhalf, pow_succ, two_mul, mul_assoc M]
+  have hlim : Tendsto (fun n : ℕ ↦ (2 * A + M * 2⁻¹ ^ n) * e t) atTop (𝓝 (2 * A * e t)) := by
+    have h₁ := ENNReal.Tendsto.const_mul (a := M)
+      (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (r := 2⁻¹)
+        (ENNReal.inv_lt_one.2 ENNReal.one_lt_two)) (Or.inr hM)
+    rw [mul_zero] at h₁
+    have h₂ : Tendsto (fun n : ℕ ↦ 2 * A + M * 2⁻¹ ^ n) atTop (𝓝 (2 * A + 0)) :=
+      tendsto_const_nhds.add h₁
+    rw [add_zero] at h₂
+    exact ENNReal.Tendsto.mul_const h₂ (Or.inr ENNReal.ofReal_ne_top)
+  exact ge_of_tendsto' hlim fun n ↦ hb n t ht0 ht
 
 /-! ### The integral against the kernel -/
 

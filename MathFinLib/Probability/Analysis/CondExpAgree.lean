@@ -27,7 +27,7 @@ a random element is a density with values in `[0, 1]`.
 ## Main results
 
 * `integral_eq_of_agree`, `condExp_eq_of_agree`: laws that agree on `m` give the same integrals and
-  the same conditional expectations to `m`-measurable functions.
+  the same conditional expectations to bounded `m`-measurable functions.
 * `integral_eq_of_condExp_ae_eq_const`: a variable whose conditional expectation is almost surely a
   constant has that constant as its mean.
 * `integral_mul_condExp`: a bounded factor known at `m` integrates a variable and its conditional

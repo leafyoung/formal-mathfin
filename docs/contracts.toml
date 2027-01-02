@@ -21,6 +21,7 @@ names = [
   "MathFinLib.DeFi.sqrtObs", "MathFinLib.DeFi.hodlPayoff",
   "MathFinLib.BlackScholes.AmericanPut.Stopping.dividendPutExercisePayoff",
   "MathFinLib.Contracts.BlackScholes.dividendCallExercise",
+  "MathFinLib.Contracts.spotStruckPutPayoff", "MathFinLib.Contracts.BlackScholes.shoutFloorExercise",
   "MathFinLib.Contracts.TerminalClaim.onAsset", "MathFinLib.Cox.defaultable",
   "MathFinLib.Contracts.OvernightCoupon.growthPayoff",
   "MathFinLib.Contracts.OvernightCoupon.simplePayoff",
@@ -132,10 +133,10 @@ class = "linear"
 pays = "1 at T"
 status = ["W"]
 lean = ["MathFinLib.Contracts.zeroCouponBond"]
-library = ["MathFinLib.Contracts.bondPrice", "MathFinLib.Contracts.bondPrice_deflator_eq_priceAt", "MathFinLib.Contracts.value_zeroCouponBond", "MathFinLib.Rates.priceAt_pay_eq_zcbPrice", "MathFinLib.zcbPrice", "MathFinLib.Rates.price_zeroCouponBond_cir"]
-have = "`bondPrice` and its `priceAt` bridge, the flat-rate `zcbPrice` and its closed form, the Vasicek, Hull–White, Ho–Lee and GSR bond prices, and the CIR bond as a market price (`Rates.price_zeroCouponBond_cir`)"
+library = ["MathFinLib.Contracts.bondPrice", "MathFinLib.Contracts.bondPrice_deflator_eq_priceAt", "MathFinLib.Contracts.value_zeroCouponBond", "MathFinLib.Rates.priceAt_pay_eq_zcbPrice", "MathFinLib.zcbPrice", "MathFinLib.Rates.price_zeroCouponBond_cir", "MathFinLib.AffineShortRate.IsSolution.bondPrice_eq"]
+have = "`bondPrice` and its `priceAt` bridge, the bond price of an affine short rate with time-dependent coefficients (`AffineShortRate.IsSolution.bondPrice_eq`), the flat-rate `zcbPrice` and its closed form, the Vasicek, Hull–White, Ho–Lee and GSR bond prices, and the CIR bond as a market price (`Rates.price_zeroCouponBond_cir`)"
 targets = "Affine bond prices as `Market.price` theorems"
-nodes = ["thm:zero-coupon-bond-price", "frontier:thm:affine-term-structure", "thm:cir-bond-loadings", "thm:cir-bond-expectation"]
+nodes = ["thm:zero-coupon-bond-price", "thm:affine-term-structure", "thm:cir-bond-loadings", "thm:cir-bond-expectation"]
 
 [[contract]]
 n = 2
@@ -248,9 +249,9 @@ class = "linear"
 pays = "F_{t_k} − F_{t_{k−1}} at each t_k"
 status = ["U"]
 library = ["MathFinLib.futuresForwardBasis_gaussian", "MathFinLib.black_futures_formula"]
-have = "`futuresForwardBasis_gaussian`, `black_futures_formula`"
+have = "`futuresForwardBasis_gaussian`: the mean of a Gaussian term rate against its forward; `black_futures_formula`. No futures price is built in continuous time"
 targets = "the futures price is a pricing-measure martingale; it equals the forward under deterministic rates; the convexity adjustment"
-nodes = ["thm:futures-basis-convergence", "frontier:thm:futures-forward-convexity"]
+nodes = ["thm:futures-basis-convergence", "thm:futures-forward-convexity"]
 
 [[contract]]
 n = 11
@@ -640,7 +641,7 @@ library = ["MathFinLib.bboB1", "MathFinLib.ptDownOutCall", "MathFinLib.Contracts
 modules = ["MathFinLib.Contracts.Instruments.ContinuousBarrier", "MathFinLib.Models.BlackScholes.BarrierReflection", "MathFinLib.Models.BlackScholes.BarrierClaimPrice", "MathFinLib.Models.BlackScholes.BinaryBarrierOption", "MathFinLib.Models.BlackScholes.ContinuousBarrierPrice", "MathFinLib.Models.BlackScholes.HeynenKatValuation"]
 have = "One asset with a constant dividend yield and zero rebate, written as the cashflow structure `BarrierClaim` (not in the payoff language): calls, puts and binaries, down or up, in or out, at any positive strike, priced under every pricing measure, the barrier watched over the whole life. Calls and puts watched until `t₁ ≤ T` are priced too, the knock-out call by the Heynen–Kat formula, and a knock-out on any payoff has the image formula. With independent drivers the second asset can knock out a call or put on the first at an upper or lower barrier with zero rebate."
 targets = "Correlated two-asset barriers, rebates, barriers watched only after the start of the life, and options that pay when the barrier is hit"
-nodes = ["thm:reflection-principle", "thm:barrier-image-payoff", "thm:binary-barrier-prices", "thm:partial-barrier-call-price", "thm:continuous-down-out-call", "thm:dividend-down-out-call", "thm:heynen-kat-independent", "frontier:thm:barrier-lookback-closed-forms"]
+nodes = ["thm:reflection-principle", "thm:barrier-image-payoff", "thm:binary-barrier-prices", "thm:partial-barrier-call-price", "thm:continuous-down-out-call", "thm:dividend-down-out-call", "thm:heynen-kat-independent", "thm:barrier-lookback-closed-forms"]
 
 [[contract]]
 n = 42
@@ -672,10 +673,11 @@ name = "Lookback (floating and fixed strike)"
 class = "continuous-path"
 pays = "S_T − m_T; (M_T − K)⁺"
 status = ["P"]
-library = ["MathFinLib.lookbackFloatingFormula", "MathFinLib.lookbackFloatingCall_ge_bsCallFormula"]
-have = "`lookbackFloatingFormula`, `lookbackFloatingCall_ge_bsCallFormula`"
-targets = "Goldman–Sosin–Gatto as prices"
-nodes = ["frontier:thm:barrier-lookback-closed-forms"]
+library = ["MathFinLib.Contracts.BlackScholes.value_floatingLookbackCall", "MathFinLib.Contracts.BlackScholes.price_exDividend_floatingLookbackCall_of_isPricingMeasure", "MathFinLib.Contracts.BlackScholes.price_floatingLookbackCall_of_isPricingMeasure", "MathFinLib.lookbackFloatingCall_ge_bsCallFormula"]
+modules = ["MathFinLib.Contracts.Instruments.Lookback", "MathFinLib.Models.BlackScholes.FloatingLookbackPrice"]
+have = "The floating-strike call `S_T − min(m, inf S)` as a `FloatingLookbackCall`, with `0 < m ≤ S`, `T > 0` and constant positive volatility, constant rate and dividend yield `q ≠ r`: the Goldman–Sosin–Gatto closed form under every pricing measure up to a horizon at or after maturity, for a driver with continuous paths, and, without dividends, its comparison with the vanilla call struck at `m`"
+targets = "The floating-strike put and the fixed-strike lookbacks as prices; zero carry"
+nodes = ["thm:barrier-lookback-closed-forms"]
 
 [[contract]]
 n = 45
@@ -740,7 +742,7 @@ class = "exercise"
 pays = "(K − S_τ)⁺, τ < ∞"
 status = ["X"]
 library = ["MathFinLib.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_eq", "MathFinLib.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_attained", "MathFinLib.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_hasDerivAt_boundary", "MathFinLib.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_contDiffAt", "MathFinLib.BlackScholes.AmericanPut.Stopping.brownianPerpetualPut_ode", "MathFinLib.Contracts.BlackScholes.tendsto_americanPrice_market_brownianPerpetualPut"]
-have = "`brownianPerpetualPut_eq`: the supremum over all stopping times of the discounted put payoff, in closed form for 0 ≤ q, attained at the first hitting time of S*, with smooth pasting and the stationary equation"
+have = "`brownianPerpetualPut_eq`: the supremum over all stopping times of the discounted put payoff, in closed form for r > 0 and q ≥ 0, attained at the first hitting time of S*, with smooth pasting and the stationary equation"
 targets = "(K − S*)(S/S*)^{−m}, with S* = Km/(1+m) and m = 2r/σ² when q = 0"
 nodes = ["thm:perpetual-american"]
 
@@ -777,9 +779,7 @@ name = "Shout option"
 class = "exercise"
 pays = "lock in S_τ − K at a chosen τ, receive max at T"
 status = ["X"]
-library = ["MathFinLib.shoutFloorAtmPut_eq_marketPut"]
-have = "`shoutFloorAtmPut_eq_marketPut`"
-targets = "—"
+targets = "the contract and its value; the floor part alone is the strike-reset put row"
 nodes = ["def:american-price"]
 
 [[contract]]
@@ -939,8 +939,10 @@ name = "SOFR and Eurodollar futures"
 class = "rates"
 pays = "1 − the compounded rate, marked to market"
 status = ["U"]
+library = ["MathFinLib.HJM.hoLee_integral_termRate_sub_forward"]
+have = "`hoLee_integral_termRate_sub_forward`: in Ho–Lee, the mean of the continuously compounded term rate fixed at the start of the period, minus the forward rate, is ½σ²T₁T₂; a rate compounded in arrears (SOFR), the futures contract and its margining are not covered"
 targets = "futures rate ≥ forward rate in Gaussian short-rate models"
-nodes = ["frontier:thm:futures-forward-convexity"]
+nodes = ["thm:futures-forward-convexity"]
 
 [[contract]]
 n = 67
@@ -1765,3 +1767,16 @@ lean = ["MathFinLib.Contracts.ConversionTolling.contract"]
 library = ["MathFinLib.Market.price_conversionTolling_fee_saving"]
 have = "If no gross margin lies inside the fee interval, a fee reduction buys its difference times a settlement digital under the supplied pricing law."
 targets = "optimal timing and operational constraints"
+
+[[contract]]
+n = 134
+id = "strike-reset-put"
+name = "Strike-reset put and shout floor"
+class = "exercise"
+pays = "a put at T whose strike is set, or raised, to the spot of an earlier date"
+status = ["W", "V"]
+lean = ["MathFinLib.Contracts.spotStruckPut", "MathFinLib.Contracts.strikeResetPut"]
+library = ["MathFinLib.shoutFloorAtmPut_eq_marketPut", "MathFinLib.Contracts.BlackScholes.priceAt_spotStruckPut", "MathFinLib.Contracts.BlackScholes.americanPrice_shoutFloorExercise"]
+have = "Written for a fixed reset date. In Black–Scholes the put struck at the spot of the date t is worth S_t P(T − t) at t. For r ≤ q the American claim with that reward, S_θ P(T − θ) at a date θ the holder chooses, is worth the at-the-money put S P(T)."
+targets = "the put struck at the spot of a random date, as a market price; the floor for r > q; the reset right at a date the holder chooses"
+nodes = ["thm:shout-floor-value", "def:american-price"]

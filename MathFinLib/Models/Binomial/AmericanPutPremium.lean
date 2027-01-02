@@ -75,7 +75,8 @@ composing the two bridges `price_pay_eq_binomialPrice_of_isPricingMeasure` and
   the same statement for the binomial market's European put price and American put price under
   the risk-neutral coin flips.
 * `Contracts.Binomial.price_europeanPut_lt_americanPrice_of_deep_in_the_money`: deep in the
-  money the market's American put is strictly worth more than its European put.
+  money, for `ρ > 0` and `N ≥ 1`, the market's American put is strictly worth more than its European
+  put.
 
 ## References
 

@@ -66,7 +66,7 @@ junk values (`x / 0 = 0`); the theorems are about the limits, not those values.
 * `tendsto_sabrFKOmega0_beta_one`: for `F ≠ k`, `ω₀` at `y(k)` tends to Hagan's lognormal-SABR
   volatility as `β → 1`.
 * `tendsto_sabrFKOmega0_nu_zero_atm`: the limit `−α·log(F/k)/y(k)` tends to `sabrBackbone` as
-  `k → F`.
+  `k → F`, for `F > 0` and `β ≠ 1`.
 
 ## References
 

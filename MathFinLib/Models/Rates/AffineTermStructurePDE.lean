@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
+public import MathFinLib.Models.Rates.AffineShortRate
 public import MathFinLib.Models.Rates.CIRRiccati
 public import MathFinLib.Models.Rates.VasicekBondPrice
 
@@ -17,10 +18,11 @@ Riccati system
 
   `B' = 1 − κB − ½βB²`,   `A' = −κθB + ½αB²`,   `A(0) = B(0) = 0`
 
-(Duffie–Kan; that general statement is not proved here). `affineBondPrice_solves_pde` proves
-the step from the Riccati system to the pricing equation: whenever `A` and `B` satisfy the two
-equations at `τ`, the function
-`u(τ, r) = exp(A(τ) − B(τ)·r)` satisfies, at `(τ, r)`, the term-structure PDE
+(Duffie–Kan). `Models/Rates/AffineShortRate.lean` has the model with time-dependent coefficients in
+calendar time, with its equation and its bond price. `affineBondPrice_solves_pde` is the equation
+for constant coefficients, in the time to maturity: whenever `A` and `B` satisfy the two
+equations at `τ`, the function `u(τ, r) = exp(A(τ) − B(τ)·r)` satisfies, at `(τ, r)`, the
+term-structure PDE
 
   `−∂_τ u + κ(θ − r)·∂_r u + ½(α + β r)·∂²_r u − r·u = 0`.
 
@@ -84,18 +86,15 @@ theorem affineBondPrice_solves_pde {κ θ α β : ℝ} {A B : ℝ → ℝ} {τ :
       + κ * (θ - r) * deriv (fun x ↦ Real.exp (A τ - B τ * x)) r
       + (α + β * r) / 2 * deriv (deriv fun x ↦ Real.exp (A τ - B τ * x)) r
       - r * Real.exp (A τ - B τ * r) = 0 := by
-  have hτ : HasDerivAt (fun t ↦ Real.exp (A t - B t * r))
-      (Real.exp (A τ - B τ * r)
-        * ((-(κ * θ) * B τ + α / 2 * B τ ^ 2) - (1 - κ * B τ - β / 2 * B τ ^ 2) * r)) τ :=
-    (hA.sub (hB.mul_const r)).exp
-  have hx (x : ℝ) : HasDerivAt (fun y ↦ Real.exp (A τ - B τ * y))
-      (Real.exp (A τ - B τ * x) * -B τ) x :=
-    (((hasDerivAt_id' x).const_mul (B τ)).const_sub (A τ)).exp.congr_deriv (by ring)
-  have hxx : HasDerivAt (fun y ↦ Real.exp (A τ - B τ * y) * -B τ)
-      (Real.exp (A τ - B τ * r) * -B τ * -B τ) r :=
-    (hx r).mul_const (-B τ)
-  rw [hτ.deriv, (hx r).deriv, show deriv (fun y ↦ Real.exp (A τ - B τ * y))
-      = fun y ↦ Real.exp (A τ - B τ * y) * -B τ from funext fun y ↦ (hx y).deriv, hxx.deriv]
+  have h := AffineShortRate.exp_affine_solves_pde ⟨fun _ ↦ κ * θ, -κ, fun _ ↦ α, β⟩
+    (A := fun s ↦ A (τ - s)) (B := fun s ↦ B (τ - s)) (t := 0)
+    ((HasDerivAt.comp_const_sub τ 0 (by rwa [sub_zero])).congr_deriv
+      (by simp only [sub_zero]; ring))
+    ((HasDerivAt.comp_const_sub τ 0 (by rwa [sub_zero])).congr_deriv
+      (by simp only [sub_zero]; ring)) r
+  rw [deriv_comp_const_sub (fun t ↦ Real.exp (A t - B t * r))] at h
+  simp only [sub_zero, AffineShortRate.drift, AffineShortRate.rateVariance] at h
+  rw [← h]
   ring
 
 /-! ### Cox–Ingersoll–Ross -/

@@ -40,8 +40,9 @@ stationary equation is the equation of a problem whose coefficients do not depen
   `ControlProblem.isViscositySubsolution_hjbOperator_iff`: for a `C²` function, a viscosity
   inequality is the classical one.
 * `ControlProblem.IsStationarySupersolution.eq_of_isViscositySolution`: uniqueness.
-* `ControlProblem.IsStationarySupersolution.isGreatest_of_isViscositySolution`: a bounded viscosity
-  solution is the value of the problem.
+* `ControlProblem.IsStationarySupersolution.isGreatest_of_isViscositySolution`: if the equation has
+  a bounded `C²` solution and a control attains the maximum in it, a bounded viscosity solution is
+  the value of the problem.
 
 ## References
 

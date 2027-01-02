@@ -163,7 +163,7 @@ theorem IsBrownianFamily.inner_itoSimpleLp (h : IsBrownianFamily ![B, Z] ℱ μ)
     (V W : SimpleProcess ℝ ℱ) :
     ⟪itoSimpleLp h.left V,
       itoSimpleLp h.right W⟫_ℝ = 0 := by
-  rw [L2.inner_def]
+  rw [inner_eq_integral_mul]
   calc
     _ = ∫ ω, itoSimple B V ω * itoSimple
           Z W
@@ -171,11 +171,8 @@ theorem IsBrownianFamily.inner_itoSimpleLp (h : IsBrownianFamily ![B, Z] ℱ μ)
       apply integral_congr_ae
       filter_upwards [(memLp_itoSimple h.left V).coeFn_toLp,
         (memLp_itoSimple h.right W).coeFn_toLp] with ω hb hz
-      change (itoSimpleLp h.right W ω) *
-        (itoSimpleLp h.left V ω) = _
       rw [show itoSimpleLp h.left V ω = _ from hb,
         show itoSimpleLp h.right W ω = _ from hz]
-      ring
     _ = 0 := h.integral_itoSimple_mul V W
 
 /-- The two real integrals are orthogonal for arbitrary random predictable L2

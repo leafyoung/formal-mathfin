@@ -118,3 +118,15 @@ def test_publication_requires_the_exact_main_push_build(tmp_path, monkeypatch, e
     else:
         assert result.returncode == (1 if event == "workflow_dispatch" else 0)
         assert not outputs.read_text()
+
+
+def test_a_job_after_reconcile_states_its_own_status_condition() -> None:
+    """GitHub skips a job when any ancestor was skipped, unless its `if` calls a status function;
+    `reconcile` accepts a skipped sweep or replay."""
+    text = (Path(__file__).parents[1] / ".github/workflows/build.yml").read_text()
+    jobs = re.split(r"(?m)^  (?=[a-z]+:$)", text.split("\njobs:\n")[1])
+    after = [job for job in jobs if re.search(r"(?m)^    needs: .*\breconcile\b", job)]
+    assert {job.split(":")[0] for job in after} == {"ledger", "verification"}
+    for job in after:
+        condition = re.search(r"(?m)^    if:(.*\n(?:      .*\n)*)", job)
+        assert condition and re.search(r"always\(\)|!cancelled\(\)", condition[1]), job.split(":")[0]

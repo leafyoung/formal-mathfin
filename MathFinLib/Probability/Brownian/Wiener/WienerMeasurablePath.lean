@@ -11,17 +11,17 @@ public import BrownianMotion.Gaussian.BrownianMotion
 /-!
 # The measurable-path bundle on a pre-Brownian driver
 
-The Wiener API reads the driver's paths: the natural filtration, the Itô-integral
-constructions and the Girsanov theorems for adapted coefficients are stated on the pair
-`IsPreBrownianReal B μ` (the finite-dimensional laws) and `∀ t, Measurable (B t)` (the
-paths are measurable), two hypotheses repeated at every entry point. This file packages
-the pair as one class.
+The Itô integral on the natural filtration of a driver `B` needs two facts: the
+finite-dimensional laws, `IsPreBrownianReal B μ`, and the measurability of each coordinate,
+`∀ t, Measurable (B t)`, without which the natural filtration is not defined. This file
+packages the pair as one structure, and the library's theorems about a driver on its natural
+filtration take it as one hypothesis. A definition that needs only the filtration, such as the
+Black–Scholes market, takes the measurability alone.
 
 ## Main definitions
 
 * `ProbabilityTheory.IsMeasurablePathPreBrownian`: a pre-Brownian driver with measurable
-  paths — `IsPreBrownianReal` plus `∀ t, Measurable (X t)`, the bundle the API's
-  pair-hypotheses collapse into.
+  paths, `IsPreBrownianReal` plus `∀ t, Measurable (X t)`.
 
 ## Main results
 
@@ -32,11 +32,13 @@ the pair as one class.
 * `ProbabilityTheory.IsMeasurablePathPreBrownian.isFilteredPreBrownian_natural`: the
   bundle gives the filtered bundle on the natural filtration of the measurable paths, the
   filtered reading the Itô machinery consumes.
+* `ProbabilityTheory.isMeasurablePathPreBrownian_brownian`: the Brownian motion constructed in the
+  BrownianMotion package has the bundle.
 
 ## References
 
 * [van Winden, *BrownianMotion*][BrownianMotionLean]: the `IsFilteredPreBrownian`
-  bundle this class mirrors for measurability.
+  bundle this structure mirrors for measurability.
 
 ## Tags
 
@@ -53,12 +55,11 @@ open scoped NNReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : ℝ≥0 → Ω → ℝ}
 
-/-- **The measurable-path bundle on a pre-Brownian driver.** The driver has the
-pre-Brownian finite-dimensional laws and measurable paths. The Wiener API's repeated
-pair `IsPreBrownianReal B μ` + `∀ t, Measurable (B t)` is this one hypothesis: the laws
-enter the Gaussian-law statements, the measurability enters the pathwise constructions
-(natural filtration, Itô integral of adapted coefficients). -/
-class IsMeasurablePathPreBrownian (X : ℝ≥0 → Ω → ℝ) (P : Measure Ω := by volume_tac) :
+/-- **The measurable-path bundle on a pre-Brownian driver**: the pre-Brownian finite-dimensional
+laws of `IsPreBrownianReal X P` together with `∀ t, Measurable (X t)`. The laws give the
+Gaussian-law statements; the measurability gives the natural filtration and the Itô integral
+of adapted coefficients. -/
+structure IsMeasurablePathPreBrownian (X : ℝ≥0 → Ω → ℝ) (P : Measure Ω := by volume_tac) :
     Prop extends IsPreBrownianReal X P where
   measurable : ∀ t : ℝ≥0, Measurable (X t)
 
@@ -76,5 +77,9 @@ lemma IsMeasurablePathPreBrownian.isFilteredPreBrownian_natural
     (h : IsMeasurablePathPreBrownian X μ) :
     IsFilteredPreBrownian X (natural X (fun t ↦ (h.measurable t).stronglyMeasurable)) μ :=
   h.toIsPreBrownianReal.isFilteredPreBrownian h.measurable
+
+/-- The constructed Brownian motion is a pre-Brownian driver with measurable paths. -/
+lemma isMeasurablePathPreBrownian_brownian : IsMeasurablePathPreBrownian brownian gaussianLimit :=
+  ⟨isBrownianReal_brownian.toIsPreBrownianReal, measurable_brownian⟩
 
 end ProbabilityTheory

@@ -22,14 +22,15 @@ without changing the finite payoff syntax.
 
 ## Main results
 
-* `Market.IsPricingMeasure.integrable_pathPV_shortLog`: the discounted cashflow is integrable.
+* `Market.IsPricingMeasure.integrable_pathPV_shortLog`: with the money market as numéraire, a
+  positive asset and `log S_T` integrable, the discounted cashflow is integrable.
 * `Market.IsPricingMeasure.price_shortLog_eq_strip`: at the forward, unit notional costs the
   strip of discounted puts and calls weighted by `1/K²`.
 * `Market.IsPricingMeasure.integral_normalizedAsset_eq_undiscounted_price_shortLog`:
   the scaled negative log in forward units is the undiscounted price of that position.
-* `SpxVix.RationalQuoteBook.logAsk_iff_price_shortLog`: the checker's log input bounds the
-  price once the ask is discounted. It does not supply a pathwise settlement mark or a
-  settlement-error bound, and is not inferred from finitely many call quotes.
+* `SpxVix.RationalQuoteBook.logAsk_iff_price_shortLog`: the checker's log ask bounds the log mean
+  exactly when the discounted ask bounds the price of the claim. It does not supply a pathwise
+  settlement mark or a settlement-error bound, and is not inferred from finitely many call quotes.
 
 ## References
 

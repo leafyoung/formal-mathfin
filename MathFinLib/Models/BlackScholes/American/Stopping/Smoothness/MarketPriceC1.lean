@@ -17,7 +17,8 @@ gives a continuously differentiable market price in log spot and time to expiry.
 
 ## Main results
 
-* `canonicalMarketPrice_contDiffOn_one`: joint `C¹` regularity at positive maturities.
+* `canonicalMarketPrice_contDiffOn_one`: joint `C¹` regularity at positive maturities, for `0 < k`
+  and `0 ≤ h ≤ k`.
 
 ## References
 

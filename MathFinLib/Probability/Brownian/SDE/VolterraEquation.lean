@@ -357,4 +357,22 @@ theorem isVolterraSolution_convCoeff_iff [Fintype ι] {K : ℝ≥0 → ℝ} (hKm
 
 end Convolution
 
+/-- The deterministic convolution of a jointly measurable loading with a measurable lag kernel
+is jointly measurable in the evaluation time and the sample. -/
+theorem measurable_volterra_convolution {Ω : Type*} [MeasurableSpace Ω] {K : ℝ≥0 → ℝ}
+    {b : ℝ≥0 × Ω → ℝ} (hK : Measurable K) (hb : Measurable b) :
+    Measurable (fun p : ℝ≥0 × Ω ↦ ∫ s in Ioc 0 p.1, K (p.1 - s) * b (s, p.2) ∂timeMeasure) := by
+  let f (z : (ℝ≥0 × Ω) × ℝ≥0) :=
+    (Ioc 0 z.1.1).indicator (fun s ↦ K (z.1.1 - s) * b (s, z.1.2)) z.2
+  have hm : Measurable f :=
+    Measurable.ite ((measurableSet_lt measurable_const measurable_snd).inter
+      (measurableSet_le measurable_snd (measurable_fst.comp measurable_fst)))
+      ((hK.comp ((measurable_fst.comp measurable_fst).sub measurable_snd)).mul
+        (hb.comp (measurable_snd.prodMk (measurable_snd.comp measurable_fst)))) measurable_const
+  have he (p : ℝ≥0 × Ω) :
+      (∫ s, f (p, s) ∂timeMeasure) = ∫ s in Ioc 0 p.1, K (p.1 - s) * b (s, p.2) ∂timeMeasure :=
+    integral_indicator (μ := timeMeasure) (s := Ioc 0 p.1)
+      (f := fun s ↦ K (p.1 - s) * b (s, p.2)) measurableSet_Ioc
+  simpa only [he] using (hm.stronglyMeasurable.integral_prod_right' (ν := timeMeasure)).measurable
+
 end MathFinLib.FilteredIto

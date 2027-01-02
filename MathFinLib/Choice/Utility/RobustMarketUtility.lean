@@ -30,7 +30,9 @@ worst expected utility `inf_{Q ∈ 𝒬} E_Q[U(x + k)]` as large as possible, ov
   `E_Q[V(y Y)]` over the smallest convex, solid and closed set which contains the densities of the
   pricing laws with respect to `Q`.
 
-The theorems for continuous prices and for prices with jumps say: some prior is least favourable,
+For a convex set of priors with closed densities and an equivalent prior, under which the value is
+finite at some capital, the theorems for continuous prices and for prices with jumps say: some prior
+is least favourable,
 that is, `u(x) = u_Q(x)` for a `Q ∈ 𝒬`. The value `u(x)` is the infimum of the values `u_Q(x)` over
 all priors, and also over the equivalent ones. It is finite and concave, `u(x) = inf (v(y) + x y)`,
 and `v(y) = sup (u(x) - x y)` where `v(y)` is finite. The condition `AE(U) < 1` on the asymptotic

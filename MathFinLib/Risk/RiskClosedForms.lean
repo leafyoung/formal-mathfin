@@ -209,8 +209,8 @@ theorem quantile_paretoMeasure (ht : 0 < t) (hr : 0 < r) (hp : p ∈ Ioo 0 1) :
       rw [hpow] at this
       linarith
 
-/-- `∫_α^1 (1 − u)^{−1/r} du = r/(r − 1)·(1 − α)^{1 − 1/r}` for `r > 1`: the Pareto quantile is
-integrable up to level `1` exactly when the mean is finite. -/
+/-- `∫_α^1 (1 − u)^{−1/r} du = r/(r − 1)·(1 − α)^{1 − 1/r}` for `r > 1`: the integral of the
+Pareto quantile up to level `1`, when the mean is finite. -/
 lemma integral_one_sub_rpow (hα : α < 1) (hr : 1 < r) :
     ∫ u in Ioo α 1, (1 - u) ^ (-r⁻¹) = r / (r - 1) * (1 - α) ^ (1 - r⁻¹) := by
   have hr0 : r ≠ 0 := (zero_lt_one.trans hr).ne'

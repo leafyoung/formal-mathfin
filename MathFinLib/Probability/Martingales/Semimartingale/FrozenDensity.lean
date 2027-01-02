@@ -8,15 +8,15 @@ module
 public import MathFinLib.Probability.Martingales.Semimartingale.DensityProcess
 
 /-!
-# Equivalent law from a stabilized martingale
+# The law given by a martingale that is constant after a horizon
 
-A normalized positive càdlàg martingale constant after a finite horizon is the density
-process of the equivalent probability obtained by its terminal weight. Positivity is only
-required almost surely.
+Let `L` be a positive càdlàg martingale that starts at one and is constant after `T`. The measure
+with the density `L T` is a probability measure equivalent to the original one, and `L` is its
+density process. Positivity and the initial value are only required almost surely.
 
 ## Main results
 
-* `exists_isDensityProcess_of_martingale_frozen`: density existence and equivalence.
+* `isDensityProcess_of_martingale_frozen`: the equivalence and the density process.
 
 ## Tags
 
@@ -33,13 +33,14 @@ namespace MathFinLib
 variable {Ω : Type*} {m : MeasurableSpace Ω} {𝓕 : Filtration ℝ≥0 m}
   {P : Measure Ω} [IsProbabilityMeasure P] {L : ℝ≥0 → Ω → ℝ} {T : ℝ≥0}
 
-/-- A normalized strictly positive càdlàg martingale that is constant after `T` is the density
-process of the equivalent probability obtained by reweighting by its terminal value. -/
-theorem exists_isDensityProcess_of_martingale_frozen (hL : Martingale L 𝓕 P)
+/-- A strictly positive càdlàg martingale that starts at one and is constant after `T` is the
+density process of the measure with the density `L T`, a probability measure equivalent to `P`. -/
+theorem isDensityProcess_of_martingale_frozen (hL : Martingale L 𝓕 P)
     (hc : ∀ ω, IsCadlag (L · ω)) (hp : ∀ᵐ ω ∂P, ∀ t, 0 < L t ω)
     (h0 : L 0 =ᵐ[P] fun _ ↦ 1) (hf : ∀ t, T ≤ t → L t = L T) :
-    ∃ Q, IsEquivProbMeasure P Q ∧ IsDensityProcess 𝓕 P Q L := by
-  let Q := P.withDensity fun ω ↦ ENNReal.ofReal (L T ω)
+    let Q := P.withDensity fun ω ↦ ENNReal.ofReal (L T ω)
+    IsEquivProbMeasure P Q ∧ IsDensityProcess 𝓕 P Q L := by
+  intro Q
   have hmean : ∫ ω, L T ω ∂P = 1 := by
     have h := hL.setIntegral_eq (zero_le : 0 ≤ T) MeasurableSet.univ
     rw [setIntegral_univ, setIntegral_univ, integral_congr_ae h0,
@@ -51,7 +52,7 @@ theorem exists_isDensityProcess_of_martingale_frozen (hL : Martingale L 𝓕 P)
         ← ofReal_integral_eq_lintegral_ofReal (hL.integrable T) (hp.mono fun _ hw ↦ (hw T).le),
         hmean, ENNReal.ofReal_one]⟩
   have := hQ.isProb
-  refine ⟨Q, hQ, isDensityProcess_of_setIntegral_eq hL.stronglyAdapted hc
+  refine ⟨hQ, isDensityProcess_of_setIntegral_eq hL.stronglyAdapted hc
     (fun t ↦ hp.mono fun _ hw ↦ (hw t).le) hL.integrable fun t A hA ↦ ?_⟩
   have he : ∫ ω in A, L T ω ∂P = Q.real A := by
     dsimp only [Q, measureReal_def]

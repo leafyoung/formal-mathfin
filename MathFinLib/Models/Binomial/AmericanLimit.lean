@@ -246,20 +246,20 @@ the log price.
 For each large `n` take any pricing measure of the tree with `n` steps, under any physical law of
 the flips, and take any pricing measure of the Black–Scholes market. Then the American prices
 converge. -/
-theorem tendsto_americanPrice_crrMarket (hW : IsPreBrownianReal W μ)
-    (hWmeas : ∀ t, Measurable (W t)) (hWcont : ∀ ω, Continuous fun t ↦ W t ω) (hS₀ : 0 < S₀)
+theorem tendsto_americanPrice_crrMarket (hW : IsMeasurablePathPreBrownian W μ)
+    (hWcont : ∀ ω, Continuous fun t ↦ W t ω) (hS₀ : 0 < S₀)
     (hσ : 0 < σ) (hT : 0 < T) (hg : ∀ t ≤ T, ∀ s : Scenario Unit, (g t).eval s = G (s () t))
     (hG : UniformContinuous fun x ↦ G (Real.exp x)) {C : ℝ} (hC : ∀ S, 0 < S → |G S| ≤ C)
     {P Q : ℕ → Measure (ℕ → Bool)} {Q' : Measure Ω}
     (hQ : ∀ᶠ n in atTop, (Binomial.crrMarket (P n) S₀ r σ T n).IsPricingMeasure T (Q n))
-    (hQ' : (BlackScholes.market μ hWmeas S₀ m r σ).IsPricingMeasure T Q') :
+    (hQ' : (BlackScholes.market μ hW.measurable S₀ m r σ).IsPricingMeasure T Q') :
     Tendsto (fun n ↦ (Binomial.crrMarket (P n) S₀ r σ T n).americanPrice (Q n) g T) atTop
-      (𝓝 ((BlackScholes.market μ hWmeas S₀ m r σ).americanPrice Q' g T)) := by
-  rw [BlackScholes.americanPrice_eq_stoppingValue_of_isPricingMeasure hWmeas hW hWcont hσ hS₀ hg
-    hG.continuous hQ']
+      (𝓝 ((BlackScholes.market μ hW.measurable S₀ m r σ).americanPrice Q' g T)) := by
+  rw [BlackScholes.americanPrice_eq_stoppingValue_of_isPricingMeasure hW
+    hWcont hσ hS₀ hg hG.continuous hQ']
   refine ((tendstoUniformlyOn_crr_americanPrice
-    (BlackScholes.isFilteredPreBrownian_girsanovDriver hW hWmeas
-      (hW.isFilteredPreBrownian hWmeas) ((m - r) / σ) T)
+    (BlackScholes.isFilteredPreBrownian_girsanovDriver hW
+      hW.isFilteredPreBrownian_natural ((m - r) / σ) T)
     (ae_of_all _ fun ω ↦ BlackScholes.continuous_girsanovDriver (hWcont ω) _ T) hσ hT hG
     hC).tendsto_at hS₀).congr' ?_
   have hT' : (0 : ℝ) < T := hT
@@ -274,15 +274,16 @@ the strike `K`, the rate `r` and the physical drift `m` are any real numbers. Th
 the put under any pricing measures of the trees with `n` steps converge to its American price under
 any pricing measure of the Black–Scholes market. For `K ≤ 0` the claim pays nothing and the
 statement is `0 → 0`. -/
-theorem tendsto_americanPrice_crrMarket_europeanPutPayoff (hW : IsPreBrownianReal W μ)
-    (hWmeas : ∀ t, Measurable (W t)) (hWcont : ∀ ω, Continuous fun t ↦ W t ω) (hS₀ : 0 < S₀)
+theorem tendsto_americanPrice_crrMarket_europeanPutPayoff (hW : IsMeasurablePathPreBrownian W μ)
+    (hWcont : ∀ ω, Continuous fun t ↦ W t ω) (hS₀ : 0 < S₀)
     (hσ : 0 < σ) (hT : 0 < T) (K : ℝ) {P Q : ℕ → Measure (ℕ → Bool)} {Q' : Measure Ω}
     (hQ : ∀ᶠ n in atTop, (Binomial.crrMarket (P n) S₀ r σ T n).IsPricingMeasure T (Q n))
-    (hQ' : (BlackScholes.market μ hWmeas S₀ m r σ).IsPricingMeasure T Q') :
+    (hQ' : (BlackScholes.market μ hW.measurable S₀ m r σ).IsPricingMeasure T Q') :
     Tendsto (fun n ↦ (Binomial.crrMarket (P n) S₀ r σ T n).americanPrice (Q n)
         (europeanPutPayoff K) T) atTop
-      (𝓝 ((BlackScholes.market μ hWmeas S₀ m r σ).americanPrice Q' (europeanPutPayoff K) T)) :=
-  tendsto_americanPrice_crrMarket hW hWmeas hWcont hS₀ hσ hT (G := fun S ↦ max (K - S) 0)
+      (𝓝 ((BlackScholes.market μ hW.measurable S₀ m r σ).americanPrice Q'
+        (europeanPutPayoff K) T)) :=
+  tendsto_americanPrice_crrMarket hW hWcont hS₀ hσ hT (G := fun S ↦ max (K - S) 0)
     (fun _ _ _ ↦ rfl) (lipschitzWith_put_payoff_exp K).uniformContinuous
     (fun _ hS ↦ abs_put_payoff_le K hS.le) hQ hQ'
 
@@ -290,19 +291,19 @@ theorem tendsto_americanPrice_crrMarket_europeanPutPayoff (hW : IsPreBrownianRea
 Brownian motion with continuous paths, and let `r` and `m` be any real numbers. The American price
 less the European price of the put in the trees with `n` steps, under any pricing measures,
 converges to this difference in the Black–Scholes market, under any pricing measure. -/
-theorem tendsto_americanPrice_sub_price_crrMarket_put (hW : IsPreBrownianReal W μ)
-    (hWmeas : ∀ t, Measurable (W t)) (hWcont : ∀ ω, Continuous fun t ↦ W t ω) (hS₀ : 0 < S₀)
+theorem tendsto_americanPrice_sub_price_crrMarket_put (hW : IsMeasurablePathPreBrownian W μ)
+    (hWcont : ∀ ω, Continuous fun t ↦ W t ω) (hS₀ : 0 < S₀)
     (hσ : 0 < σ) (hT : 0 < T) {K : ℝ} (hK : 0 < K) {P Q : ℕ → Measure (ℕ → Bool)} {Q' : Measure Ω}
     (hQ : ∀ᶠ n in atTop, (Binomial.crrMarket (P n) S₀ r σ T n).IsPricingMeasure T (Q n))
-    (hQ' : (BlackScholes.market μ hWmeas S₀ m r σ).IsPricingMeasure T Q') :
+    (hQ' : (BlackScholes.market μ hW.measurable S₀ m r σ).IsPricingMeasure T Q') :
     Tendsto (fun n ↦ (Binomial.crrMarket (P n) S₀ r σ T n).americanPrice (Q n)
         (europeanPutPayoff K) T - (Binomial.crrMarket (P n) S₀ r σ T n).price (Q n)
         (europeanPut K T)) atTop
-      (𝓝 ((BlackScholes.market μ hWmeas S₀ m r σ).americanPrice Q' (europeanPutPayoff K) T -
-        (BlackScholes.market μ hWmeas S₀ m r σ).price Q' (europeanPut K T))) := by
-  rw [BlackScholes.price_europeanPut_eq_bsPutPrice_of_isPricingMeasure hW hWmeas hWcont hS₀ hσ hT
+      (𝓝 ((BlackScholes.market μ hW.measurable S₀ m r σ).americanPrice Q' (europeanPutPayoff K) T -
+        (BlackScholes.market μ hW.measurable S₀ m r σ).price Q' (europeanPut K T))) := by
+  rw [BlackScholes.price_europeanPut_eq_bsPutPrice_of_isPricingMeasure hW hWcont hS₀ hσ hT
     hQ']
-  exact (tendsto_americanPrice_crrMarket_europeanPutPayoff hW hWmeas hWcont hS₀ hσ hT K hQ hQ').sub
+  exact (tendsto_americanPrice_crrMarket_europeanPutPayoff hW hWcont hS₀ hσ hT K hQ hQ').sub
     (Binomial.tendsto_crr_price_europeanPut hσ (NNReal.coe_pos.2 hT) hS₀ hK hQ)
 
 end Contracts

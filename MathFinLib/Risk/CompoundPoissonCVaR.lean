@@ -131,7 +131,7 @@ theorem isLeast_rockafellarUryasev_compoundPoisson {α : ℝ} (hα : α ∈ Ioo 
       (expectedShortfall (compoundSum N X) μ α) :=
   isLeast_rockafellarUryasev (integrable_compoundPoisson hident hX hN hNX) hα
 
-/-- **The minimizer is the value-at-risk**: for `α ∈ (0, 1)`,
+/-- **The minimizer is the value-at-risk**: for integrable claims and `α ∈ (0, 1)`,
 `ES_α(L) = VaR_α(L) + (1 − α)⁻¹ 𝔼[(L − VaR_α(L))⁺]`. -/
 theorem expectedShortfall_compoundPoisson_eq {α : ℝ} (hα : α ∈ Ioo 0 1) :
     expectedShortfall (compoundSum N X) μ α

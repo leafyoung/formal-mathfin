@@ -200,13 +200,10 @@ theorem lipschitzWith_follmerSchweizerTerminalDrift :
   simp only [Pi.sub_apply]
   apply hle.trans_eq
   congr 1
-  rw [← real_inner_self_eq_norm_sq, L2.inner_def]
+  rw [lp_two_norm_sq]
   refine integral_congr_ae ?_
   filter_upwards [r.terminal, s.terminal, Lp.coeFn_sub y.val z.val] with ω hy hz he
-  change (r.gain T ω - s.gain T ω) ^ 2 =
-    ⟪(y.val - z.val : Lp ℝ 2 P) ω, (y.val - z.val : Lp ℝ 2 P) ω⟫_ℝ
-  rw [hy, hz, he]
-  simp [Pi.sub_apply, sq]
+  rw [he, Pi.sub_apply, hy, hz]
 
 include hL hLa hLc hD hcap in
 /-- For a cap `c < 1` on the trade-risk bracket, exactly one terminal gain has an orthogonal
@@ -320,15 +317,14 @@ theorem exists_follmerSchweizer_of_smallEnergy {C : ι → ℝ≥0 → Ω → �
       rw [← integral_mul_condExp_of_integrable (𝓕.le 0) (hU.martingale.integrable T)
         (hV.martingale.stronglyAdapted 0).measurable hi0]
       exact integral_eq_zero_of_ae (hU0.mono fun ω hw' ↦ by simp [hw'])
-    rw [L2.inner_def]
+    rw [inner_eq_integral_mul]
     calc
       _ = ∫ ω, (V 0 * u.gain T) ω + (N T * u.gain T) ω ∂P := by
         refine integral_congr_ae ?_
         filter_upwards [hza, u.terminal] with ω h1 h2
-        change ⟪w ω, (η - z : Lp ℝ 2 P) ω⟫_ℝ =
-          V 0 ω * u.gain T ω + N T ω * u.gain T ω
+        change w ω * (η - z : Lp ℝ 2 P) ω = V 0 ω * u.gain T ω + N T ω * u.gain T ω
         rw [← h2, h1]
-        simp [add_mul]
+        ring
       _ = 0 := by
         rw [integral_add hi0 hiN]
         simp only [Pi.mul_apply, hmean, hKW.integral_mul_eq_zero hSl hSa hSc u.integral hU T,

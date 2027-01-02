@@ -8,6 +8,7 @@ module
 public import MathFinLib.Init
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.Topology.Instances.NNReal.Lemmas
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -25,6 +26,8 @@ one integrable function over a family of sets that converges pointwise.
 
 ## Main results
 
+* `MathFinLib.continuous_setIntegral_Ioc_of_uncurry`: an integral over a bounded time interval of a
+  jointly continuous function is continuous in the parameter.
 * `MathFinLib.tendsto_eLpNorm_sub_of_dominated_convergence` gives convergence of
   the `Lᵖ` seminorm of the error to zero.
 * `MathFinLib.tendsto_eLpNorm_smul_sub`: products converge in `Lᵖ` if one factor does and the other
@@ -211,5 +214,22 @@ theorem tendsto_setIntegral_of_eventually_mem_iff {ι : Type*} {g : α → ℝ}
   by_cases hx : x ∈ S
   · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (hi.2 hx)]
   · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem (mt hi.1 hx)]
+
+/-- A parametric integral over a bounded time interval of a jointly continuous function is
+continuous in the parameter, for any measure finite on the interval. -/
+theorem continuous_setIntegral_Ioc_of_uncurry {X : Type*} [TopologicalSpace X] [SequentialSpace X]
+    (ν : Measure NNReal) (t : NNReal) [IsFiniteMeasure (ν.restrict (Set.Ioc 0 t))]
+    (G : X → NNReal → ℝ) (hG : Continuous (Function.uncurry G)) :
+    Continuous fun x ↦ ∫ u in Set.Ioc 0 t, G x u ∂ν := by
+  refine continuous_iff_seqContinuous.2 fun x x₀ hx ↦ ?_
+  obtain ⟨C, hC⟩ := ((hx.isCompact_insert_range).prod
+    (isCompact_Icc (a := (0 : NNReal)) (b := t))).exists_bound_of_continuousOn hG.continuousOn
+  have hGx (y : X) : Continuous (G y) := hG.comp (Continuous.prodMk_right y)
+  refine tendsto_integral_of_dominated_convergence (fun _ ↦ C)
+    (fun n ↦ (hGx _).aestronglyMeasurable) (integrable_const C) (fun n ↦ ?_)
+    (ae_of_all _ fun u ↦ ?_)
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
+    exact hC (x n, u) ⟨Or.inr (Set.mem_range_self n), Set.Ioc_subset_Icc_self hu⟩
+  · exact ((hG.comp (continuous_id.prodMk continuous_const)).tendsto x₀).comp hx
 
 end MathFinLib

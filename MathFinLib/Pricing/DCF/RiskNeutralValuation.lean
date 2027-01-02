@@ -18,7 +18,8 @@ of the subjective costs of capital with the risk-free rates is assumed.
 ## Main results
 
 * `costOfCapital_eq_riskFreeRate`: the special case when the subjective law is the pricing law.
-* `deterministicCostOfCapital_of_riskNeutral`: deterministic rates imply deterministic returns.
+* `deterministicCostOfCapital_of_riskNeutral`: under the pricing law, returns are the
+  deterministic rates.
 * `valuation_under_risk_neutral_measure`: the risk-neutral finite-horizon representation.
 * `subjective_valuation_eq_risk_neutral_valuation`: both representations of the same value.
 

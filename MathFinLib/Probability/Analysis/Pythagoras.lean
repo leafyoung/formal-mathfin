@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Function.L2Space
+import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # The theorem of Pythagoras for families and for random variables
@@ -67,9 +68,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 /-- The squared norm of a real `L²` class is the integral of the squared representative. -/
 theorem norm_sq_toLp {f : Ω → ℝ} (hf : MemLp f 2 P) :
     ‖hf.toLp f‖ ^ 2 = ∫ ω, f ω ^ 2 ∂P := by
-  rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-  refine integral_congr_ae (hf.coeFn_toLp.mono fun ω hw ↦ ?_)
-  simp [hw, sq]
+  rw [lp_two_norm_sq]
+  exact integral_congr_ae (hf.coeFn_toLp.mono fun ω hw ↦ by simp [hw])
 
 /-- **Pythagoras for random vectors**: `E‖a + b‖² = E‖a‖² + E‖b‖²` if `a` and `b` are square
 integrable and `E⟨a, b⟩ = 0`. The measure is arbitrary. -/

@@ -5,6 +5,7 @@ Authors: Raphael Coelho, Yang Ye
 -/
 module
 
+public import MathFinLib.Probability.Analysis.LpMulIsometry
 public import MathFinLib.Probability.Brownian.Wiener.WienerIntegralGaussian
 
 /-!
@@ -26,6 +27,8 @@ short-rate and commodity models use it.
 
 * `integral_ouKernel_sq_eq_sub`: the integral of the squared kernel over any interval.
 * `ouKernel_integral_sq`: `∫₀ᵀ (e^{−κ(T−s)})² ds = (1 − e^{−2κT})/(2κ)`.
+* `inner_ouKernelLp`: the inner product of the kernels of rates `κ₁`, `κ₂` in `L²((0, T])`.
+* `norm_ouKernelLp_sq`: the square of the `L²` norm of the kernel.
 
 ## References
 
@@ -112,5 +115,27 @@ lemma ouKernel_integral_sq (κ : ℝ) (hκ : κ ≠ 0) (T : ℝ≥0) :
   rw [← intervalIntegral.integral_of_le T.coe_nonneg, integral_ouKernel_sq_eq_sub κ T 0 T hκ]
   simp only [ouKernelSqAntideriv, sub_self, sub_zero, mul_zero, neg_zero, Real.exp_zero]
   ring
+
+/-- The inner product of two Ornstein–Uhlenbeck kernels in `L²((0, T])`, for `κ₁ + κ₂ ≠ 0`:
+`(1 − e^{−(κ₁+κ₂)T})/(κ₁+κ₂)`. -/
+lemma inner_ouKernelLp {κ₁ κ₂ : ℝ} (h : κ₁ + κ₂ ≠ 0) (T : ℝ≥0) :
+    inner ℝ (ouKernelLp κ₁ T) (ouKernelLp κ₂ T)
+      = (1 - Real.exp (-((κ₁ + κ₂) * T))) / (κ₁ + κ₂) := by
+  have hsq := ouKernel_integral_sq ((κ₁ + κ₂) / 2) (div_ne_zero h two_ne_zero) T
+  rw [show 2 * ((κ₁ + κ₂) / 2) = κ₁ + κ₂ by ring] at hsq
+  rw [inner_eq_integral_mul, ← hsq]
+  refine integral_congr_ae ?_
+  filter_upwards [(ouKernel_memLp κ₁ T).coeFn_toLp, (ouKernel_memLp κ₂ T).coeFn_toLp]
+    with u h1 h2
+  simp only [ouKernelLp, h1, h2, ouKernel]
+  rw [sq, ← Real.exp_add, ← Real.exp_add]
+  congr 1
+  ring
+
+/-- The square of the `L²((0, T])` norm of the kernel, for `κ ≠ 0`: `(1 − e^{−2κT})/(2κ)`. -/
+lemma norm_ouKernelLp_sq {κ : ℝ} (hκ : κ ≠ 0) (T : ℝ≥0) :
+    ‖ouKernelLp κ T‖ ^ 2 = (1 - Real.exp (-(2 * κ * T))) / (2 * κ) := by
+  have h : κ + κ ≠ 0 := by rw [← two_mul]; exact mul_ne_zero two_ne_zero hκ
+  rw [← real_inner_self_eq_norm_sq, inner_ouKernelLp h, two_mul]
 
 end MathFinLib

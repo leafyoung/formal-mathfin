@@ -9,7 +9,7 @@ public import MathFinLib.Pricing.FTAP.Continuous.FollmerSchweizer
 public import MathFinLib.Probability.Brownian.Girsanov.NovikovGirsanov
 public import MathFinLib.Probability.Brownian.SDE.ItoSubmartingale
 public import MathFinLib.Probability.Brownian.LocalMartingaleRepresentation
-public import MathFinLib.Probability.Martingales.Semimartingale.DensityProcess
+public import MathFinLib.Probability.Martingales.Semimartingale.FrozenDensity
 public import MathFinLib.Probability.Martingales.Semimartingale.KunitaWatanabe
 
 /-!
@@ -193,18 +193,11 @@ theorem exists_brownianHedgeDensity (hB : IsBrownianFamily B 𝓕 P)
       (contDoleansExp (⇑(itoIntegralCLM (hB.filtered 0) T φ)) θ T ω)) :=
     withDensity_congr_ae (hΓT.mono fun _ h ↦ congrArg ENNReal.ofReal h)
   have hNov := bounded_brownianDrift_novikov (P := P) (T := T) hθ hθb
-  have hQp : IsProbabilityMeasure Q := by
-    rw [hQ]
-    exact isProbabilityMeasure_withDensity_of_novikov (hB.filtered 0) T hθ φ hφ hNov
-  let _ : IsProbabilityMeasure Q := hQp
-  have hQe : IsEquivProbMeasure P Q := ⟨hQp, withDensity_absolutelyContinuous _ _,
-    absolutelyContinuous_withDensity_ofReal P
-      (((hΓm.stronglyAdapted T).mono (𝓕.le T)).measurable.aemeasurable)
-      (ae_of_all _ (hΓp T))⟩
-  have hdensity : IsDensityProcess 𝓕 P Q Γ := by
-    have hfrozen : (fun t ↦ Γ (min t T)) = Γ := funext₂ fun t ω ↦ congrArg Real.exp (hUs t ω)
-    simpa only [hfrozen] using isDensityProcess_min hΓm (fun ω ↦ (hΓc ω).isCadlag)
-      (fun t ω ↦ (hΓp t ω).le) T
+  obtain ⟨hQe, hdensity⟩ : IsEquivProbMeasure P Q ∧ IsDensityProcess 𝓕 P Q Γ :=
+    isDensityProcess_of_martingale_frozen hΓm (fun ω ↦ (hΓc ω).isCadlag)
+      (ae_of_all _ fun ω t ↦ hΓp t ω) (ae_of_all _ fun ω ↦ by simp [Γ, hU0]) fun t ht ↦
+        funext fun ω ↦ congrArg Real.exp (by rw [← hUs t ω, min_eq_right ht])
+  have := hQe.isProb
   have hBrown : IsFilteredPreBrownian (BthetaPred (B 0) θ T) 𝓕 Q := by
     rw [hQ]
     exact isFilteredPreBrownian_of_novikov (hB.filtered 0) T hθ φ hφ hNov

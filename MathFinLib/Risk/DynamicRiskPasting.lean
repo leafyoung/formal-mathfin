@@ -728,8 +728,9 @@ theorem mStable_iff_initialConsistency {𝓕 : Filtration ℕ mΩ} {T : ℕ}
   ⟨fun h t ht _ hf ↦ conditionalRisk_tower h (Nat.zero_le t) ht hf,
     mStable_of_initialConsistency h₀ hc hclosed⟩
 
-/-- **m-stability is equivalent to the tower at all dates.** The result needs no condition
-on the terminal sigma-algebra, so in particular it applies to a filtration with `𝓕 T = mΩ`. -/
+/-- **m-stability is equivalent to the tower at all dates**, for a closed convex set of densities
+and trivial initial information. The result needs no condition on the terminal sigma-algebra, so in
+particular it applies to a filtration with `𝓕 T = mΩ`. -/
 theorem mStable_iff_tower {𝓕 : Filtration ℕ mΩ} {T : ℕ}
     (h₀ : 𝓕 0 = ⊥) (hc : Convex ℝ D.carrier) (hclosed : IsClosed D.carrier) :
     D.IsMStable 𝓕 T ↔ ∀ s t : ℕ, s ≤ t → t ≤ T → ∀ (f : Ω → ℝ) (hf : MemLp f ∞ P),

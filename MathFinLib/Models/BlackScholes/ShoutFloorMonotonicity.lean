@@ -35,9 +35,9 @@ of the repo's existing `bsDivPutFormula` (`DividendsGreeks.lean`):
 `shoutFloorAtmPut r q σ τ := bsDivPutFormula 1 r q σ 1 τ`.
 
 **Scope**: `shoutFloor_g_strictMonoOn` is exactly Lemma 2.1(i), not the paper's Theorem 3.1
-(the shout-floor pricing identity `R(S, τ) = S · P(τ)` for `r ≤ q`), which would need the
-shout-floor value as an optimal-stopping value with optional stopping for the unbounded
-discounted stock; the library's stopping substrate covers only the bounded vanilla put reward.
+(the shout-floor pricing identity `R(S, τ) = S · P(τ)` for `r ≤ q`). That identity is
+`Contracts.BlackScholes.americanPrice_shoutFloorExercise` in `ShoutFloorValue.lean`, which uses
+this lemma.
 
 ## Main definitions
 
@@ -50,9 +50,8 @@ discounted stock; the library's stopping substrate covers only the bounded vanil
 * `shoutFloor_g_eq_bsPutFormula` — Dai–Kwok–Wu's own first reduction, Appendix A (p. 397):
   `e^{qτ} P(τ; r, q) = P(τ; r - q, 0)`, i.e. `g(τ)` is literally the ordinary
   (no-dividend) ATM put `bsPutFormula 1 (r - q) σ 1 τ` at the shifted rate `r - q`.
-* `shoutFloorAtmPut_eq_marketPut` — the trunk-grounded form: the market's own price of the
-  ATM European put (spot `1`, drift and rate `r - q`) is `g(τ) = e^{qτ} · P(τ)`, so the
-  function whose monotonicity is proved here is literally a market price.
+* `shoutFloorAtmPut_eq_marketPut` — the market price of the ATM European put (spot `1`, drift and
+  rate `r - q`) is `g(τ) = e^{qτ} · P(τ)`, so the increasing function is a market price.
 * `hasDerivAt_shoutFloor_g` — `g`'s `τ`-derivative follows immediately via
   `shoutFloor_g_eq_bsPutFormula` from the library's own `hasDerivAt_bsPutFormula_tau` (at
   `K = S = 1`, rate `r - q`) — no new differentiation needed, matching the
@@ -105,25 +104,22 @@ theorem shoutFloor_g_eq_bsPutFormula (r q σ τ : ℝ) :
   rw [← mul_assoc, ← Real.exp_add]
   simp
 
-/-- **The trunk-grounded form of the ATM put**: the Black–Scholes market's own price of the
-European put struck at the spot (spot `1`, drift and rate both `r - q`) under the
-zero-price-of-risk measure is exactly `g(τ) = e^{qτ} · P(τ)` — by the market's put pricing
-(`price_europeanPut_constGirsanovMeasure`), the reduction `shoutFloor_g_eq_bsPutFormula`, and the
-closed-form parity `bsPutFormula_eq_bsCallFormula` with `bsCallFormula` unfolded. So the
-monotonicity below holds
-at the level of the pricing functional, not only at the closed-form level. -/
+/-- **The scaled put is a market price**: in the Black–Scholes market with spot `1` and drift and
+rate both `r - q`, the price of the European put struck at the spot, under the measure with zero
+price of risk, is `g(τ) = e^{qτ} · P(τ)`. It combines the price of the put in that market
+(`price_europeanPut_constGirsanovMeasure`) with `shoutFloor_g_eq_bsPutFormula`. -/
 theorem shoutFloorAtmPut_eq_marketPut {Ω : Type*} [MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ}
-    {μ : Measure Ω} [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ)
-    (hWmeas : ∀ t, Measurable (W t)) {r q σ : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
+    {μ : Measure Ω} [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
+    {r q σ : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
     (hT : 0 < (T : ℝ)) (hσ : 0 < σ) :
-    (Contracts.BlackScholes.market μ hWmeas 1 (r - q) (r - q) σ).price
-        (Contracts.BlackScholes.constGirsanovMeasure hW hWmeas 0 H)
+    (Contracts.BlackScholes.market μ hW.measurable 1 (r - q) (r - q) σ).price
+        (Contracts.BlackScholes.constGirsanovMeasure hW 0 H)
         (Contracts.europeanPut 1 T)
       = Real.exp (q * (T : ℝ)) * shoutFloorAtmPut r q σ (T : ℝ) := by
   have hS0 : 0 < (1 : ℝ) := one_pos
   have hK : 0 < (1 : ℝ) := one_pos
   have key := Contracts.BlackScholes.price_europeanPut_constGirsanovMeasure
-    (S_0 := 1) (m := r - q) (r := r - q) (σ := σ) (K := 1) hW hWmeas hTH hS0 hK hσ hT
+    (S_0 := 1) (m := r - q) (r := r - q) (σ := σ) (K := 1) hW hTH hS0 hK hσ hT
   have hzero : ((r - q) - (r - q)) / σ = 0 := by rw [sub_self, zero_div]
   rw [hzero] at key
   rw [key, shoutFloor_g_eq_bsPutFormula r q σ (T : ℝ), bsPutFormula_eq_bsCallFormula 1 (r - q) σ 1

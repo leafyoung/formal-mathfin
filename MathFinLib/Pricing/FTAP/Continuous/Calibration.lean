@@ -17,7 +17,8 @@ nonnegative payoffs from the Fatou closure of the resulting lower set.
 The static positions are taken at the outset. There is no dynamic trading
 in the added claims and no entropy constraint on the law.
 
-Under NFLVR the quotes for one bounded claim are either its unique replication
+Under NFLVR, and with bounded continuous deflated prices in the market statements, the quotes for
+one bounded claim are either its unique replication
 cost or the open interval between the infimum and supremum of valuations. The same price
 test applies to the market's cashflow interpreter.
 

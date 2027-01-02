@@ -147,6 +147,23 @@ def trusted_rows(proposed: dict[str, Any], base: dict[str, Any]) -> dict[str, An
     return {key: row for key, row in proposed.items() if base.get(key) == row}
 
 
+def accept(revision: str) -> dict[str, Any]:
+    """What a run that passed records beside the ledger it proposes: the tree it checked and that
+    ledger. The commit that adds the ledger changes neither."""
+    return dict(schema=1, revision=revision, status='passed',
+                tree=ci_inputs.tree_key(ci_inputs._ls_tree()), ledger=digest(Path(ci_inputs.LEDGER)))
+
+
+def accepted_before(directory: Path, tree: str, ledger_hash: str) -> bool:
+    """Whether an earlier run accepted this very tree, workflow files included, with these very
+    receipts. Main never asks: it checks the merge itself."""
+    path = directory / 'accepted.json'
+    if not path.is_file():
+        return False
+    row = read(path)
+    return (row['schema'], row['status'], row['tree'], row['ledger']) == (1, 'passed', tree, ledger_hash)
+
+
 def _ledger_plan(out: Path, base: str, trusted: bool, pins: bool) -> dict[str, Any]:
     data = ledger.load_ledger()
     original, _ = ledger._plan(data, 'stale', 1)
@@ -188,6 +205,12 @@ def plan(base: str, reuse: bool, event: str, out: Path) -> None:
         results.update(_ledger_plan(out, base, bool(prior), bool(paths & PIN_FILES)))
         if results['count']:
             results['compile'] = True
+    if (event == 'pull_request' and results['stale'] == 0 and accepted_before(
+            Path(os.environ['RUNNER_TEMP']) / 'accepted', ci_inputs.tree_key(ci_inputs._ls_tree()),
+            digest(Path(ci_inputs.LEDGER)))):
+        print('An earlier run accepted this tree and proposed this ledger; its checks stand.')
+        write(out / 'challenges.json', comparator_plan(current, {x['id']: x['key'] for x in current}, True))
+        results.update(compile=False, replay=False, count=0, large=False)
     print(f"Computed plan: {results}")
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
         for key, value in results.items():
@@ -215,6 +238,7 @@ def combine_sources(reports: list[dict], revision: str, root: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='action', required=True)
+    commands.add_parser('accept')
     for name in ('validate', 'manifest'):
         cmd = commands.add_parser(name)
         cmd.add_argument('directory', type=Path)
@@ -233,6 +257,8 @@ def main() -> None:
         (manifest if args.action == 'manifest' else validate)(args.directory, args.kind, args.revision)
     elif args.action == 'plan':
         plan(args.base, args.reuse, 'independent' if args.independent else os.environ['GITHUB_EVENT_NAME'], Path('plan'))
+    elif args.action == 'accept':
+        write(Path('accepted.json'), accept(os.environ['GITHUB_SHA']))
     elif args.action == 'benchmarks':
         count = int(os.environ['COUNT'])
         rows = read(Path('fragment-build.json')) if count else {}

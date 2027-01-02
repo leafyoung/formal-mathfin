@@ -27,7 +27,8 @@ of the infimum over the bipolar.
 ## Main results
 
 * `IsUtilityDualPair.randomDualUtilityValue_eq_of_countableMixtures`: a bipolar and its
-  generator set give the same random dual value if the generators admit countable mixtures.
+  generator set give the same random dual value if the generators are a.e. positive and admit
+  countable mixtures, the primal values are above `-∞` and the bipolar dual values are finite.
 * `IsCadlagIncreasing.randomDualUtilityValue_clockDeflatorRates`: the finite-horizon equality.
 * `IsCadlagIncreasing.hasCountableUtilityMixtures_clockDeflatorRatesAllDates`: whole-clock mixtures.
 
@@ -443,8 +444,9 @@ theorem IsCadlagIncreasing.hasCountableUtilityMixtures_clockDeflatorRatesAllDate
     hFm (measurable_clockDeflator (hV 0)) hn hVs
   exact hfull.mono fun _ h ↦ by simpa only [F, he] using h
 
-/-- On the optional clock measure, the bipolar and the local martingale deflator rates yield
-the same random dual infimum. The primal hypothesis concerns the abstract polar, not actual
+/-- On the optional clock measure, the bipolar and the local martingale deflator rates yield the
+same random dual infimum. The unit rate is assumed to lie in the polar, the primal value there to be
+above `-∞` and the bipolar dual value finite. These concern the abstract polar, not actual
 financeability, and no assumption of an equivalent martingale law is used. -/
 theorem IsCadlagIncreasing.randomDualUtilityValue_clockDeflatorRates
     (hκ : IsCadlagIncreasing 𝓕 κ) (hi : Integrable (κ T) P)

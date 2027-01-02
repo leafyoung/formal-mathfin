@@ -67,8 +67,9 @@ law (`jumpDiffusionIncrementLaw_absolutelyContinuous`), the no-jump tilt
 * `gaussianReal_tilted_const_mul`: tilting `N(m, v)` by `e^{θx}` gives `N(m + θ v, v)`.
 * `gaussianReal_withDensity_exp`: the same tilt with its normalizing constant written into the
   density, `N(0, v)` weighted by `e^{θy − θ²v/2}` is `N(θv, v)`.
-* `tilted_add_inter_preimage`, `indep_tilted_add`, `map_tilted_add`, `trim_tilted_add`: for a
-  measure on any space, tilting by a sum of two independent terms.
+* `tilted_add_inter_preimage`, `indep_tilted_add`, `map_tilted_add`, `trim_tilted_add`: tilting by a
+  sum of two independent terms. All but the first are for a probability measure and an integrable
+  exponential of the sum.
 
 ## References
 

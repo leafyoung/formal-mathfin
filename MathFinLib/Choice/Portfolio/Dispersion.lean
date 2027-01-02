@@ -24,7 +24,7 @@ over distinct pairs.
   weighted-volatility sum different from the weighted variance sum the observation determines `ρ`
   uniquely (`indexVar_impliedCorrelation`, `impliedCorrelation_unique`). Where the two agree,
   every common correlation reproduces the same variance and the observation identifies none
-  (`exists_correlation_of_sq_sum_eq`). With nonzero exposure,
+  (`exists_correlation_of_sq_sum_eq`). When the two sums differ and there are at least two assets,
   `exists_admissible_impliedCorrelation_iff` characterizes observations that fit a
   positive-semidefinite equicorrelation matrix.
 * The **Bossu proxy** `bossuProxy` (after Bossu 2006, as printed by Jacquier–Slaoui) divides the

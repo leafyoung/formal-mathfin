@@ -45,7 +45,8 @@ The proof has three steps.
    continuous at `α` (`continuousAt_quantile_oneFactorPD`), so the quantiles of the `L_m` converge
    to that of `p(F)`.
 
-The statements hold for every `π` and every `ρ < 1` (with Lean's `√ρ = 0` for `ρ < 0`). The credit
+The statements hold for every `π` and every `ρ < 1` (with Lean's `√ρ = 0` for `ρ < 0`), except the
+loss distribution `measureReal_oneFactorPD_le`, which needs `0 < ρ < 1`. The credit
 reading needs `π ∈ (0, 1)`, where `π` is each obligor's default probability
 (`oneFactor_measureReal_default`), and `ρ ∈ [0, 1)`, where `ρ` is the asset correlation.
 

@@ -172,6 +172,20 @@ def test_an_open_pull_request_may_name_the_node_it_adds() -> None:
     assert any("#10 names `thm:new`" in p.message for p in own)
 
 
+def test_somebody_elses_issue_does_not_fail_a_pull_request() -> None:
+    """On 2027-01-01 a newcomer's issue proposed a node (#1592), and every build failed on it."""
+    issues = [_issue(8, "Blueprint: thm:f"), _issue(9, "Blueprint: thm:a", state="closed"),
+              _issue(12, "Blueprint: thm:proposed"), _issue(13, "no node"),
+              _issue(14, "Blueprint: thm:dropped"), _issue(10, "Blueprint: thm:typo", is_pr=True)]
+    before = {*NODES, "thm:dropped"}
+    faults = {p.issue: bi.issue_fault(p, issues, NODES, before, 10)
+              for p in bi.check(issues, NODES, own_pr=10)}
+    # the tree that dropped a node, and the pull request's own misspelt name, still fail
+    assert faults == {12: True, 13: True, 14: False, 10: False}
+    # a problem of the blueprint itself belongs to no issue
+    assert not bi.issue_fault(bi.Problem("frontier node"), issues, NODES, before, 10)
+
+
 def test_every_frontier_node_grows_from_the_wood() -> None:
     nodes = dict(NODES)
     nodes["thm:g"] = bi.Node("thm:g", "G", "frontier", uses=("thm:f",), statement="G.")

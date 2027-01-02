@@ -377,7 +377,14 @@ STATEMENT_START_RE = re.compile(r"\n(?:theorem|lemma)\s")
 
 # Entries whose prose names an integrand the statement does not pin down, with
 # the reason it is acceptable. Keep this empty unless there is a real reason.
-PROSE_STATEMENT_ALLOWLIST: dict[str, str] = {}
+PROSE_STATEMENT_ALLOWLIST: dict[str, str] = {
+    "mf-sabr-black-scholes-case":
+        "the third clause gives every such `F` as the exponential of the named integral, "
+        "pointwise (`F t ω = …`), which the pattern `F =` does not see",
+    "gir-novikov-density-process":
+        "the statement equates `Z t` with the explicit exponential almost surely at each `t ≤ T`, "
+        "which the pattern `Z =` does not see",
+}
 
 
 def _headline_statement(code: str) -> str:
@@ -579,6 +586,8 @@ UNRESOLVED_ALLOWLIST: dict[tuple[str, str], str] = {
     ("mf-bs-funded-call-strip", "Finset.range"): "Mathlib's `Finset.range`, in a `let` of the statement",
     ("mf-systemic-var-es-level-sets", "Measure.map"): "Mathlib's `Measure.map`, in a `let` of the statement",
     ("mf-integrable-trade-decomposition-fails", "Set.range"): "Mathlib's `Set.range`, in a `let` of the statement",
+    ("mf-gaussian-short-rate-sde", "hB.isFilteredPreBrownian"):
+        "BrownianMotion's `IsPreBrownianReal.isFilteredPreBrownian`",
     ("mf-realized-variance-order-fails", ".tendsto_nhdsLT"): "Mathlib's `IsCadlag.tendsto_nhdsLT`, by dot notation on a term",
     ("mf-heston-characteristic-function", "μ.map"):
         "Mathlib's `Measure.map` on the law of the log-spot, not `IsPurelyAtomic.map`",

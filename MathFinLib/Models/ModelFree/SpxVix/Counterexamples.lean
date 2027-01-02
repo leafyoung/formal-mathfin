@@ -12,7 +12,8 @@ import MathFinLib.Probability.Analysis.PrescribedMean
 /-!
 # SPX/VIX calibration: no potentials, and potentials where `h` is not integrable
 
-For every law of the later index level there are smiles of the index and of the VIX at the first
+For every law of a positive later index level with a mean and an integrable logarithm, not carried
+by two points, there are smiles of the index and of the VIX at the first
 date for which the theorem on integrable potentials applies. Two choices of weights and leaks for
 the block laws of `Models/ModelFree/SpxVix/BlockLaws.lean` then show what can go wrong with the
 Schrödinger potentials of the calibrated law of least entropy, although the three smiles have
@@ -61,7 +62,8 @@ one for another reason, if `V` approaches zero; this is Theorem 6.1 of Liu.
 
 ## Main results
 
-* `SpxVix.exists_smiles_for_integrable_potentials`: for every law of `Y` there are smiles of `X` and
+* `SpxVix.exists_smiles_for_integrable_potentials`: for every law of a positive `Y` with `Y` and
+  `log Y` integrable, not carried by two points, there are smiles of `X` and
   `V`, with densities, that pass the test `SpxVix.IsCalibratingWeight`.
 * `SpxVix.exists_isMinEntropy_without_potentials`: the law of least entropy can exist without
   potentials.

@@ -76,7 +76,7 @@ jobs:
       - uses: ./.github/actions/restore-build
       - name: Audit every source, including macro-generated anonymous examples
         run: |
-          python3 -m tools.verify.proof_integrity --revision "$GITHUB_SHA" --source-mode all \
+          python3 -m tools.verify.proof_integrity --revision "$GITHUB_SHA" --source-mode all --jobs 4 \
             --shard '${{ matrix.shard }}/8' --report source.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

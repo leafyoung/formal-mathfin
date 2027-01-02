@@ -98,6 +98,7 @@ asset_dynamics = [
   "MathFinLib.MarketCompletenessInPrice.pricePathCondExp",
   "MathFinLib.PricePathDrift.pricePathDrift",
   "MathFinLib.vectorPrice",
+  "MathFinLib.GJRGarch.price", "MathFinLib.GJRGarch.discountedPrice",
 ]
 # Observed or strategic quotes, pool exchange rates and input vectors.
 quotes = [

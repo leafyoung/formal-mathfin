@@ -19,8 +19,9 @@ For a loss `X` on a probability space `(Ω, P)` and a confidence level `α ∈ (
   `ES_α(X) = (1 − α)⁻¹ ∫_α^1 VaR_u(X) du` (`expectedShortfall`).
 
 These are the definitions of McNeil, Frey and Embrechts, *Quantitative Risk Management* (2015),
-Definitions 2.8 and 2.12. They apply to every law, including laws with atoms. The closed forms of
-`Risk/Gaussian.lean`, written in a quantile parameter `z`, are the Gaussian instances
+Definitions 2.8 and 2.12. They apply to every law, including laws with atoms. Where the upper tail
+is not integrable, the integral in `expectedShortfall` is Lean's default value `0`. The closed forms
+of `Risk/Gaussian.lean`, written in a quantile parameter `z`, are the Gaussian instances
 (`Risk/GaussianValueAtRisk.lean`).
 
 Both functionals depend on `X` only through its law, so every property is a property of the

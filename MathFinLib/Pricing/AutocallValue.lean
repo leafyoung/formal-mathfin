@@ -19,10 +19,11 @@ The note is linear in its notional (`value_autocall`). It is a sum of first-pass
 (`value_autocallUnit`): a redemption `1 + (k+1) c` weighted by the deflated indicator that `k` is
 the first observation at or above the barrier, summed over `k`, plus the protected redemption
 weighted by the deflated indicator that none was. The coupon only helps
-(`value_autocallUnit_mono_coupon`). And under nonincreasing nonnegative deflation the note is worth
-at most the bond that pays the notional and all `n` coupons at the first observation date
-(`value_autocallUnit_le`). No model and no dynamics is assumed, and no integrability beyond what
-each statement names.
+(`value_autocallUnit_mono_coupon`). And for a coupon `c ≥ 0`, a protection level `P ≤ S₀` with
+`S₀ > 0`, observation dates between the first one and maturity, and nonincreasing nonnegative
+deflation, a unit of notional is worth at most the bond that pays the notional and all `n` coupons
+at the first observation date (`value_autocallUnit_le`). No model and no dynamics is assumed, and no
+integrability beyond what each statement names.
 
 ## Main results
 

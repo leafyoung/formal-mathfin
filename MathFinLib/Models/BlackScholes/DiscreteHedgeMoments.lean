@@ -80,24 +80,23 @@ private theorem delta_eq_tiltedTail (hS : 0 < S₀) (hK : 0 < K) (hσ : 0 < σ) 
   field_simp [hσ.ne', (Real.sqrt_pos.2 (sub_pos.2 (NNReal.coe_lt_coe.2 hs))).ne']
   ring
 
-private theorem condExp_tilted_delta_ge (hB : IsPreBrownianReal B Q)
-    (hBm : ∀ t, Measurable (B t)) (hS : 0 < S₀) (hK : 0 < K) (hσ : 0 < σ)
+private theorem condExp_tilted_delta_ge (hB : IsMeasurablePathPreBrownian B Q)
+    (hS : 0 < S₀) (hK : 0 < K) (hσ : 0 < σ)
     (hsu : s ≤ u) (hu : u < T) :
-    let R := constGirsanovMeasure hB hBm (-2 * σ) T
-    δ s ≤ᵐ[R] R[δ u | natFiltration hBm s] := by
-  let R := constGirsanovMeasure hB hBm (-2 * σ) T
-  let : IsProbabilityMeasure R := constGirsanovMeasure_isProbabilityMeasure hB hBm _ _
+    let R := constGirsanovMeasure hB (-2 * σ) T
+    δ s ≤ᵐ[R] R[δ u | natFiltration hB.measurable s] := by
+  let R := constGirsanovMeasure hB (-2 * σ) T
+  let : IsProbabilityMeasure R := constGirsanovMeasure_isProbabilityMeasure hB _ _
   let C := girsanovDriver B (-2 * σ) T
-  have hC : IsFilteredPreBrownian C (natFiltration hBm) R := by
-    rw [← natFiltration_girsanovDriver hBm (-2 * σ) T]
-    exact (isPreBrownianReal_girsanovDriver hB hBm (-2 * σ) T).isFilteredPreBrownian
-      (measurable_girsanovDriver hBm (-2 * σ) T)
+  have hC : IsFilteredPreBrownian C (natFiltration hB.measurable) R := by
+    rw [← natFiltration_girsanovDriver hB.measurable (-2 * σ) T]
+    exact (isMeasurablePathPreBrownian_girsanovDriver hB (-2 * σ) T).isFilteredPreBrownian_natural
   let k (t : ℝ≥0) : ℝ := -(Real.log (S₀ / K) + (r + σ ^ 2 / 2) * T) / σ - σ * t
   let I (t : ℝ≥0) := (C T ⁻¹' Ioi (k t)).indicator (fun _ ↦ (1 : ℝ))
   have hI (t : ℝ≥0) : Integrable (I t) R := (integrable_const 1).indicator
-    (measurable_girsanovDriver hBm (-2 * σ) T T measurableSet_Ioi)
+    (measurable_girsanovDriver hB.measurable (-2 * σ) T T measurableSet_Ioi)
   have hδ (t : ℝ≥0) (ht : t < T) :
-      R[I t | natFiltration hBm t] =ᵐ[R] δ t :=
+      R[I t | natFiltration hB.measurable t] =ᵐ[R] δ t :=
     (condExp_brownian_upperTail hC ht (k t)).mono
       (fun ω hw ↦ hw.trans (delta_eq_tiltedTail hS hK hσ ht ω).symm)
   have hmon : I s ≤ᵐ[R] I u := ae_of_all _ fun ω ↦ by
@@ -109,11 +108,11 @@ private theorem condExp_tilted_delta_ge (hB : IsPreBrownianReal B Q)
     · exact ((not_lt.1 h₂).not_gt (hk.trans_lt h₁)).elim
     · exact zero_le_one
     · exact le_rfl
-  have hce := condExp_mono (m := natFiltration hBm s) (hI s) (hI u) hmon
-  have htower := condExp_condExp_of_le ((natFiltration hBm).mono hsu) ((natFiltration hBm).le u)
-    (f := I u) (μ := R)
+  have hce := condExp_mono (m := natFiltration hB.measurable s) (hI s) (hI u) hmon
+  have htower := condExp_condExp_of_le ((natFiltration hB.measurable).mono hsu)
+    ((natFiltration hB.measurable).le u) (f := I u) (μ := R)
   filter_upwards [hce, hδ s (hsu.trans_lt hu), htower,
-    condExp_congr_ae (m := natFiltration hBm s) (hδ u hu)] with ω hle hleft htower hright
+    condExp_congr_ae (m := natFiltration hB.measurable s) (hδ u hu)] with ω hle hleft htower hright
   rw [hleft, ← htower, hright] at hle
   exact hle
 
@@ -130,64 +129,65 @@ private theorem integral_sq_delta_le_one (R : Measure Ω)
 
 /-- The expected squared delta under the law tilted by the squared discounted stock.
 The value one at expiry is an upper bound used for the final interval. -/
-noncomputable def deltaSecondMoment (hB : IsPreBrownianReal B Q)
-    (hBm : ∀ t, Measurable (B t)) (K r σ S₀ : ℝ) (T t : ℝ≥0) : ℝ :=
+noncomputable def deltaSecondMoment (hB : IsMeasurablePathPreBrownian B Q)
+    (K r σ S₀ : ℝ) (T t : ℝ≥0) : ℝ :=
   if t < T then ∫ ω, hedgeDelta K r σ T (pathAssets S₀ r σ B ()) t ω ^ 2
-    ∂(constGirsanovMeasure hB hBm (-2 * σ) T)
+    ∂(constGirsanovMeasure hB (-2 * σ) T)
   else 1
 
-private theorem integral_sq_delta_sub_le (hB : IsPreBrownianReal B Q)
-    (hBm : ∀ t, Measurable (B t)) (hS : 0 < S₀) (hK : 0 < K) (hσ : 0 < σ)
+private theorem integral_sq_delta_sub_le (hB : IsMeasurablePathPreBrownian B Q)
+    (hS : 0 < S₀) (hK : 0 < K) (hσ : 0 < σ)
     (hsu : s ≤ u) (hu : u < T) :
-    let R := constGirsanovMeasure hB hBm (-2 * σ) T
+    let R := constGirsanovMeasure hB (-2 * σ) T
     ∫ ω, (δ u ω - δ s ω) ^ 2 ∂R
-      ≤ deltaSecondMoment hB hBm K r σ S₀ T u - deltaSecondMoment hB hBm K r σ S₀ T s := by
+      ≤ deltaSecondMoment hB K r σ S₀ T u - deltaSecondMoment hB K r σ S₀ T s := by
   intro R
-  let : IsProbabilityMeasure R := constGirsanovMeasure_isProbabilityMeasure hB hBm _ _
+  let : IsProbabilityMeasure R := constGirsanovMeasure_isProbabilityMeasure hB _ _
   simp only [deltaSecondMoment, hu, hsu.trans_lt hu, ite_true]
-  exact integral_sq_sub_le_of_le_condExp ((natFiltration hBm).le s)
-    (stronglyMeasurable_delta hBm s) (ae_of_all _ fun _ ↦ Phi_nonneg _)
-    (memLp_delta hBm R s) (memLp_delta hBm R u)
-    (condExp_tilted_delta_ge (r := r) hB hBm hS hK hσ hsu hu)
+  exact integral_sq_sub_le_of_le_condExp ((natFiltration hB.measurable).le s)
+    (stronglyMeasurable_delta hB.measurable s) (ae_of_all _ fun _ ↦ Phi_nonneg _)
+    (memLp_delta hB.measurable R s) (memLp_delta hB.measurable R u)
+    (condExp_tilted_delta_ge (r := r) hB hS hK hσ hsu hu)
 
 /-- The tilted delta second moment is nondecreasing up to expiry. -/
-theorem deltaSecondMoment_mono (hB : IsPreBrownianReal B Q)
-    (hBm : ∀ t, Measurable (B t)) (hS : 0 < S₀) (hK : 0 < K) (hσ : 0 < σ)
+theorem deltaSecondMoment_mono (hB : IsMeasurablePathPreBrownian B Q)
+    (hS : 0 < S₀) (hK : 0 < K) (hσ : 0 < σ)
     (hsu : s ≤ u) (hu : u ≤ T) :
-    deltaSecondMoment hB hBm K r σ S₀ T s ≤ deltaSecondMoment hB hBm K r σ S₀ T u := by
+    deltaSecondMoment hB K r σ S₀ T s ≤ deltaSecondMoment hB K r σ S₀ T u := by
   rcases lt_or_eq_of_le hu with hu | rfl
   · exact sub_nonneg.1 ((integral_nonneg fun _ ↦ sq_nonneg _).trans
-      (integral_sq_delta_sub_le hB hBm hS hK hσ hsu hu))
+      (integral_sq_delta_sub_le hB hS hK hσ hsu hu))
   · simp only [deltaSecondMoment, lt_irrefl, ite_false]
     split
-    · let := constGirsanovMeasure_isProbabilityMeasure hB hBm (-2 * σ) u
+    · let := constGirsanovMeasure_isProbabilityMeasure hB (-2 * σ) u
       exact integral_sq_delta_le_one _ s
     · rfl
 
 /-- The tilted delta second moment is nonnegative. -/
-theorem deltaSecondMoment_nonneg (hB : IsPreBrownianReal B Q)
-    (hBm : ∀ t, Measurable (B t)) (K r σ S₀ : ℝ) (T t : ℝ≥0) :
-    0 ≤ deltaSecondMoment hB hBm K r σ S₀ T t := by
+theorem deltaSecondMoment_nonneg (hB : IsMeasurablePathPreBrownian B Q)
+    (K r σ S₀ : ℝ) (T t : ℝ≥0) :
+    0 ≤ deltaSecondMoment hB K r σ S₀ T t := by
   unfold deltaSecondMoment
   split
   · exact integral_nonneg fun _ ↦ sq_nonneg _
   · exact zero_le_one
 
-private theorem integral_mul_sqDiffusion_eq_tilted (hB : IsPreBrownianReal B Q)
-    (hBm : ∀ t, Measurable (B t)) (hu : u ≤ T) {f : Ω → ℝ}
-    (hf : StronglyMeasurable[natFiltration hBm u] f) {c : ℝ} (hbd : ∀ ω, ‖f ω‖ ≤ c) :
+private theorem integral_mul_sqDiffusion_eq_tilted (hB : IsMeasurablePathPreBrownian B Q)
+    (hu : u ≤ T) {f : Ω → ℝ}
+    (hf : StronglyMeasurable[natFiltration hB.measurable u] f) {c : ℝ} (hbd : ∀ ω, ‖f ω‖ ≤ c) :
     ∫ ω, (σ * pathAssets S₀ 0 σ B () u ω) ^ 2 * f ω ∂Q =
       (σ ^ 2 * S₀ ^ 2 * Real.exp (σ ^ 2 * u)) *
-        ∫ ω, f ω ∂(constGirsanovMeasure hB hBm (-2 * σ) T) := by
+        ∫ ω, f ω ∂(constGirsanovMeasure hB (-2 * σ) T) := by
   let Z (t : ℝ≥0) (ω : Ω) := Real.exp ((2 * σ) * B t ω - (2 * σ) ^ 2 * t / 2)
   let C (t : ℝ≥0) := σ ^ 2 * S₀ ^ 2 * Real.exp (σ ^ 2 * t)
-  have hZ : Martingale Z (natFiltration hBm) Q :=
-    (hB.isFilteredPreBrownian hBm).waldExponential_isMartingale (2 * σ)
-  have hZm : Measurable (Z T) := ((hZ.stronglyAdapted T).mono ((natFiltration hBm).le T)).measurable
+  have hZ : Martingale Z (natFiltration hB.measurable) Q :=
+    hB.isFilteredPreBrownian_natural.waldExponential_isMartingale (2 * σ)
+  have hZm : Measurable (Z T) := ((hZ.stronglyAdapted T).mono
+    ((natFiltration hB.measurable).le T)).measurable
   have hi (t : ℝ≥0) : Integrable (f * Z t) Q :=
-    (hZ.integrable t).bdd_mul (hf.mono ((natFiltration hBm).le u)).aestronglyMeasurable
+    (hZ.integrable t).bdd_mul (hf.mono ((natFiltration hB.measurable).le u)).aestronglyMeasurable
       (ae_of_all _ hbd)
-  have htransport : ∫ ω, f ω ∂(constGirsanovMeasure hB hBm (-2 * σ) T) = ∫ ω, (f * Z T) ω ∂Q := by
+  have htransport : ∫ ω, f ω ∂(constGirsanovMeasure hB (-2 * σ) T) = ∫ ω, (f * Z T) ω ∂Q := by
     rw [constGirsanovMeasure_eq_withDensity_wald]
     have he : (fun ω ↦ ENNReal.ofReal (Real.exp (-(-2 * σ) * B T ω - (-2 * σ) ^ 2 * (T : ℝ) / 2)))
         = fun ω ↦ ENNReal.ofReal (Z T ω) := by
@@ -202,7 +202,7 @@ private theorem integral_mul_sqDiffusion_eq_tilted (hB : IsPreBrownianReal B Q)
       rw [ENNReal.toReal_ofReal (show 0 ≤ Z T ω from (Real.exp_pos _).le), smul_eq_mul,
         Pi.mul_apply, mul_comm]
   have hswap : ∫ ω, (f * Z T) ω ∂Q = ∫ ω, (f * Z u) ω ∂Q := by
-    rw [← integral_condExp ((natFiltration hBm).le u) (f := f * Z T)]
+    rw [← integral_condExp ((natFiltration hB.measurable).le u) (f := f * Z T)]
     apply integral_congr_ae
     filter_upwards [condExp_mul_of_stronglyMeasurable_left hf (hi T) (hZ.integrable T),
       hZ.condExp_ae_eq hu] with ω h₁ h₂
@@ -224,16 +224,17 @@ private theorem integral_mul_sqDiffusion_eq_tilted (hB : IsPreBrownianReal B Q)
 
 /-- The discounted-stock diffusion weights the squared delta error by the increase of the
 tilted second moment. The bound is uniform in the cell's location on `[0,T]`. -/
-theorem integral_sq_deltaDifference_le (hB : IsPreBrownianReal B Q)
-    (hBm : ∀ t, Measurable (B t)) (hS : 0 < S₀) (hK : 0 < K) (hσ : 0 < σ)
+theorem integral_sq_deltaDifference_le (hB : IsMeasurablePathPreBrownian B Q)
+    (hS : 0 < S₀) (hK : 0 < K) (hσ : 0 < σ)
     (hsu : s ≤ u) (hu : u < T) :
     ∫ ω, ((δ u ω - δ s ω) * (σ * pathAssets S₀ 0 σ B () u ω)) ^ 2 ∂Q
       ≤ (σ ^ 2 * S₀ ^ 2 * Real.exp (σ ^ 2 * T)) *
-        (deltaSecondMoment hB hBm K r σ S₀ T u - deltaSecondMoment hB hBm K r σ S₀ T s) := by
+        (deltaSecondMoment hB K r σ S₀ T u - deltaSecondMoment hB K r σ S₀ T s) := by
   let f (ω : Ω) := (δ u ω - δ s ω) ^ 2
-  have hf : StronglyMeasurable[natFiltration hBm u] f :=
-    ((stronglyMeasurable_delta hBm u).sub
-      ((stronglyMeasurable_delta hBm s).mono ((natFiltration hBm).mono hsu))).pow 2
+  have hf : StronglyMeasurable[natFiltration hB.measurable u] f :=
+    ((stronglyMeasurable_delta hB.measurable u).sub
+      ((stronglyMeasurable_delta hB.measurable s).mono
+      ((natFiltration hB.measurable).mono hsu))).pow 2
   have hb (ω : Ω) : ‖f ω‖ ≤ 1 := by
     let Δ t := δ t ω
     have hlo (t : ℝ≥0) : 0 ≤ Δ t := Phi_nonneg _
@@ -247,10 +248,10 @@ theorem integral_sq_deltaDifference_le (hB : IsPreBrownianReal B Q)
         (σ * pathAssets S₀ 0 σ B () u ω) ^ 2 * f ω :=
     (mul_pow _ _ _).trans (mul_comm _ _)
   simp_rw [he]
-  rw [integral_mul_sqDiffusion_eq_tilted hB hBm hu.le hf hb]
-  refine (mul_le_mul_of_nonneg_left (integral_sq_delta_sub_le hB hBm hS hK hσ hsu hu)
+  rw [integral_mul_sqDiffusion_eq_tilted hB hu.le hf hb]
+  refine (mul_le_mul_of_nonneg_left (integral_sq_delta_sub_le hB hS hK hσ hsu hu)
     (by positivity)).trans ?_
   gcongr
-  · exact sub_nonneg.2 (deltaSecondMoment_mono hB hBm hS hK hσ hsu hu.le)
+  · exact sub_nonneg.2 (deltaSecondMoment_mono hB hS hK hσ hsu hu.le)
 
 end MathFinLib.Contracts.BlackScholes

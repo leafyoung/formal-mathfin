@@ -7,13 +7,14 @@ module
 
 public import MathFinLib.Models.BlackScholes.PDE
 public import MathFinLib.Models.BlackScholes.Price
+public import MathFinLib.Models.ModelFree.PriceBounds
 public import MathFinLib.Probability.Gaussian.NormalTail
 
 /-!
 # Limiting values of the Black–Scholes call price
 
-The spot and maturity limits of the call closed form `bsCallFormula`, completing the
-volatility limits `tendsto_bsCallFormula_sigma_atTop` of
+The spot and maturity limits of the call closed form `bsCallFormula`, and its limit at a vanishing
+total volatility `σ√τ`. They complete the volatility limits `tendsto_bsCallFormula_sigma_atTop` of
 `MathFinLib/Models/BlackScholes/ImpliedVolatility.lean` and `tendsto_bsCallFormula_sigma_zero`
 of `MathFinLib/Models/BlackScholes/ImpliedVolExistence.lean`: as the spot `S → ∞` the difference
 between the call and its forward-adjusted intrinsic value `S − K e^{−rτ}` tends to zero; as
@@ -26,6 +27,12 @@ bound by `eᵏ φ(d₋) = φ(d₊)`.
 
 ## Main results
 
+* `bsCallFormula_sub_intrinsic_le` — the time value is at most the spot times the total volatility,
+  `bsCallFormula K r σ S τ − (S − K e^{−rτ})⁺ ≤ S σ √τ`.
+* `tendsto_bsCallFormula_totalVol_zero` — when `S, K, σ, τ > 0` and `σ√τ → 0`, `S → S'` and
+  `K e^{−rτ} → D`, the call tends to `(S' − D)⁺`. The limits at a vanishing volatility
+  (`tendsto_bsCallFormula_sigma_zero`) and at the maturity (`tendsto_bsCallFormula_payoff`) are
+  instances.
 * `tendsto_bsCallFormula_S_atTop` — `bsCallFormula K r σ S τ − (S − K e^{−rτ}) → 0` as `S → ∞`.
 * `tendsto_bsCallFormula_S_zero` — `bsCallFormula K r σ S τ → 0` as `S → 0⁺`.
 * `tendsto_bsCallFormula_tau_atTop` — `bsCallFormula K r σ S τ → S` as `τ → ∞`, for `r > 0`.
@@ -266,6 +273,43 @@ theorem tendsto_bsCallFormula_tau_atTop {K σ : ℝ} (hK : 0 < K) {r : ℝ} (hr 
     funext fun τ ↦ rfl
   rw [hfun]
   simpa using hPhi.sub hterm
+
+/-! ### The limit at a vanishing total volatility -/
+
+/-- **The time value is at most the spot times the total volatility**: for `S, σ ≥ 0`,
+`bsCallFormula K r σ S τ − (S − K e^{−rτ})⁺ ≤ S σ √τ`. The price is
+`S (Φ(d₁) − Φ(d₂)) + (S − K e^{−rτ}) Φ(d₂)`; the second term is at most `(S − K e^{−rτ})⁺`, and
+`Φ(d₁) − Φ(d₂) ≤ d₁ − d₂ = σ√τ` (`Phi_sub_le`). The closed form is a price for
+`S, K, σ, τ > 0`; elsewhere the inequality is only algebraic. -/
+theorem bsCallFormula_sub_intrinsic_le (K r : ℝ) {σ S : ℝ} (hS : 0 ≤ S) (hσ : 0 ≤ σ) (τ : ℝ) :
+    bsCallFormula K r σ S τ - max (S - K * Real.exp (-(r * τ))) 0 ≤ S * (σ * √τ) := by
+  have hd : bsd2 S K r σ τ ≤ bsd1 S K r σ τ := sub_le_self _ (by positivity)
+  have h1 := mul_le_mul_of_nonneg_left ((Phi_sub_le hd).trans_eq (sub_sub_cancel _ _)) hS
+  have h2 : (S - K * Real.exp (-(r * τ))) * Phi (bsd2 S K r σ τ)
+      ≤ max (S - K * Real.exp (-(r * τ))) 0 :=
+    (mul_le_mul_of_nonneg_right (le_max_left _ 0) (Phi_nonneg _)).trans
+      (mul_le_of_le_one_right (le_max_right _ _) (Phi_le_one _))
+  unfold bsCallFormula
+  linarith
+
+/-- **The call at a vanishing total volatility is worth its intrinsic value.** Let `K > 0`, and let
+`S, σ, τ` be eventually positive along a filter. If `σ√τ → 0`, the spots `S → S'` and the
+discounted strikes `K e^{−rτ} → D`, then the price tends to `(S' − D)⁺`.
+It lies between `(S − K e^{−rτ})⁺` and `(S − K e^{−rτ})⁺ + S σ √τ`
+(`bsCallFormula_sub_intrinsic_le`). -/
+theorem tendsto_bsCallFormula_totalVol_zero {α : Type*} {l : Filter α} {K r S' D : ℝ}
+    {S σ τ : α → ℝ} (hK : 0 < K) (hS0 : ∀ᶠ a in l, 0 < S a) (hσ : ∀ᶠ a in l, 0 < σ a)
+    (hτ : ∀ᶠ a in l, 0 < τ a) (hS : Tendsto S l (𝓝 S'))
+    (hD : Tendsto (fun a ↦ K * Real.exp (-(r * τ a))) l (𝓝 D))
+    (hv : Tendsto (fun a ↦ σ a * √(τ a)) l (𝓝 0)) :
+    Tendsto (fun a ↦ bsCallFormula K r (σ a) (S a) (τ a)) l (𝓝 (max (S' - D) 0)) := by
+  have hi := (hS.sub hD).max (tendsto_const_nhds (x := (0 : ℝ)))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hi (by simpa using hi.add (hS.mul hv)) ?_ ?_
+  · filter_upwards [hS0, hσ, hτ] with a h1 h2 h3
+    exact max_le (bsCallFormula_ge_forward_lower_bound (Q := gaussianReal 0 1) (Z := id)
+      ⟨⟨h1, h2, h3, HasLaw.id⟩, hK⟩) (bsCallFormula_nonneg_of_pos h1 hK h2 h3)
+  · filter_upwards [hS0, hσ] with a h1 h2
+    linarith [bsCallFormula_sub_intrinsic_le K r h1.le h2.le (τ a)]
 
 /-! ### Limits of the canonical call value -/
 

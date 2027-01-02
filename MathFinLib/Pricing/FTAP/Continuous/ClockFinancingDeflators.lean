@@ -246,14 +246,12 @@ theorem IsClockDeflator.exists_isDensityProcess_stopped [IsProbabilityMeasure P]
     (hZ : IsClockDeflator 𝓕 P S T Z) (hσT : ∀ ω, σ ω ≤ T)
     (hL : Martingale (stoppedProcess Z σ) 𝓕 P) :
     ∃ Q, IsEquivProbMeasure P Q ∧ IsDensityProcess 𝓕 P Q (stoppedProcess Z σ) := by
-  refine exists_isDensityProcess_of_martingale_frozen hL
+  refine ⟨_, isDensityProcess_of_martingale_frozen hL
     (fun ω ↦ (hZ.cadlag ω).stoppedProcess σ)
     (hZ.pos.mono fun ω hw t ↦ hw _)
     (hZ.one.mono fun ω hw ↦
       (stoppedProcess_eq_of_le (show (0 : WithTop ℝ≥0) ≤ σ ω from zero_le)).trans hw)
-    (T := T) ?_
-  intro t ht
-  funext ω
+    (T := T) fun t ht ↦ funext fun ω ↦ ?_⟩
   have hσt := (hσT ω).trans (WithTop.coe_le_coe.2 ht)
   simp only [stoppedProcess, min_eq_right (hσT ω), min_eq_right hσt]
 

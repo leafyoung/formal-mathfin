@@ -12,12 +12,12 @@ public import MathFinLib.Pricing.FTAP.Semistatic
 /-!
 # Bounded semistatic calibration and Fatou superhedging
 
-On a general probability space, a finite family of elementary trades and finitely many
-positions in bounded quoted payoffs can be combined in `L∞`. The Fatou completion of
-claims dominated by these gains gives a no-free-lunch criterion for an equivalent
-calibrated martingale measure. The same completed cone tests whether a cash amount
-bounds the valuations of a bounded claim. Taking all Borel digitals imposes the full
-terminal law in a two-date market. The completion allows limits of hedges.
+On a general probability space, with a bounded adapted price, a finite family of elementary trades
+and finitely many positions in bounded quoted payoffs can be combined in `L∞`. The Fatou completion
+of claims dominated by these gains gives a no-free-lunch criterion for an equivalent calibrated
+martingale measure. The same completed cone tests whether a cash amount bounds the valuations of a
+bounded claim. Taking all Borel digitals imposes the full terminal law in a two-date market. The
+completion allows limits of hedges.
 
 ## Main definitions
 

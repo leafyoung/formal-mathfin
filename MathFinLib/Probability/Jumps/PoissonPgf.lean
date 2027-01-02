@@ -1,11 +1,12 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
 public import MathFinLib.Init
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
@@ -37,6 +38,8 @@ the jump-compensated conditional spots average back to the true spot
 * `PoissonPgf.integrable_natCast_poissonMeasure` — `n ↦ n` is integrable against `Poisson(r)`: the
   mean exists.
 * `poissonMeasure_zero` — the Poisson law of rate `0` is the point mass at `0`.
+* `measure_nat_ext_of_integral_pow` — the generating function on the unit circle determines a
+  law on `ℕ`.
 
 ## References
 
@@ -64,6 +67,28 @@ lemma poissonMeasure_zero : poissonMeasure 0 = Measure.dirac 0 := by
     simp
   · rw [Set.indicator_of_notMem (Set.mem_singleton_iff.not.2 (Nat.succ_ne_zero n).symm)]
     simp
+
+/-- Two probability laws on `ℕ` with the same generating function on the unit circle are equal. -/
+theorem measure_nat_ext_of_integral_pow {μ ν : Measure ℕ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (h : ∀ z : ℂ, ‖z‖ = 1 → ∫ n, z ^ n ∂μ = ∫ n, z ^ n ∂ν) : μ = ν := by
+  have hm : Measurable (Nat.cast : ℕ → ℝ) := measurable_from_nat
+  have := (Measure.isProbabilityMeasure_map_iff (μ := μ) hm.aemeasurable).2 ‹_›
+  have := (Measure.isProbabilityMeasure_map_iff (μ := ν) hm.aemeasurable).2 ‹_›
+  have hchar (ρ : Measure ℕ) (t : ℝ) :
+      charFun (ρ.map (Nat.cast : ℕ → ℝ)) t = ∫ n, Complex.exp (t * Complex.I) ^ n ∂ρ := by
+    rw [charFun_apply_real, integral_map hm.aemeasurable (by fun_prop)]
+    refine integral_congr_ae (ae_of_all _ fun n ↦ ?_)
+    simp only [← Complex.exp_nat_mul]
+    congr 1
+    push_cast
+    ring
+  have hmap : μ.map (Nat.cast : ℕ → ℝ) = ν.map (Nat.cast : ℕ → ℝ) :=
+    Measure.ext_of_charFun <| funext fun t ↦ by
+      rw [hchar, hchar, h _ (Complex.norm_exp_ofReal_mul_I t)]
+  refine Measure.ext_iff_singleton.2 fun n ↦ ?_
+  have hn : (Nat.cast : ℕ → ℝ) ⁻¹' {(n : ℝ)} = {n} := by ext; simp
+  rw [← hn, ← Measure.map_apply hm (measurableSet_singleton _), hmap,
+    Measure.map_apply hm (measurableSet_singleton _)]
 
 namespace PoissonPgf
 

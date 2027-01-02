@@ -36,7 +36,8 @@ unbounded support exactly when the scale has no sharp rises
 
 The condition holds when the scale loses no fixed fraction of its height over a unit step back
 (`hasNoSharpRises_of_eventually_le_sub_one`), for instance for the identity
-(`hasNoSharpRises_id`), the scale of exponential tails.
+(`hasNoSharpRises_id`), the scale of exponential tails, and for every positive power
+(`hasNoSharpRises_rpow`).
 
 ## Main definitions
 
@@ -46,9 +47,9 @@ The condition holds when the scale loses no fixed fraction of its height over a 
 
 * `not_hasNoSharpRises_iff`: a scale has sharp rises when, for some `ε > 0`,
   `∫_0^x exp (w u) du < exp ((1 − ε) · w x)` at arbitrarily large `x`.
-* `hasNoSharpRises_of_eventually_le_sub_one`, `hasNoSharpRises_id`: a scale nondecreasing on
-  `(0, ∞)` with `(1 − ε) · w x ≤ w (x − 1)` eventually, for every `ε > 0`, has no sharp rises; the
-  identity is one.
+* `hasNoSharpRises_of_eventually_le_sub_one`, `hasNoSharpRises_id`, `hasNoSharpRises_rpow`: a
+  scale nondecreasing on `(0, ∞)` with `(1 − ε) · w x ≤ w (x − 1)` eventually, for every `ε > 0`,
+  has no sharp rises; the identity is one, and so is `x ^ γ` for every `γ > 0`.
 * `HasNoSharpRises.eventually_exp_le_lintegral`: under the condition, `∫_0^x exp (p · w u) du`
   is eventually at least `exp (q · w x)` for every `q < p`.
 * `tailExpMomentIndex_le_expMomentIndex`: under the condition, for a finite measure on the
@@ -121,14 +122,25 @@ theorem hasNoSharpRises_of_eventually_le_sub_one (hmono : MonotoneOn w (Ioi 0))
     _ ≤ ∫⁻ u in Ioo 0 x, ENNReal.ofReal (rexp (w u)) :=
         lintegral_mono_set (Ioo_subset_Ioo_left (sub_pos.2 hx1).le)
 
+/-- **Power scales have no sharp rises**: `w x = x ^ γ` with `γ > 0` satisfies Gulisashvili's
+condition (57), because `(x − 1) ^ γ = (1 − 1 / x) ^ γ · x ^ γ` and `(1 − 1 / x) ^ γ → 1`. -/
+theorem hasNoSharpRises_rpow {γ : ℝ} (hγ : 0 < γ) : HasNoSharpRises fun x : ℝ ↦ x ^ γ := by
+  refine hasNoSharpRises_of_eventually_le_sub_one
+    ((Real.monotoneOn_rpow_Ici_of_exponent_nonneg hγ.le).mono Ioi_subset_Ici_self) fun ε hε ↦ ?_
+  have h : Tendsto (fun x : ℝ ↦ (1 - x⁻¹) ^ γ) atTop (𝓝 1) := by
+    simpa using (tendsto_inv_atTop_zero.const_sub (1 : ℝ)).rpow_const (.inr hγ.le)
+  filter_upwards [h.eventually (lt_mem_nhds (sub_lt_self 1 hε)), eventually_ge_atTop 1]
+    with x hx hx1
+  have hx0 : 0 < x := one_pos.trans_le hx1
+  calc (1 - ε) * x ^ γ ≤ (1 - x⁻¹) ^ γ * x ^ γ := by gcongr
+    _ = (x - 1) ^ γ := by
+        rw [← Real.mul_rpow (sub_nonneg.2 (inv_le_one_of_one_le₀ hx1)) hx0.le, sub_mul, one_mul,
+          inv_mul_cancel₀ hx0.ne']
+
 /-- **The identity has no sharp rises**: the scale `w x = x`, the scale of exponential tails,
-satisfies Gulisashvili's condition (57). -/
-theorem hasNoSharpRises_id : HasNoSharpRises (id : ℝ → ℝ) :=
-  hasNoSharpRises_of_eventually_le_sub_one (monotone_id.monotoneOn _) fun ε hε ↦ by
-    filter_upwards [eventually_ge_atTop (1 / ε)] with x hx
-    have := (div_le_iff₀ hε).1 hx
-    simp only [id]
-    linarith
+satisfies Gulisashvili's condition (57). It is the power `γ = 1`. -/
+theorem hasNoSharpRises_id : HasNoSharpRises (id : ℝ → ℝ) := by
+  simpa only [Real.rpow_one, Function.id_def] using hasNoSharpRises_rpow one_pos
 
 /-! ### No sharp rises: the indices agree -/
 

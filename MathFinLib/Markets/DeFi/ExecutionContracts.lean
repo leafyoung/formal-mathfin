@@ -24,8 +24,10 @@ sells the seized collateral later. Treasury LP shares receive part of the pool's
 
 ## Main results
 
-* `parallel_delivery_optimal`: the proportional split maximizes the marked delivery value.
-* `routeFillRebate_settlement`: the rebate pays precisely on a successful route.
+* `parallel_delivery_optimal`: for two pools quoting the same price with the same fee, the
+  proportional split maximizes the marked delivery value.
+* `routeFillRebate_settlement`: the rebate pays precisely on a successful route, when the target
+  is below the second pool's reserve and the first pool can supply the input it needs.
 * `liquidator_settlement_health`: settlement and the borrower's health after an accepted order.
 * `treasuryLPClaim_settlement`: post-mint treasury proceeds as a fraction of pool NAV.
 

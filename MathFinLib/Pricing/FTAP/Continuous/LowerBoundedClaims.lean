@@ -11,8 +11,8 @@ public import MathFinLib.Pricing.FTAP.Continuous.LocalizedGains
 /-!
 # Superhedging claims bounded from below
 
-For measurable payoffs with a lower bound, the dual test for coverage
-includes integrability under every equivalent local martingale law. A
+For continuous adapted prices with NFLVR and measurable payoffs with a lower bound, the dual test
+for coverage includes integrability under every equivalent local martingale law. A
 nonintegrable payoff cannot have finite superhedging cost. Approximation
 from below uses only bounded claims, with a common lower bound in passing
 to the limit.

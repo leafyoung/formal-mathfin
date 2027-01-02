@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Anoop R. Menon. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Anoop R. Menon, Raphael Coelho
+Authors: Anoop R. Menon, Raphael Coelho, Yang Ye
 -/
 module
 
@@ -209,11 +209,11 @@ theorem kernelRestrict_kernelLp {g : ℝ → ℝ} (hgc : Continuous g) {t T : �
 variable {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ}
 
 /-- **At each time `X_t` is the Wiener integral** of `s ↦ σ e^{κs}` over `(0, t]`, almost surely. -/
-theorem expWienerIntegral_ae_eq_wienerIntegralLp (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (hBc : ∀ ω, Continuous fun s ↦ B s ω) (κ σ : ℝ) (t : ℝ≥0) :
+theorem expWienerIntegral_ae_eq_wienerIntegralLp (hB : IsMeasurablePathPreBrownian B μ)
+    (hBc : ∀ ω, Continuous fun s ↦ B s ω) (κ σ : ℝ) (t : ℝ≥0) :
     expWienerIntegral κ σ B t =ᵐ[μ]
-      wienerIntegralLp B hB t (kernelLp (continuous_expKernel κ σ) t) := by
-  filter_upwards [wienerIntegralLp_kernelLp_ae_eq hB hBm hBc (continuous_expKernel κ σ)
+      wienerIntegralLp B hB.toIsPreBrownianReal t (kernelLp (continuous_expKernel κ σ) t) := by
+  filter_upwards [wienerIntegralLp_kernelLp_ae_eq hB hBc (continuous_expKernel κ σ)
     (hasDerivAt_expKernel κ σ) (by fun_prop) t, hB.eval_zero_ae_eq_zero] with ω h1 h0
   have hI : ∫ s in (0 : ℝ)..(t : ℝ), κ * Real.exp (κ * s) * (σ * B s.toNNReal ω) =
       ∫ s in (0 : ℝ)..(t : ℝ), σ * κ * Real.exp (κ * s) * B s.toNNReal ω :=
@@ -225,35 +225,36 @@ theorem expWienerIntegral_ae_eq_wienerIntegralLp (hB : IsPreBrownianReal B μ)
 
 /-- For `t ≤ T`, `X_t` is almost surely the Wiener integral over the horizon `T` of the cut-off
 kernel `σ e^{κ·} 𝟙_{(0,t]}`. -/
-theorem expWienerIntegral_ae_eq_kernelCut (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (hBc : ∀ ω, Continuous fun s ↦ B s ω) (κ σ : ℝ) {t T : ℝ≥0}
-    (htT : t ≤ T) :
+theorem expWienerIntegral_ae_eq_kernelCut (hB : IsMeasurablePathPreBrownian B μ)
+    (hBc : ∀ ω, Continuous fun s ↦ B s ω) (κ σ : ℝ) {t T : ℝ≥0} (htT : t ≤ T) :
     expWienerIntegral κ σ B t =ᵐ[μ]
-      wienerIntegralLp B hB T (kernelCut t (kernelLp (continuous_expKernel κ σ) T)) := by
-  rw [wienerIntegralLp_kernelCut hB htT, kernelRestrict_kernelLp (continuous_expKernel κ σ) htT]
-  exact expWienerIntegral_ae_eq_wienerIntegralLp hB hBm hBc κ σ t
+      wienerIntegralLp B hB.toIsPreBrownianReal T
+        (kernelCut t (kernelLp (continuous_expKernel κ σ) T)) := by
+  rw [wienerIntegralLp_kernelCut hB.toIsPreBrownianReal htT,
+    kernelRestrict_kernelLp (continuous_expKernel κ σ) htT]
+  exact expWienerIntegral_ae_eq_wienerIntegralLp hB hBc κ σ t
 
 /-- **`X` is a Gaussian process.** Finitely many of its values are Wiener integrals over the common
 horizon `max I`. -/
-theorem isGaussianProcess_expWienerIntegral (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (hBc : ∀ ω, Continuous fun s ↦ B s ω) (κ σ : ℝ) :
+theorem isGaussianProcess_expWienerIntegral (hB : IsMeasurablePathPreBrownian B μ)
+    (hBc : ∀ ω, Continuous fun s ↦ B s ω) (κ σ : ℝ) :
     IsGaussianProcess (expWienerIntegral κ σ B) μ := by
   classical
   refine ⟨fun I ↦ ?_⟩
   let T := I.sup id
   have hT (i : I) : (i : ℝ≥0) ≤ T := Finset.le_sup (f := id) i.2
-  refine (hasGaussianLaw_wienerIntegralLp hB T fun i : I ↦
+  refine (hasGaussianLaw_wienerIntegralLp hB.toIsPreBrownianReal T fun i : I ↦
     kernelCut (i : ℝ≥0) (kernelLp (continuous_expKernel κ σ) T)).congr ?_
   filter_upwards [ae_all_iff.mpr fun i : I ↦
-    expWienerIntegral_ae_eq_kernelCut hB hBm hBc κ σ (hT i)] with ω hω
+    expWienerIntegral_ae_eq_kernelCut hB hBc κ σ (hT i)] with ω hω
   funext i
   exact (hω i).symm
 
-theorem integral_expWienerIntegral (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem integral_expWienerIntegral (hB : IsMeasurablePathPreBrownian B μ)
     (hBc : ∀ ω, Continuous fun s ↦ B s ω) (κ σ : ℝ) (t : ℝ≥0) :
     ∫ ω, expWienerIntegral κ σ B t ω ∂μ = 0 :=
-  (integral_congr_ae (expWienerIntegral_ae_eq_wienerIntegralLp hB hBm hBc κ σ t)).trans
-    (integral_wienerIntegralLp hB t _)
+  (integral_congr_ae (expWienerIntegral_ae_eq_wienerIntegralLp hB hBc κ σ t)).trans
+    (integral_wienerIntegralLp hB.toIsPreBrownianReal t _)
 
 /-- The kernel `s ↦ e^{-κ(t-s)}` of the Ornstein–Uhlenbeck process at time `t`. -/
 theorem continuous_exp_neg_mul_sub (κ t : ℝ) :
@@ -262,14 +263,15 @@ theorem continuous_exp_neg_mul_sub (κ t : ℝ) :
 
 /-- **The Ornstein–Uhlenbeck process as a Wiener integral**: at each time `e^{-κt} X_t` is almost
 surely `σ ∫₀ᵗ e^{-κ(t-s)} dB_s`. -/
-theorem exp_neg_mul_expWienerIntegral_ae_eq (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (hBc : ∀ ω, Continuous fun s ↦ B s ω) (κ σ : ℝ) (t : ℝ≥0) :
+theorem exp_neg_mul_expWienerIntegral_ae_eq (hB : IsMeasurablePathPreBrownian B μ)
+    (hBc : ∀ ω, Continuous fun s ↦ B s ω) (κ σ : ℝ) (t : ℝ≥0) :
     (fun ω ↦ Real.exp (-(κ * t)) * expWienerIntegral κ σ B t ω) =ᵐ[μ] fun ω ↦
-      σ * wienerIntegralLp B hB t (kernelLp (continuous_exp_neg_mul_sub κ t) t) ω := by
+      σ * wienerIntegralLp B hB.toIsPreBrownianReal t
+        (kernelLp (continuous_exp_neg_mul_sub κ t) t) ω := by
   have hd (x : ℝ) : HasDerivAt (fun s : ℝ ↦ Real.exp (-(κ * (t - s))))
       (κ * Real.exp (-(κ * (t - x)))) x :=
     (((hasDerivAt_id x).const_sub (t : ℝ)).const_mul κ).neg.exp.congr_deriv (by simp [mul_comm])
-  filter_upwards [wienerIntegralLp_kernelLp_ae_eq hB hBm hBc (continuous_exp_neg_mul_sub κ t) hd
+  filter_upwards [wienerIntegralLp_kernelLp_ae_eq hB hBc (continuous_exp_neg_mul_sub κ t) hd
     (by fun_prop) t, hB.eval_zero_ae_eq_zero] with ω h1 h0
   rw [h1, exp_neg_mul_expWienerIntegral κ σ (hBc ω),
     integral_exp_neg_mul_expWienerIntegral_eq_convolution κ σ (hBc ω) h0, h0]
@@ -282,13 +284,12 @@ theorem exp_neg_mul_expWienerIntegral_ae_eq (hB : IsPreBrownianReal B μ)
 `∫₀ᵀ e^{-κs} X_s ds = σ ∫₀ᵀ g dB`. For `κ ≠ 0` the kernel is `(1 - e^{-κ(T-u)}) / κ`, and for
 `κ = 0` it is `T - u`. This is the exchange of the two integrals of the stochastic Fubini theorem,
 by parts on the path. -/
-theorem integral_exp_neg_mul_expWienerIntegral_ae_eq (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (hBc : ∀ ω, Continuous fun s ↦ B s ω) (κ σ : ℝ) (T : ℝ≥0)
-    {g : ℝ → ℝ} (hgc : Continuous g) (hg : ∀ u, HasDerivAt g (-Real.exp (-(κ * (T - u)))) u)
-    (hgT : g T = 0) :
+theorem integral_exp_neg_mul_expWienerIntegral_ae_eq (hB : IsMeasurablePathPreBrownian B μ)
+    (hBc : ∀ ω, Continuous fun s ↦ B s ω) (κ σ : ℝ) (T : ℝ≥0) {g : ℝ → ℝ} (hgc : Continuous g)
+    (hg : ∀ u, HasDerivAt g (-Real.exp (-(κ * (T - u)))) u) (hgT : g T = 0) :
     (fun ω ↦ ∫ s in (0 : ℝ)..T, Real.exp (-(κ * s)) * expWienerIntegral κ σ B s.toNNReal ω)
-      =ᵐ[μ] fun ω ↦ σ * wienerIntegralLp B hB T (kernelLp hgc T) ω := by
-  filter_upwards [wienerIntegralLp_kernelLp_ae_eq hB hBm hBc hgc hg (by fun_prop) T,
+      =ᵐ[μ] fun ω ↦ σ * wienerIntegralLp B hB.toIsPreBrownianReal T (kernelLp hgc T) ω := by
+  filter_upwards [wienerIntegralLp_kernelLp_ae_eq hB hBc hgc hg (by fun_prop) T,
     hB.eval_zero_ae_eq_zero] with ω h1 h0
   rw [h1, integral_exp_neg_mul_expWienerIntegral_eq_convolution κ σ (hBc ω) h0, hgT]
   simp only [neg_mul, intervalIntegral.integral_neg]

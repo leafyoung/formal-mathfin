@@ -31,7 +31,8 @@ terminal time, spatial derivative across the edge, or Hopf axiom is used.
 * `exists_expBarrier_below_edges`: if `u` is positive and continuous on the bottom and right edges
   of the rectangle `[0, L] × [a, T]`, some `η > 0` puts `expBarrier η lam` below `u` on both.
 * `terminal_hopf_of_barrier`: let `u` be continuous on the rectangle `[0, L] × [a, T]` and satisfy
-  `u_xx + D u_x ≤ u_t` in its interior, with `0 ≤ lam + D`. If `u` dominates `expBarrier η lam`
+  `u_xx + D u_x ≤ u_t` in its interior, with `0 ≤ lam + D` and `η, lam > 0`. If `u` dominates
+  `expBarrier η lam`
   on the bottom and right edges, is nonnegative on the left edge, and `u 0 T = 0` with right
   derivative `v` in `x` at `(0, T)`, then `η lam ≤ v`.
 * `terminal_hopf`: if moreover `u` is positive on the bottom and right edges and `D ≥ −M`, then

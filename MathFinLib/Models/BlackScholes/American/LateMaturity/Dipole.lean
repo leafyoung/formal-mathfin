@@ -12,7 +12,7 @@ public import MathFinLib.Models.BlackScholes.American.Hypertranscendence.Foundat
 
 The dipole `C x exp (v x - v² t - x² / (4 (1 + t)) - (3/2) log (1 + t))` solves the heat equation
 with drift `-2 v` in the variables `(x, t)`. A comparison argument on the half-line `x > 0` puts it
-below any continuous nonnegative supersolution that lies above it at time zero. Applied to the
+below any continuous nonnegative solution that lies above it at time zero. Applied to the
 conjugated deficit of the canonical put relative to the perpetual put, this gives an explicit
 lower bound above the log strike, and a linear lower bound in the distance to the exercise
 boundary in moving coordinates.

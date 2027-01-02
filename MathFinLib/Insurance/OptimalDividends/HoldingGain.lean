@@ -23,7 +23,8 @@ after the next claim has above `a · y + C`, then the value of the strategy is a
 `a · x + C + 𝔼[holdGain b X_τ]`, with `τ ∼ Exp(c + λ)` (`Strategy.value_le_of_holdGain`). So a
 problem over strategies becomes a problem for deterministic paths.
 
-The bound is attained by explicit strategies. `follow` keeps the surplus on a given continuous path
+The bound with `b = 0` is the value of explicit strategies.
+`follow` keeps the surplus on a given continuous path
 until the first claim, then pays out everything, and all premiums until the second claim. Its value
 is `a · x + C + 𝔼[holdGain 0 X_τ]` (`follow_value`).
 

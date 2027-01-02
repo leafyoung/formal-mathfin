@@ -1,15 +1,14 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
 public import MathFinLib.Models.BlackScholes.PriceGreeks
+public import MathFinLib.Models.BlackScholes.PriceLimits
 public import MathFinLib.Pricing.DeltaHedging
 public import MathFinLib.Probability.Brownian.Ito.Filtered.PredictableModification
-public import MathFinLib.Probability.Gaussian.NormalQuantile
-public import MathFinLib.Probability.Gaussian.NormalTail
 
 /-!
 # The Black–Scholes delta hedge of a call
@@ -134,70 +133,18 @@ theorem hasC12On_bsCallPrice (hK : 0 < K) (hσ : 0 < σ) (r T : ℝ) :
       mul_ne_zero (mul_ne_zero hp.2.ne' hσ.ne') (hsq0 p hp)
 
 /-- **The Black–Scholes call value converges to the call payoff at maturity.** If `S → S* > 0`
-and the time to maturity `τ → 0⁺` along a filter, then `bsCallFormula K r σ S τ → (S* − K)⁺`. Write
-`V = S(Φ(d₁) − Φ(d₂)) + (S − Ke^{−rτ})Φ(d₂)`: the first term is at most `S σ √τ`
-(`Phi_sub_le`, `d₁ − d₂ = σ√τ`), and `Φ(d₂) → 1` or `0` according as `S* > K` or `S* < K`,
-while at `S* = K` the factor `S − Ke^{−rτ}` tends to `0`. -/
+and the time to maturity `τ → 0⁺` along a filter, then `bsCallFormula K r σ S τ → (S* − K)⁺`: the
+total volatility `σ√τ` vanishes (`tendsto_bsCallFormula_totalVol_zero`) and the discount factor
+tends to `1`. -/
 theorem tendsto_bsCallFormula_payoff {α : Type*} {l : Filter α} {S' : ℝ} {S τ : α → ℝ}
     (hK : 0 < K) (hσ : 0 < σ) (hS' : 0 < S') (hS : Tendsto S l (𝓝 S'))
     (hτ : Tendsto τ l (𝓝[>] 0)) :
     Tendsto (fun a ↦ bsCallFormula K r σ (S a) (τ a)) l (𝓝 (max (S' - K) 0)) := by
   have hτ0 : Tendsto τ l (𝓝 0) := hτ.mono_right nhdsWithin_le_nhds
-  have hτpos : ∀ᶠ a in l, 0 < τ a := (tendsto_nhdsWithin_iff.1 hτ).2
-  have hSpos : ∀ᶠ a in l, 0 < S a := hS.eventually (lt_mem_nhds hS')
-  have hsq : Tendsto (fun a ↦ σ * Real.sqrt (τ a)) l (𝓝 0) := by
-    simpa using ((Real.continuous_sqrt.tendsto 0).comp hτ0).const_mul σ
-  have hdecomp (a : ℝ) (s : ℝ) : bsCallFormula K r σ s a =
-      s * (Phi (bsd1 s K r σ a) - Phi (bsd2 s K r σ a))
-        + (s - K * Real.exp (-(r * a))) * Phi (bsd2 s K r σ a) := by
-    unfold bsCallFormula; ring
-  -- the first term vanishes
-  have hT1 : Tendsto (fun a ↦ S a * (Phi (bsd1 (S a) K r σ (τ a))
-      - Phi (bsd2 (S a) K r σ (τ a)))) l (𝓝 0) := by
-    have hd (a : α) : bsd2 (S a) K r σ (τ a) ≤ bsd1 (S a) K r σ (τ a) := by
-      unfold bsd2; linarith [mul_nonneg hσ.le (Real.sqrt_nonneg (τ a))]
-    refine squeeze_zero' (g := fun a ↦ S a * (σ * Real.sqrt (τ a))) ?_ ?_
-      (by simpa using hS.mul hsq)
-    · filter_upwards [hSpos] with a ha
-      exact mul_nonneg ha.le (sub_nonneg.2 (strictMono_Phi.monotone (hd a)))
-    · filter_upwards [hSpos] with a ha
-      exact mul_le_mul_of_nonneg_left ((Phi_sub_le (hd a)).trans_eq (by unfold bsd2; ring)) ha.le
-  -- the second term
-  have hE : Tendsto (fun a ↦ Real.exp (-(r * τ a))) l (𝓝 1) := by
-    simpa [Function.comp_def] using
-      ((by fun_prop : Continuous fun x : ℝ ↦ Real.exp (-(r * x))).tendsto 0).comp hτ0
-  have hA : Tendsto (fun a ↦ S a - K * Real.exp (-(r * τ a))) l (𝓝 (S' - K)) := by
-    simpa using hS.sub (hE.const_mul K)
-  have hnum : Tendsto (fun a ↦ Real.log (S a / K) + (r + σ ^ 2 / 2) * τ a) l
-      (𝓝 (Real.log (S' / K))) := by
-    simpa using ((hS.div_const K).log (div_pos hS' hK).ne').add (hτ0.const_mul (r + σ ^ 2 / 2))
-  have hinv : Tendsto (fun a ↦ (σ * Real.sqrt (τ a))⁻¹) l atTop :=
-    tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨hsq,
-      hτpos.mono fun a ha ↦ mul_pos hσ (Real.sqrt_pos.2 ha)⟩)
-  have hd2 (a : α) : bsd2 (S a) K r σ (τ a) =
-      (Real.log (S a / K) + (r + σ ^ 2 / 2) * τ a) * (σ * Real.sqrt (τ a))⁻¹
-        + -(σ * Real.sqrt (τ a)) := by
-    unfold bsd2 bsd1; ring
-  have hT2 : Tendsto (fun a ↦ (S a - K * Real.exp (-(r * τ a))) *
-      Phi (bsd2 (S a) K r σ (τ a))) l (𝓝 (max (S' - K) 0)) := by
-    rcases lt_trichotomy S' K with hlt | heq | hgt
-    · have hbot : Tendsto (fun a ↦ bsd2 (S a) K r σ (τ a)) l atBot :=
-        ((Tendsto.neg_mul_atTop (Real.log_neg (div_pos hS' hK) ((div_lt_one hK).2 hlt)) hnum
-          hinv).atBot_add hsq.neg).congr fun a ↦ (hd2 a).symm
-      rw [max_eq_right (by linarith)]
-      simpa using hA.mul (tendsto_Phi_atBot.comp hbot)
-    · have hA0 : Tendsto (fun a ↦ ‖S a - K * Real.exp (-(r * τ a))‖) l (𝓝 0) := by
-        simpa [heq] using hA.norm
-      rw [heq, sub_self, max_self]
-      refine squeeze_zero_norm (fun a ↦ ?_) hA0
-      rw [norm_mul, Real.norm_of_nonneg (Phi_nonneg _)]
-      exact mul_le_of_le_one_right (norm_nonneg _) (Phi_le_one _)
-    · have htop : Tendsto (fun a ↦ bsd2 (S a) K r σ (τ a)) l atTop :=
-        ((Tendsto.pos_mul_atTop (Real.log_pos ((one_lt_div hK).2 hgt)) hnum
-          hinv).atTop_add hsq.neg).congr fun a ↦ (hd2 a).symm
-      rw [max_eq_left (by linarith)]
-      simpa using hA.mul (tendsto_Phi_atTop.comp htop)
-  simpa [hdecomp] using hT1.add hT2
+  refine tendsto_bsCallFormula_totalVol_zero hK (hS.eventually (lt_mem_nhds hS'))
+    (.of_forall fun _ ↦ hσ) (tendsto_nhdsWithin_iff.1 hτ).2 hS ?_ ?_
+  · simpa using ((hτ0.const_mul r).neg.rexp).const_mul K
+  · simpa using hτ0.sqrt.const_mul σ
 
 /-- **The call price tends to the payoff at the maturity**, along any spot that has a positive
 limit. -/

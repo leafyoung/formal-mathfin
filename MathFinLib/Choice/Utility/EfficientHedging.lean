@@ -13,8 +13,9 @@ public import Mathlib.Analysis.Convex.Deriv
 # Efficient hedging under a capital constraint
 
 A trader with discounted capital below the price of a nonnegative claim can replicate a smaller
-terminal payment in a complete market. The best payment for a convex shortfall loss subtracts
-the inverse marginal loss at the scaled pricing density and takes the positive part.
+terminal payment in a complete market. For a convex shortfall loss whose derivative is an increasing
+bijection of `[0, ∞)` onto itself, the best payment subtracts the inverse marginal loss at the
+scaled pricing density and takes the positive part.
 
 The finite state space gives continuity of the cost as a function of the multiplier and bounds
 the multiplier needed to reach zero expenditure. Completeness recovers a trading strategy and

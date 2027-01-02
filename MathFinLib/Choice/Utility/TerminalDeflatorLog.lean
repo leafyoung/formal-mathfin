@@ -17,7 +17,8 @@ withdrawal at the single clock atom of mass `c`: the optimal rate there is `x / 
 Cash alone can pay at most `x / c` at that atom. The stock raises log utility by a constant in
 capital, so the marginal utility of capital is still `c / x`. The dual rate is `Z` on the clock.
 
-The result takes the market's integrator and clock deflator as inputs. No pricing law,
+The result takes the market's integrator and clock deflator as inputs, with a trivial
+`𝓕 0` and `c ≤ 1`. No pricing law,
 continuous deflator or uniform lower bound on the deflator is required.
 
 ## Main definitions

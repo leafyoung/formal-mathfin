@@ -51,6 +51,48 @@ def test_source_scope_includes_examples_and_changed_macro_callers():
     assert audit.select_sources(files, "none", {macro}) == []
 
 
+def test_workers_change_neither_the_order_nor_the_verdict(tmp_path, monkeypatch):
+    """Several files at once give the report one at a time gives; a file without one is an error."""
+    names = ["A.lean", "B.lean", "C.lean", "D.lean"]
+    for name in [*names, "lean-toolchain", "lake-manifest.json"]:
+        (tmp_path / name).write_text("example : True := trivial")
+    for command in (["init", "-q"], ["add", "."],
+                    ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "sources"]):
+        subprocess.run(["git", *command], cwd=tmp_path, check=True)
+    monkeypatch.setattr(audit, "discover_sources", lambda root: [Path(name) for name in names])
+    monkeypatch.setattr(audit, "lake_environment", lambda root: {"LEAN_PATH": "compiled"})
+    monkeypatch.setattr(audit, "EXECUTABLE", "true")
+    (tmp_path / "lake").write_text("#!/bin/sh\n")
+    (tmp_path / "lake").chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
+    broken, unsound = set(), set()
+
+    def backend(root, path, args, expected, env):
+        assert env == {"LEAN_PATH": "compiled"}
+        source = expected.get("source")
+        if source in broken:
+            raise ValueError(f"Lean wrote no report for {source}")
+        path.write_text("{}")
+        return {**expected, "declarations_checked": 1, "violations": [],
+                "status": "failed" if source in unsound else "passed"}
+
+    monkeypatch.setattr(audit, "run_backend", backend)
+
+    def report(jobs):
+        output = tmp_path / "report.json"
+        code = audit.audit(tmp_path, output, revision=None, base=None, source_mode="all", jobs=jobs)
+        return code, json.loads(output.read_text())
+
+    assert report(1) == report(4)
+    code, result = report(4)
+    assert code == 0 and [row["source"] for row in result["source_audits"]] == names
+    unsound.add("C.lean")
+    assert report(4)[0] == 1
+    broken.add("B.lean")
+    code, result = report(4)
+    assert code == 2 and result["status"] == "error" and "B.lean" in result["error"]
+
+
 @pytest.mark.compiled
 @pytest.mark.skipif(not CHECKER, reason="Run after building the Lean proof-integrity checker")
 def test_compiled_private_and_discarded_proofs(tmp_path):

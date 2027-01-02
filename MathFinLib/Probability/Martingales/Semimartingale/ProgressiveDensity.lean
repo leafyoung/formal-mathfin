@@ -24,7 +24,8 @@ densities `ψ` which are only progressive, such as functions of the jumps of a s
 * **The Doléans measure on the product σ-algebra**, `S ↦ E ∫_{(0,T]} 1_S dA`, extends the one on the
   predictable sets.
 * **Domination.** If the Doléans measure of `A` is below the one of a predictable increasing process
-  `Λ`, then the compensator of `A` is `∫ K dΛ` with a predictable density `K` in `[0, 1]`.
+  `Λ`, then, for `Λ T` integrable and `A` constant after `T`, the compensator of `A` is `∫ K dΛ`
+  with a predictable density `K` in `[0, 1]`.
 
 ## Main definitions
 

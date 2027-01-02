@@ -15,8 +15,9 @@ public import BrownianMotion.StochasticIntegral.OptionalSampling
 A trader can stop an admissible strategy on exercise. Its stopped gain therefore has nonpositive
 mean under every separating law, which bounds the American price by the capital of the hedge.
 Conversely an adapted right-continuous majorant that is a supermartingale under all local pricing
-laws has a trading superhedge when the deflated prices are continuous and the majorant is bounded
-below. We also give the martingale dual bound and its equality condition at a contact time.
+laws, of which there is at least one, has a trading superhedge when the deflated prices are
+continuous and the majorant is bounded below. We also give the martingale dual bound and its
+equality condition at a contact time.
 
 ## Main results
 

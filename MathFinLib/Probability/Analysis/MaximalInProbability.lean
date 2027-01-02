@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Moments.Basic
+import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # Maximal limits in probability of convex sets
@@ -18,7 +19,8 @@ import Mathlib.Probability.Moments.Basic
 Let `𝒞` be a convex set of random variables with a common lower bound, bounded in probability. In
 the proof of the fundamental theorem of asset pricing `𝒞` is the set of final values of the
 strategies whose losses are at most `1`, and one looks for a sequence in `𝒞` whose limit `ξ` cannot
-be improved and is above a given random variable `f`. Such a limit exists, in a strong sense: a
+be improved and is above a given random variable `f`. If `f` is a limit in probability of variables
+below elements of `𝒞`, such a limit exists, in a strong sense: a
 sequence `g k` of elements of `𝒞` which is asymptotically above `ξ` has to converge to `ξ`.
 
 **The proof.** Among the sequences in `𝒞` whose elements are asymptotically above `f`, take one for
@@ -243,11 +245,10 @@ theorem exists_isAsymptoticallyMaximal [IsFiniteMeasure P] (hconv : Convex ℝ �
       (by positivity : 0 < ε / 4)))).exists_forall_of_atTop
     refine ⟨N, fun k hk l hl ↦ ?_⟩
     have hn : ‖(haL k).toLp (a k) - (haL l).toLp (a l)‖ ^ 2 = ∫ ω, (a k ω - a l ω) ^ 2 ∂P := by
-      rw [← MemLp.toLp_sub, ← real_inner_self_eq_norm_sq, L2.inner_def]
+      rw [← MemLp.toLp_sub, lp_two_norm_sq]
       refine integral_congr_ae ?_
       filter_upwards [MemLp.coeFn_toLp ((haL k).sub (haL l))] with ω hω
-      rw [hω]
-      simp [sq]
+      simp [hω]
     rw [dist_eq_norm]
     refine ((pow_le_pow_iff_left₀ (norm_nonneg _) (half_pos hρ).le two_ne_zero).1
       (hn.trans_le ?_)).trans_lt (half_lt_self hρ)

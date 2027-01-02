@@ -197,9 +197,10 @@ theorem IsEMM.predictablyReplicates_of_affineIndependent_successors (hQ : IsEMM 
   simpa only [h0, condExp_bot, condExp_of_stronglyMeasurable (𝓕.le T) hX Integrable.of_finite]
     using he T le_rfl
 
-/-- Completeness with positive terminal node masses forces local affine independence.
-A payoff payable on each child of one node is a terminal claim already known on the next
-date. Its replicating strategy gives cash and risky holdings that interpolate the child payoffs. -/
+/-- In a market with an equivalent martingale measure, completeness with positive terminal node
+masses forces local affine independence. A payoff payable on each child of one node is a terminal
+claim already known on the next date. Its replicating strategy gives cash and risky holdings that
+interpolate the child payoffs. -/
 theorem IsEMM.affineIndependent_successors_of_isCompleteMarket (hQ : IsEMM 𝓕 P S T Q)
     (hP : ∀ a : FiltrationAtom 𝓕 T, 0 < P a.1) (hcomplete : IsCompleteMarket 𝓕 P S T) :
     HasAffinelyIndependentSuccessors 𝓕 S T := by

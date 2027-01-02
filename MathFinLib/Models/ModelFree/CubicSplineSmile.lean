@@ -5,6 +5,8 @@ Authors: Yang Ye
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Deriv
+public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -12,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.Gershgorin
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import MathFinLib.Models.ModelFree.Knots
 public import MathFinLib.Models.ModelFree.SVI.Parametrisation.Reduction
+public import MathFinLib.Probability.Analysis.GluedFunctions
 
 /-!
 # The natural cubic spline over pillars: the moment system and its unique solution
@@ -48,6 +51,8 @@ functional form.
   entries `μ`, `λ` (the row reads `2 M j + μ j · M (j-1) + λ j · M (j+1)`).
 * `interpSpline` — the standard piecewise-cubic formula built from the pillars, the data
   and a candidate moment sequence.
+* `gluedSpline` — one function on the line: the cubics between the nodes, and the tangent lines
+  at the two end nodes beyond them, joined by `glue`.
 
 ## Main results
 
@@ -66,9 +71,15 @@ functional form.
   ends) is exactly the `C¹` gluing condition.
 * `exists_unique_natural_spline_moments` — there is exactly one moment sequence `M` with natural
   ends `M 0 = M n = 0` whose moment-form pieces have equal slopes (`C¹` matching) at every
-  interior pillar. Separate lemmas show each piece interpolates the data and has second
-  derivative `M i` at `x i`; there is no single glued function and no `C²` / `ContDiff`
-  statement.
+  interior pillar.
+* `gluedSpline_eq_interpSpline`, `gluedSpline_of_le`, `gluedSpline_of_ge`, `gluedSpline_node` —
+  the glued function is the cubic on each interval, a straight line beyond the end nodes, and
+  passes through every knot.
+* `contDiff_gluedSpline`, `momentMatrix_mulVec_eq_iff_contDiff` — with natural ends the glued
+  function is `C²` on the whole line when adjacent slopes match, and the moment system holds
+  exactly when it is `C²`.
+* `exists_contDiff_gluedSpline` — for at least three knots there are natural moments whose glued
+  function is `C²` and interpolates the knots, and those moments are unique on `0, …, n`.
 * `interpSpline_left_eq`, `interpSpline_right_eq` — the piecewise cubic `interpSpline`
   matches the pillar values `y i`, `y (i+1)` exactly at both ends of each piece
   `[x i, x (i+1)]`, for *any* moment sequence (the interpolation property does not depend
@@ -81,11 +92,10 @@ functional form.
 
 ## Scope
 
-The glued function is not a single Lean object: the spline is the family of pieces `interpSpline`
-with the moments of `exists_unique_natural_spline_moments`, and its `C¹` matching is the statement
-that adjacent pieces agree in slope (`deriv_interpSpline_match_iff`). The second derivatives of
-each piece are computed (`deriv_deriv_interpSpline_left`/`_right`), but no `C²` or `ContDiff`
-statement about one function on `[x 0, x n]` is made.
+Beyond the end nodes `gluedSpline` continues by the tangent lines. That is a convention: the source
+defines the spline on `[x 0, x n]` only. Uniqueness is of the moments, that is, among functions of
+the form `gluedSpline q M`; that every `C²` piecewise-cubic interpolant with natural ends has this
+form is not proved.
 The derivation of the moment system from the spline conditions is replaced by the equivalence
 `momentMatrix_mulVec_eq_iff`. The pillar values are arbitrary: nothing here says a spline through
 a vol smile or call price smile is free of arbitrage.
@@ -97,8 +107,8 @@ a vol smile or call price smile is free of arbitrage.
 
 ## Tags
 
-natural cubic spline, moment system, strict diagonal dominance, pillar interpolation,
-vol smile, MSC 91G60, JEL G13
+natural cubic spline, moment system, twice continuously differentiable interpolation,
+strict diagonal dominance, pillar interpolation, vol smile, MSC 91G60, JEL G13
 -/
 
 @[expose] public section
@@ -465,7 +475,8 @@ theorem momentMatrix_mulVec_eq_iff {n : ℕ} (q : Knots n) (M : ℕ → ℝ)
 pillar, and it is the only one on `0, …, n`. Separately, each piece interpolates the data
 (`interpSpline_left_eq`, `interpSpline_right_eq`) and has second derivative `M i` at `q.node i`
 from the right and `M (i+1)` at `q.node (i+1)` from the left (`deriv_deriv_interpSpline_left`,
-`deriv_deriv_interpSpline_right`); this theorem makes no `C²` claim. -/
+`deriv_deriv_interpSpline_right`). The `C²` statement about one function is
+`exists_contDiff_gluedSpline`. -/
 theorem exists_unique_natural_spline_moments {n : ℕ} (q : Knots n) (hn : 2 ≤ n) :
     ∃ M : ℕ → ℝ, M 0 = 0 ∧ M n = 0 ∧
       (∀ i, i + 2 ≤ n → deriv (interpSpline q.node q.value M i) (q.node (i + 1)) =
@@ -494,6 +505,214 @@ theorem exists_unique_natural_spline_moments {n : ℕ} (q : Knots n) (hn : 2 ≤
     · have := congrFun hM' ⟨k - 1, by omega⟩
       rw [← hMk] at this
       simpa [show k - 1 + 1 = k by omega] using this
+
+/-! ## One function: the glued natural spline -/
+
+/-- The pieces of the natural spline on `n + 1` nodes: the tangent line at the first node, the `n`
+cubics `interpSpline`, and the tangent line at the last node. -/
+private noncomputable def splinePiece (x y M : ℕ → ℝ) (n : ℕ) : ℕ → ℝ → ℝ
+  | 0, t => y 0 + deriv (interpSpline x y M 0) (x 0) * (t - x 0)
+  | k + 1, t =>
+    if k < n then interpSpline x y M k t
+    else y n + deriv (interpSpline x y M (n - 1)) (x n) * (t - x n)
+
+/-- **The glued spline.** One function on the line: the cubic `interpSpline q.node q.value M i`
+between the nodes `i` and `i + 1`, continued beyond the first and the last node by the tangent
+lines there. The continuation is a convention; its second derivative is `0`, so natural ends
+(`M 0 = M n = 0`) keep the second derivative continuous at the end nodes. For `n = 0` there is no
+cubic and the slope is junk. -/
+@[no_expose]
+noncomputable def gluedSpline {n : ℕ} (q : Knots n) (M : ℕ → ℝ) : ℝ → ℝ :=
+  glue q.node (splinePiece q.node q.value M n) (n + 1)
+
+private theorem splinePiece_succ (x y M : ℕ → ℝ) {n k : ℕ} (hk : k < n) :
+    splinePiece x y M n (k + 1) = interpSpline x y M k :=
+  funext fun _ ↦ ite_eq_left hk
+
+private theorem splinePiece_last (x y M : ℕ → ℝ) (n : ℕ) :
+    splinePiece x y M n (n + 1) =
+      fun t ↦ y n + deriv (interpSpline x y M (n - 1)) (x n) * (t - x n) :=
+  funext fun _ ↦ ite_eq_right (lt_irrefl n)
+
+private theorem deriv_splinePiece_zero (x y M : ℕ → ℝ) (n : ℕ) :
+    deriv (splinePiece x y M n 0) = fun _ ↦ deriv (interpSpline x y M 0) (x 0) := by
+  funext t
+  change deriv (fun t ↦ y 0 + deriv (interpSpline x y M 0) (x 0) * (t - x 0)) t = _
+  simp
+
+private theorem deriv_splinePiece_last (x y M : ℕ → ℝ) (n : ℕ) :
+    deriv (splinePiece x y M n (n + 1)) = fun _ ↦ deriv (interpSpline x y M (n - 1)) (x n) := by
+  funext t
+  simp [splinePiece_last]
+
+private theorem node_lt {n : ℕ} (q : Knots n) {i : ℕ} (hi : i < n) :
+    q.node i < q.node (i + 1) :=
+  sub_pos.1 (gap_pos q hi)
+
+/-- Adjacent pieces have the same value at the node they share. -/
+private theorem splinePiece_match {n : ℕ} (q : Knots n) (hn : 1 ≤ n) (M : ℕ → ℝ) {j : ℕ}
+    (hj : j < n + 1) : splinePiece q.node q.value M n j (q.node j) =
+      splinePiece q.node q.value M n (j + 1) (q.node j) := by
+  have hleft {i : ℕ} (hi : i < n) := interpSpline_left_eq q.node q.value M (gap_pos q hi).ne'
+  have hright {i : ℕ} (hi : i < n) := interpSpline_right_eq q.node q.value M (gap_pos q hi).ne'
+  rcases j with _ | j
+  · rw [splinePiece_succ _ _ _ hn, hleft hn]
+    simp [splinePiece]
+  · rw [splinePiece_succ _ _ _ (by omega : j < n), hright (by omega)]
+    rcases (Nat.lt_succ_iff.1 hj).lt_or_eq with h | rfl
+    · rw [splinePiece_succ _ _ _ h, hleft h]
+    · simp [splinePiece_last]
+
+/-- **On each interval between nodes the glued spline is the cubic piece**, both ends included. -/
+theorem gluedSpline_eq_interpSpline {n : ℕ} (q : Knots n) (M : ℕ → ℝ) {i : ℕ} (hi : i < n) {t : ℝ}
+    (ht : t ∈ Set.Icc (q.node i) (q.node (i + 1))) :
+    gluedSpline q M t = interpSpline q.node q.value M i t := by
+  have hdown (k : ℕ) (hik : i + 1 ≤ k) (hk : k ≤ n + 1) :
+      glue q.node (splinePiece q.node q.value M n) k t =
+        glue q.node (splinePiece q.node q.value M n) (i + 1) t := by
+    induction k, hik using Nat.le_induction with
+    | base => rfl
+    | succ k hik ih =>
+      rw [glue_succ_of_le (ht.2.trans (q.node_mono.monotoneOn (Set.mem_Iic.2 hi)
+        (Set.mem_Iic.2 (by omega)) hik)), ih (by omega)]
+  rw [gluedSpline, hdown (n + 1) (by omega) le_rfl,
+    glue_succ_of_ge (x := q.node) (fun j hj ↦ node_lt q (by omega))
+      (splinePiece_match q (by omega) M (by omega)) ht.1, splinePiece_succ _ _ _ hi]
+
+/-- Up to the first node the glued spline is the tangent line there. -/
+theorem gluedSpline_of_le {n : ℕ} (q : Knots n) (M : ℕ → ℝ) {t : ℝ} (ht : t ≤ q.node 0) :
+    gluedSpline q M t =
+      q.value 0 + deriv (interpSpline q.node q.value M 0) (q.node 0) * (t - q.node 0) := by
+  have hdown (k : ℕ) (hk : k ≤ n + 1) : glue q.node (splinePiece q.node q.value M n) k t =
+      splinePiece q.node q.value M n 0 t := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [glue_succ_of_le (ht.trans (q.node_mono.monotoneOn (Set.mem_Iic.2 n.zero_le)
+        (Set.mem_Iic.2 (by omega)) k.zero_le)), ih (by omega)]
+  exact hdown (n + 1) le_rfl
+
+/-- From the last node on the glued spline is the tangent line there. -/
+theorem gluedSpline_of_ge {n : ℕ} (q : Knots n) (hn : 1 ≤ n) (M : ℕ → ℝ) {t : ℝ}
+    (ht : q.node n ≤ t) :
+    gluedSpline q M t =
+      q.value n + deriv (interpSpline q.node q.value M (n - 1)) (q.node n) * (t - q.node n) := by
+  rw [gluedSpline, glue_succ_of_ge (x := q.node) (fun j hj ↦ node_lt q hj)
+    (splinePiece_match q hn M n.lt_succ_self) ht, splinePiece_last]
+
+/-- **The glued spline passes through every knot**, whatever the moments. -/
+theorem gluedSpline_node {n : ℕ} (q : Knots n) (hn : 1 ≤ n) (M : ℕ → ℝ) {i : ℕ} (hi : i ≤ n) :
+    gluedSpline q M (q.node i) = q.value i := by
+  rcases hi.lt_or_eq with h | rfl
+  · rw [gluedSpline_eq_interpSpline q M h ⟨le_rfl, (node_lt q h).le⟩,
+      interpSpline_left_eq _ _ _ (gap_pos q h).ne']
+  · simp [gluedSpline_of_ge q hn M le_rfl]
+
+private theorem contDiff_splinePiece (x y M : ℕ → ℝ) (n j : ℕ) :
+    ContDiff ℝ 2 (splinePiece x y M n j) := by
+  have hc (i : ℕ) : ContDiff ℝ 2 (interpSpline x y M i) := by
+    unfold interpSpline
+    fun_prop
+  rcases j with _ | j
+  · change ContDiff ℝ 2 fun t ↦ y 0 + deriv (interpSpline x y M 0) (x 0) * (t - x 0)
+    fun_prop
+  · by_cases h : j < n
+    · exact splinePiece_succ x y M h ▸ hc j
+    · have : splinePiece x y M n (j + 1) =
+          fun t ↦ y n + deriv (interpSpline x y M (n - 1)) (x n) * (t - x n) :=
+        funext fun _ ↦ ite_eq_right h
+      rw [this]
+      fun_prop
+
+/-- **The glued natural spline is `C²` on the whole line.** With natural ends `M 0 = M n = 0` and
+equal slopes of adjacent cubics at each interior node, the glued spline is twice continuously
+differentiable: at a node the second derivatives of the two cubics are the same moment, and beyond
+the end nodes the tangent lines have second derivative `0`, the end moments. -/
+theorem contDiff_gluedSpline {n : ℕ} (q : Knots n) (hn : 1 ≤ n) (M : ℕ → ℝ) (hM0 : M 0 = 0)
+    (hMn : M n = 0)
+    (hslope : ∀ i, i + 2 ≤ n → deriv (interpSpline q.node q.value M i) (q.node (i + 1)) =
+      deriv (interpSpline q.node q.value M (i + 1)) (q.node (i + 1))) :
+    ContDiff ℝ 2 (gluedSpline q M) := by
+  set P := splinePiece q.node q.value M n with hPdef
+  have hx (j : ℕ) (hj : j + 1 < n + 1) : q.node j < q.node (j + 1) := node_lt q (by omega)
+  have h0 (j : ℕ) (hj : j < n + 1) : P j (q.node j) = P (j + 1) (q.node j) :=
+    splinePiece_match q hn M hj
+  have h1 (j : ℕ) (hj : j < n + 1) : deriv (P j) (q.node j) = deriv (P (j + 1)) (q.node j) := by
+    rcases j with _ | j
+    · rw [hPdef, splinePiece_succ _ _ _ hn, deriv_splinePiece_zero]
+    · rw [hPdef, splinePiece_succ _ _ _ (by omega : j < n)]
+      rcases (Nat.lt_succ_iff.1 hj).lt_or_eq with h | rfl
+      · rw [splinePiece_succ _ _ _ h, hslope j h]
+      · rw [deriv_splinePiece_last, Nat.add_sub_cancel]
+  have h2 (j : ℕ) (hj : j < n + 1) :
+      deriv (deriv (P j)) (q.node j) = deriv (deriv (P (j + 1))) (q.node j) := by
+    rcases j with _ | j
+    · rw [hPdef, splinePiece_succ _ _ _ hn,
+        deriv_deriv_interpSpline_left _ _ _ (gap_pos q hn).ne', hM0, deriv_splinePiece_zero,
+        deriv_const]
+    · rw [hPdef, splinePiece_succ _ _ _ (by omega : j < n),
+        deriv_deriv_interpSpline_right _ _ _ (gap_pos q (by omega)).ne']
+      rcases (Nat.lt_succ_iff.1 hj).lt_or_eq with h | rfl
+      · rw [splinePiece_succ _ _ _ h, deriv_deriv_interpSpline_left _ _ _ (gap_pos q h).ne']
+      · rw [deriv_splinePiece_last, deriv_const, hMn]
+  have hP (j : ℕ) : ContDiff ℝ 2 (P j) := contDiff_splinePiece _ _ _ _ _
+  have hP' (j : ℕ) : ContDiff ℝ 1 (deriv (P j)) :=
+    ContDiff.deriv' (by simpa [one_add_one_eq_two] using hP j)
+  have hd1 (t : ℝ) := hasDerivAt_glue (fun j ↦ (hP j).differentiable two_ne_zero) t hx h0 h1
+  have hd2 (t : ℝ) := hasDerivAt_glue (fun j ↦ (hP' j).differentiable one_ne_zero) t hx h1 h2
+  have hderiv : deriv (gluedSpline q M) = glue q.node (fun j ↦ deriv (P j)) (n + 1) :=
+    funext fun t ↦ (hd1 t).deriv
+  rw [← one_add_one_eq_two, contDiff_succ_iff_deriv]
+  refine ⟨fun t ↦ (hd1 t).differentiableAt, by simp, ?_⟩
+  rw [hderiv, contDiff_one_iff_deriv, funext fun t ↦ (hd2 t).deriv]
+  exact ⟨fun t ↦ (hd2 t).differentiableAt,
+    continuous_glue (fun j ↦ (hP' j).continuous_deriv le_rfl) hx h2⟩
+
+/-- A glued spline differentiable at an interior node has equal slopes on its two sides. -/
+private theorem slope_match_of_differentiableAt {n : ℕ} (q : Knots n) (M : ℕ → ℝ) {i : ℕ}
+    (hi : i + 2 ≤ n) (hd : DifferentiableAt ℝ (gluedSpline q M) (q.node (i + 1))) :
+    deriv (interpSpline q.node q.value M i) (q.node (i + 1)) =
+      deriv (interpSpline q.node q.value M (i + 1)) (q.node (i + 1)) := by
+  have hside {j : ℕ} (hj : j < n) {t : ℝ} (ht : t ∈ Set.Icc (q.node j) (q.node (j + 1)))
+      (hdt : DifferentiableAt ℝ (gluedSpline q M) t) :
+      deriv (interpSpline q.node q.value M j) t = deriv (gluedSpline q M) t :=
+    (uniqueDiffOn_Icc (node_lt q hj) t ht).eq_deriv _
+      ((hasDerivAt_interpSpline q.node q.value M j t).differentiableAt.hasDerivAt.hasDerivWithinAt)
+      (hdt.hasDerivAt.hasDerivWithinAt.congr
+        (fun z hz ↦ (gluedSpline_eq_interpSpline q M hj hz).symm)
+        (gluedSpline_eq_interpSpline q M hj ht).symm)
+  rw [hside (by omega) ⟨(node_lt q (by omega)).le, le_rfl⟩ hd,
+    hside (by omega) ⟨le_rfl, (node_lt q (by omega)).le⟩ hd]
+
+/-- **The moment system is exactly the `C²` condition on the glued spline.** For moments with
+natural ends `M 0 = M n = 0`, the interior moments solve the moment system if and only if the one
+function `gluedSpline q M` is twice continuously differentiable on the line. -/
+theorem momentMatrix_mulVec_eq_iff_contDiff {n : ℕ} (q : Knots n) (hn : 1 ≤ n) (M : ℕ → ℝ)
+    (hM0 : M 0 = 0) (hMn : M n = 0) :
+    (momentMatrix q.node n).mulVec (fun k : Fin (n - 1) ↦ M ((k : ℕ) + 1)) =
+        (fun j : Fin (n - 1) ↦ rhs q.node q.value ((j : ℕ) + 1)) ↔
+      ContDiff ℝ 2 (gluedSpline q M) := by
+  rw [momentMatrix_mulVec_eq_iff q M hM0 hMn]
+  exact ⟨contDiff_gluedSpline q hn M hM0 hMn, fun h i hi ↦
+    slope_match_of_differentiableAt q M hi (h.differentiable two_ne_zero _)⟩
+
+/-- **A `C²` natural cubic spline through the knots exists.** For at least three knots there are
+moments with natural ends for which the glued spline is twice continuously differentiable on the
+line; it passes through every knot and is the cubic `interpSpline` between neighbouring ones. The
+moments are the only ones on `0, …, n` with natural ends that make it so. -/
+theorem exists_contDiff_gluedSpline {n : ℕ} (q : Knots n) (hn : 2 ≤ n) :
+    ∃ M : ℕ → ℝ, M 0 = 0 ∧ M n = 0 ∧ ContDiff ℝ 2 (gluedSpline q M) ∧
+      (∀ i ≤ n, gluedSpline q M (q.node i) = q.value i) ∧
+      (∀ i < n, Set.EqOn (gluedSpline q M) (interpSpline q.node q.value M i)
+        (Set.Icc (q.node i) (q.node (i + 1)))) ∧
+      ∀ M' : ℕ → ℝ, M' 0 = 0 → M' n = 0 → ContDiff ℝ 2 (gluedSpline q M') →
+        ∀ k ≤ n, M' k = M k := by
+  obtain ⟨M, hM0, hMn, hslope, huniq⟩ := exists_unique_natural_spline_moments q hn
+  exact ⟨M, hM0, hMn, contDiff_gluedSpline q (by omega) M hM0 hMn hslope,
+    fun i hi ↦ gluedSpline_node q (by omega) M hi,
+    fun i hi t ht ↦ gluedSpline_eq_interpSpline q M hi ht,
+    fun M' h0 hn' hC ↦ huniq M' h0 hn' fun i hi ↦
+      slope_match_of_differentiableAt q M' hi (hC.differentiable two_ne_zero _)⟩
 
 /-! ## Connection to the SVI smile -/
 

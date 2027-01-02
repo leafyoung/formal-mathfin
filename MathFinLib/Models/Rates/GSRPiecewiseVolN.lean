@@ -660,16 +660,16 @@ almost surely, with `r_t` the n-piece short rate in its Wiener representation (`
 `B` Vasicek's coefficient and `A` as in `gsrBondAN` — the instance of
 `condExp_exp_neg_wienerIntegralLp` at the n-piece kernels. The measure is read as the pricing
 measure; mean reversion and the level `θ` are constant, only the volatility is piecewise. -/
-theorem gsrBondPriceN_condExp (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem gsrBondPriceN_condExp (hB : IsMeasurablePathPreBrownian B μ)
     (r₀ θ : ℝ) {κ : ℝ} (hκ : 0 < κ) {σ ts : List ℝ} (hspec : GsrVolSpec σ ts) {t T : ℝ≥0}
     (htT : t ≤ T) :
-    μ[fun ω ↦ Real.exp (-gsrIntegratedRateN hB r₀ θ hκ σ ts T ω)
-        | Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable) t]
-      =ᵐ[μ] fun ω ↦ Real.exp (-gsrIntegratedRateN hB r₀ θ hκ σ ts t ω)
+    μ[fun ω ↦ Real.exp (-gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts T ω)
+        | Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable) t]
+      =ᵐ[μ] fun ω ↦ Real.exp (-gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts t ω)
         * (gsrBondAN θ κ σ ts (t : ℝ) (T : ℝ)
           * Real.exp (-(vasicekBondB κ ((T : ℝ) - t)
-            * gsrShortRateN hB r₀ θ hκ σ ts t ω))) := by
-  have key := condExp_exp_neg_wienerIntegralLp hB hBm htT (gsrKernelNLp hκ σ ts T)
+            * gsrShortRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts t ω))) := by
+  have key := condExp_exp_neg_wienerIntegralLp hB htT (gsrKernelNLp hκ σ ts T)
     (gsrKernelNLp hκ σ ts t) (gsrShortKernelNLp hκ.le σ ts t)
     (kernelRestrict_gsrKernelNLp hκ σ ts htT)
     (integral_sq_gsrKernelNLp_Ioc hκ hspec htT)
@@ -695,17 +695,17 @@ and a `GsrVolSpec` volatility, the price at `t` of one unit paid at `T ≥ t` is
 `P(t, T) = A(t, T)·exp(−B(T − t)·r_t)` almost surely, where `r_t` is the short rate in its Wiener
 representation (`gsrShortRateN`), `B` is Vasicek's coefficient and `A = gsrBondAN`. The measure is
 read as the pricing measure. -/
-theorem bondPrice_gsrN (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem bondPrice_gsrN (hB : IsMeasurablePathPreBrownian B μ)
     (r₀ θ : ℝ) {κ : ℝ} (hκ : 0 < κ) {σ ts : List ℝ} (hspec : GsrVolSpec σ ts) {t T : ℝ≥0}
     (htT : t ≤ T) :
-    bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-        (shortRateDiscount (gsrIntegratedRateN hB r₀ θ hκ σ ts)) t T
+    bondPrice μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable)
+        (shortRateDiscount (gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts)) t T
       =ᵐ[μ] fun ω ↦ gsrBondAN θ κ σ ts (t : ℝ) (T : ℝ)
         * Real.exp (-(vasicekBondB κ ((T : ℝ) - t)
-          * gsrShortRateN hB r₀ θ hκ σ ts t ω)) := by
-  filter_upwards [gsrBondPriceN_condExp hB hBm r₀ θ hκ hspec htT] with ω h
-  change (μ[fun ω ↦ Real.exp (-gsrIntegratedRateN hB r₀ θ hκ σ ts T ω) | _]) ω
-    / Real.exp (-gsrIntegratedRateN hB r₀ θ hκ σ ts t ω) = _
+          * gsrShortRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts t ω)) := by
+  filter_upwards [gsrBondPriceN_condExp hB r₀ θ hκ hspec htT] with ω h
+  change (μ[fun ω ↦ Real.exp (-gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts T ω) | _]) ω
+    / Real.exp (-gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts t ω) = _
   rw [h, mul_div_cancel_left₀ _ (Real.exp_pos _).ne']
 
 /-- **The zero-coupon bond put in the `n`-piece GSR model.** With a `GsrVolSpec` volatility whose
@@ -722,30 +722,35 @@ prices of the model, in closed form in `gsrBondPriceN_eq`. The bond is
 `T₀`-forward measure with variance `gsrShortRateVN κ T₀ 0 σ ts`
 (`gsrShortRateN_hasLaw_forwardMeasure`), so `value_bondPut_wiener` prices the put as a Black put.
 The measure is read as the pricing measure. -/
-theorem value_bondPut_gsrN (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem value_bondPut_gsrN (hB : IsMeasurablePathPreBrownian B μ)
     (r₀ θ : ℝ) {κ : ℝ} (hκ : 0 < κ) {σ ts : List ℝ} (hspec : GsrVolSpec σ ts)
     (hpos : ∀ u ∈ ts, 0 < u) (hσ : σ.headD 0 ≠ 0) (h0 : 0 < T₀) (hT : T₀ < T₁)
-    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-      (shortRateDiscount (gsrIntegratedRateN hB r₀ θ hκ σ ts)) T₀ T₁) {k : ℝ} (hk : 0 < k) :
-    (bondPut b T₀ k).value μ (shortRateDiscount (gsrIntegratedRateN hB r₀ θ hκ σ ts)) X
-      = zeroCurve μ (shortRateDiscount (gsrIntegratedRateN hB r₀ θ hκ σ ts)) T₀ * k
-          * Phi (-bsd2 (zeroCurve μ
-              (shortRateDiscount (gsrIntegratedRateN hB r₀ θ hκ σ ts)) T₁
-              / zeroCurve μ (shortRateDiscount (gsrIntegratedRateN hB r₀ θ hκ σ ts)) T₀) k 0
+    (hb : X b T₀ =ᵐ[μ] bondPrice μ (Filtration.natural B fun s ↦
+      (hB.measurable s).stronglyMeasurable)
+      (shortRateDiscount (gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts)) T₀ T₁) {k : ℝ}
+        (hk : 0 < k) :
+    (bondPut b T₀ k).value μ (shortRateDiscount
+      (gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts)) X
+      = zeroCurve μ (shortRateDiscount (gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts)) T₀
+          * k * Phi (-bsd2 (zeroCurve μ
+              (shortRateDiscount (gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts)) T₁
+              / zeroCurve μ (shortRateDiscount
+                (gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts)) T₀) k 0
             (vasicekBondB κ ((T₁ : ℝ) - T₀)
               * Real.sqrt (gsrShortRateVN κ (T₀ : ℝ) 0 σ ts)) 1)
-        - zeroCurve μ (shortRateDiscount (gsrIntegratedRateN hB r₀ θ hκ σ ts)) T₁
-          * Phi (-bsd1 (zeroCurve μ
-              (shortRateDiscount (gsrIntegratedRateN hB r₀ θ hκ σ ts)) T₁
-              / zeroCurve μ (shortRateDiscount (gsrIntegratedRateN hB r₀ θ hκ σ ts)) T₀) k 0
+        - zeroCurve μ (shortRateDiscount (gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts))
+          T₁ * Phi (-bsd1 (zeroCurve μ
+              (shortRateDiscount (gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts)) T₁
+              / zeroCurve μ (shortRateDiscount
+                (gsrIntegratedRateN hB.toIsPreBrownianReal r₀ θ hκ σ ts)) T₀) k 0
             (vasicekBondB κ ((T₁ : ℝ) - T₀)
               * Real.sqrt (gsrShortRateVN κ (T₀ : ℝ) 0 σ ts)) 1) :=
-  value_bondPut_wiener hB hBm (M := fun T ↦ vasicekIntegratedMean r₀ θ κ T)
+  value_bondPut_wiener hB (M := fun T ↦ vasicekIntegratedMean r₀ θ κ T)
     (c := fun _ ↦ 1) (g := fun T ↦ gsrKernelNLp hκ σ ts T)
     (fun _ _ ↦ by simp [gsrIntegratedRateN]) hb
     (gsrShortRateVN_pos hκ hspec hpos hσ (t := (T₀ : ℝ)) (NNReal.coe_pos.2 h0))
-    (gsrShortRateN_hasLaw_forwardMeasure hB r₀ θ hκ hspec T₀) (Real.exp_pos _)
+    (gsrShortRateN_hasLaw_forwardMeasure hB.toIsPreBrownianReal r₀ θ hκ hspec T₀) (Real.exp_pos _)
     (vasicekBondB_pos hκ (sub_pos.2 (NNReal.coe_lt_coe.2 hT))) hk
-    (bondPrice_gsrN hB hBm r₀ θ hκ hspec hT.le)
+    (bondPrice_gsrN hB r₀ θ hκ hspec hT.le)
 
 end MathFinLib.Contracts

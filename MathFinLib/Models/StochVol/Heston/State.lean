@@ -44,8 +44,9 @@ nonnegative, and `|ρ| ≤ 1` makes `ρ` the correlation of the two driving nois
   equation on `[0, ∞)` from every start known at time zero.
 * `sdePathwiseUnique`, `sdeUniqueInLaw`: pathwise uniqueness, and uniqueness in law.
 * `existsUnique_isWeakSolutionLaw`: each law of the start gives exactly one law of the solution.
-* `price_eq_of_solvesSDE`: a contract that pays at fixed dates has one price in every market whose
-  asset follows the model.
+* `price_eq_of_solvesSDE`: a contract that pays at fixed dates has the same price in any
+  two markets with the bank account `e^{rt}` whose asset follows the model from the same constant
+  state.
 * `exists_isHestonState`, `IsHestonState.ae_forall_eq`: existence and uniqueness for a pair of
   processes from a constant start.
 * `IsHestonState.isSquareRootDiffusion`, `IsHestonState.ae_forall_nonneg`: the variance.

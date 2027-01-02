@@ -11,6 +11,7 @@ public import MathFinLib.Models.ModelFree.VarianceSwap
 public import MathFinLib.Models.Jumps.JumpDiffusionMerton
 public import MathFinLib.Models.Jumps.JumpDiffusionBrownian
 public import MathFinLib.Models.Jumps.Market
+public import MathFinLib.Probability.Brownian.UnifPart
 
 /-!
 # Variance swaps with jumps: the log contract against the variance
@@ -250,14 +251,13 @@ theorem varianceSwap_fairStrike {S_0 : ℝ} (hS : 0 < S_0) (r σ T : ℝ) (hT : 
   have hlaw : HasLaw (fun z ↦ (r - σ ^ 2 / 2) * (T.toNNReal : ℝ) + σ * Real.sqrt T.toNNReal * z)
       (gaussianReal ((r - σ ^ 2 / 2) * T.toNNReal) (.mk (σ ^ 2) (sq_nonneg _) * T.toNNReal))
       (gaussianReal 0 1) := by
-    have := gaussianReal_const_add (gaussianReal_const_mul (HasLaw.id : HasLaw id (gaussianReal 0 1)
-      (gaussianReal 0 1)) (σ * Real.sqrt T.toNNReal)) ((r - σ ^ 2 / 2) * T.toNNReal)
-    rw [show σ * Real.sqrt T.toNNReal * 0 + (r - σ ^ 2 / 2) * T.toNNReal
-        = (r - σ ^ 2 / 2) * T.toNNReal by ring,
-      show (NNReal.mk ((σ * Real.sqrt T.toNNReal) ^ 2) (sq_nonneg _) * 1)
-        = .mk (σ ^ 2) (sq_nonneg _) * T.toNNReal from NNReal.eq (by
-          simp [mul_pow])] at this
-    exact this
+    have hv : (.mk (σ ^ 2) (sq_nonneg _) * T.toNNReal : ℝ≥0)
+        = .mk ((σ * Real.sqrt T.toNNReal) ^ 2) (sq_nonneg _) := by
+      refine NNReal.eq ?_
+      change σ ^ 2 * (T.toNNReal : ℝ) = (σ * Real.sqrt T.toNNReal) ^ 2
+      rw [mul_pow, Real.sq_sqrt (NNReal.coe_nonneg _)]
+    rw [hv]
+    exact hasLaw_const_add_mul_of_stdNormal HasLaw.id _ _
   rw [jumpDiffusionIncrementLaw_zero, ← hlaw.map_eq, integral_map hlaw.aemeasurable (by fun_prop),
     Real.coe_toNNReal _ hT.le, NNReal.coe_zero, mul_zero, zero_mul, add_zero] at h
   exact h
@@ -367,21 +367,14 @@ theorem mertonJump_logContract_variance {S r b σ k δ : ℝ} (hS : 0 < S) (hk :
 
 /-- **The increments along an equipartition have the law of one step.** If each increment
 `X_t − X_s` (`s ≤ t`) has a law `μ (t − s)` that depends only on `t − s`, then each of the `n + 1`
-equal steps of `[0, T]` has the law `μ (T/(n + 1))`. -/
+equal steps of `[0, T]`, between nodes of `unifPart T (n + 1)`, has the law `μ (T/(n + 1))`. -/
 lemma hasLaw_increment_equipartition {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} {μ : ℝ≥0 → Measure ℝ}
     (hX : ∀ s t, s ≤ t → HasLaw (fun ω ↦ X t ω - X s ω) (μ (t - s)) P) (T : ℝ≥0) (n k : ℕ) :
-    HasLaw (fun ω ↦ X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω)
+    HasLaw (fun ω ↦ X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω)
       (μ (T / (n + 1))) P := by
-  have hstep : ((k + 1) * T / (n + 1) : ℝ≥0) = k * T / (n + 1) + T / (n + 1) := by
-    rw [add_mul, one_mul, add_div]
-  have hle : (k * T / (n + 1) : ℝ≥0) ≤ (k + 1) * T / (n + 1) := by
-    rw [hstep]
-    exact le_self_add
-  have hlen : ((k + 1) * T / (n + 1) - k * T / (n + 1) : ℝ≥0) = T / (n + 1) := by
-    rw [hstep, add_tsub_cancel_left]
-  rw [← hlen]
-  exact hX _ _ hle
+  rw [← Nat.cast_add_one, ← unifPart_succ_tsub T (n + 1) k]
+  exact hX _ _ (unifPart_mono _ _ k.le_succ)
 
 /-- **The expected sum of a function of the increments along an equipartition.** If each increment
 `X_t − X_s` (`s ≤ t`) has a law `μ (t − s)` that depends only on `t − s`, then along `n + 1` equal
@@ -391,16 +384,17 @@ theorem integral_sum_comp_increment_equipartition {Ω : Type*} {mΩ : Measurable
     {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} {μ : ℝ≥0 → Measure ℝ}
     (hX : ∀ s t, s ≤ t → HasLaw (fun ω ↦ X t ω - X s ω) (μ (t - s)) P) {f : ℝ → ℝ}
     (hf : ∀ τ, Integrable f (μ τ)) (T : ℝ≥0) (n : ℕ) :
-    ∫ ω, ∑ k ∈ Finset.range (n + 1), f (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω) ∂P
+    ∫ ω, ∑ k ∈ Finset.range (n + 1),
+        f (X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω) ∂P
       = (n + 1) * ∫ y, f y ∂(μ (T / (n + 1))) := by
   have hlaw (k : ℕ) := hasLaw_increment_equipartition hX T n k
   have hint (k : ℕ) :
-      Integrable (fun ω ↦ f (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω)) P := by
+      Integrable (fun ω ↦ f (X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω)) P := by
     refine Integrable.comp_aemeasurable (g := f) ?_ (hlaw k).aemeasurable
     rw [(hlaw k).map_eq]
     exact hf _
   have h_each : ∀ k ∈ Finset.range (n + 1),
-      ∫ ω, f (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω) ∂P
+      ∫ ω, f (X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω) ∂P
         = ∫ y, f y ∂(μ (T / (n + 1))) :=
     fun k _ ↦ (hlaw k).integral_comp (hf _).aestronglyMeasurable
   rw [integral_finsetSum _ fun k _ ↦ hint k, Finset.sum_congr rfl h_each, Finset.sum_const,
@@ -422,10 +416,12 @@ theorem integral_sum_sq_increment_equipartition (h : JumpDiffusionProcess P 𝓕
     ∫ ω, ∑ k ∈ Finset.range (n + 1),
         (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω) ^ 2 ∂P
       = (σ ^ 2 + Λ * ∫ x, x ^ 2 ∂ν) * T + (b + Λ * ∫ x, x ∂ν) ^ 2 * T ^ 2 / (n + 1) := by
-  rw [integral_sum_comp_increment_equipartition (μ := jumpDiffusionIncrementLaw b σ Λ ν) h.law
-      (f := fun y ↦ y ^ 2) (fun τ ↦ integrable_pow_of_mem_interior_integrableExpSet
-        (zero_mem_interior_integrableExpSet_jumpDiffusionIncrementLaw b σ Λ hν τ) 2) T n,
-    integral_sq_jumpDiffusionIncrementLaw b σ Λ hν]
+  have hsum := integral_sum_comp_increment_equipartition
+    (μ := jumpDiffusionIncrementLaw b σ Λ ν) h.law (f := fun y ↦ y ^ 2)
+    (fun τ ↦ integrable_pow_of_mem_interior_integrableExpSet
+      (zero_mem_interior_integrableExpSet_jumpDiffusionIncrementLaw b σ Λ hν τ) 2) T n
+  simp only [unifPart_eq_mul_div, Nat.cast_add_one] at hsum
+  rw [hsum, integral_sq_jumpDiffusionIncrementLaw b σ Λ hν]
   push_cast
   field_simp
 
@@ -456,34 +452,22 @@ theorem variance_sum_comp_increment_equipartition {Ω : Type*} {mΩ : Measurable
     (hind : HasIndepIncrements X P) {f : ℝ → ℝ} (hf : Measurable f) (T : ℝ≥0) (n : ℕ)
     (hL2 : MemLp f 2 (μ (T / (n + 1)))) :
     Var[fun ω ↦ ∑ k ∈ Finset.range (n + 1),
-        f (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω); P]
+        f (X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω); P]
       = (n + 1) * Var[f; μ (T / (n + 1))] := by
-  obtain ⟨t, htdef⟩ : ∃ t : Fin (n + 2) → ℝ≥0, ∀ i, t i = ((i : ℕ) : ℝ≥0) * T / (n + 1) :=
+  obtain ⟨t, htdef⟩ : ∃ t : Fin (n + 2) → ℝ≥0, ∀ i, t i = unifPart T (n + 1) i :=
     ⟨_, fun _ ↦ rfl⟩
   have ht : Monotone t := fun i j hij ↦ by
-    have : (i : ℕ) ≤ j := hij
     rw [htdef, htdef]
-    gcongr
-  have hsucc (i : Fin (n + 1)) : t i.succ = (((i : ℕ) : ℝ≥0) + 1) * T / (n + 1) := by
-    rw [htdef]
-    simp [Fin.val_succ]
-  have hcast (i : Fin (n + 1)) : t i.castSucc = ((i : ℕ) : ℝ≥0) * T / (n + 1) := by
-    rw [htdef]
-    simp
-  have hZ (i : Fin (n + 1)) : (fun ω ↦ X (t i.succ) ω - X (t i.castSucc) ω)
-      = fun ω ↦ X ((((i : ℕ) : ℝ≥0) + 1) * T / (n + 1)) ω
-          - X (((i : ℕ) : ℝ≥0) * T / (n + 1)) ω := by
-    rw [hsucc i, hcast i]
+    exact unifPart_mono _ _ hij
   have hlaw (i : Fin (n + 1)) : HasLaw (fun ω ↦ X (t i.succ) ω - X (t i.castSucc) ω)
       (μ (T / (n + 1))) P := by
-    rw [hZ i]
-    exact hasLaw_increment_equipartition hX T n i
+    simpa only [htdef, Fin.val_succ, Fin.val_castSucc] using
+      hasLaw_increment_equipartition hX T n i
   have hsum : (fun ω ↦ ∑ k ∈ Finset.range (n + 1),
-        f (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω))
+        f (X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω))
       = ∑ i : Fin (n + 1), fun ω ↦ f (X (t i.succ) ω - X (t i.castSucc) ω) := by
     funext ω
-    rw [Finset.sum_range, Finset.sum_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ (congrArg f (congrFun (hZ i) ω)).symm
+    simp only [Finset.sum_range, Finset.sum_apply, htdef, Fin.val_succ, Fin.val_castSucc]
   have hv (i : Fin (n + 1)) :
       Var[fun ω ↦ f (X (t i.succ) ω - X (t i.castSucc) ω); P] = Var[f; μ (T / (n + 1))] := by
     rw [← (hlaw i).map_eq, variance_map hf.aemeasurable (hlaw i).aemeasurable]
@@ -499,19 +483,22 @@ theorem variance_sum_comp_increment_equipartition {Ω : Type*} {mΩ : Measurable
   simp
 
 /-- **The variance of the realized variance along an equipartition**: over `n + 1` equal steps of
-`[0, T]`, the increments of a jump-diffusion are independent with one law, so the variance of
-`∑ₖ (X_{(k+1)T/(n+1)} − X_{kT/(n+1)})²` is `n + 1` times the variance of the square of the
-log-return over one step (`variance_sq_jumpDiffusionIncrementLaw`, the sum of the variances of
-independent terms, `variance_sum_comp_increment_equipartition`). -/
+`[0, T]`, for a jump law with exponential moments near `0`, the increments of a jump-diffusion are
+independent with one law, so the variance of `∑ₖ (X_{(k+1)T/(n+1)} − X_{kT/(n+1)})²` is `n + 1`
+times the variance of the square of the log-return over one step
+(`variance_sq_jumpDiffusionIncrementLaw`, the sum of the variances of independent terms,
+`variance_sum_comp_increment_equipartition`). -/
 theorem variance_sum_sq_increment_equipartition (h : JumpDiffusionProcess P 𝓕 X b σ Λ ν)
     [IsProbabilityMeasure ν] (hν : 0 ∈ interior (integrableExpSet id ν)) (T : ℝ≥0) (n : ℕ) :
     Var[fun ω ↦ ∑ k ∈ Finset.range (n + 1),
         (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω) ^ 2; P]
       = (n + 1) * Var[fun y ↦ y ^ 2; jumpDiffusionIncrementLaw b σ Λ ν (T / (n + 1))] := by
   have := h.isProbabilityMeasure
-  exact variance_sum_comp_increment_equipartition (f := fun y : ℝ ↦ y ^ 2)
+  have hvar := variance_sum_comp_increment_equipartition (f := fun y : ℝ ↦ y ^ 2)
     (μ := jumpDiffusionIncrementLaw b σ Λ ν) h.law
     h.hasIndepIncrements (by fun_prop) T n (memLp_two_sq_jumpDiffusionIncrementLaw b σ Λ hν _)
+  simp only [unifPart_eq_mul_div, Nat.cast_add_one] at hvar
+  exact hvar
 
 /-- **The realized variance does not concentrate at the jump-diffusion rate**: along the
 equipartition of `[0, T]`, `Var[∑ₖ (X_{(k+1)T/(n+1)} − X_{kT/(n+1)})²] → Λ𝔼[J⁴]T`. It is

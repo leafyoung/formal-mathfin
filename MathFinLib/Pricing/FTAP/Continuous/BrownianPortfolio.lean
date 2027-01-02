@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -58,16 +58,15 @@ open MeasureTheory ProbabilityTheory Filter Set
 open scoped NNReal ENNReal InnerProductSpace
 
 variable {Ω J : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-    {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B μ)
-    (hBmeas : ∀ t, Measurable (B t)) {T : ℝ≥0}
-    (σ : J → Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)))
+    {B : ℝ≥0 → Ω → ℝ} (hB : IsMeasurablePathPreBrownian B μ) {T : ℝ≥0}
+    (σ : J → Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hB.measurable)))
 
 /-- Terminal gains of price portfolios, including all representatives equal
 almost surely. Convergence of the integrals is unconditional in `L²`. -/
 def brownianPortfolioGains : Submodule ℝ (Ω → ℝ) where
   carrier := {g | ∃ G : Lp ℝ 2 μ, ⇑G =ᵐ[μ] g ∧
     ∃ θ : (j : J) → Lp ℝ 2 (bracketMeasure (μ := μ) T (σ j)),
-      HasSum (fun j ↦ itoIntegralAgainstCLM (hB.isFilteredPreBrownian hBmeas) T (σ j) (θ j)) G}
+      HasSum (fun j ↦ itoIntegralAgainstCLM hB.isFilteredPreBrownian_natural T (σ j) (θ j)) G}
   zero_mem' := by
     refine ⟨0, Lp.coeFn_zero ℝ 2 μ, 0, ?_⟩
     simpa only [Pi.zero_apply, map_zero] using (hasSum_zero (α := Lp ℝ 2 μ) (β := J))
@@ -84,9 +83,9 @@ def brownianPortfolioGains : Submodule ℝ (Ω → ℝ) where
 
 /-- For an `L²` gain, membership gives a portfolio with that sum in `L²`. -/
 theorem mem_brownianPortfolioGains_iff {G : Lp ℝ 2 μ} :
-    ⇑G ∈ brownianPortfolioGains hB hBmeas σ ↔
+    ⇑G ∈ brownianPortfolioGains hB σ ↔
       ∃ θ : (j : J) → Lp ℝ 2 (bracketMeasure (μ := μ) T (σ j)),
-        HasSum (fun j ↦ itoIntegralAgainstCLM (hB.isFilteredPreBrownian hBmeas) T (σ j)
+        HasSum (fun j ↦ itoIntegralAgainstCLM hB.isFilteredPreBrownian_natural T (σ j)
           (θ j)) G := by
   constructor
   · rintro ⟨F, he, h⟩
@@ -96,34 +95,34 @@ theorem mem_brownianPortfolioGains_iff {G : Lp ℝ 2 μ} :
 /-- A variable orthogonal to every single-asset gain is orthogonal to
 every portfolio. Pairing against it is continuous on `L²`. -/
 theorem inner_portfolio_eq_zero {Z G : Lp ℝ 2 μ}
-    (hG : ⇑G ∈ brownianPortfolioGains hB hBmeas σ)
-    (ho : ∀ j θ, ⟪Z, itoIntegralAgainstCLM (hB.isFilteredPreBrownian hBmeas) T (σ j) θ⟫_ℝ = 0) :
+    (hG : ⇑G ∈ brownianPortfolioGains hB σ)
+    (ho : ∀ j θ, ⟪Z, itoIntegralAgainstCLM hB.isFilteredPreBrownian_natural T (σ j) θ⟫_ℝ = 0) :
     ⟪Z, G⟫_ℝ = 0 := by
-  obtain ⟨θ, hθ⟩ := (mem_brownianPortfolioGains_iff hB hBmeas σ).mp hG
+  obtain ⟨θ, hθ⟩ := (mem_brownianPortfolioGains_iff hB σ).mp hG
   exact ((innerSL ℝ Z).hasSum hθ).unique (hasSum_zero.congr_fun fun j ↦ ho j (θ j))
 
 /-- A price portfolio has zero mean gain, also for an infinite family. -/
 theorem integral_portfolio_eq_zero {G : Lp ℝ 2 μ}
-    (h : ⇑G ∈ brownianPortfolioGains hB hBmeas σ) :
+    (h : ⇑G ∈ brownianPortfolioGains hB σ) :
     (∫ ω, G ω ∂μ) = 0 := by
   rw [← inner_lpConst_one_left]
-  refine inner_portfolio_eq_zero hB hBmeas σ h fun j θ ↦ ?_
+  refine inner_portfolio_eq_zero hB σ h fun j θ ↦ ?_
   rw [inner_lpConst_one_left, itoIntegralAgainstCLM_apply, integral_itoIntegralCLM]
 
 /-- Hold only assets in `C` to replicate the Brownian integral of a kernel
 whose support lies in their combined supports up to a null set. -/
 theorem exists_portfolio_of_ae_cover
     {C : Set J} (hC : C.Countable)
-    (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)))
-    (hc : ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hBmeas),
+    (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hB.measurable)))
+    (hc : ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hB.measurable),
       φ z ≠ 0 → ∃ j ∈ C, σ j z ≠ 0) :
     ∃ θ : (j : J) → Lp ℝ 2 (bracketMeasure (μ := μ) T (σ j)),
       (∀ j ∉ C, θ j = 0) ∧ HasSum (fun j ↦ itoIntegralAgainstCLM
-        (hB.isFilteredPreBrownian hBmeas) T (σ j) (θ j))
-        (itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T φ) := by
+        hB.isFilteredPreBrownian_natural T (σ j) (θ j))
+        (itoIntegralCLM hB.isFilteredPreBrownian_natural T φ) := by
   classical
   have : Countable C := hC.to_subtype
-  have hc' : ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hBmeas),
+  have hc' : ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hB.measurable),
       φ z ≠ 0 → ∃ j : C, σ j z ≠ 0 := by
     filter_upwards [hc] with z hz he
     obtain ⟨j, hj, hn⟩ := hz he
@@ -134,12 +133,12 @@ theorem exists_portfolio_of_ae_cover
   have hθ (j) (hj : j ∉ C) : θ j = 0 := dite_eq_right hj
   refine ⟨θ, hθ, ?_⟩
   have hsub : Function.support (fun j ↦ itoIntegralAgainstCLM
-      (hB.isFilteredPreBrownian hBmeas) T (σ j) (θ j)) ⊆ C := by
+      hB.isFilteredPreBrownian_natural T (σ j) (θ j)) ⊆ C := by
     intro j hj
     by_contra hn
     exact hj (by simp only [hθ j hn, map_zero])
   rw [← hasSum_subtype_iff_of_support_subset hsub]
-  refine ((itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T).hasSum hv).congr_fun fun j ↦ ?_
+  refine ((itoIntegralCLM hB.isFilteredPreBrownian_natural T).hasSum hv).congr_fun fun j ↦ ?_
   have he : θ j.val = v j := dite_eq_left j.property
   rw [Function.comp_apply, he]
   exact itoIntegralAgainstCLM_apply T (σ j) (v j)
@@ -149,24 +148,24 @@ gain is an unconditional `L²` sum of integrals against the price processes.
 The same set `C` works for all claims. -/
 theorem exists_replicating_portfolio (hBc : ∀ ω, Continuous fun t ↦ B t ω)
     {C : Set J} (hC : C.Countable)
-    (hc : ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hBmeas), ∃ j ∈ C, σ j z ≠ 0)
-    {H : Lp ℝ 2 μ} (hm : AEStronglyMeasurable[natFiltration hBmeas T] (⇑H) μ) :
+    (hc : ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hB.measurable), ∃ j ∈ C, σ j z ≠ 0)
+    {H : Lp ℝ 2 μ} (hm : AEStronglyMeasurable[natFiltration hB.measurable T] (⇑H) μ) :
     ∃ θ : (j : J) → Lp ℝ 2 (bracketMeasure (μ := μ) T (σ j)),
       (∀ j ∉ C, θ j = 0) ∧ HasSum (fun j ↦ itoIntegralAgainstCLM
-        (hB.isFilteredPreBrownian hBmeas) T (σ j) (θ j))
+        hB.isFilteredPreBrownian_natural T (σ j) (θ j))
         (H - Lp.const 2 μ (∫ ω, H ω ∂μ)) := by
-  obtain ⟨φ, hφ⟩ := exists_itoIntegralCLM_eq_sub_mean hB hBmeas hBc T H hm
+  obtain ⟨φ, hφ⟩ := exists_itoIntegralCLM_eq_sub_mean hB hBc T H hm
   rw [← hφ]
-  exact exists_portfolio_of_ae_cover hB hBmeas σ hC φ (hc.mono fun _ h _ ↦ h)
+  exact exists_portfolio_of_ae_cover hB σ hC φ (hc.mono fun _ h _ ↦ h)
 
 /-- Every portfolio gain is orthogonal to a Brownian integral whose kernel
 has zero product with each volatility. -/
 theorem inner_portfolio_eq_zero_of_ae_mul_eq_zero
-    {φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas))}
-    (ho : ∀ j, (fun z ↦ φ z * σ j z) =ᵐ[trimMeasureT (μ := μ) T (natFiltration hBmeas)] 0)
-    {G : Lp ℝ 2 μ} (hG : ⇑G ∈ brownianPortfolioGains hB hBmeas σ) :
-    ⟪itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T φ, G⟫_ℝ = 0 := by
-  refine inner_portfolio_eq_zero hB hBmeas σ hG fun j θ ↦ ?_
+    {φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hB.measurable))}
+    (ho : ∀ j, (fun z ↦ φ z * σ j z) =ᵐ[trimMeasureT (μ := μ) T (natFiltration hB.measurable)] 0)
+    {G : Lp ℝ 2 μ} (hG : ⇑G ∈ brownianPortfolioGains hB σ) :
+    ⟪itoIntegralCLM hB.isFilteredPreBrownian_natural T φ, G⟫_ℝ = 0 := by
+  refine inner_portfolio_eq_zero hB σ hG fun j θ ↦ ?_
   rw [itoIntegralAgainstCLM_apply, inner_itoIntegralCLM, inner_eq_integral_mul]
   apply integral_eq_zero_of_ae
   filter_upwards [coeFn_mulLI _ (Lp.stronglyMeasurable (σ j)).measurable θ, ho j]
@@ -178,19 +177,19 @@ theorem inner_portfolio_eq_zero_of_ae_mul_eq_zero
 /-- If the kernel of a nonzero Brownian integral has zero product almost
 everywhere with each volatility, no initial price and portfolio can replicate it. -/
 theorem not_hasSum_of_ae_mul_eq_zero
-    {φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas))}
-    (ho : ∀ j, (fun z ↦ φ z * σ j z) =ᵐ[trimMeasureT (μ := μ) T (natFiltration hBmeas)] 0)
-    (hne : itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T φ ≠ 0) (a : ℝ)
+    {φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hB.measurable))}
+    (ho : ∀ j, (fun z ↦ φ z * σ j z) =ᵐ[trimMeasureT (μ := μ) T (natFiltration hB.measurable)] 0)
+    (hne : itoIntegralCLM hB.isFilteredPreBrownian_natural T φ ≠ 0) (a : ℝ)
     (θ : (j : J) → Lp ℝ 2 (bracketMeasure (μ := μ) T (σ j))) :
-    ¬ HasSum (fun j ↦ itoIntegralAgainstCLM (hB.isFilteredPreBrownian hBmeas) T (σ j) (θ j))
-      (itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T φ - Lp.const 2 μ a) := by
+    ¬ HasSum (fun j ↦ itoIntegralAgainstCLM hB.isFilteredPreBrownian_natural T (σ j) (θ j))
+      (itoIntegralCLM hB.isFilteredPreBrownian_natural T φ - Lp.const 2 μ a) := by
   intro h
-  let Z := itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T φ
+  let Z := itoIntegralCLM hB.isFilteredPreBrownian_natural T φ
   have h0 : ⟪Z, Lp.const 2 μ a⟫_ℝ = 0 := by
     rw [inner_lpConst_right, show (∫ ω, Z ω ∂μ) = 0 from
-      integral_itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T φ, zero_mul]
-  have he := inner_portfolio_eq_zero_of_ae_mul_eq_zero hB hBmeas σ ho
-    ((mem_brownianPortfolioGains_iff hB hBmeas σ).mpr ⟨θ, h⟩)
+      integral_itoIntegralCLM hB.isFilteredPreBrownian_natural T φ, zero_mul]
+  have he := inner_portfolio_eq_zero_of_ae_mul_eq_zero hB σ ho
+    ((mem_brownianPortfolioGains_iff hB σ).mpr ⟨θ, h⟩)
   rw [inner_sub_right, h0, sub_zero] at he
   exact (real_inner_self_pos.mpr hne).ne' he
 

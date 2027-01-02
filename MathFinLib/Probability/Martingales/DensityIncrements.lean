@@ -14,10 +14,10 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 /-!
 # Martingale increments under a change of probability
 
-Freezing a process at the terminal date avoids assumptions about later
-dates. For two common martingale probabilities, each square-integrable
-increment up to maturity has zero pairing with the centered conditional
-density of the second probability under the first.
+Freezing a process at the terminal date avoids assumptions about later dates. For two common
+martingale probabilities, if the density is square-integrable, each square-integrable increment up
+to maturity has zero pairing with the centered conditional density of the second probability under
+the first.
 
 ## Main results
 

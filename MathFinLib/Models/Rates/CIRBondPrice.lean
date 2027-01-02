@@ -1,14 +1,14 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla, Raphael Coelho
+Authors: axknxla, Raphael Coelho, Yang Ye
 -/
 module
 
+public import MathFinLib.Models.Rates.AffineShortRate
 public import MathFinLib.Models.Rates.CIRRiccati
 public import MathFinLib.Models.Rates.ShortRateMarket
 public import MathFinLib.Probability.Analysis.CondExpAgree
-public import MathFinLib.Probability.Brownian.SDE.ExponentialAffine
 public import MathFinLib.Probability.Brownian.SDE.SquareRootDiffusion
 
 /-!
@@ -28,8 +28,9 @@ and at a later time, for the information `ℱ_t`,
 The filtration is any one for which the driving processes are independent Brownian motions. The rate
 may be driven by several of them, as `√V ∑ⱼ βⱼ dBʲ`; the price depends on `ξ² = ∑ⱼ βⱼ²` only.
 
-The proof is the exponential-affine transform (`HasItoDifferential.condExp_exp_affine`) with the
-coefficients `A(T − t)` and `−B(T − t)`, whose Riccati equations are `hasDerivAt_cirBond_riccati`.
+The model is the affine short rate `AffineShortRate.cir` (`Models/Rates/AffineShortRate.lean`), and
+the price is its general bond price for a nonnegative rate, with the loadings `A(T − t)` and
+`B(T − t)`, whose Riccati equations are `hasDerivAt_cirBond_riccati`.
 
 ## The boundary at zero
 
@@ -47,6 +48,8 @@ formula gives `1` for `v₀ = 0`, `κ, θ > 0`, where the bond is worth less tha
 
 ## Main results
 
+* `isBondLoading_cir`, `isSolution_cir`: the closed form and the square-root diffusion as the bond
+  loadings and a short rate of the affine model.
 * `cirBondPrice_condExp`, `cirBondPrice_eq`: the formula given `ℱ_t` and at time `0`.
 * `price_fixedFlows_cir`, `price_zeroCouponBond_cir`: the coupon bond and the zero-coupon bond as
   market prices in the market of the CIR short rate.
@@ -61,6 +64,8 @@ The rate has to solve its equation on every horizon for a market with bonds of a
 * [J. C. Cox, J. E. Ingersoll and S. A. Ross, *A theory of the term structure of interest
   rates*][CoxIngersollRoss1985]
 * [D. Brigo and F. Mercurio, *Interest Rate Models --- Theory and Practice*][BrigoMercurio2006]
+* [S. Bagaria, *Notes on Fixed Income Derivative Pricing*][BagariaFIDP], §12.3, Theorem 12.10 (the
+  affine model)
 
 ## Tags
 
@@ -82,6 +87,39 @@ variable {Ω J : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabil
   {κ θ ξ : ℝ} {β : J → ℝ} {V : ℝ≥0 → Ω → ℝ} {T : ℝ≥0}
   (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) (hβ : ∑ j, β j ^ 2 = ξ ^ 2) (hξ : ξ ≠ 0)
   (hκθ : 0 ≤ κ * θ)
+
+/-! ### The affine model -/
+
+/-- **The bond loadings of the CIR model**: for `ξ ≠ 0`, the closed forms `A(T − t)` and `B(T − t)`
+of `Models/Rates/CIRRiccati.lean` are the bond loadings of maturity `T` of
+`dr = κ(θ − r) dt + ξ √r dW`. -/
+theorem isBondLoading_cir (κ θ : ℝ) {ξ : ℝ} (hξ : ξ ≠ 0) (T : ℝ) :
+    (AffineShortRate.cir κ θ ξ).IsBondLoading T (fun s ↦ cirBondA κ θ ξ (T - s))
+      fun s ↦ cirBondB κ ξ (T - s) where
+  level s _ := ((hasDerivAt_cirBond_riccati κ θ hξ (T - s)).2.comp_const_sub T s).hasDerivWithinAt
+    |>.congr_deriv (by simp only [AffineShortRate.cir]; ring)
+  slope s _ := ((hasDerivAt_cirBond_riccati κ θ hξ (T - s)).1.comp_const_sub T s).hasDerivWithinAt
+    |>.congr_deriv (by simp only [AffineShortRate.cir]; ring)
+  level_end := by rw [sub_self, cirBondA_zero]
+  slope_end := by rw [sub_self, cirBondB_zero]
+
+include hBc hβ in
+/-- **The square-root diffusion is an affine short rate**: a solution of
+`dV = κ(θ − V) dt + √V ∑ⱼ βⱼ dBʲ` on `[0, T]`, for Brownian motions with continuous paths, that is
+nonnegative there, almost surely, is a short rate of the CIR model with `ξ² = ∑ⱼ βⱼ²`. -/
+theorem isSolution_cir {y : Ω → ℝ} (hV : IsSquareRootDiffusion hB κ θ β T y V)
+    (h0 : ∀ᵐ ω ∂μ, ∀ t ≤ T, 0 ≤ V t ω) :
+    (AffineShortRate.cir κ θ ξ).IsSolution hB T V fun j s ω ↦ β j * √(V s ω) where
+  adapted := hV.adapted
+  continuous := hV.continuous
+  hasItoDifferential := (hV.hasItoDifferential hBc).congr (ae_of_all _ fun _ _ _ ↦ rfl)
+    (ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ by
+      simp only [AffineShortRate.drift, AffineShortRate.cir]; ring)
+    fun _ ↦ ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl
+  sum_sq := h0.mono fun ω h t ht ↦ by
+    simp only [mul_pow, Real.sq_sqrt (h t ht), ← Finset.sum_mul, hβ, AffineShortRate.rateVariance,
+      AffineShortRate.cir, zero_add]
+
 include hBc hβ hξ hκθ
 
 /-! ### The bond price -/
@@ -95,49 +133,10 @@ theorem cirBondPrice_condExp {y : Ω → ℝ} (hV : IsSquareRootDiffusion hB κ 
     (hy : ∀ᵐ ω ∂μ, 0 ≤ y ω) {t : ℝ≥0} (ht : t ≤ T) :
     μ[fun ω ↦ Real.exp (-driftPath V T ω) | ℱ t] =ᵐ[μ] fun ω ↦
       Real.exp (-driftPath V t ω) * cirBondFormula κ θ ξ (V t ω) (T - t : ℝ≥0) := by
-  have hA (s : ℝ) : HasDerivAt (cirBondA κ θ ξ) (-(κ * θ) * cirBondB κ ξ s) s :=
-    (hasDerivAt_cirBond_riccati κ θ hξ s).2
-  have hL (s : ℝ) : HasDerivAt (cirBondB κ ξ)
-      (1 - κ * cirBondB κ ξ s - ξ ^ 2 / 2 * cirBondB κ ξ s ^ 2) s :=
-    (hasDerivAt_cirBond_riccati κ θ hξ s).1
-  have hAc : Continuous (cirBondA κ θ ξ) :=
-    continuous_iff_continuousAt.2 fun s ↦ (hA s).continuousAt
-  have hLc : Continuous (cirBondB κ ξ) :=
-    continuous_iff_continuousAt.2 fun s ↦ (hL s).continuousAt
-  have hAT : Continuous fun s : ℝ ↦ cirBondA κ θ ξ (T - s) := by fun_prop
-  have hLT : Continuous fun s : ℝ ↦ -cirBondB κ ξ (T - s) := by fun_prop
-  have hsub (s : ℝ) : HasDerivAt (fun r : ℝ ↦ (T : ℝ) - r) (-1) s := (hasDerivAt_id s).const_sub _
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
-    hAc.continuousOn
   have h0 := hV.ae_forall_nonneg hBc hκθ hy
-  have h := HasItoDifferential.condExp_exp_affine (ι := Unit) (I := univ) (X := fun _ ↦ V)
-    (φ := fun s ↦ cirBondA κ θ ξ (T - s)) (φ' := fun s ↦ κ * θ * cirBondB κ ξ (T - s))
-    (ψ := fun _ s ↦ -cirBondB κ ξ (T - s))
-    (ψ' := fun _ s ↦ 1 - κ * cirBondB κ ξ (T - s) - ξ ^ 2 / 2 * cirBondB κ ξ (T - s) ^ 2)
-    (G := fun _ ↦ Real.exp C) hBc (fun _ ↦ hV.hasItoDifferential hBc) (fun _ t _ ↦ hV.adapted t)
-    hV.isStronglyPredictable (ae_of_all _ (hV.integrableOn T)) isOpen_univ (subset_univ _)
-    (fun s _ ↦ ((hA (T - s)).comp s (hsub s)).congr_deriv (by ring))
-    (fun _ s _ ↦ ((hL (T - s)).comp s (hsub s)).neg.congr_deriv (by ring))
-    (by fun_prop) (fun _ ↦ by fun_prop) hAT.continuousWithinAt
-    (fun _ ↦ hLT.continuousWithinAt) (by
-      filter_upwards [h0] with ω h1
-      refine ae_of_all _ fun s hs ↦ ?_
-      have h2 (j : J) : β j * √(V s ω) * (β j * √(V s ω)) = β j ^ 2 * V s ω := by
-        rw [mul_mul_mul_comm, Real.mul_self_sqrt (h1 s hs.le), sq]
-      simp only [Finset.univ_unique, Finset.sum_singleton, h2, ← Finset.sum_mul, hβ]
-      ring) (integrable_const _) (by
-      filter_upwards [h0] with ω h1 s hs
-      have hs' : (s : ℝ) ≤ T := NNReal.coe_le_coe.2 hs
-      have h2 := hC (T - s) ⟨sub_nonneg.2 hs', sub_le_self _ s.coe_nonneg⟩
-      have h3 : 0 ≤ cirBondB κ ξ (T - s) * V s ω :=
-        mul_nonneg (cirBondB_nonneg _ _ (sub_nonneg.2 hs')) (h1 s hs)
-      have h4 : 0 ≤ driftPath V s ω :=
-        setIntegral_nonneg measurableSet_Ioc fun r hr ↦ h1 r (hr.2.trans hs)
-      rw [← Real.exp_add]
-      simp only [Finset.univ_unique, Finset.sum_singleton]
-      exact Real.exp_le_exp.2 (by linarith [(Real.le_norm_self _).trans h2])) ht
-  simp only [Finset.univ_unique, Finset.sum_singleton, sub_self, cirBondA_zero, cirBondB_zero,
-    neg_zero, zero_mul, add_zero, Real.exp_zero, mul_one, neg_mul, ← sub_eq_add_neg] at h
+  have h := (isSolution_cir hBc hβ hV h0).condExp_discount_of_le (c := 0) hBc
+    (isBondLoading_cir κ θ hξ T) continuousOn_const continuousOn_const h0
+    (fun s hs ↦ cirBondB_nonneg _ _ (sub_nonneg.2 hs.2)) ht
   simpa only [cirBondFormula, NNReal.coe_sub ht] using h
 
 variable {v₀ : ℝ} (hv₀ : 0 ≤ v₀)

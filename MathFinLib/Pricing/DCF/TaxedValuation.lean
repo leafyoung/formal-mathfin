@@ -36,7 +36,8 @@ belongs to that application, not to the general result.
   the payoff and value processes for FTE, TCF or WACC.
 * `tcf_textbookFormula`, `wacc_textbookFormula`: Theorems 2.10 and 2.12.
 * `tcf_eq_wacc_add_taxDebt`: equation (2.29).
-* `debtRatio_of_distinct_rates`: recovery of a weight requires distinct component rates.
+* `debtRatio_of_distinct_rates`: distinct component rates determine the weight from the
+  weighted rate.
 * `deterministicCapitalCosts_iff`: with deterministic debt ratios and nonzero equity
   shares, determinism of any one of the three costs implies determinism of the others.
 * `valuationMethods_agree`: the three finite-horizon formulas give the same levered value.

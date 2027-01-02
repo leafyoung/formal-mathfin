@@ -114,7 +114,7 @@ private lemma tendsto_Phi_mul_div_Phi {a : ℝ} (ha : 1 < a) :
     simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp hsq).const_mul a
   refine hexp.congr fun t ↦ ?_
   rw [eq_div_iff (hφ t)]
-  simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one]
+  simp only [gaussianPDFReal_zero_one_apply]
   rw [show -(a * t) ^ 2 / 2 = -((a ^ 2 - 1) / 2 * t ^ 2) + -t ^ 2 / 2 by ring, Real.exp_add]
   ring
 

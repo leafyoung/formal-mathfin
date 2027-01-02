@@ -171,10 +171,9 @@ private lemma exists_forall_dyad [IsFiniteMeasure P] (ha : StronglyAdapted 𝓕 
   let u (m : ℕ) : Lp ℝ 2 P := (hy m).toLp
   have hu (m : ℕ) : ‖u m‖ ≤ Real.sqrt (c ^ 2 * P.real univ + 2 * c * C) := by
     refine Real.le_sqrt_of_sq_le ?_
-    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-    calc ∫ ω, inner ℝ (u m ω) (u m ω) ∂P = ∫ ω, y m ω ^ 2 ∂P :=
-          integral_congr_ae ((hy m).coeFn_toLp.mono fun ω h ↦ by
-            simp only [u, h, real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs])
+    rw [lp_two_norm_sq]
+    calc ∫ ω, u m ω ^ 2 ∂P = ∫ ω, y m ω ^ 2 ∂P :=
+          integral_congr_ae ((hy m).coeFn_toLp.mono fun ω h ↦ by simp only [u, h])
       _ ≤ ∫ ω, f m (2 ^ m) ω ^ 2 ∂P + 2 * c * C :=
           (integral_sq_martingalePart_le (hf m) (fun k ↦ .of_forall (hfc m k)) _).trans
             (add_le_add_right (mul_le_mul_of_nonneg_left (hC m) (by positivity)) _)

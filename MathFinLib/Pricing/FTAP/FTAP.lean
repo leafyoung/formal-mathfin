@@ -40,7 +40,8 @@ The finite-Ω market of `FTAPDiscrete.lean` and the one-period market of
 `FTAPOnePeriodVector.lean` (a two-step filtration with `𝓕 0 = ⊥`) are instances: their forward
 directions call this theorem. So does the continuous-time one,
 `ContinuousMarket.isEMM_noArbitrageSimple`, through `IsEMM.sampled`. The backward
-directions are proved in the narrower settings: on a finite full-support space over a finite
+direction is proved for finitely many dates on a general space (`DalangMortonWillinger.lean`), and
+separately on a finite full-support space over a finite
 horizon (`FTAPDiscrete.lean`), for one period on a general space (`FTAPOnePeriodVector.lean`,
 with the scalar `FTAPOnePeriod.lean` its `F = ℝ` case), and for one-period finite-state
 markets (`FTAPMultiState.lean`, whose two-state case is `FTAPTwoState.lean`).

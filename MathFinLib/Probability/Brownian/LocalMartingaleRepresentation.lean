@@ -271,8 +271,7 @@ private theorem exists_hasItoDifferential_of_continuous (h : HasPredictableRepre
     filter_upwards [h1 n, ae_restrict_mem measurableSet_Ioc] with s h2 hs
     exact h2 (hs.2.trans_eq hn.symm)
   have h1 : HasItoDifferential hB T (fun _ ω ↦ M 0 ω) (fun _ _ ↦ 0) fun _ _ _ ↦ 0 :=
-    .of_driftPath hB hBc (hMa 0).measurable (.const 0)
-      (ae_of_all _ fun _ _ _ ↦ by simp [driftPath])
+    .of_measurable_zero hB hBc T (hMa 0).measurable
   refine ⟨θ, (h1.add hSd hBc).congr (ae_of_all _ fun ω t _ ↦ by simp [S]) ?_
     fun j ↦ ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ zero_add _⟩
   filter_upwards [hb] with ω h2

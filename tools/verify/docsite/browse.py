@@ -305,9 +305,9 @@ def build_llms(site: Site, out: Path, blueprint: list[dict], n_search: int) -> N
 > the build to `propext`, `Classical.choice` and `Quot.sound`.
 
 The library covers stochastic calculus, arbitrage and pricing, term structure and credit, portfolios
-and risk, choice and insurance. It is organized around one object, a price system (positions in a
-market and the pricing measures that price them), and three questions about it: valuation, risk and
-choice. This site is generated from the Lean environment's declaration index.
+and risk, choice and insurance. Dated payoffs and admissible trading gains are the common objects.
+Valuation, risk and choice have distinct dual domains; theorems connect them under stated
+hypotheses. This site is generated from the Lean environment's declaration index.
 
 ## Pins and dependency
 

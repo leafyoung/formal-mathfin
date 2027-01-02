@@ -908,7 +908,7 @@
       "id": "mf-mack-chain-ladder-martingale",
       "name": "Mack's Model: the Chain-Ladder Predictions Are a Martingale",
       "domain": "mathematical_finance",
-      "description": "Let the cumulative claims C_j of one accident year after j development years be adapted to a filtration and integrable under a probability measure P, with E[C_{j+1} | F_j] = f_j C_j (Mack's model). For m < N: P is an equivalent martingale measure, up to the ultimate date N, of the prediction k ↦ (∏_{k ≤ l < N} f_l) C_k of the ultimate; that prediction at m is E[C_N | F_m]; and the claims development result from m to m + 1, the revision of the prediction, has conditional mean zero given F_m. The factors f are the model's, not the chain-ladder estimates; their unbiasedness and the standard error of the reserve are not proved.",
+      "description": "Let the cumulative claims C_j of one accident year after j development years be adapted to a filtration and integrable under a probability measure P, with E[C_{j+1} | F_j] = f_j C_j (Mack's model). For m < N: P is an equivalent martingale measure, up to the ultimate date N, of the prediction k ↦ (∏_{k ≤ l < N} f_l) C_k of the ultimate; that prediction at m is E[C_N | F_m]; and the claims development result from m to m + 1, the revision of the prediction, has conditional mean zero given F_m. The factors f are the model's, not the chain-ladder estimates; their unbiasedness is mf-mack-factors-unbiased and the mean squared error of the reserve is mf-mack-reserve-error.",
       "code": {
         "lean": "import MathFinLib.Insurance.ChainLadder\n\nopen MeasureTheory MathFinLib\n\n/-- Mack's model: the predictions of the ultimate are a martingale under the reference measure,\neach is the conditional expectation of the ultimate, and the claims development result has\nconditional mean zero. -/\ntheorem mack_chain_ladder {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {𝓕 : Filtration ℕ mΩ} {C : ℕ → Ω → ℝ} {f : ℕ → ℝ}\n    (h : IsMackRow P 𝓕 C f) {m N : ℕ} (hm : m < N) :\n    IsEMM 𝓕 P (fun k ω ↦ chainPrediction f (C · ω) N k) N P ∧\n      P[C N | 𝓕 m] =ᵐ[P] (fun ω ↦ chainPrediction f (C · ω) N m) ∧\n      P[fun ω ↦ chainPrediction f (C · ω) N (m + 1) - chainPrediction f (C · ω) N m | 𝓕 m]\n        =ᵐ[P] 0 :=\n  ⟨h.isEMM_chainPrediction N, h.condExp_eq hm.le, h.condExp_chainPrediction_succ_sub hm⟩\n"
       },
@@ -925,6 +925,58 @@
         "difficulty": "intermediate",
         "formalization_status": "full",
         "formalization_scope": "Full formal proof of the statement as written: IsMackRow.isEMM_chainPrediction, IsMackRow.condExp_eq and IsMackRow.condExp_chainPrediction_succ_sub in MathFinLib/Insurance/ChainLadder.lean. One accident year; Mack's independence of accident years and his variance assumption are not used and not stated. The chain-ladder completion is this prediction with the selected factors (mf-chain-ladder-completion-prediction)."
+      }
+    },
+    {
+      "id": "mf-mack-factors-unbiased",
+      "name": "Mack's Model: the Chain-Ladder Factors and Ultimates Are Unbiased",
+      "domain": "mathematical_finance",
+      "description": "Let the accident years i be independent, with positive square-integrable cumulative claims C_ij after j development years, E[C_{i,j+1} | F_ij] = f_j C_ij and Var(C_{i,j+1} | F_ij) = α_j² C_ij, where F_ij is the information of accident year i up to development year j (Mack's model). The triangle with n development periods is observed for i + j ≤ n. Let B_j be the information in its columns 0, …, j, S_j = ∑_{i < n−j} C_ij and f̂_j = ∑_{i < n−j} C_{i,j+1} / S_j the chain-ladder factor. For j < n, almost surely, E[f̂_j | B_j] = f_j and the conditional mean of (f̂_j − f_j)² given B_j is α_j² / S_j. For j + 1 < n, almost surely, α̂_j² = (n−j−1)⁻¹ ∑_{i < n−j} C_ij (C_{i,j+1}/C_ij − f̂_j)² has E[α̂_j² | B_j] = α_j². For every finite set s of columns k < n, the product of the f̂_k is integrable and E[∏_{k ∈ s} f̂_k] = ∏_{k ∈ s} f_k. For i ≤ n the completed ultimate Ĉ_in = C_{i,n−i} ∏_{j=n−i}^{n−1} f̂_j is integrable and E[Ĉ_in] = E[C_in].",
+      "code": {
+        "lean": "import MathFinLib.Insurance.ChainLadderError\n\nopen MeasureTheory MathFinLib\n\n/-- Mack's model of a triangle: given the columns up to `j`, the chain-ladder factor is unbiased and\nhas mean squared error `α j ^ 2 / S_j`, and the estimator of `α j ^ 2` is unbiased; the mean of a\nproduct of factors of distinct columns is the product of the model's factors, and the completed\nultimate has the mean of the ultimate. -/\ntheorem mack_factors_unbiased {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {𝓕 : ℕ → Filtration ℕ mΩ} {C : ℕ → ℕ → Ω → ℝ} {f α : ℕ → ℝ} {n : ℕ}\n    (h : IsMackTriangle P 𝓕 C f) (hv : ∀ i, IsMackVarianceRow P (𝓕 i) (C i) f α)\n    (s : Finset ℕ) (hs : ∀ k ∈ s, k < n) {i : ℕ} (hi : i ≤ n) :\n    (∀ j < n,\n      P[fun ω ↦ chainFactor n (C · · ω) j | triangleInformation 𝓕 n j] =ᵐ[P] (fun _ ↦ f j) ∧\n      P⁻[fun ω ↦ ENNReal.ofReal ((chainFactor n (C · · ω) j - f j) ^ 2) |\n          triangleInformation 𝓕 n j]\n        =ᵐ[P] fun ω ↦ ENNReal.ofReal (α j ^ 2 / ∑ i ∈ Finset.range (n - j), C i j ω)) ∧\n      (∀ j, j + 1 < n → P[fun ω ↦ chainVarianceFactor n (C · · ω) j | triangleInformation 𝓕 n j]\n        =ᵐ[P] fun _ ↦ α j ^ 2) ∧\n      (Integrable (fun ω ↦ ∏ k ∈ s, chainFactor n (C · · ω) k) P ∧\n        ∫ ω, ∏ k ∈ s, chainFactor n (C · · ω) k ∂P = ∏ k ∈ s, f k) ∧\n      Integrable (fun ω ↦ chainComplete n (C · · ω) i n) P ∧\n        ∫ ω, chainComplete n (C · · ω) i n ∂P = ∫ ω, C i n ω ∂P :=\n  ⟨fun _ hj ↦ ⟨h.condExp_chainFactor hj, h.condLExp_chainFactor_sub_sq hv hj⟩,\n    fun _ hj ↦ h.condExp_chainVarianceFactor hv hj, h.integral_prod_chainFactor s hs,\n    h.integral_chainComplete hi⟩\n"
+      },
+      "metadata": {
+        "reference": "Mack (1993)",
+        "citations": [
+          {
+            "key": "Mack1993",
+            "locator": "Theorem 2; the estimator of the variance parameter in §3; Var(f̂_k | B_k) in the proof of Theorem 3"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written: IsMackTriangle.condExp_chainFactor, condLExp_chainFactor_sub_sq, condExp_chainVarianceFactor, integral_prod_chainFactor and integral_chainComplete in MathFinLib/Insurance/ChainLadderError.lean. Unbiasedness of the factors, the product formula and the unbiasedness of the ultimate do not use the variance assumption. The conditional mean of (f̂_j − f_j)² is the conditional Lebesgue expectation of a nonnegative variable; it is the conditional variance of f̂_j when 1/S_j is integrable (condVar_chainFactor). Accident and development years are indexed from 0 by all natural numbers; only the cells with i + j ≤ n enter the estimators.",
+        "provenance": {
+          "source": "Mack (1993), §§2-3",
+          "note": "Statements read in the paper; the proofs are written for this library.",
+          "model": "Claude Opus 5.6"
+        }
+      }
+    },
+    {
+      "id": "mf-mack-reserve-error",
+      "name": "Mack's Model: the Mean Squared Error of the Chain-Ladder Reserve",
+      "domain": "mathematical_finance",
+      "description": "Let the accident years i be independent, with positive square-integrable cumulative claims C_ij after j development years, E[C_{i,j+1} | F_ij] = f_j C_ij and Var(C_{i,j+1} | F_ij) = α_j² C_ij, where F_ij is the information of accident year i up to development year j (Mack's model). The triangle with n development periods is observed for i + j ≤ n. Let D be its information, f̂_j the chain-ladder factors and Ĉ_in = C_{i,n−i} ∏_{j=n−i}^{n−1} f̂_j the completed ultimate. For every finite set s of accident years i ≤ n, almost surely: Var(∑_{i ∈ s} C_in | D) = ∑_{i ∈ s} V_i, with V_i = C_{i,n−i} ∑_{k=n−i}^{n−1} (∏_{j=n−i}^{k−1} f_j) α_k² (∏_{j=k+1}^{n−1} f_j²); and the conditional mean of (∑_{i ∈ s} Ĉ_in − ∑_{i ∈ s} C_in)² given D is ∑_{i ∈ s} V_i + (∑_{i ∈ s} C_{i,n−i} (∏_{j=n−i}^{n−1} f̂_j − ∏_{j=n−i}^{n−1} f_j))². One accident year is s = {i}, the total is s = {0, …, n}. The claims C_{i,n−i} are known given D, so this is also the error of the predicted reserve.",
+      "code": {
+        "lean": "import MathFinLib.Insurance.ChainLadderError\n\nopen MeasureTheory ProbabilityTheory Finset MathFinLib\n\n/-- Mack's model: given the observed triangle, the mean squared error of the chain-ladder ultimates\nof a set of accident years is the process variance plus the squared estimation error. -/\ntheorem mack_reserve_error {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {𝓕 : ℕ → Filtration ℕ mΩ} {C : ℕ → ℕ → Ω → ℝ} {f α : ℕ → ℝ} {n : ℕ}\n    (h : IsMackTriangle P 𝓕 C f) (hv : ∀ i, IsMackVarianceRow P (𝓕 i) (C i) f α)\n    (s : Finset ℕ) (hs : ∀ i ∈ s, i ≤ n) :\n    Var[fun ω ↦ ∑ i ∈ s, C i n ω; P | triangleInformation 𝓕 n n]\n        =ᵐ[P] (fun ω ↦ ∑ i ∈ s, chainProcessVariance f α (C i · ω) n (n - i)) ∧\n      P⁻[fun ω ↦ ENNReal.ofReal\n          ((∑ i ∈ s, chainComplete n (C · · ω) i n - ∑ i ∈ s, C i n ω) ^ 2) |\n          triangleInformation 𝓕 n n]\n        =ᵐ[P] fun ω ↦ ENNReal.ofReal (∑ i ∈ s, chainProcessVariance f α (C i · ω) n (n - i)\n          + (∑ i ∈ s, C i (n - i) ω * (∏ j ∈ Ico (n - i) n, chainFactor n (C · · ω) j\n            - ∏ j ∈ Ico (n - i) n, f j)) ^ 2) :=\n  ⟨h.condVar_sum_ultimate hv s hs, h.condLExp_sum_chainComplete_sub_sq hv s hs⟩\n"
+      },
+      "metadata": {
+        "reference": "Mack (1993)",
+        "citations": [
+          {
+            "key": "Mack1993",
+            "locator": "Theorem 3 and its Corollary: the exact decompositions at the start of the proofs"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written: IsMackTriangle.condVar_sum_ultimate and condLExp_sum_chainComplete_sub_sq in MathFinLib/Insurance/ChainLadderError.lean. The mean squared error is the conditional Lebesgue expectation of a nonnegative variable, so the completed claims need not be square integrable; condExp_sum_chainComplete_sub_sq and condExp_chainComplete_sub_sq state it for the real conditional expectation when they are. The estimation error depends on the unknown factors f_j. Mack's estimator of it, and his estimated standard error of the reserve, are not defined and not proved.",
+        "provenance": {
+          "source": "Mack (1993), §§2-3",
+          "note": "Statements read in the paper; the proofs are written for this library.",
+          "model": "Claude Opus 5.6"
+        }
       }
     },
     {

@@ -117,7 +117,7 @@ lemma integral_id_mul_gaussianPDFReal_Ioi (a : ℝ) :
     have h_mul := h_exp.const_mul ((Real.sqrt (2 * π))⁻¹ : ℝ)
     rw [mul_zero] at h_mul
     convert h_mul using 1
-    funext z; unfold gaussianPDFReal; simp [NNReal.coe_one]
+    funext z; simp [gaussianPDFReal_zero_one_apply]
   have hres := integral_Ioi_of_hasDerivAt_of_tendsto h_cont h_deriv h_int h_lim
   -- hres : ∫ z in Ioi a, z * pdf z = 0 - (-pdf a) = pdf a
   linarith [hres]
@@ -213,7 +213,7 @@ theorem integrable_sq_mul_gaussianPDFReal_volume :
       (Real.sqrt (2 * Real.pi))⁻¹
   convert h using 1
   funext x
-  simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero, Real.rpow_two]
+  simp only [gaussianPDFReal_zero_one_apply, Real.rpow_two]
   rw [show -(x ^ 2) / 2 = -((1 : ℝ) / 2) * x ^ 2 by ring]
   ring
 
@@ -228,7 +228,7 @@ theorem tendsto_id_mul_gaussianPDFReal_atTop :
   simp only [mul_zero] at hc
   convert hc using 1
   funext x
-  simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero, Real.rpow_one]
+  simp only [gaussianPDFReal_zero_one_apply, Real.rpow_one]
   rw [show -(x ^ 2) / 2 = -((1 : ℝ) / 2) * x ^ 2 by ring]
   ring
 

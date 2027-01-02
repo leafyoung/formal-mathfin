@@ -17,8 +17,9 @@ public import MathFinLib.Choice.Utility.StochasticClockDeflatorInfimum
 The clock's optional measure need not be a probability. The same utility proof works whenever
 an exact financing criterion identifies the normalized feasible rates with a polar. The proofs
 use that criterion to lift the optional version of the abstract optimiser to a financed rate.
-On a finite horizon, a positive càdlàg reference deflator suffices without a separating law
-for the original market. The dual infimum is then also over bare local martingale deflators.
+On a finite horizon with clock mass at most one, trivial `𝓕 0`, primal values above
+`-∞` and finite dual values, a positive càdlàg reference deflator suffices without a separating
+law for the original market. The dual infimum is then also over bare local martingale deflators.
 There is no asymptotic elasticity assumption.
 
 ## Main definitions
@@ -106,10 +107,11 @@ theorem exists_optimalRandomRate (hb : ∀ᵐ ω ∂P, κ T ω ≤ 1)
       (hκ.financesRate_one_iff_mem_polar hc hc₀ hb hS hne)
 
 /-- Random Inada utility on a finite stochastic clock of mass at most one, with trivial initial
-information and a positive càdlàg local martingale deflator. The primal optimizer is actually
-financed; the optional dual optimizer is unique in the bipolar, and the dual value is the
-infimum over bare local martingale deflators. Gains need not be locally bounded and the market
-need not admit a separating law. -/
+information and a positive càdlàg local martingale deflator. The primal value over the polar of the
+deflator rates is assumed above `-∞`, and the dual value below `∞`, at every positive argument. The
+primal optimizer is actually financed; the optional dual optimizer is unique in the bipolar, and the
+dual value is the infimum over bare local martingale deflators. Gains need not be locally bounded
+and the market need not admit a separating law. -/
 theorem randomUtilityDuality_of_localDeflators [𝓕.IsRightContinuous]
     {Z : ℝ≥0 → Ω → ℝ} (hZ : IsClockDeflator 𝓕 P S T Z)
     (hT : 0 < T) (hκT : ∀ᵐ ω ∂P, κ T ω ≤ 1) (hμ : hκ.optionalClockMeasure T P ≠ 0)

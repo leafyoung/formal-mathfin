@@ -27,9 +27,7 @@ and `D_u` `𝓕_u`-measurable,
 `P`-martingale (`condExp_mul_of_stronglyMeasurable_left` + `setIntegral_condExp`).
 The middle equality is the `Z · D` martingale property (`Martingale.setIntegral_eq`).
 
-This is the reusable engine: any concrete change of measure (the Black–Scholes
-Girsanov tilt in `MathFinLib/Pricing/Girsanov.lean`; and, once the tower gains an
-adapted-integrand Itô formula, the general Doléans–Dade exponential) is one
+This is the reusable engine: a concrete change of measure is one
 instance — supply `Z`, `D`, and the two martingale facts.
 
 ## Main results

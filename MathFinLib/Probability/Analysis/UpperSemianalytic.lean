@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Raphael Coelho
 -/
 module
 
@@ -39,6 +39,7 @@ Most closure properties have one proof. The hypograph `{(x, r) | r ≤ f x}` of 
 * `IsUpperSemianalytic.iSup`, `iInf`, `max`, `min`, `add`, `measurable_mul`, `comp_measurable`:
   closure properties.
 * `IsUpperSemianalytic.measurable_universalCompletion`: universal measurability.
+* `IsUpperSemianalytic.integrable_of_abs_le`: a bounded real one is integrable.
 * `IsUpperSemianalyticOn.isUpperSemianalytic_sectionSup`: the partial supremum is upper
   semianalytic.
 * `IsUpperSemianalyticOn.exists_selection_sectionSup`: a universally measurable `ε`-optimal
@@ -303,6 +304,12 @@ theorem IsUpperSemianalytic.aemeasurable_of_sFinite (hf : IsUpperSemianalytic f)
   have h' : Measurable (α := NullMeasurableSpace X μ) f :=
     measurable_of_Ioi (δ := NullMeasurableSpace X μ) h
   exact NullMeasurable.aemeasurable h'
+
+/-- A bounded upper semianalytic real function is integrable under every finite measure. -/
+theorem IsUpperSemianalytic.integrable_of_abs_le {f : X → ℝ} (hf : IsUpperSemianalytic f) {C : ℝ}
+    (hC : ∀ x, |f x| ≤ C) (μ : Measure X) [IsFiniteMeasure μ] : Integrable f μ :=
+  .of_bound (hf.aemeasurable_of_sFinite μ).aestronglyMeasurable C <|
+    ae_of_all _ fun x ↦ by simpa only [Real.norm_eq_abs] using hC x
 
 end Measurability
 

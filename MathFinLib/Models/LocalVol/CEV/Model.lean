@@ -14,13 +14,12 @@ public import MathFinLib.Probability.Martingales.LowerBoundedLimit
 # The CEV model absorbed at zero
 
 The constant elasticity of variance model for a stock with the constant rate `r`, the volatility
-coefficient `σ` and the exponent `0 ≤ β < 1` is
+coefficient `σ` and the exponent `0 ≤ β ≤ 1` is
 
 `dS = r S dt + σ S ^ β dW`, `S₀ = s₀ > 0`,
 
 until `S` first hits zero, and `S = 0` afterwards (`IsAbsorbedCEV`). It is stated under the pricing
-measure: the drift is the rate. For `β = 1` the equation is geometric Brownian motion, which is not
-treated here.
+measure: the drift is the rate. For `β = 1` the equation is that of geometric Brownian motion.
 
 The price discounted at the rate `r` solves the equation without drift, with the deterministic
 volatility `σ e^{−r(1−β)t}`. So the model exists by the construction for absorbed power diffusions
@@ -103,7 +102,7 @@ structure IsAbsorbedCEV (hW : IsFilteredPreBrownian W ℱ μ) (hβ : 0 ≤ β) (
 /-- **Existence of the absorbed CEV process**, on a filtered probability space with a Brownian
 motion with continuous paths whose `σ`-algebra at time zero contains the null sets. -/
 theorem exists_isAbsorbedCEV (hW : IsFilteredPreBrownian W ℱ μ)
-    (hWc : ∀ ω, Continuous fun t ↦ W t ω) (h0 : nullsAlg mΩ μ ≤ ℱ 0) (hβ : 0 ≤ β) (hβ1 : β < 1)
+    (hWc : ∀ ω, Continuous fun t ↦ W t ω) (h0 : nullsAlg mΩ μ ≤ ℱ 0) (hβ : 0 ≤ β) (hβ1 : β ≤ 1)
     (r σ : ℝ) (hs₀ : 0 < s₀) (T : ℝ≥0) : ∃ S, IsAbsorbedCEV hW hβ r σ s₀ T S := by
   let v : ℝ≥0 → Ω → ℝ := fun t _ ↦ σ * Real.exp (-(r * (1 - β) * t))
   have hv : StronglyAdapted ℱ v := fun _ ↦ stronglyMeasurable_const
@@ -151,10 +150,10 @@ theorem exists_isAbsorbedCEV (hW : IsFilteredPreBrownian W ℱ μ)
   rw [hY s hs.2]
   ring
 
-/-- **The model is not empty.** For `0 ≤ β < 1`, every `r` and `σ`, every `s₀ > 0` and every
+/-- **The model is not empty.** For `0 ≤ β ≤ 1`, every `r` and `σ`, every `s₀ > 0` and every
 horizon, some filtered probability space with a Brownian motion with continuous paths carries an
 absorbed CEV process. -/
-theorem exists_space_isAbsorbedCEV (hβ : 0 ≤ β) (hβ1 : β < 1) (r σ : ℝ) (hs₀ : 0 < s₀)
+theorem exists_space_isAbsorbedCEV (hβ : 0 ≤ β) (hβ1 : β ≤ 1) (r σ : ℝ) (hs₀ : 0 < s₀)
     (T : ℝ≥0) :
     ∃ (Ω : Type) (mΩ : MeasurableSpace Ω) (μ : Measure Ω) (_ : IsProbabilityMeasure μ)
       (ℱ : Filtration ℝ≥0 mΩ) (W S : ℝ≥0 → Ω → ℝ) (hW : IsFilteredPreBrownian W ℱ μ),
@@ -334,7 +333,7 @@ theorem isAbsorbedSABR_zero_iff_isAbsorbedCEV {Z Z' : ℝ≥0 → Ω → ℝ} {�
       ↔ IsAbsorbedCEV (h.correlated_brownian hρ) hβ 0 α s₀ T S := by
   have e : (fun t ω ↦ SABR.sabrVol α 0 Z t ω * S t ω ^ β) = fun t ω ↦ α * S t ω ^ β := by
     funext t ω
-    simp [SABR.sabrVol_eq]
+    simp only [SABR.sabrVol_const_zero]
   have hI {G G' : ℝ≥0 → Ω → ℝ} (hG : PathwiseSquareIntegrable ℱ T G)
       (hG' : PathwiseSquareIntegrable ℱ T G') (hGG : G = G') (t : ℝ≥0) (ω : Ω) :
       localItoMod (h.correlated_brownian hρ) hG t ω

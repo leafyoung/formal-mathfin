@@ -1,0 +1,18 @@
+name: Check proof integrity
+description: Audit the axioms of every compiled declaration and of the anonymous examples
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        base=()
+        if [[ -n "$BASE_SHA" ]]; then base=(--base "$BASE_SHA"); fi
+        python3 -m tools.verify.proof_integrity --report proof-integrity.json --jobs 4 \
+          --revision "$GITHUB_SHA" "${base[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: ${{ always() && hashFiles('proof-integrity.json') != '' }}
+      with:
+        name: proof-integrity
+        path: proof-integrity.json
+        retention-days: 90
+        overwrite: true

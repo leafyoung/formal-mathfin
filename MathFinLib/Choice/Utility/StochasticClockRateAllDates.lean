@@ -26,7 +26,8 @@ deflator does not lose a constraint from any prefix.
 
 ## Main results
 
-* `IsCadlagIncreasing.financesRateAllDates_iff_localDeflators`: exact whole-clock budget.
+* `IsCadlagIncreasing.financesRateAllDates_iff_localDeflators`: exact whole-clock budget,
+  when `𝓕 0` is trivial and a deflator exists on every horizon.
 * `IsCadlagIncreasing.financesRateAllDates_mul_iff_mem_polar`: the normalized feasibility set.
 
 ## References
@@ -81,9 +82,10 @@ theorem clockDeflatorRatesAllDates_pos [SFinite P] {g : ℝ≥0 × Ω → ℝ}
 
 variable [IsProbabilityMeasure P] [𝓕.IsComplete P] [𝓕.IsRightContinuous]
 
-/-- One strategy finances the entire optional rate if and only if its cost under every global
-local martingale deflator is at most its initial capital. Boundedness of the clock itself is
-not needed for this characterization. -/
+/-- With trivial initial information and one local martingale deflator for every horizon, one
+strategy finances the entire optional rate if and only if its cost under every global local
+martingale deflator is at most its initial capital. Boundedness of the clock itself is not needed
+for this characterization. -/
 theorem financesRateAllDates_iff_localDeflators (hc : IsOptionalProcess 𝓕 (curry c))
     (hZ : ∀ T : ℝ≥0, IsClockDeflator 𝓕 P S T Z) (hS : ∀ i, IsIntegrator 𝓕 P (S i))
     (h₀ : ∀ f : Ω → ℝ, StronglyMeasurable[𝓕 0] f → ∃ a : ℝ, f =ᵐ[P] fun _ ↦ a)

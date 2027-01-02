@@ -150,7 +150,7 @@ Itô integral preserves inner products. -/
 theorem inner_freezingDefect_eq_zero {n : ℕ} {j k : {x // x ∈ Finset.range n}} (hjk : j ≠ k) :
     ⟪freezingDefect hB T hadap hcont hbdd n j,
       freezingDefect hB T hadap hcont hbdd n k⟫_ℝ = 0 := by
-  rw [freezingDefect, freezingDefect, inner_itoIntegralCLM, L2.inner_def]
+  rw [freezingDefect, freezingDefect, inner_itoIntegralCLM, inner_eq_integral_mul]
   refine integral_eq_zero_of_ae ?_
   filter_upwards [coeFn_cellIntegrand T hadap hcont hbdd n j,
     coeFn_cellIntegrand T hadap hcont hbdd n k] with z hj hk

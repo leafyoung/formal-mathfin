@@ -231,19 +231,19 @@ equity price under its Girsanov pricing measure is the observed equity value and
 volatility relation `σ_V V Φ(d₁) = σ_E E₀` holds. -/
 theorem calibration_existsUnique_market {Ω : Type*} [MeasurableSpace Ω]
     {W : ℝ≥0 → Ω → ℝ} {μ : Measure Ω} [IsProbabilityMeasure μ]
-    (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+    (hW : IsMeasurablePathPreBrownian W μ)
     {F m r σ_E E₀ : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
     (hF : 0 < F) (hE : 0 < E₀) (hσE : 0 < σ_E) (hT : 0 < (T : ℝ)) :
     ∃! p : ℝ × ℝ, 0 < p.1 ∧ 0 < p.2 ∧
-      (market μ hWmeas p.1 m r p.2).price
-        (constGirsanovMeasure hW hWmeas ((m - r) / p.2) H) (europeanCall F T) = E₀ ∧
+      (market μ hW.measurable p.1 m r p.2).price
+        (constGirsanovMeasure hW ((m - r) / p.2) H) (europeanCall F T) = E₀ ∧
       p.2 * p.1 * Phi (bsd1 p.1 F r p.2 T) = σ_E * E₀ := by
   obtain ⟨V, σ, hV, hσ, hp, hv⟩ :=
-    calibration_exists_market hW hWmeas hTH hF hE hσE hT
+    calibration_exists_market hW hTH hF hE hσE hT
   refine ⟨(V, σ), ⟨hV, hσ, hp, hv⟩, ?_⟩
   rintro ⟨V', σ'⟩ ⟨hV', hσ', hp', hv'⟩
-  rw [price_europeanCall_constGirsanovMeasure hW hWmeas hTH hV hF hσ hT] at hp
-  rw [price_europeanCall_constGirsanovMeasure hW hWmeas hTH hV' hF hσ' hT] at hp'
+  rw [price_europeanCall_constGirsanovMeasure hW hTH hV hF hσ hT] at hp
+  rw [price_europeanCall_constGirsanovMeasure hW hTH hV' hF hσ' hT] at hp'
   have h := calibration_unique σ_E E₀ F r (T : ℝ) hσE hE hF hT
     hV' hσ' hV hσ hp' hv' hp hv
   exact Prod.ext h.1 h.2
@@ -253,16 +253,16 @@ and initial relative equity diffusion coefficient is unique. The coefficient is 
 whose physical-measure interpretation is proved by `hasItoDifferential_equity_physical`. -/
 theorem calibration_existsUnique_market_equityVolatility {Ω : Type*} [MeasurableSpace Ω]
     {W : ℝ≥0 → Ω → ℝ} {μ : Measure Ω} [IsProbabilityMeasure μ]
-    (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+    (hW : IsMeasurablePathPreBrownian W μ)
     {F m r σ_E E₀ : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
     (hF : 0 < F) (hE : 0 < E₀) (hσE : 0 < σ_E) (hT : 0 < (T : ℝ)) :
     ∃! p : ℝ × ℝ, 0 < p.1 ∧ 0 < p.2 ∧
-      (market μ hWmeas p.1 m r p.2).price
-        (constGirsanovMeasure hW hWmeas ((m - r) / p.2) H) (europeanCall F T) = E₀ ∧
+      (market μ hW.measurable p.1 m r p.2).price
+        (constGirsanovMeasure hW ((m - r) / p.2) H) (europeanCall F T) = E₀ ∧
       equityVolatility F r p.2 p.1 T = σ_E := by
   obtain ⟨p, ⟨hV, hσ, hprice, hvol⟩, huniq⟩ :=
-    calibration_existsUnique_market hW hWmeas (m := m) (r := r) hTH hF hE hσE hT
-  have hcoefficient := equityVolatility_mul_market_price hW hWmeas (m := m) (r := r)
+    calibration_existsUnique_market hW (m := m) (r := r) hTH hF hE hσE hT
+  have hcoefficient := equityVolatility_mul_market_price hW (m := m) (r := r)
     hTH hV hF hσ hT
   rw [hprice, hvol] at hcoefficient
   have hnormalized := mul_right_cancel₀ hE.ne' hcoefficient
@@ -270,7 +270,7 @@ theorem calibration_existsUnique_market_equityVolatility {Ω : Type*} [Measurabl
   rintro q ⟨hVq, hσq, hpriceq, hvolq⟩
   apply huniq q
   refine ⟨hVq, hσq, hpriceq, ?_⟩
-  have hcoefficientq := equityVolatility_mul_market_price hW hWmeas (m := m) (r := r)
+  have hcoefficientq := equityVolatility_mul_market_price hW (m := m) (r := r)
     hTH hVq hF hσq hT
   rw [hpriceq, hvolq] at hcoefficientq
   exact hcoefficientq.symm

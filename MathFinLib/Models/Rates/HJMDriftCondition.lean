@@ -161,8 +161,8 @@ theorem timeIntegral_eq_half_sq_iff {t : ℝ≥0} {a s : ℝ≥0 → ℝ} (ha : 
 namespace HJMModel
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBmeas : ∀ t, Measurable (B t)} {H : ℝ≥0}
-  (M : HJMModel μ hB hBmeas H)
+  {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ} {H : ℝ≥0}
+  (M : HJMModel μ hB H)
 
 /-- **The HJM drift condition, integrated and pointwise, at one `(t, ω)`.** If the drift and the
 volatility are continuous in the maturity on `[t, ∞)`, then `α*(t,T) = ½ σ*(t,T)²` for all

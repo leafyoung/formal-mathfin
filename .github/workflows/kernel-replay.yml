@@ -39,6 +39,7 @@ jobs:
     env:
       SHARDS: 6
       SHARD: ${{ matrix.shard }}
+      REPLAY_JOBS: 4
       REPLAY_RECEIPT: ${{ github.workspace }}/modules.txt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

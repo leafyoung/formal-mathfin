@@ -92,8 +92,8 @@ lemma measurable_detTrunc {σ : ℝ≥0 → ℝ≥0 → ℝ} (hσm : Measurable 
 namespace HJMModel
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBmeas : ∀ t, Measurable (B t)} {H : ℝ≥0}
-  (M : HJMModel μ hB hBmeas H) {σ : ℝ≥0 → ℝ≥0 → ℝ}
+  {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ} {H : ℝ≥0}
+  (M : HJMModel μ hB H) {σ : ℝ≥0 → ℝ≥0 → ℝ}
 
 /-- A deterministic volatility is jointly measurable. -/
 lemma measurable_of_detVol (hσ : ∀ s u ω, M.vol s u ω = σ s u) :
@@ -112,12 +112,13 @@ private lemma memLp_detTrunc (hσ : ∀ s u ω, M.vol s u ω = σ s u) (w : ℝ�
   have hmeas : Measurable (detTrunc σ w) :=
     (measurable_detTrunc (M.measurable_of_detVol hσ)).comp (measurable_const.prodMk measurable_id)
   have h1 : MemLp (fun p : ℝ≥0 × Ω ↦ detTrunc σ w p.1) 2
-      (trimMeasureT (μ := μ) H (natFiltration hBmeas)) :=
+      (trimMeasureT (μ := μ) H (natFiltration hB.measurable)) :=
     (Lp.memLp (M.volTrunc w)).ae_eq
       ((M.volTrunc_ae w).trans (Filter.Eventually.of_forall (M.truncVol_eq hσ w)))
   rw [memLp_iff,
     ← eLpNorm_comp_measurePreserving hmeas.aestronglyMeasurable
-      (WienerIntegralIto.measurePreserving_fst_trimMeasure (μ := μ) H (natFiltration hBmeas))]
+      (WienerIntegralIto.measurePreserving_fst_trimMeasure (μ := μ) H (natFiltration
+        hB.measurable))]
   exact h1
 
 /-- The kernel of `volTrunc w` as an element of `L²(τ_H)`. -/
@@ -128,12 +129,13 @@ private noncomputable def detKernelLp (hσ : ∀ s u ω, M.vol s u ω = σ s u) 
 /-- **`volTrunc w` is the time-coordinate image of its kernel.** -/
 private lemma volTrunc_eq_timeEmbed (hσ : ∀ s u ω, M.vol s u ω = σ s u) (w : ℝ≥0) :
     M.volTrunc w
-      = WienerIntegralIto.timeEmbed (μ := μ) H (natFiltration hBmeas) (M.detKernelLp hσ w) := by
-  let : MeasurableSpace (ℝ≥0 × Ω) := (natFiltration hBmeas).predictable
+      = WienerIntegralIto.timeEmbed (μ := μ) H (natFiltration hB.measurable) (M.detKernelLp hσ w)
+          := by
+  let : MeasurableSpace (ℝ≥0 × Ω) := (natFiltration hB.measurable).predictable
   have hfst := WienerIntegralIto.measurePreserving_fst_trimMeasure (μ := μ) H
-    (natFiltration hBmeas)
+    (natFiltration hB.measurable)
   refine Lp.ext ?_
-  have h1 := WienerIntegralIto.coeFn_timeEmbed (μ := μ) (𝓕 := natFiltration hBmeas)
+  have h1 := WienerIntegralIto.coeFn_timeEmbed (μ := μ) (𝓕 := natFiltration hB.measurable)
     (M.detKernelLp hσ w)
   have h2 := hfst.quasiMeasurePreserving.ae_eq_comp (M.memLp_detTrunc hσ w).coeFn_toLp
   filter_upwards [M.volTrunc_ae w, h1, h2] with p hp1 hp2 hp3
@@ -206,7 +208,7 @@ theorem integrable_volTrunc_of_detVol (hσ : ∀ s u ω, M.vol s u ω = σ s u) 
       (timeMeasure.prod timeMeasure)) :
     Integrable (fun w ↦ M.volTrunc w) (timeMeasure.restrict (Ioc 0 T)) := by
   have h := (WienerIntegralIto.timeEmbed (μ := μ) H
-    (natFiltration hBmeas)).toContinuousLinearMap.integrable_comp
+    (natFiltration hB.measurable)).toContinuousLinearMap.integrable_comp
     (M.integrable_detKernelLp hσ hσ2)
   refine h.congr (Filter.Eventually.of_forall fun w ↦ ?_)
   exact (M.volTrunc_eq_timeEmbed hσ w).symm
@@ -216,8 +218,8 @@ log-bond dynamics): a Bochner integrable family with a jointly measurable repres
 theorem jointIntegrable_truncVol_of_detVol (hσ : ∀ s u ω, M.vol s u ω = σ s u) {T : ℝ≥0}
     (hφ : Integrable (fun w ↦ M.volTrunc w) (timeMeasure.restrict (Ioc 0 T))) :
     JointIntegrable M.truncVol (timeMeasure.restrict (Ioc 0 T))
-      (trimMeasureT (μ := μ) H (natFiltration hBmeas)) := by
-  let : MeasurableSpace (ℝ≥0 × Ω) := (natFiltration hBmeas).predictable
+      (trimMeasureT (μ := μ) H (natFiltration hB.measurable)) := by
+  let : MeasurableSpace (ℝ≥0 × Ω) := (natFiltration hB.measurable).predictable
   have hdt := measurable_detTrunc (M.measurable_of_detVol hσ)
   refine jointIntegrable_of_integrable_lp (fun w ↦ M.volTrunc w) hφ M.truncVol ?_
     (Filter.Eventually.of_forall M.volTrunc_ae)
@@ -225,7 +227,7 @@ theorem jointIntegrable_truncVol_of_detVol (hσ : ∀ s u ω, M.vol s u ω = σ 
     funext fun q ↦ M.truncVol_eq hσ q.1 q.2
   rw [e]
   exact (hdt.comp (measurable_fst.prodMk
-    ((WienerIntegralIto.measurable_fst_predictable (natFiltration hBmeas)).comp
+    ((WienerIntegralIto.measurable_fst_predictable (natFiltration hB.measurable)).comp
       measurable_snd))).aestronglyMeasurable
 
 /-- **The stochastic terms are jointly integrable** (`hX` of the log-bond dynamics): given the
@@ -237,8 +239,8 @@ theorem jointIntegrable_stochTerm {t T : ℝ≥0} (ht : t ≤ H)
     (hS : Measurable fun q : ℝ≥0 × ℝ≥0 × Ω ↦ M.stochTerm q.1 q.2.1 q.2.2) :
     JointIntegrable (fun w ω ↦ M.stochTerm (min w t) w ω) (timeMeasure.restrict (Ioc 0 T)) μ := by
   refine jointIntegrable_of_integrable_lp
-    (fun w ↦ itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t (M.volTrunc w))
-    ((itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t).integrable_comp hφ) _ ?_
+    (fun w ↦ itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H t (M.volTrunc w))
+    ((itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H t).integrable_comp hφ) _ ?_
     (Filter.Eventually.of_forall fun w ↦ M.coeFn_itoProcessCLM_volTrunc ht w)
   exact (hS.comp ((measurable_fst.min measurable_const).prodMk
     (measurable_fst.prodMk measurable_snd))).aestronglyMeasurable
@@ -333,14 +335,13 @@ namespace Contracts
 open HJM ItoIntegralL2
 
 variable {ι : Type*} {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-  [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ}
-  {hBmeas : ∀ t, Measurable (B t)} {H : ℝ≥0}
+  [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ} {H : ℝ≥0}
 
 /-- **Fixed cash flows in an HJM model with deterministic square integrable volatility: no
 pricing hypothesis.** `value_fixedFlows_hjm` without `hprice`, from the
 drift condition at each payment date (`HJMModel.integral_discount_eq_of_detVol`): the schedule is
 worth `∑ P(tᵢ) cᵢ`. -/
-theorem value_fixedFlows_hjm_of_detVol (M : HJMModel μ hB hBmeas H)
+theorem value_fixedFlows_hjm_of_detVol (M : HJMModel μ hB H)
     (X : ι → ℝ≥0 → Ω → ℝ) (t : ℕ → ℝ≥0) (c : ℕ → ℝ) (n : ℕ) {P : ℝ≥0 → ℝ}
     {σ : ℝ≥0 → ℝ≥0 → ℝ}
     (htH : ∀ i < n, t i ≤ H) (hP : ∀ i < n, ∀ ω, M.bond 0 (t i) ω = P (t i))

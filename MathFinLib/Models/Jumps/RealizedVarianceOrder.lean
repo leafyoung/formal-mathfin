@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -11,6 +11,7 @@ public import MathFinLib.Probability.Jumps.PoissonPgf
 public import MathFinLib.Probability.Jumps.PoissonRandomMeasure
 public import MathFinLib.Probability.Jumps.CompoundPoissonMoments
 public import MathFinLib.Pricing.Market
+public import MathFinLib.Probability.Brownian.UnifPart
 
 /-!
 # A call on realized variance can be cheaper than the call on quadratic variation
@@ -226,23 +227,20 @@ theorem tendstoInMeasure_sum_sq_increment_poissonLogPrice (hN : IsPoissonProcess
       atTop fun ω ↦ a ^ 2 * N T ω := by
   have := hN.isProbabilityMeasure
   set c : ℝ := Λ * (Real.exp a - 1) with hc
-  set u : ℕ → ℕ → ℝ≥0 := fun n k ↦ k * T / (n + 1) with hu
+  simp only [← Nat.cast_add_one, ← unifPart_eq_mul_div]
+  set u : ℕ → ℕ → ℝ≥0 := fun n ↦ unifPart T (n + 1) with hu
   set D : ℕ → ℕ → Ω → ℕ := fun n k ω ↦ N (u n (k + 1)) ω - N (u n k) ω with hD
   set h : ℕ → ℝ := fun n ↦ T / (n + 1) with hh
-  have hmono (n k : ℕ) : u n k ≤ u n (k + 1) := by
-    simp only [hu]
-    gcongr
-    exact k.le_succ
+  have hmono (n k : ℕ) : u n k ≤ u n (k + 1) := unifPart_mono _ _ k.le_succ
   have hstep (n k : ℕ) : u n (k + 1) - u n k = T / (n + 1) := by
-    simp only [hu, Nat.cast_add_one, add_mul, one_mul, add_div, add_tsub_cancel_left]
+    rw [← Nat.cast_add_one]
+    exact unifPart_succ_tsub _ _ _
   have hcast (n k : ℕ) (ω : Ω) : (D n k ω : ℝ) = N (u n (k + 1)) ω - N (u n k) ω :=
     Nat.cast_sub (hN.mono ω (hmono n k))
   -- the increments add up to the count
   have htel (n : ℕ) (ω : Ω) : ∑ k ∈ Finset.range (n + 1), (D n k ω : ℝ) = N T ω := by
-    have h1 : u n (n + 1) = T := by
-      simp only [hu, Nat.cast_add_one]
-      exact mul_div_cancel_left₀ T (by positivity)
-    have h0 : u n 0 = 0 := by simp [hu]
+    have h1 : u n (n + 1) = T := unifPart_self T n.succ_ne_zero
+    have h0 : u n 0 = 0 := unifPart_zero _ _
     simp_rw [hcast]
     rw [Finset.sum_range_sub (fun k ↦ (N (u n k) ω : ℝ)), h1, h0, hN.zero, Nat.cast_zero, sub_zero]
   have hwidth (n k : ℕ) : ((u n (k + 1) : ℝ≥0) : ℝ) - u n k = h n := by

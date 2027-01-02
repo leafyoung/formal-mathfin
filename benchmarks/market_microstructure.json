@@ -128,6 +128,36 @@
       }
     },
     {
+      "id": "mf-permanent-impact-linear",
+      "name": "Permanent Price Impact Is Linear iff No Round Trip Has Negative Cost",
+      "domain": "mathematical_finance",
+      "description": "Trading at the rate v moves the price permanently at the rate f(v), so a schedule v on [0, T] costs ∫₀ᵀ v_t ∫₀ᵗ f(v_s) ds dt above the unaffected price. For T > 0, every piecewise constant round trip (∫₀ᵀ v = 0) has nonnegative cost if and only if f(u) = κu for some real κ. No continuity of f is assumed. Also proved: under f(u) = κu a piecewise constant schedule costs exactly the propagator impact cost of its trades for the constant kernel κ. Temporary impact, random schedules and an impact that depends on the position are not treated.",
+      "code": {
+        "lean": "import MathFinLib.Markets.Execution.PermanentImpact\n\n/-- **Without price manipulation permanent impact is linear.** On a horizon `T > 0`, no piecewise\nconstant round trip has negative cost if and only if `f u = κ u` for some real `κ`. Re-exports\n`MathFinLib.noPermanentImpactManipulation_iff`. -/\ntheorem permanent_impact_linear {f : ℝ → ℝ} {T : ℝ} (hT : 0 < T) :\n    MathFinLib.NoPermanentImpactManipulation f T ↔ ∃ κ : ℝ, ∀ u, f u = κ * u :=\n  MathFinLib.noPermanentImpactManipulation_iff hT\n\n/-- A block schedule under linear permanent impact costs what its trades cost under the constant\npropagator. -/\ntheorem permanent_impact_linear_cost {v : ℝ → ℝ} {T : ℝ} {n : ℕ} {τ c : ℕ → ℝ}\n    (h : MathFinLib.IsBlockSchedule v T n τ c) (κ : ℝ) :\n    MathFinLib.permanentImpactCost (fun u ↦ κ * u) v T =\n      MathFinLib.Propagator.impactCost (fun _ ↦ κ) (fun i : Fin n ↦ τ i)\n        (fun i : Fin n ↦ c i * (τ (i + 1) - τ i)) :=\n  MathFinLib.permanentImpactCost_linear_eq_impactCost h κ\n"
+      },
+      "metadata": {
+        "chapter": 16,
+        "reference": "Huberman and Stanzl, Price manipulation and quasi-arbitrage (Econometrica 2004); Guéant, Permanent market impact can be nonlinear (arXiv:1305.0413v4), Theorem 1",
+        "citations": [
+          {
+            "key": "HubermanStanzl2004",
+            "locator": "origin of the result, cited through Guéant (2014)"
+          },
+          {
+            "key": "Gueant2014",
+            "locator": "§1.2, Theorem 1"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof in MathFinLib/Markets/Execution/PermanentImpact.lean. A schedule is a rate that is constant on finitely many consecutive blocks of positive length covering [0, T]; its values at the block ends are free. The horizon is fixed, and the equivalence holds on each horizon T > 0 separately. The slope κ may have either sign: a round trip under linear impact costs zero. The converse direction compares buy, rest, sell with sell, rest, buy, and the varying rest gives f(0) = 0, so f is not assumed continuous. The proof is not taken from the paper: Huberman and Stanzl (2004) was not consulted and is cited through Guéant (2014), who states the theorem for absolutely continuous strategies with a price that falls when the trader sells. The unaffected price is a martingale of which only the mean enters, and a round trip does not pay it. Not proved: the statement for absolutely continuous strategies, temporary impact, and impact depending on the position. Axioms-clean.",
+        "provenance": {
+          "model": "claude-opus-5-6",
+          "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
+        }
+      }
+    },
+    {
       "id": "mf-mm-value-function",
       "name": "Market-Making Value Function — Approximate HJ Verification (d=1)",
       "domain": "mathematical_finance",
@@ -177,7 +207,7 @@
     {
       "id": "mf-mm-matrix-value",
       "name": "Matrix Value Coefficient — Multi-Asset Market-Making Riccati",
-      "description": "The change of variables A(t)=½·D₊^{-½}·matrixRiccatiCoeff·D₊^{-½} solves the market-making matrix Riccati A'=2·A·D₊·A−(γ/2)·Σ, given a positive diagonal D₊ and Â with Â·Â=γ·(D₊^{½}·Σ·D₊^{½}).",
+      "description": "The change of variables A(t)=½·D₊^{-½}·matrixRiccatiCoeff·D₊^{-½} solves the market-making matrix Riccati A'=2·A·D₊·A−(γ/2)·Σ, given a positive diagonal D₊ and a Hermitian Â with Â·Â=γ·(D₊^{½}·Σ·D₊^{½}).",
       "domain": "mathematical_finance",
       "code": {
         "lean": "import MathFinLib.Markets.Microstructure.MatrixMarketMakingRiccati\n\n/-- **Matrix value coefficient — multi-asset market-making Riccati (BEGV Prop. 2, Eq. 11).**\nWith a positive diagonal `D₊ = diagonal d` and `Â` the Hermitian generator scale\n`Â·Â = γ•(D₊^{½}·cov·D₊^{½})`, the change of variables `A(t) = ½•(D₊^{-½}·matrixRiccatiCoeff·D₊^{-½})`\nsolves the market-making matrix Riccati `A'(t) = 2•(A(t)·D₊·A(t)) − (γ/2)•cov`. Re-exports\n`MathFinLib.hasDerivAt_mmMatrixValueCoeff`. -/\ntheorem mm_matrix_value_riccati {n : Type*} [Fintype n] [DecidableEq n]\n    (d : n → ℝ) (hd : ∀ i, 0 < d i) (cov : Matrix n n ℝ) (γ : ℝ)\n    {Â : Matrix n n ℝ} (hÂ : Â.IsHermitian)\n    (hÂsq : Â * Â = γ • (Matrix.diagonal (fun i => Real.sqrt (d i)) * cov\n                          * Matrix.diagonal (fun i => Real.sqrt (d i)))) (T t : ℝ) :\n    HasDerivAt (MathFinLib.mmMatrixValueCoeff d hÂ T)\n      ((2 : ℝ) • (MathFinLib.mmMatrixValueCoeff d hÂ T t * Matrix.diagonal d\n          * MathFinLib.mmMatrixValueCoeff d hÂ T t) - (γ / 2) • cov) t :=\n  MathFinLib.hasDerivAt_mmMatrixValueCoeff d hd cov γ hÂ hÂsq T t"
@@ -199,7 +229,7 @@
     {
       "id": "mf-glosten-milgrom-spread-positive",
       "name": "Glosten-Milgrom Adverse-Selection Spread Is Positive",
-      "description": "With a prior 0 < theta < 1 on the high value and a positive share p > 0 of informed traders, the ask strictly exceeds the bid: a buy moves the posterior on the high value strictly more than a sell does. The two trade probabilities are derived from the model's primitives (the prior, informed traders independent of the value and trading on it, uninformed traders tossing a fair coin) rather than assumed. The quotes ask = E[V | buy] and bid = E[V | sell] are posited, not derived from a competitive market maker's zero expected profit, which is the content of Glosten-Milgrom (1985); the sell event is the complement of the buy event, so there is no no-trade outcome; one period and two values, with no dynamics.",
+      "description": "With a prior 0 < theta < 1 on the high value and a positive share p > 0 of informed traders, the ask strictly exceeds the bid: the posterior on the high value is strictly higher after a buy than after a sell. The two trade probabilities are derived from the model's primitives (the prior, informed traders independent of the value and trading on it, uninformed traders tossing a fair coin) rather than assumed. The quotes ask = E[V | buy] and bid = E[V | sell] are posited, not derived from a competitive market maker's zero expected profit, which is the content of Glosten-Milgrom (1985); the sell event is the complement of the buy event, so there is no no-trade outcome; one period and two values, with no dynamics.",
       "domain": "mathematical_finance",
       "code": {
         "lean": "import MathFinLib.Markets.Microstructure.GlostenMilgrom\n\nopen MathFinLib.Execution MeasureTheory ProbabilityTheory\n\ntheorem glostenMilgrom_spread_pos_thm {Ω : Type*} [MeasurableSpace Ω]\n    (μ : Measure Ω) [IsProbabilityMeasure μ] (H B I : Set Ω)\n    (hH : MeasurableSet H) (hB : MeasurableSet B) (hI : MeasurableSet I)\n    {θ p VL VH : ℝ}\n    (hθ0 : 0 < θ) (hθ1 : θ < 1) (hp0 : 0 < p) (hV : VL < VH)\n    (hprior : μ.real H = θ)\n    (hbuy : B ∩ I = H ∩ I)\n    (hindepH : μ.real (H ∩ I) = p * θ)\n    (hindepHc : μ.real (Hᶜ ∩ I) = p * (1 - θ))\n    (huninfH : 2 * μ.real ((H ∩ B) \\ I) = μ.real (H \\ I))\n    (huninfHc : 2 * μ.real ((Hᶜ ∩ B) \\ I) = μ.real (Hᶜ \\ I)) :\n    0 < (∫ ω, payoff H VL VH ω ∂(μ[|B])) - (∫ ω, payoff H VL VH ω ∂(μ[|Bᶜ])) :=\n  MathFinLib.Execution.spread_pos_of_model μ H B I hH hB hI hθ0 hθ1 hp0 hV hprior hbuy\n    hindepH hindepHc huninfH huninfHc\n"

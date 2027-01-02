@@ -8,6 +8,9 @@ as landmarks), with cells defined by the object their statements are over. It am
 ([`2026-11-07-one-trunk-design.md`](2026-11-07-one-trunk-design.md)), whose phases continue as the
 sockets below.
 
+The [current organization guide](../organization.md#three-questions-three-dual-domains)
+supersedes this specification's claim that the three dualities use one set of measures.
+
 The analysis (§§0–6) was written by an agent given the code, the declaration index and the
 maintainer's question, who read the earlier designs only after forming its own view. The
 decisions and the corrections are the maintainer's.

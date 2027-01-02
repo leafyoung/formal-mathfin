@@ -58,8 +58,8 @@ in a given set `𝒞`, for example the paths that stay at zero once they are the
   that are bounded on bounded sets of times and states are path-integrable, and so are continuous
   functions of time and state.
 * `IsSDESolution.congr`, `SolvesSDE.exists_forall_start`: a solution may be changed on a null set.
-* `SDEUniqueInLaw.existsUnique_isWeakSolutionLaw`: existence and uniqueness of the law of the
-  solution from a given law of the start.
+* `SDEUniqueInLaw.existsUnique_isWeakSolutionLaw`: under uniqueness in law, if there is a weak
+  solution with a given law of the start, then there is exactly one law of such solutions.
 
 ## References
 

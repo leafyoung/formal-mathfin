@@ -45,14 +45,14 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilit
   {B : ℝ≥0 → Ω → ℝ}
 
 /-- **Gains of a unit position.** If `φ² = 1` then `∫₀ᵀ φ dB` has law `N(0, T)`. -/
-theorem hasLaw_gain_of_sq_eq_one (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t))
+theorem hasLaw_gain_of_sq_eq_one (hB : IsMeasurablePathPreBrownian B μ)
     (hBcont : ∀ ω, Continuous fun t : ℝ≥0 ↦ B t ω) (T : ℝ≥0)
-    (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)))
-    (hφ : ∀ᵐ z ∂(trimMeasureT (μ := μ) T (natFiltration hBmeas)), φ z ^ 2 = 1) :
-    HasLaw (itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T φ) (gaussianReal 0 T) μ := by
+    (φ : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hB.measurable)))
+    (hφ : ∀ᵐ z ∂(trimMeasureT (μ := μ) T (natFiltration hB.measurable)), φ z ^ 2 = 1) :
+    HasLaw (itoIntegralCLM hB.isFilteredPreBrownian_natural T φ) (gaussianReal 0 T) μ := by
   obtain ⟨W, -, hW, hae⟩ :=
     exists_isFilteredPreBrownian_itoIntegral_of_sq_eq_one
-      (hB.isFilteredPreBrownian hBmeas) T hBcont φ hφ
+      hB.isFilteredPreBrownian_natural T hBcont φ hφ
   have h := (hW.toIsPreBrownianReal.hasLaw_eval T).congr (hae T le_rfl).symm
   rwa [itoProcessCLM_terminal_eq] at h
 
@@ -67,12 +67,12 @@ theorem abs_position (s : ℝ≥0) (ω : Ω) : |position B s ω| ≤ 1 := by
 
 omit [IsProbabilityMeasure μ] in
 /-- The position is decided by the past: it is predictable. -/
-theorem position_predictable (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t)) :
-    IsStronglyPredictable (natFiltration hBmeas) (position B) := by
+theorem position_predictable (hB : IsMeasurablePathPreBrownian B μ) :
+    IsStronglyPredictable (natFiltration hB.measurable) (position B) := by
   classical
-  have h1 : MeasurableSet[natFiltration hBmeas 1] {ω | B 1 ω < 0} :=
-    ((hB.isFilteredPreBrownian hBmeas).stronglyAdapted 1).measurable measurableSet_Iio
-  have hS := measurableSet_predictable_Ioi_prod (𝓕 := natFiltration hBmeas) h1
+  have h1 : MeasurableSet[natFiltration hB.measurable 1] {ω | B 1 ω < 0} :=
+    (hB.isFilteredPreBrownian_natural.stronglyAdapted 1).measurable measurableSet_Iio
+  have hS := measurableSet_predictable_Ioi_prod (𝓕 := natFiltration hB.measurable) h1
   have he : Function.uncurry (position B) = fun p : ℝ≥0 × Ω ↦
       if p ∈ Set.Ioi (1 : ℝ≥0) ×ˢ {ω | B 1 ω < 0} then (-1 : ℝ) else 1 := by
     funext p
@@ -82,13 +82,13 @@ theorem position_predictable (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Meas
   exact StronglyMeasurable.ite hS stronglyMeasurable_const stronglyMeasurable_const
 
 /-- **The switching rule leaves the law of the gains alone**: they are `N(0, T)`. -/
-theorem hasLaw_switching_gain (hB : IsPreBrownianReal B μ) (hBmeas : ∀ t, Measurable (B t))
+theorem hasLaw_switching_gain (hB : IsMeasurablePathPreBrownian B μ)
     (hBcont : ∀ ω, Continuous fun t : ℝ≥0 ↦ B t ω) (T : ℝ≥0) :
-    HasLaw (itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T (processToLpPredictable (μ := μ) T
-      (position_predictable hB hBmeas) abs_position)) (gaussianReal 0 T) μ := by
-  refine hasLaw_gain_of_sq_eq_one hB hBmeas hBcont T _ ?_
+    HasLaw (itoIntegralCLM hB.isFilteredPreBrownian_natural T (processToLpPredictable (μ := μ) T
+      (position_predictable hB) abs_position)) (gaussianReal 0 T) μ := by
+  refine hasLaw_gain_of_sq_eq_one hB hBcont T _ ?_
   filter_upwards [processToLpPredictable_coeFn (μ := μ) T
-    (position_predictable hB hBmeas) abs_position] with z hz
+    (position_predictable hB) abs_position] with z hz
   rw [hz]
   simp only [Function.uncurry, position]
   split_ifs <;> norm_num

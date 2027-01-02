@@ -456,11 +456,11 @@ theorem price_exDividend_binaryBarrier_constGirsanovMeasure (hB : IsBrownianReal
     (hX : 0 < X) (hH : 0 < H) (hσ : 0 < σ) (hT : 0 < T) (hHS : d.Beyond S H) (n : ℕ)
     (isCall xGeH : Bool) (hXH : if xGeH then H ≤ X else X ≤ H) {U : ℝ≥0} (hU : T ≤ U) :
     (market μ hW S m r σ).price
-        (constGirsanovMeasure hB.toIsPreBrownianReal hW ((m - r) / σ) U)
+        (constGirsanovMeasure ⟨hB.toIsPreBrownianReal, hW⟩ ((m - r) / σ) U)
         (ExDividendClaim.mk q (binaryBarrier d e isCall n X H T)) =
       Real.exp (-r * T) * (S ^ n * Real.exp ((n * (r - q) + n * (n - 1) / 2 * σ ^ 2) * T) *
         bboAlpha d e S X H ((r - q - σ ^ 2 / 2) / σ ^ 2 + n) σ T isCall xGeH) := by
-  rw [price_exDividend_barrierClaim_constGirsanovMeasure _ hW hσ.ne' q _ hU]
+  rw [price_exDividend_barrierClaim_constGirsanovMeasure _ hσ.ne' q _ hU]
   exact value_binaryBarrier (isBrownianReal_girsanovDriver hB hW _ U)
     (measurable_girsanovDriver hW _ U) d e (r - q) r hS hX hH hσ hT hHS n isCall xGeH hXH
 
@@ -469,31 +469,35 @@ the dividend yield `q`. The market is driven by a Brownian motion with continuou
 pricing measure up to a horizon `U ≥ T`, and the spot lies at or on the live side of the barrier.
 The column `decide (H ≤ X)` is the one of the actual order of strike and barrier, so the strike may
 lie on either side of the barrier. -/
-theorem price_exDividend_binaryBarrier_of_isPricingMeasure (hB : IsPreBrownianReal W μ)
-    (hW : ∀ t, Measurable (W t)) (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {U : ℝ≥0}
-    {R : Measure Ω} (hR : (market μ hW S m r σ).IsPricingMeasure U R) (d : BarrierDirection)
+theorem price_exDividend_binaryBarrier_of_isPricingMeasure (hB : IsMeasurablePathPreBrownian W μ)
+    (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {U : ℝ≥0}
+    {R : Measure Ω} (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R)
+    (d : BarrierDirection)
     (e : BarrierEffect) (q : ℝ) (hS : 0 < S) (hX : 0 < X) (hH : 0 < H) (hσ : 0 < σ) (hT : 0 < T)
     (hHS : d.Beyond S H) (n : ℕ) (isCall : Bool) (hU : T ≤ U) :
-    (market μ hW S m r σ).price R (ExDividendClaim.mk q (binaryBarrier d e isCall n X H T)) =
+    (market μ hB.measurable S m r σ).price R (ExDividendClaim.mk q
+      (binaryBarrier d e isCall n X H T)) =
       Real.exp (-r * T) * (S ^ n * Real.exp ((n * (r - q) + n * (n - 1) / 2 * σ ^ 2) * T) *
         bboAlpha d e S X H ((r - q - σ ^ 2 / 2) / σ ^ 2 + n) σ T isCall (decide (H ≤ X))) := by
-  rw [price_exDividend_barrierClaim_of_isPricingMeasure hB hW hWc hS hσ hR q _ hU]
-  exact value_binaryBarrier (isBrownianReal_girsanovDriver ⟨hB, .of_forall hWc⟩ hW _ U)
-    (measurable_girsanovDriver hW _ U) d e (r - q) r hS hX hH hσ hT hHS n isCall _
+  rw [price_exDividend_barrierClaim_of_isPricingMeasure hB hWc hS hσ hR q _ hU]
+  exact value_binaryBarrier (isBrownianReal_girsanovDriver ⟨hB.toIsPreBrownianReal, .of_forall hWc⟩
+    hB.measurable _ U)
+    (measurable_girsanovDriver hB.measurable _ U) d e (r - q) r hS hX hH hσ hT hHS n isCall _
     (by by_cases h : H ≤ X <;> simp [h, le_of_not_ge])
 
 /-- **The table prices the binary barrier options in the Black–Scholes market**: the case without
 dividends of `price_exDividend_binaryBarrier_of_isPricingMeasure`. -/
-theorem price_binaryBarrier_of_isPricingMeasure (hB : IsPreBrownianReal W μ)
-    (hW : ∀ t, Measurable (W t)) (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {U : ℝ≥0}
-    {R : Measure Ω} (hR : (market μ hW S m r σ).IsPricingMeasure U R) (d : BarrierDirection)
+theorem price_binaryBarrier_of_isPricingMeasure (hB : IsMeasurablePathPreBrownian W μ)
+    (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {U : ℝ≥0}
+    {R : Measure Ω} (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R)
+    (d : BarrierDirection)
     (e : BarrierEffect) (hS : 0 < S) (hX : 0 < X) (hH : 0 < H) (hσ : 0 < σ) (hT : 0 < T)
     (hHS : d.Beyond S H) (n : ℕ) (isCall : Bool) (hU : T ≤ U) :
-    (market μ hW S m r σ).price R (binaryBarrier d e isCall n X H T) =
+    (market μ hB.measurable S m r σ).price R (binaryBarrier d e isCall n X H T) =
       Real.exp (-r * T) * (S ^ n * Real.exp ((n * r + n * (n - 1) / 2 * σ ^ 2) * T) *
         bboAlpha d e S X H ((r - σ ^ 2 / 2) / σ ^ 2 + n) σ T isCall (decide (H ≤ X))) := by
   simpa only [price_exDividendClaim_zero, sub_zero] using
-    price_exDividend_binaryBarrier_of_isPricingMeasure hB hW hWc hR d e 0 hS hX hH hσ hT hHS n
+    price_exDividend_binaryBarrier_of_isPricingMeasure hB hWc hR d e 0 hS hX hH hσ hT hHS n
       isCall hU
 
 /-- **The eight barrier options in the Black–Scholes market**, under every pricing measure and with
@@ -501,20 +505,22 @@ a dividend yield `q`: down or up, in or out, call or put, monitored over the who
 strike on either side of the barrier. The barrier lies at or beyond the spot, all paths of `W` are
 continuous and the horizon `U` of the pricing measure is at or after `T`. For a window that ends
 before `T` see `price_exDividend_barrierOption_knockOut_of_isPricingMeasure`. -/
-theorem price_exDividend_barrierOption_of_isPricingMeasure (hB : IsPreBrownianReal W μ)
-    (hW : ∀ t, Measurable (W t)) (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {U : ℝ≥0}
-    {R : Measure Ω} (hR : (market μ hW S m r σ).IsPricingMeasure U R) (d : BarrierDirection)
+theorem price_exDividend_barrierOption_of_isPricingMeasure (hB : IsMeasurablePathPreBrownian W μ)
+    (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {U : ℝ≥0}
+    {R : Measure Ω} (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R)
+    (d : BarrierDirection)
     (e : BarrierEffect) (q : ℝ) (hS : 0 < S) (hX : 0 < X) (hH : 0 < H) (hσ : 0 < σ) (hT : 0 < T)
     (hHS : d.Beyond S H) (isCall : Bool) (hU : T ≤ U) :
-    (market μ hW S m r σ).price R
+    (market μ hB.measurable S m r σ).price R
         (ExDividendClaim.mk q (barrierOption d e isCall X H (le_refl T))) =
       bboPhiOf isCall * (S * Real.exp (-q * T) *
           bboAlpha d e S X H ((r - q - σ ^ 2 / 2) / σ ^ 2 + 1) σ T isCall (decide (H ≤ X)) -
         X * Real.exp (-r * T) *
           bboAlpha d e S X H ((r - q - σ ^ 2 / 2) / σ ^ 2) σ T isCall (decide (H ≤ X))) := by
-  rw [price_exDividend_barrierClaim_of_isPricingMeasure hB hW hWc hS hσ hR q _ hU]
-  refine (value_barrierOption (isBrownianReal_girsanovDriver ⟨hB, .of_forall hWc⟩ hW _ U)
-    (measurable_girsanovDriver hW _ U) d e (r - q) r hS hX hH hσ hT hHS isCall
+  rw [price_exDividend_barrierClaim_of_isPricingMeasure hB hWc hS hσ hR q _ hU]
+  refine (value_barrierOption (isBrownianReal_girsanovDriver
+    ⟨hB.toIsPreBrownianReal, .of_forall hWc⟩ hB.measurable _ U)
+    (measurable_girsanovDriver hB.measurable _ U) d e (r - q) r hS hX hH hσ hT hHS isCall
     (decide (H ≤ X)) (by by_cases h : H ≤ X <;> simp [h, le_of_not_ge])).trans ?_
   rw [sub_sub_cancel_left]
 

@@ -17,8 +17,9 @@ public import MathFinLib.Probability.Martingales.ItoBracket
 /-!
 # Integration by parts for an Itô process and a path of finite variation
 
-Let `X = c + ∫ α ds + ∑ⱼ ∫ γⱼ dBʲ` be a continuous Itô process and `v` an adapted right-continuous
-process with paths of finite variation, bounded by a constant. Then at each time `t`, almost surely
+Let `X = c + ∫ α ds + ∑ⱼ ∫ γⱼ dBʲ` be a continuous Itô process with `E ∫₀ᵗ γⱼ² ds < ∞` and `v` an
+adapted right-continuous process with paths of finite variation, bounded by a constant. Then at each
+time `t`, almost surely
 
 `v_t X_t - ∫_{(0,t]} X dv = v_0 c + ∫₀ᵗ v α ds + ∑ⱼ ∫₀ᵗ v_{s-} γⱼ dBʲ`.
 

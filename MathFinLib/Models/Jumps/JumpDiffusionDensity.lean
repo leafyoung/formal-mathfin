@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -64,6 +64,9 @@ derivatives of the call and the digital, and Breeden–Litzenberger with jumps.
 * `jumpDiffusionIncrementLaw_map_mul_exp`, `jumpDiffusionIncrementLaw_price_mem_Ioo_ne_zero`:
   for `σ ≠ 0`, `τ > 0` and `S > 0`, the price `S eʸ` has density `f(log(K/S))/K` on `(0, ∞)`,
   and charges every interval `(k₁, k₂)` with `0 ≤ k₁ < k₂`.
+* `JumpDiffusionProcess.hasPDF_mul_exp`, `JumpDiffusionProcess.pdf_mul_exp`: for `σ ≠ 0`, `t > 0`
+  and `S > 0`, the price `S e^{X_t}` of a jump-diffusion process has a density, and its `pdf` is
+  `f(log(K/S))/K` for `K > 0` and `0` otherwise, almost everywhere.
 
 ## References
 
@@ -361,5 +364,46 @@ lemma lintegral_eq_one_of_map_eq_withDensity {α β : Type*} {mα : MeasurableSp
     (hg : Measurable g) {d : β → ℝ≥0∞} (h : μ.map g = ν.withDensity d) : ∫⁻ x, d x ∂ν = 1 := by
   rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, ← h,
     Measure.map_apply hg MeasurableSet.univ, preimage_univ, measure_univ]
+
+namespace JumpDiffusionProcess
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ℝ≥0 mΩ}
+  {X : ℝ≥0 → Ω → ℝ} {b σ : ℝ} {Λ : ℝ≥0} {ν : Measure ℝ}
+
+private lemma map_mul_exp [IsProbabilityMeasure ν] (h : JumpDiffusionProcess P 𝓕 X b σ Λ ν)
+    (hσ : σ ≠ 0) {t : ℝ≥0} (ht : 0 < t) {S : ℝ} (hS : 0 < S) :
+    P.map (fun ω ↦ S * rexp (X t ω)) = volume.withDensity ((Ioi 0).indicator
+      fun K ↦ ENNReal.ofReal (jumpDiffusionDensity b σ Λ ν t (Real.log (K / S)) / K)) := by
+  rw [withDensity_indicator measurableSet_Ioi,
+    ← jumpDiffusionIncrementLaw_map_mul_exp b hσ Λ ν ht hS, ← (h.hasLaw t).map_eq,
+    AEMeasurable.map_map_of_aemeasurable (by fun_prop) (h.hasLaw t).aemeasurable]
+  rfl
+
+private lemma aemeasurable_priceDensity [IsProbabilityMeasure ν] (t : ℝ≥0) (S : ℝ) :
+    AEMeasurable ((Ioi 0).indicator
+      fun K ↦ ENNReal.ofReal (jumpDiffusionDensity b σ Λ ν t (Real.log (K / S)) / K)) := by
+  have := (continuous_jumpDiffusionDensity b σ Λ ν t).measurable
+  exact (Measurable.indicator (by fun_prop) measurableSet_Ioi).aemeasurable
+
+/-- **The price of a jump-diffusion process has a density**: with a Gaussian part (`σ ≠ 0`), at
+every date `t > 0` and for `S > 0`, the random variable `S e^{X_t}` has a `pdf`. -/
+theorem hasPDF_mul_exp [IsProbabilityMeasure ν] (h : JumpDiffusionProcess P 𝓕 X b σ Λ ν)
+    (hσ : σ ≠ 0) {t : ℝ≥0} (ht : 0 < t) {S : ℝ} (hS : 0 < S) :
+    HasPDF (fun ω ↦ S * rexp (X t ω)) P volume :=
+  have := (h.hasLaw t).aemeasurable
+  hasPDF_of_map_eq_withDensity (by fun_prop) _ (aemeasurable_priceDensity t S)
+    (h.map_mul_exp hσ ht hS)
+
+/-- **The density of the price**: almost everywhere the `pdf` of `S e^{X_t}` is `f(log(K/S))/K`
+for `K > 0` and `0` for `K ≤ 0`, with `f` the density of the log-return
+(`jumpDiffusionDensity`). -/
+theorem pdf_mul_exp [IsProbabilityMeasure ν] (h : JumpDiffusionProcess P 𝓕 X b σ Λ ν)
+    (hσ : σ ≠ 0) {t : ℝ≥0} (ht : 0 < t) {S : ℝ} (hS : 0 < S) :
+    pdf (fun ω ↦ S * rexp (X t ω)) P volume =ᵐ[volume] (Ioi 0).indicator
+      fun K ↦ ENNReal.ofReal (jumpDiffusionDensity b σ Λ ν t (Real.log (K / S)) / K) :=
+  have := h.hasPDF_mul_exp hσ ht hS
+  (pdf.eq_of_map_eq_withDensity' _ (aemeasurable_priceDensity t S)).1 (h.map_mul_exp hσ ht hS)
+
+end JumpDiffusionProcess
 
 end MathFinLib

@@ -29,8 +29,8 @@ dominated convergence, uniformly on `[0, T]` in probability. For local martingal
 
 ## Main results
 
-* `supermartingale_of_isLocalMartingale_of_integrable_le`: a local martingale with integrable lower
-  bounds is a supermartingale.
+* `supermartingale_of_isLocalMartingale_of_integrable_le`: a local martingale with integrable
+  initial value and integrable lower bounds is a supermartingale.
 * `IsIntegrandFor.exists_isLocalMartingaleIntegral`, `IsLocalMartingaleIntegral.ae_eq`:
   existence and uniqueness.
 * `IsLocalMartingaleIntegral.isLocalMartingale`.
@@ -577,11 +577,10 @@ theorem tendsto_measure_sub {Hk : ℕ → ℝ≥0 × Ω → ℝ} {Nk : ℕ → �
       atTop (𝓝 0) := by
     have e (k : ℕ) : ‖((dk k).memLp (hk k)).toLp (Hk k) - (d.memLp hI).toLp H‖ ^ 2
         = ∫ z, (Hk k z - H z) ^ 2 ∂(d.isBracket hI).doleans n P := by
-      rw [← MemLp.toLp_sub, ← real_inner_self_eq_norm_sq, L2.inner_def]
+      rw [← MemLp.toLp_sub, lp_two_norm_sq]
       refine integral_congr_ae ?_
       filter_upwards [(((dk k).memLp (hk k)).sub (d.memLp hI)).coeFn_toLp] with z hz
-      rw [hz]
-      simp [sq]
+      simp [hz]
     simp only [e]
     have h := tendsto_integral_of_dominated_convergence
       (μ := (d.isBracket hI).doleans n P) (F := fun k z ↦ (Hk k z - H z) ^ 2) (f := fun _ ↦ 0)

@@ -209,7 +209,7 @@ theorem cointossPhi_atm_prod {F σ : ℝ} (hF : 0 < F) (hσ : 0 < σ) :
       Real.exp (-(σ ^ 2 / 8)) := by
   unfold cointossPhi lognormalTerminalPDF
   rw [cointoss_bsd2_atm hF hσ, Real.sqrt_one]
-  simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one]
+  simp only [gaussianPDFReal_zero_one_apply, mul_one]
   have hFs : (F * σ : ℝ) ≠ 0 := mul_ne_zero hF.ne' hσ.ne'
   have hS : Real.sqrt (2 * Real.pi) ≠ 0 := by positivity
   rw [div_mul_cancel₀ _ hFs, mul_comm (Real.sqrt (2 * Real.pi))⁻¹, inv_mul_cancel_right₀ hS]
@@ -306,11 +306,8 @@ theorem cointossPhi_ratio_log {F σ_lo σ_hi K : ℝ} (hF : 0 < F) (hlo : 0 < σ
       gaussianPDFReal 0 1 d₁ / gaussianPDFReal 0 1 d₂ = Real.exp ((d₂ ^ 2 - d₁ ^ 2) / 2) := by
     have hstep : gaussianPDFReal 0 1 d₁ / gaussianPDFReal 0 1 d₂ =
         Real.exp (-(d₁ ^ 2 / 2)) / Real.exp (-(d₂ ^ 2 / 2)) := by
-      simp only [gaussianPDFReal, sub_zero]
-      push_cast
-      rw [mul_div_mul_left _ _ (by positivity : (Real.sqrt (2 * Real.pi * (1:ℝ)))⁻¹ ≠ 0)]
-      norm_num
-      simp only [neg_div]
+      simp only [gaussianPDFReal_zero_one_apply, neg_div]
+      exact mul_div_mul_left _ _ (by positivity)
     rw [hstep, ← Real.exp_sub]
     congr 1
     ring

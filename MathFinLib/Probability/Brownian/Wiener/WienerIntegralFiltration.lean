@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -176,17 +176,16 @@ lemma wienerIncrementLp_mem_lpMeas (hB : IsPreBrownianReal B μ)
 variable [IsProbabilityMeasure μ]
 
 /-- The Wiener integral of the kernel restricted to `(0, t]` is `𝓕_t`-measurable. -/
-lemma wienerIntegralLp_past_mem_lpMeas (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (htT : t ≤ T)
+lemma wienerIntegralLp_past_mem_lpMeas (hB : IsMeasurablePathPreBrownian B μ) (htT : t ≤ T)
     (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) T))) :
-    wienerIntegralLp B hB t (kernelRestrict htT f)
-      ∈ lpMeas ℝ ℝ (Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable) t) 2 μ := by
-  have hF := Filtration.stronglyAdapted_natural (fun s ↦ (hBm s).stronglyMeasurable)
+    wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict htT f)
+      ∈ lpMeas ℝ ℝ (Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable) t) 2 μ := by
+  have hF := Filtration.stronglyAdapted_natural (fun s ↦ (hB.measurable s).stronglyMeasurable)
   refine mem_lpMeas_of_stepIndicator ((Filtration.natural B _).le t)
-    ((wienerIntegralLp B hB t).comp (kernelRestrict htT)) (fun i ↦ ?_) f
+    ((wienerIntegralLp B hB.toIsPreBrownianReal t).comp (kernelRestrict htT)) (fun i ↦ ?_) f
   simp only [ContinuousLinearMap.comp_apply, kernelRestrict_stepIndicatorLp,
     wienerIntegralLp_stepIndicator]
-  exact wienerIncrementLp_mem_lpMeas hB _
+  exact wienerIncrementLp_mem_lpMeas hB.toIsPreBrownianReal _
     ((hF _).mono ((Filtration.natural B _).mono (min_le_right _ _)))
     ((hF _).mono ((Filtration.natural B _).mono (min_le_right _ _)))
 
@@ -226,14 +225,15 @@ lemma wienerIntegralLp_future_step_mem_lpMeas (hB : IsPreBrownianReal B μ) (htT
 
 /-- The remainder `∫₀ᵀ f dB − ∫₀ᵗ f dB` of any kernel is `postσ`-measurable, hence independent of
 the past. -/
-lemma wienerIntegralLp_future_mem_lpMeas (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (htT : t ≤ T)
+lemma wienerIntegralLp_future_mem_lpMeas (hB : IsMeasurablePathPreBrownian B μ) (htT : t ≤ T)
     (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) T))) :
-    wienerIntegralLp B hB T f - wienerIntegralLp B hB t (kernelRestrict htT f)
+    wienerIntegralLp B hB.toIsPreBrownianReal T f - wienerIntegralLp B hB.toIsPreBrownianReal t
+      (kernelRestrict htT f)
       ∈ lpMeas ℝ ℝ (postσ B t) 2 μ :=
-  mem_lpMeas_of_stepIndicator (postσ_le hBm t)
-    (wienerIntegralLp B hB T - (wienerIntegralLp B hB t).comp (kernelRestrict htT))
-    (fun i ↦ wienerIntegralLp_future_step_mem_lpMeas hB htT i) f
+  mem_lpMeas_of_stepIndicator (postσ_le hB.measurable t)
+    (wienerIntegralLp B hB.toIsPreBrownianReal T -
+      (wienerIntegralLp B hB.toIsPreBrownianReal t).comp (kernelRestrict htT))
+    (fun i ↦ wienerIntegralLp_future_step_mem_lpMeas hB.toIsPreBrownianReal htT i) f
 
 lemma integral_sq_Ioc_split (htT : t ≤ T) (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) T))) :
     ∫ s in Set.Ioc (0 : ℝ) T, f s ^ 2
@@ -250,15 +250,16 @@ lemma integral_sq_Ioc_split (htT : t ≤ T) (f : Lp ℝ 2 (volume.restrict (Set.
   exact h
 
 /-- The Wiener integral over `(0, t]` is `𝓕_t`-measurable. -/
-lemma wienerIntegralLp_mem_lpMeas (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+lemma wienerIntegralLp_mem_lpMeas (hB : IsMeasurablePathPreBrownian B μ)
     (h : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) t))) :
-    wienerIntegralLp B hB t h
-      ∈ lpMeas ℝ ℝ (Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable) t) 2 μ := by
-  have hF := Filtration.stronglyAdapted_natural (fun s ↦ (hBm s).stronglyMeasurable)
-  refine mem_lpMeas_of_stepIndicator ((Filtration.natural B _).le t) (wienerIntegralLp B hB t)
+    wienerIntegralLp B hB.toIsPreBrownianReal t h
+      ∈ lpMeas ℝ ℝ (Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable) t) 2 μ := by
+  have hF := Filtration.stronglyAdapted_natural (fun s ↦ (hB.measurable s).stronglyMeasurable)
+  refine mem_lpMeas_of_stepIndicator ((Filtration.natural B _).le t)
+    (wienerIntegralLp B hB.toIsPreBrownianReal t)
     (fun i ↦ ?_) h
   rw [wienerIntegralLp_stepIndicator]
-  exact wienerIncrementLp_mem_lpMeas hB _
+  exact wienerIncrementLp_mem_lpMeas hB.toIsPreBrownianReal _
     ((hF _).mono ((Filtration.natural B _).mono (i.2.1.trans i.2.2)))
     ((hF _).mono ((Filtration.natural B _).mono i.2.2))
 
@@ -266,50 +267,55 @@ lemma wienerIntegralLp_mem_lpMeas (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Me
 `∫₀ᵀ f dB − ∫₀ᵗ f dB`, the factor `e^{−cN'}` is integrable with mean `e^{c²∫_t^T f²/2}`: the
 remainder is independent of the past part, and the product of the two factors is the Gaussian
 exponential moment of `∫₀ᵀ f dB`. -/
-lemma integral_exp_neg_future (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
-    (htT : t ≤ T) (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) T))) (c : ℝ) {N' : Ω → ℝ}
+lemma integral_exp_neg_future (hB : IsMeasurablePathPreBrownian B μ) (htT : t ≤ T)
+    (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) T))) (c : ℝ) {N' : Ω → ℝ}
     (hN'm : StronglyMeasurable[postσ B t] N')
-    (hNN' : ((wienerIntegralLp B hB T f
-        - wienerIntegralLp B hB t (kernelRestrict htT f) : Lp ℝ 2 μ) : Ω → ℝ) =ᵐ[μ] N') :
+    (hNN' : ((wienerIntegralLp B hB.toIsPreBrownianReal T f - wienerIntegralLp B
+      hB.toIsPreBrownianReal t (kernelRestrict htT f) : Lp ℝ 2 μ) : Ω → ℝ) =ᵐ[μ] N') :
     Integrable (fun ω ↦ Real.exp (-(c * N' ω))) μ ∧
       ∫ ω, Real.exp (-(c * N' ω)) ∂μ
         = Real.exp (c ^ 2 * (∫ s in Set.Ioc (t : ℝ) T, f s ^ 2) / 2) := by
-  have hle := (Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable)).le t
+  have hle := (Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable)).le t
   obtain ⟨P', hP'm, hPP'⟩ := mem_lpMeas_iff_aestronglyMeasurable.1
-    (wienerIntegralLp_past_mem_lpMeas hB hBm htT f)
-  have hW : (wienerIntegralLp B hB T f : Ω → ℝ) =ᵐ[μ] P' + N' := by
-    filter_upwards [Lp.coeFn_sub (wienerIntegralLp B hB T f)
-      (wienerIntegralLp B hB t (kernelRestrict htT f)), hPP', hNN'] with ω h1 h2 h3
+    (wienerIntegralLp_past_mem_lpMeas hB htT f)
+  have hW : (wienerIntegralLp B hB.toIsPreBrownianReal T f : Ω → ℝ) =ᵐ[μ] P' + N' := by
+    filter_upwards [Lp.coeFn_sub (wienerIntegralLp B hB.toIsPreBrownianReal T f)
+      (wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict htT f)), hPP', hNN']
+      with ω h1 h2 h3
     rw [Pi.add_apply, ← h2]
     rw [Pi.sub_apply] at h1
     linarith
   set E1 : Ω → ℝ := fun ω ↦ Real.exp (-(c * P' ω)) with hE1def
   set E2 : Ω → ℝ := fun ω ↦ Real.exp (-(c * N' ω)) with hE2def
-  have hE1 : StronglyMeasurable[Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable) t] E1 :=
+  have hE1 : StronglyMeasurable[Filtration.natural B
+      (fun s ↦ (hB.measurable s).stronglyMeasurable) t] E1 :=
     Real.continuous_exp.comp_stronglyMeasurable (hP'm.const_mul c).neg
   have hE2 : StronglyMeasurable[postσ B t] E2 :=
     Real.continuous_exp.comp_stronglyMeasurable (hN'm.const_mul c).neg
-  have hprod : (fun ω ↦ Real.exp (-(c * wienerIntegralLp B hB T f ω))) =ᵐ[μ] E1 * E2 := by
+  have hprod : (fun ω ↦ Real.exp (-(c * wienerIntegralLp B hB.toIsPreBrownianReal T f ω)))
+      =ᵐ[μ] E1 * E2 := by
     filter_upwards [hW] with ω h
     rw [Pi.mul_apply, hE1def, hE2def]
     simp only
     rw [← Real.exp_add, h, Pi.add_apply]
     congr 1
     ring
-  have hWint : Integrable (fun ω ↦ Real.exp (-(c * wienerIntegralLp B hB T f ω))) μ :=
-    ((wienerIntegralLp_hasLaw_gaussian hB T f).integrable_fun_comp
+  have hWint : Integrable
+    (fun ω ↦ Real.exp (-(c * wienerIntegralLp B hB.toIsPreBrownianReal T f ω))) μ :=
+    ((wienerIntegralLp_hasLaw_gaussian hB.toIsPreBrownianReal T f).integrable_fun_comp
       (integrable_exp_mul_gaussianReal (-c))).congr
       (ae_of_all _ fun ω ↦ by simp only [neg_mul])
   have hint : Integrable (E1 * E2) μ := hWint.congr hprod
   have hindep : Indep (postσ B t)
-      (Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable) t) μ :=
-    shift_indep_natural hB hBm t
+      (Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable) t) μ :=
+    shift_indep_natural hB t
   have hIndFun : IndepFun E1 E2 μ :=
     (IndepFun_iff_Indep _ _ _).2
       (indep_of_indep_of_le_right (indep_of_indep_of_le_left hindep.symm hE1.measurable.comap_le)
         hE2.measurable.comap_le)
   have hE1ae : AEStronglyMeasurable E1 μ := (hE1.mono hle).aestronglyMeasurable
-  have hE2ae : AEStronglyMeasurable E2 μ := (hE2.mono (postσ_le hBm t)).aestronglyMeasurable
+  have hE2ae : AEStronglyMeasurable E2 μ :=
+    (hE2.mono (postσ_le hB.measurable t)).aestronglyMeasurable
   have hE2int : Integrable E2 μ :=
     hIndFun.integrable_right_of_integrable_op (fun x y ↦ x * y) 1 one_ne_zero
       (fun x y ↦ by simp [eNorm_mul]) hint hE1ae hE2ae
@@ -317,14 +323,14 @@ lemma integral_exp_neg_future (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measur
   refine ⟨hE2int, ?_⟩
   have hI_W : ∫ ω, (E1 * E2) ω ∂μ = Real.exp (c ^ 2 * ‖f‖ ^ 2 / 2) := by
     rw [← integral_congr_ae hprod]
-    have := integral_exp_mul_wienerIntegralLp hB T f (-c)
+    have := integral_exp_mul_wienerIntegralLp hB.toIsPreBrownianReal T f (-c)
     simpa only [neg_mul, neg_sq] using this
   have hI_P : ∫ ω, E1 ω ∂μ
       = Real.exp (c ^ 2 * ‖kernelRestrict htT f‖ ^ 2 / 2) := by
     rw [show ∫ ω, E1 ω ∂μ = ∫ ω, Real.exp
-        (-(c * wienerIntegralLp B hB t (kernelRestrict htT f) ω)) ∂μ from
+        (-(c * wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict htT f) ω)) ∂μ from
       integral_congr_ae (hPP'.mono fun ω h ↦ by simp only [hE1def, h])]
-    have := integral_exp_mul_wienerIntegralLp hB t (kernelRestrict htT f) (-c)
+    have := integral_exp_mul_wienerIntegralLp hB.toIsPreBrownianReal t (kernelRestrict htT f) (-c)
     simpa only [neg_mul, neg_sq] using this
   have hmul := hIndFun.integral_mul_eq_mul_integral hE1ae hE2ae
   rw [hI_W, hI_P] at hmul
@@ -348,27 +354,28 @@ integral `∫₀ᵗ h dB` carried along,
   `𝔼[e^{a + b∫₀ᵗ h dB − c∫₀ᵀ f dB} | 𝓕_t] = e^{a + b∫₀ᵗ h dB − c∫₀ᵗ f dB}·e^{c²∫_t^T f²/2}`
 
 almost surely. -/
-theorem condExp_exp_wienerIntegralLp_of_indep (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (htT : t ≤ T) {𝓖 : MeasurableSpace Ω}
-    (hn : Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable) t ≤ 𝓖) (hle : 𝓖 ≤ mΩ)
-    (hi : Indep (postσ B t) 𝓖 μ)
-    (h : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) t)))
+theorem condExp_exp_wienerIntegralLp_of_indep (hB : IsMeasurablePathPreBrownian B μ) (htT : t ≤ T)
+    {𝓖 : MeasurableSpace Ω}
+    (hn : Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable) t ≤ 𝓖) (hle : 𝓖 ≤ mΩ)
+    (hi : Indep (postσ B t) 𝓖 μ) (h : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) t)))
     (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) T))) (a b c : ℝ) :
-    μ[fun ω ↦ Real.exp (a + b * wienerIntegralLp B hB t h ω - c * wienerIntegralLp B hB T f ω)
+    μ[fun ω ↦ Real.exp (a + b * wienerIntegralLp B hB.toIsPreBrownianReal t h ω
+          - c * wienerIntegralLp B hB.toIsPreBrownianReal T f ω)
         | 𝓖]
-      =ᵐ[μ] fun ω ↦ Real.exp (a + b * wienerIntegralLp B hB t h ω
-          - c * wienerIntegralLp B hB t (kernelRestrict htT f) ω)
+      =ᵐ[μ] fun ω ↦ Real.exp (a + b * wienerIntegralLp B hB.toIsPreBrownianReal t h ω
+          - c * wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict htT f) ω)
         * Real.exp (c ^ 2 * (∫ s in Set.Ioc (t : ℝ) T, f s ^ 2) / 2) := by
   obtain ⟨P', hP'm, hPP'⟩ := mem_lpMeas_iff_aestronglyMeasurable.1
-    (wienerIntegralLp_past_mem_lpMeas hB hBm htT f)
+    (wienerIntegralLp_past_mem_lpMeas hB htT f)
   obtain ⟨H', hH'm, hHH'⟩ := mem_lpMeas_iff_aestronglyMeasurable.1
-    (wienerIntegralLp_mem_lpMeas hB hBm h)
+    (wienerIntegralLp_mem_lpMeas hB h)
   obtain ⟨N', hN'm, hNN'⟩ := mem_lpMeas_iff_aestronglyMeasurable.1
-    (wienerIntegralLp_future_mem_lpMeas hB hBm htT f)
-  obtain ⟨hE2int, hI_N⟩ := integral_exp_neg_future hB hBm htT f c hN'm hNN'
-  have hW : (wienerIntegralLp B hB T f : Ω → ℝ) =ᵐ[μ] P' + N' := by
-    filter_upwards [Lp.coeFn_sub (wienerIntegralLp B hB T f)
-      (wienerIntegralLp B hB t (kernelRestrict htT f)), hPP', hNN'] with ω h1 h2 h3
+    (wienerIntegralLp_future_mem_lpMeas hB htT f)
+  obtain ⟨hE2int, hI_N⟩ := integral_exp_neg_future hB htT f c hN'm hNN'
+  have hW : (wienerIntegralLp B hB.toIsPreBrownianReal T f : Ω → ℝ) =ᵐ[μ] P' + N' := by
+    filter_upwards [Lp.coeFn_sub (wienerIntegralLp B hB.toIsPreBrownianReal T f)
+      (wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict htT f)), hPP', hNN']
+      with ω h1 h2 h3
     rw [Pi.add_apply, ← h2]
     rw [Pi.sub_apply] at h1
     linarith
@@ -379,26 +386,28 @@ theorem condExp_exp_wienerIntegralLp_of_indep (hB : IsPreBrownianReal B μ)
       ((stronglyMeasurable_const.add (hH'm.const_mul b)).sub (hP'm.const_mul c))).mono hn
   have hE2 : StronglyMeasurable[postσ B t] E2 :=
     Real.continuous_exp.comp_stronglyMeasurable (hN'm.const_mul c).neg
-  have hprod : (fun ω ↦ Real.exp (a + b * wienerIntegralLp B hB t h ω
-      - c * wienerIntegralLp B hB T f ω)) =ᵐ[μ] E1 * E2 := by
+  have hprod : (fun ω ↦ Real.exp (a + b * wienerIntegralLp B hB.toIsPreBrownianReal t h ω
+      - c * wienerIntegralLp B hB.toIsPreBrownianReal T f ω)) =ᵐ[μ] E1 * E2 := by
     filter_upwards [hW, hHH'] with ω hw hh
     dsimp only [E1, E2, Pi.mul_apply]
     rw [← Real.exp_add, hw, hh, Pi.add_apply]
     congr 1
     ring
   -- `E1` is integrable: a Gaussian exponential moment
-  have hlin : (wienerIntegralLp B hB t (b • h - c • kernelRestrict htT f) : Ω → ℝ)
-      =ᵐ[μ] fun ω ↦ b * wienerIntegralLp B hB t h ω
-        - c * wienerIntegralLp B hB t (kernelRestrict htT f) ω := by
+  have hlin : (wienerIntegralLp B hB.toIsPreBrownianReal t (b • h - c • kernelRestrict htT f) :
+      Ω → ℝ)
+      =ᵐ[μ] fun ω ↦ b * wienerIntegralLp B hB.toIsPreBrownianReal t h ω
+        - c * wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict htT f) ω := by
     rw [map_sub, map_smul, map_smul]
-    filter_upwards [Lp.coeFn_sub (b • wienerIntegralLp B hB t h)
-      (c • wienerIntegralLp B hB t (kernelRestrict htT f)),
-      Lp.coeFn_smul b (wienerIntegralLp B hB t h),
-      Lp.coeFn_smul c (wienerIntegralLp B hB t (kernelRestrict htT f))] with ω h1 h2 h3
+    filter_upwards [Lp.coeFn_sub (b • wienerIntegralLp B hB.toIsPreBrownianReal t h)
+      (c • wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict htT f)),
+      Lp.coeFn_smul b (wienerIntegralLp B hB.toIsPreBrownianReal t h),
+      Lp.coeFn_smul c (wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict htT f))]
+      with ω h1 h2 h3
     rw [h1, Pi.sub_apply, h2, h3]
     rfl
   have hE1int : Integrable E1 μ :=
-    (((wienerIntegralLp_hasLaw_gaussian hB t
+    (((wienerIntegralLp_hasLaw_gaussian hB.toIsPreBrownianReal t
       (b • h - c • kernelRestrict htT f)).integrable_fun_comp
         (integrable_exp_mul_gaussianReal 1)).const_mul (Real.exp a)).congr <| by
       filter_upwards [hlin, hPP', hHH'] with ω h1 h2 h3
@@ -407,7 +416,7 @@ theorem condExp_exp_wienerIntegralLp_of_indep (hB : IsPreBrownianReal B μ)
       congr 1
       ring
   refine (condExp_congr_ae hprod).trans
-    ((condExp_mul_of_indep hle (postσ_le hBm t) hi hE1 hE2 hE1int
+    ((condExp_mul_of_indep hle (postσ_le hB.measurable t) hi hE1 hE2 hE1int
       hE2int).trans ?_)
   filter_upwards [hPP', hHH'] with ω hP hH
   rw [hI_N]
@@ -422,17 +431,17 @@ integral `∫₀ᵗ h dB` carried along,
   `𝔼[e^{a + b∫₀ᵗ h dB − c∫₀ᵀ f dB} | 𝓕_t] = e^{a + b∫₀ᵗ h dB − c∫₀ᵗ f dB}·e^{c²∫_t^T f²/2}`
 
 almost surely. -/
-theorem condExp_exp_wienerIntegralLp (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (htT : t ≤ T)
+theorem condExp_exp_wienerIntegralLp (hB : IsMeasurablePathPreBrownian B μ) (htT : t ≤ T)
     (h : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) t)))
     (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) T))) (a b c : ℝ) :
-    μ[fun ω ↦ Real.exp (a + b * wienerIntegralLp B hB t h ω - c * wienerIntegralLp B hB T f ω)
-        | Filtration.natural B (fun s ↦ (hBm s).stronglyMeasurable) t]
-      =ᵐ[μ] fun ω ↦ Real.exp (a + b * wienerIntegralLp B hB t h ω
-          - c * wienerIntegralLp B hB t (kernelRestrict htT f) ω)
+    μ[fun ω ↦ Real.exp (a + b * wienerIntegralLp B hB.toIsPreBrownianReal t h ω
+          - c * wienerIntegralLp B hB.toIsPreBrownianReal T f ω)
+        | Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable) t]
+      =ᵐ[μ] fun ω ↦ Real.exp (a + b * wienerIntegralLp B hB.toIsPreBrownianReal t h ω
+          - c * wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict htT f) ω)
         * Real.exp (c ^ 2 * (∫ s in Set.Ioc (t : ℝ) T, f s ^ 2) / 2) :=
-  condExp_exp_wienerIntegralLp_of_indep hB hBm htT le_rfl ((Filtration.natural B _).le t)
-    (shift_indep_natural hB hBm t) h f a b c
+  condExp_exp_wienerIntegralLp_of_indep hB htT le_rfl ((Filtration.natural B _).le t)
+    (shift_indep_natural hB t) h f a b c
 
 /-- **The conditional Laplace transform for a filtered Brownian motion.** The past may be any
 filtration `𝓕` for which `B` is a Brownian motion (`IsFilteredPreBrownian`), not only its natural
@@ -446,8 +455,8 @@ theorem condExp_exp_wienerIntegralLp_filtered {𝓕 : Filtration ℝ≥0 mΩ}
       =ᵐ[μ] fun ω ↦ Real.exp (a + b * wienerIntegralLp B hB.toIsPreBrownianReal t h ω
           - c * wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict htT f) ω)
         * Real.exp (c ^ 2 * (∫ s in Set.Ioc (t : ℝ) T, f s ^ 2) / 2) :=
-  condExp_exp_wienerIntegralLp_of_indep hB.toIsPreBrownianReal
-    (fun s ↦ ((hB.stronglyAdapted s).mono (𝓕.le s)).measurable) htT
+  condExp_exp_wienerIntegralLp_of_indep
+    hB.toIsMeasurablePathPreBrownian htT
     (iSup₂_le fun s hst ↦ (measurable_iff_comap_le.mp (hB.stronglyAdapted s).measurable).trans
       (𝓕.mono hst)) (𝓕.le t) (hB.indep_randomShift t) h f a b c
 

@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 # The Clark–Ocone formula
 
 On the joint natural filtration of a finite Brownian family, the unique Itô integrands of a
-square-integrable claim are the conditional expectations of its Malliavin derivatives on the
+Malliavin differentiable claim are the conditional expectations of its Malliavin derivatives on the
 predictable σ-algebra for the time–probability product measure. This gives a predictable version
 of the projection, with equality in the measure used by the Itô isometry.
 

@@ -36,7 +36,8 @@ open Stopping
 
 variable {k h a : ℝ}
 
-/-- The lower bound is sharp when `h = 0` and `k = a`. -/
+/-- For `0 < k ≤ a ≤ 1` and `h ≥ 0`, the speed times `-log` of the floor boundary is at least
+`(1 + a) / 2 * log (1 + 1 / a)`. -/
 theorem pick_range_bound (hk : 0 < k) (hh : 0 ≤ h) (hka : k ≤ a) (ha : a ≤ 1) :
     (1 + a) / 2 * Real.log (1 + 1/a) ≤ speed k h * (-Real.log (floorBoundary k h)) := by
   -- The dividend-free product decreases with the rate by the logarithm tangent inequality.

@@ -26,8 +26,8 @@ probability in sight, the facts every reflected process rests on:
 
 * the regulator is continuous, nondecreasing, causal, attained at a time `s ≤ t`, and flat where the
   reflected path is positive;
-* the Skorokhod problem has exactly one solution (`IsRegulator.eq_regulatorCM`): any regulator
-  of `f` is this running maximum;
+* if `f 0 ≥ 0`, the Skorokhod problem has exactly one solution (`existsUnique_isRegulator`):
+  the regulator is this running maximum;
 * the map is `2`-Lipschitz in the supremum norm, on the vector paths of any finite coordinate set
   with any subset of coordinates reflected (`productReflection_lipschitz`), with a constant that
   does not grow with the number of coordinates.
@@ -48,7 +48,8 @@ probability in sight, the facts every reflected process rests on:
 * `MathFinLib.Skorokhod.regulator_monotone`, `MathFinLib.Skorokhod.regulator_flat`: the regulator
   increases only where the reflected path is at the floor.
 * `MathFinLib.Skorokhod.IsRegulator.eq_regulatorCM`, `MathFinLib.Skorokhod.isRegulator_regulatorCM`,
-  `MathFinLib.Skorokhod.existsUnique_isRegulator`: the Skorokhod problem has a unique solution.
+  `MathFinLib.Skorokhod.existsUnique_isRegulator`: for `f 0 ≥ 0` the Skorokhod problem has a unique
+  solution.
 * `MathFinLib.Skorokhod.reflection_error`: `|Γ f t - Γ g t| ≤ 2 δ` when `|f - g| ≤ δ` up to `t`.
 * `MathFinLib.Skorokhod.reflection_comp`: the reflection at the end of a path read through a
   change of

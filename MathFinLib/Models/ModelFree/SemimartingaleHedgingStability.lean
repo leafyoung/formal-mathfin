@@ -14,9 +14,9 @@ public import MathFinLib.Probability.Laws.SemimartingaleWasserstein
 # Hedging errors are Lipschitz in the adapted Wasserstein distance
 
 A claim is a Lipschitz function of the path up to the horizon. It is hedged, with a given capital
-and holdings bounded by `k`, under the law of a continuous semimartingale in the usual filtration
-of the path. The least mean shortfall is Lipschitz in the law for the adapted Wasserstein
-distance.
+and holdings bounded by `k`, under the law of a continuous semimartingale `x₀ + M + A`, in the usual
+filtration of the path, with `E (|x₀| + [M]_T^{1/2} + Var A)` finite. The least mean shortfall is
+Lipschitz in the law for the adapted Wasserstein distance.
 
 ## Main definitions
 

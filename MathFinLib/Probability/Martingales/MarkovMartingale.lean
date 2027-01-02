@@ -84,7 +84,8 @@ theorem isMarkovProcess_of_indep_sub [AddCommGroup E] [MeasurableSpace E] [Measu
   have hint : Integrable (fun ω ↦ f (X s ω + (X t - X s) ω)) P := by
     rw [← hf_eq]
     exact .of_bound (hf.comp (hXm t)).aestronglyMeasurable C (.of_forall fun ω ↦ hC _)
-  have hinc : AEMeasurable (X t - X s) P := ((hXm t).sub (hXm s)).aemeasurable
+  have hinc : HasLaw (X t - X s) (P.map (X t - X s)) P :=
+    ⟨((hXm t).sub (hXm s)).aemeasurable, rfl⟩
   rw [hf_eq]
   exact (condExp_comp_prodMk_of_indep (𝓕.le s) (hX s) hinc (hi s t hst) hg hint).trans
     (condExp_comp_prodMk_of_indep (hs.trans (𝓕.le s)) (comap_measurable (X s)) hinc

@@ -6,6 +6,10 @@ Authors: axknxla, Yang Ye
 module
 
 public import MathFinLib.Probability.Brownian.SDE.AbsorbedPath
+public import MathFinLib.Probability.Brownian.SDE.LinearEquation
+public import MathFinLib.Probability.Brownian.ExitTime
+public import MathFinLib.Probability.Brownian.Ito.Filtered.StoppedIntegral
+public import MathFinLib.Probability.Brownian.Ito.Filtered.PredictableItoFormula
 public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoUntilExit
 public import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoGradient
 public import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoLinear
@@ -14,14 +18,19 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 /-!
 # Power diffusions absorbed at zero
 
-The equation `dF = v F ^ β dW` with `0 ≤ β < 1` and a continuous adapted volatility `v`, stopped
-when `F` first hits zero. The transform `X = F ^ (1 - β) / (1 - β)` turns it into
+The equation `dF = v F ^ β dW` with `0 ≤ β ≤ 1` and a continuous adapted volatility `v`, stopped
+when `F` first hits zero. For `β < 1` the transform `X = F ^ (1 - β) / (1 - β)` turns it into
 
 `dX = v dW - b v² / X dt`, `b = β / (2 (1 - β))`,
 
 whose noise `M = ∫ v dW` does not depend on `X`. Path by path this is an ordinary equation, solved
 by `absorbedPath`; Itô's formula on each interval where `X` is above a level gives back the equation
-of `F = ((1 - β) X) ^ (1 / (1 - β))`. The SABR and CEV models are of this form.
+of `F = ((1 - β) X) ^ (1 / (1 - β))`.
+
+For `β = 1` the equation is linear, and its solution from `f₀` is
+`f₀ exp(∫₀ᵗ v dW - ½ ∫₀ᵗ v² ds)`, which never reaches zero for `f₀ > 0`. For uniqueness the process
+is stopped at its exit from `(0, ∞)`, the linear equation is solved for the stopped process, and the
+exit time is then the whole horizon. The SABR and CEV models are of this form.
 
 ## Main definitions
 
@@ -30,8 +39,11 @@ of `F = ((1 - β) X) ^ (1 / (1 - β))`. The SABR and CEV models are of this form
 
 ## Main results
 
-* `exists_absorbed_of_version`: existence for `dF = v F ^ β dW` with any continuous adapted `v`,
-  from a version of `∫ v dW`.
+* `exists_absorbed_of_version`: existence for `dF = v F ^ β dW` with `0 ≤ β ≤ 1` and any continuous
+  adapted `v`, from a version of `∫ v dW`.
+* `exp_solves_linear_of_version`: at `β = 1` the exponential solves the equation.
+* `ae_eq_exp_of_solves_linear`: at `β = 1` every nonnegative solution up to the first zero is the
+  exponential.
 * `stateOfFwd_drift`: the drift of the coordinate.
 * `fwdOfState_stateOfFwd`: the two coordinates are inverse to each other.
 
@@ -42,7 +54,8 @@ of `F = ((1 - β) X) ^ (1 / (1 - β))`. The SABR and CEV models are of this form
 
 ## Tags
 
-absorption, strong solution, Lamperti transform, singular drift, MSC 60H10
+absorption, strong solution, Lamperti transform, singular drift, linear stochastic differential
+equation, MSC 60H10
 -/
 
 @[expose] public section
@@ -53,9 +66,10 @@ namespace MathFinLib.PowerDiffusion
 open MeasureTheory ProbabilityTheory Filter Topology
 open MathFinLib.AbsorbedPath MathFinLib.Volterra
 open MathFinLib.FilteredIto MathFinLib.FilteredIto.LocalIto
-open MathFinLib.AdaptedDrift (driftPath stronglyAdapted_driftPath_of_continuous)
+open MathFinLib.AdaptedDrift (driftPath driftPath_zero stronglyAdapted_driftPath_of_continuous
+  continuous_driftPath_of_integrableOn)
 open MathFinLib.ItoIntegralL2 (timeMeasure)
-open MathFinLib.ItoLocalMartingale (nullsAlg)
+open MathFinLib.ItoLocalMartingale (nullsAlg nullAugmentation)
 open scoped NNReal ENNReal
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
@@ -167,16 +181,165 @@ private lemma contDiffAt_fwdOfState (hβ1 : β < 1) {x : ℝ} (hx : 0 < x) :
     ContDiffAt ℝ 2 (fwdOfState β) x :=
   (contDiffAt_const.mul contDiffAt_id).rpow_const_of_ne (mul_pos (sub_pos.2 hβ1) hx).ne'
 
+/-! ### The linear equation `dF = v F dW` -/
+
+private lemma hasItoDifferential_exponent {W v L : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownian W ℱ μ)
+    (hv : StronglyAdapted ℱ v) (hvc : ∀ ω, Continuous fun t ↦ v t ω)
+    (hL : ∀ᵐ ω ∂μ, ∀ t ≤ T, L t ω
+      = localItoMod hW (PathwiseSquareIntegrable.ofContinuous (T := T) hv hvc) t ω
+        - 1 / 2 * driftPath (fun s ω ↦ v s ω ^ 2) t ω) :
+    HasItoDifferential (IsBrownianFamily.singleton hW) T L
+      (fun s ω ↦ 0 - 1 / 2 * ∑ _j : Unit, v s ω ^ 2) fun _ ↦ v := by
+  have ha : StronglyAdapted ℱ fun s ω ↦ (0 : ℝ) - 1 / 2 * ∑ _j : Unit, v s ω ^ 2 := fun t ↦ by
+    simp only [Fintype.sum_unique]
+    exact stronglyMeasurable_const.sub (((hv t).pow 2).const_mul _)
+  have hac (ω : Ω) : Continuous fun s ↦ (0 : ℝ) - 1 / 2 * ∑ _j : Unit, v s ω ^ 2 := by
+    have := hvc ω
+    fun_prop
+  refine .of_eq (x := fun _ ↦ 0) (σ' := fun _ ↦ v) measurable_const
+    (.of_continuousOn (StronglyAdapted.isStronglyPredictable_of_leftContinuous ha
+      fun ω _ ↦ (hac ω).continuousWithinAt) fun ω ↦ (hac ω).continuousOn)
+    (fun _ ↦ .ofContinuous hv hvc) (fun _ ↦ ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl) ?_
+  filter_upwards [hL] with ω h t ht
+  simp only [h t ht, driftPath, Fintype.sum_unique, zero_sub, integral_neg, integral_const_mul]
+  ring
+
+/-- **The linear equation `dF = v F dW`, from a version of its noise.** Let `v` be adapted with
+continuous paths and let `∫ v dW` have an adapted version `M` that is continuous on every path. Then
+`F_t = f₀ exp(M_t - M_0 - ½ ∫₀ᵗ v² ds)` is adapted and continuous, and solves
+`F_t = f₀ + ∫₀ᵗ v_s F_s dW_s` almost surely at all times `t ≤ T`. The filtration need not contain
+the null sets. -/
+theorem exp_solves_linear_of_version {W v F : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownian W ℱ μ)
+    (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hv : StronglyAdapted ℱ v)
+    (hvc : ∀ ω, Continuous fun t ↦ v t ω) (f₀ : ℝ) (T : ℝ≥0)
+    (hM : StronglyAdapted ℱ M) (hMc : ∀ ω, Continuous fun t ↦ M t ω)
+    (hMI : ∀ᵐ ω ∂μ, ∀ t ≤ T, M t ω
+      = localItoMod hW (PathwiseSquareIntegrable.ofContinuous (T := T) hv hvc) t ω)
+    (hF : ∀ t ω, F t ω
+      = f₀ * Real.exp (M t ω - M 0 ω - 1 / 2 * driftPath (fun s ω ↦ v s ω ^ 2) t ω)) :
+    StronglyAdapted ℱ F ∧ (∀ ω, Continuous fun t ↦ F t ω) ∧
+      ∃ hS : PathwiseSquareIntegrable ℱ T fun t ω ↦ v t ω * F t ω,
+        ∀ᵐ ω ∂μ, ∀ t ≤ T, F t ω = f₀ + localItoMod hW hS t ω := by
+  have hv2 : StronglyAdapted ℱ fun t ω ↦ v t ω ^ 2 := fun t ↦ (hv t).pow 2
+  have hv2c (ω : Ω) : Continuous fun t ↦ v t ω ^ 2 := (hvc ω).pow 2
+  have hA := stronglyAdapted_driftPath_of_continuous hv2 hv2c
+  have hAc (ω : Ω) : Continuous fun t ↦ driftPath (fun s ω ↦ v s ω ^ 2) t ω :=
+    continuous_driftPath_of_integrableOn (b := fun s ω ↦ v s ω ^ 2) (ω := ω) fun t ↦
+      ((hv2c ω).continuousOn.integrableOn_compact isCompact_Icc).mono_set Set.Ioc_subset_Icc_self
+  have hFad : StronglyAdapted ℱ F := fun t ↦ by
+    rw [show F t = _ from funext (hF t)]
+    exact (Real.continuous_exp.comp_stronglyMeasurable
+      (((hM t).sub ((hM 0).mono (ℱ.mono zero_le))).sub ((hA t).const_mul _))).const_mul _
+  have hFc (ω : Ω) : Continuous fun t ↦ F t ω := by
+    simp only [hF]
+    exact continuous_const.mul (Real.continuous_exp.comp
+      (((hMc ω).sub continuous_const).sub (continuous_const.mul (hAc ω))))
+  have hS : PathwiseSquareIntegrable ℱ T fun t ω ↦ v t ω * F t ω :=
+    .ofContinuous (fun t ↦ (hv t).mul (hFad t)) fun ω ↦ (hvc ω).mul (hFc ω)
+  refine ⟨hFad, hFc, hS, ?_⟩
+  -- the equation on the filtration with the null sets added, then back
+  have hB := IsBrownianFamily.singleton hW
+  have hBc : ∀ (_ : Unit) ω, Continuous fun t ↦ W t ω := fun _ ↦ hWc
+  have hle (t : ℝ≥0) : ℱ t ≤ nullAugmentation ℱ μ t := le_sup_left
+  have h0 := localItoMod_zero_ae hW hWc (PathwiseSquareIntegrable.ofContinuous (T := T) hv hvc)
+  have hL := hasItoDifferential_exponent (T := T)
+    (L := fun t ω ↦ M t ω - M 0 ω - 1 / 2 * driftPath (fun s ω ↦ v s ω ^ 2) t ω) hW hv hvc (by
+      filter_upwards [hMI, h0] with ω h1 h2 t ht
+      have h3 : M 0 ω = 0 := (h1 0 zero_le).trans h2
+      simp only [h1 t ht, h3, sub_zero])
+  have hE := (hL.nullAugmentation hBc).mul_exp (a := fun _ _ ↦ 0) (ξ := fun _ ↦ f₀) hBc
+    le_sup_right measurable_const
+  filter_upwards [hE.ae_forall_eq hBc (τ := fun _ s ω ↦ v s ω * F s ω)
+      (fun _ ↦ hS.mono_filtration hle)
+      (fun _ ↦ ae_of_all _ fun ω ↦ ae_of_all _ fun s ↦ by simp only [hF]),
+    localItoMod_eq_of_le_filtration hle hW (hB.nullAugmentation.filtered ()) hWc hS
+      (hS.mono_filtration hle)] with ω h1 h2 t ht
+  have h3 := h1 t ht
+  simp only [Fintype.sum_unique, h2 t ht] at h3
+  rw [hF t ω, h3]
+  simp [driftPath]
+
+/-- **The linear equation `dF = v F dW` has one nonnegative solution up to the first zero.** Let `F`
+be adapted, continuous and nonnegative, start at `f₀ > 0`, and solve
+`F_t = f₀ + ∫₀ᵗ v_s F_s dW_s` up to its first zero. Then
+`F_t = f₀ exp(∫₀ᵗ v dW - ½ ∫₀ᵗ v² ds)` almost surely at all times `t ≤ T`, so it has no zero.
+No moment of `F` is assumed. -/
+theorem ae_eq_exp_of_solves_linear {W v F : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownian W ℱ μ)
+    (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hv : StronglyAdapted ℱ v)
+    (hvc : ∀ ω, Continuous fun t ↦ v t ω) (hF : StronglyAdapted ℱ F)
+    (hFc : ∀ ω, Continuous fun t ↦ F t ω) (hFnn : ∀ t ω, 0 ≤ F t ω) (hF0 : ∀ ω, F 0 ω = f₀)
+    (hf₀ : 0 < f₀) (hS : PathwiseSquareIntegrable ℱ T fun t ω ↦ v t ω * F t ω)
+    (heq : ∀ᵐ ω ∂μ, ∀ t ≤ T, (∀ s < t, 0 < F s ω) → F t ω = f₀ + localItoMod hW hS t ω) :
+    ∀ᵐ ω ∂μ, ∀ t ≤ T, F t ω = f₀ * Real.exp
+      (localItoMod hW (PathwiseSquareIntegrable.ofContinuous (T := T) hv hvc) t ω
+        - 1 / 2 * driftPath (fun s ω ↦ v s ω ^ 2) t ω) := by
+  have hB := IsBrownianFamily.singleton hW
+  have hBc : ∀ (_ : Unit) ω, Continuous fun t ↦ W t ω := fun _ ↦ hWc
+  have hvS := PathwiseSquareIntegrable.ofContinuous (T := T) hv hvc
+  set τ : Ω → ℝ≥0 := exitCap T F (Set.Ioi 0)
+  have hτ : IsStop ℱ τ := isStop_exitCap isOpen_Ioi hF hFc
+  have hτle (ω : Ω) : τ ω ≤ T := exitCap_le F (Set.Ioi 0) ω
+  have hFτ0 (ω : Ω) (hlt : τ ω < T) : F (τ ω) ω = 0 := by
+    rcases exitCap_cases (T := T) (V := Set.Ioi (0 : ℝ)) isOpen_Ioi (hFc ω) with hc | hc
+    · exact absurd hc.1 hlt.ne
+    · exact le_antisymm (not_lt.1 hc) (hFnn _ ω)
+  have hψ := hS.stopFactor_mul hτ
+  have hstop : ∀ᵐ ω ∂μ, ∀ t ≤ T, F (min t (τ ω)) ω = f₀ + localItoMod hW hψ t ω := by
+    filter_upwards [heq, localItoMod_stop hW hWc hS hψ hτ
+      (ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl)] with ω h1 h2 t ht
+    rw [h2 t ht]
+    exact h1 _ ((min_le_right _ _).trans (hτle ω)) fun s hs ↦
+      mem_of_lt_exitCap (hs.trans_le (min_le_right _ _))
+  -- after its first zero the integrand of the stopped process is zero
+  have hX : HasItoDifferential hB T (fun t ω ↦ F (min t (τ ω)) ω)
+      (fun s ω ↦ 0 * F (min s (τ ω)) ω) fun _ s ω ↦ v s ω * F (min s (τ ω)) ω := by
+    have h1 : HasItoDifferential hB T (fun t ω ↦ F (min t (τ ω)) ω) (fun _ _ ↦ 0)
+        fun _ s ω ↦ stopFactor τ (s, ω) * (v s ω * F s ω) := by
+      refine .of_eq (x := fun _ ↦ f₀) (σ' := fun _ s ω ↦ stopFactor τ (s, ω) * (v s ω * F s ω))
+        measurable_const (PredictableMemLp.const 0) (fun _ ↦ hψ)
+        (fun _ ↦ ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl) ?_
+      filter_upwards [hstop] with ω h2 t ht
+      simp [driftPath, h2 t ht]
+    refine h1.congr (ae_of_all _ fun _ _ _ ↦ rfl)
+      (ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ (zero_mul _).symm)
+      fun _ ↦ ae_of_all _ fun ω ↦ (ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦ ?_
+    simp only [stopFactor_apply]
+    rcases le_or_gt s (τ ω) with h2 | h2
+    · rw [if_pos h2, one_mul, min_eq_left h2]
+    · rw [if_neg (not_le.2 h2), zero_mul, min_eq_right h2.le, hFτ0 ω (h2.trans_le hs.2),
+        mul_zero]
+  have hL := hasItoDifferential_exponent (T := T)
+    (L := fun t ω ↦ localItoMod hW hvS t ω - 1 / 2 * driftPath (fun s ω ↦ v s ω ^ 2) t ω) hW hv hvc
+    (ae_of_all _ fun _ _ _ ↦ rfl)
+  filter_upwards [HasItoDifferential.ae_forall_eq_mul_exp (a := fun _ _ ↦ 0) (σ := fun _ ↦ v)
+    hBc hX hL, localItoMod_zero_ae hW hWc hvS] with ω h1 h2 t ht
+  have h2' : localItoMod hW hvS 0 ω = 0 := h2
+  have hsol (u : ℝ≥0) (hu : u ≤ T) : F (min u (τ ω)) ω = f₀ * Real.exp
+      (localItoMod hW hvS u ω - 1 / 2 * driftPath (fun s ω ↦ v s ω ^ 2) u ω) := by
+    have h3 := h1 u hu
+    simp only [min_eq_left (zero_le (a := τ ω)), hF0, h2', driftPath_zero, mul_zero,
+      sub_zero] at h3
+    exact h3
+  -- the exponential has no zero, so the exit time is the horizon
+  have hτT : τ ω = T := by
+    refine (hτle ω).eq_or_lt.resolve_right fun hc ↦ ?_
+    have h3 := hsol T le_rfl
+    rw [min_eq_right (hτle ω), hFτ0 ω hc] at h3
+    exact (mul_pos hf₀ (Real.exp_pos _)).ne h3
+  have h3 := hsol t ht
+  rwa [hτT, min_eq_left ht] at h3
+
 /-! ### Existence -/
 
 /-- **Existence of an absorbed power diffusion, from a version of its noise.** Let `v` be adapted
 with continuous paths and let `∫ v dW` have an adapted version `M` that is continuous on every path.
 Then some continuous adapted `F ≥ 0` starts at `f₀`, stays at zero once it is there, and before that
 solves `F_t = f₀ + ∫₀ᵗ v_s F_s ^ β dW_s`. For the SABR model `v` is the volatility
-(`SABR.exists_isAbsorbedSABR_of_version`); a deterministic `v` gives the CEV model. -/
+(`SABR.exists_isAbsorbedSABR_of_version`); a deterministic `v` gives the CEV model. At `β = 1`
+this is the exponential (`exp_solves_linear_of_version`). -/
 theorem exists_absorbed_of_version {W v : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownian W ℱ μ)
     (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hv : StronglyAdapted ℱ v)
-    (hvc : ∀ ω, Continuous fun t ↦ v t ω) (hβ : 0 ≤ β) (hβ1 : β < 1) (hf₀ : 0 < f₀) (T : ℝ≥0)
+    (hvc : ∀ ω, Continuous fun t ↦ v t ω) (hβ : 0 ≤ β) (hβ1 : β ≤ 1) (hf₀ : 0 < f₀) (T : ℝ≥0)
     (hM : StronglyAdapted ℱ M) (hMc : ∀ ω, Continuous fun t ↦ M t ω)
     (hMI : ∀ᵐ ω ∂μ, ∀ t ≤ T, M t ω
       = localItoMod hW (PathwiseSquareIntegrable.ofContinuous (T := T) hv hvc) t ω) :
@@ -184,6 +347,20 @@ theorem exists_absorbed_of_version {W v : ℝ≥0 → Ω → ℝ} (hW : IsFilter
       (∀ t ω, 0 ≤ F t ω) ∧ (∀ ω, F 0 ω = f₀) ∧ (∀ ω s t, s ≤ t → F s ω = 0 → F t ω = 0) ∧
       ∃ hS : PathwiseSquareIntegrable ℱ T fun t ω ↦ v t ω * F t ω ^ β,
         ∀ᵐ ω ∂μ, ∀ t ≤ T, (∀ s < t, 0 < F s ω) → F t ω = f₀ + localItoMod hW hS t ω := by
+  rcases hβ1.eq_or_lt with rfl | hβ1
+  · let F : ℝ≥0 → Ω → ℝ := fun t ω ↦
+      f₀ * Real.exp (M t ω - M 0 ω - 1 / 2 * driftPath (fun s ω ↦ v s ω ^ 2) t ω)
+    obtain ⟨hF, hFc, hS, heq⟩ := exp_solves_linear_of_version (F := F) hW hWc hv hvc f₀ T hM hMc
+      hMI fun _ _ ↦ rfl
+    have hpos (t : ℝ≥0) (ω : Ω) : 0 < F t ω := mul_pos hf₀ (Real.exp_pos _)
+    have hS' : PathwiseSquareIntegrable ℱ T fun t ω ↦ v t ω * F t ω ^ (1 : ℝ) := by
+      simpa only [Real.rpow_one] using hS
+    refine ⟨F, hF, hFc, fun t ω ↦ (hpos t ω).le, fun ω ↦ by simp [F, driftPath],
+      fun ω s t _ hs ↦ absurd hs (hpos s ω).ne', hS', ?_⟩
+    filter_upwards [heq, localItoMod_congr hW hWc hS hS'
+      (ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ by simp only [Real.rpow_one])] with ω h1 h2 t ht _
+    rw [h2 t ht]
+    exact h1 t ht
   have hβ' : 0 < 1 - β := sub_pos.2 hβ1
   -- the data of the pathwise equation
   set x₀ : ℝ := stateOfFwd β f₀ with hx₀

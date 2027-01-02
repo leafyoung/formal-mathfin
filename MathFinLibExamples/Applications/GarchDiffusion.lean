@@ -182,8 +182,8 @@ theorem mean_variance {hB : IsBrownianFamily (fun _ : Unit ↦ B) ℱ μ}
 /-- The canonical Brownian motion, with the null sets added to its filtration, carries a solution,
 so the statements are not vacuous. -/
 theorem exists_solution_canonical :
-    ∃ v, Solves (isBrownianFamily_natFiltration isBrownianReal_brownian.toIsPreBrownianReal
-      measurable_brownian).nullAugmentation v ∧
+    ∃ v, Solves (isBrownianFamily_natFiltration
+      isMeasurablePathPreBrownian_brownian).nullAugmentation v ∧
         ∫ ω, v 1 ω ∂gaussianLimit = 0.04 + 0.05 * Real.exp (-2) :=
   have ⟨v, hv, _⟩ := exists_unique_solution _ continuous_brownian le_sup_right
   ⟨v, hv, mean_variance continuous_brownian hv⟩

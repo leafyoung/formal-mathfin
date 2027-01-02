@@ -31,7 +31,9 @@ This reduces integration of the envelope to integration of stopped rewards.
 
 * `IsEssSup.exists_tendsto_seq`: approximate a directed essential supremum by a sequence.
 * `exists_cadlag_common_majorant`: regularize a bounded common supermartingale above a reward.
-* `exists_bounded_exercise_majorant`: construct the envelope of conditional exercise values.
+* `exists_bounded_exercise_majorant`: construct the envelope of conditional exercise values,
+  when these values are directed upwards and the family of equivalent laws can be pasted after a
+  date.
 
 ## References
 

@@ -114,7 +114,7 @@ theorem price_defaultableZCB_add_price_europeanCall {Ω : Type*} [mΩ : Measurab
   exact hparity
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ} {μ : Measure Ω}
-  [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+  [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
 
 include hW in
 /-- **The defaultable bond of Merton's firm** is worth `V₀` less the equity: under the Girsanov
@@ -125,18 +125,18 @@ price. It is the balance-sheet identity (`price_defaultableZCB_add_price_europea
 pricing measure `Q`, with the equity priced by `price_europeanCall_constGirsanovMeasure`. -/
 theorem price_defaultableZCB_constGirsanovMeasure {V₀ F m r σ : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
     (hV₀ : 0 < V₀) (hF : 0 < F) (hσ : 0 < σ) (hT : 0 < (T : ℝ)) :
-    (market μ hWmeas V₀ m r σ).price (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+    (market μ hW.measurable V₀ m r σ).price (constGirsanovMeasure hW ((m - r) / σ) H)
         (defaultableZCB F T)
       = V₀ - (V₀ * Phi (bsd1 V₀ F r σ T) - F * Real.exp (-r * T) * Phi (bsd2 V₀ F r σ T)) := by
-  have hQp := constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
-  have hQ := isPricingMeasure_constGirsanovMeasure hW hWmeas (S_0 := V₀) (m := m) (r := r)
+  have hQp := constGirsanovMeasure_isProbabilityMeasure hW ((m - r) / σ) H
+  have hQ := isPricingMeasure_constGirsanovMeasure hW (S_0 := V₀) (m := m) (r := r)
     hσ.ne' hTH
-  have hcall := price_europeanCall_constGirsanovMeasure hW hWmeas (m := m) (r := r) (K := F)
+  have hcall := price_europeanCall_constGirsanovMeasure hW (m := m) (r := r) (K := F)
     hTH hV₀ hF hσ hT
-  have h0 : ∀ᵐ ω ∂(constGirsanovMeasure hW hWmeas ((m - r) / σ) H),
-      (market μ hWmeas V₀ m r σ).asset () 0 ω = V₀ :=
-    ae_asset_zero_eq hW hWmeas (withDensity_absolutelyContinuous _ _)
-  have hsum := price_defaultableZCB_add_price_europeanCall (market μ hWmeas V₀ m r σ) hQ
+  have h0 : ∀ᵐ ω ∂(constGirsanovMeasure hW ((m - r) / σ) H),
+      (market μ hW.measurable V₀ m r σ).asset () 0 ω = V₀ :=
+    ae_asset_zero_eq hW (withDensity_absolutelyContinuous _ _)
+  have hsum := price_defaultableZCB_add_price_europeanCall (market μ hW.measurable V₀ m r σ) hQ
     (n₀ := 1) (fun ω ↦ by simp [market]) (F := F)
     (fun ω ↦ (mul_pos hV₀ (Real.exp_pos _)).le) hF.le
   rw [integral_congr_ae h0, integral_const, probReal_univ, one_smul, hcall] at hsum
@@ -149,28 +149,28 @@ market price of risk at the horizon `H ≥ T` is `kmvPD`, the Merton–KMV defau
 maturity `T`, not a first passage. -/
 theorem real_default_constGirsanovMeasure {V₀ F m r σ : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
     (hV₀ : 0 < V₀) (hF : 0 < F) (hσ : 0 < σ) (hT : 0 < (T : ℝ)) :
-    (constGirsanovMeasure hW hWmeas ((m - r) / σ) H).real
-        {ω | (market μ hWmeas V₀ m r σ).asset () T ω ≤ F}
+    (constGirsanovMeasure hW ((m - r) / σ) H).real
+        {ω | (market μ hW.measurable V₀ m r σ).asset () T ω ≤ F}
       = kmvPD V₀ F r σ T := by
-  have hQp := constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
-  have hB := isPreBrownianReal_girsanovDriver hW hWmeas ((m - r) / σ) H
+  have hQp := constGirsanovMeasure_isProbabilityMeasure hW ((m - r) / σ) H
+  have hB := isMeasurablePathPreBrownian_girsanovDriver hW ((m - r) / σ) H
   have hkmv := kmvPD_eq_one_sub_survival_probability_via_brownian
-    (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
-    (girsanovDriver W ((m - r) / σ) H) hB hV₀ hF hσ hT (r := r)
+    (constGirsanovMeasure hW ((m - r) / σ) H)
+    (girsanovDriver W ((m - r) / σ) H) hB.toIsPreBrownianReal hV₀ hF hσ hT (r := r)
   simp only [Real.toNNReal_coe] at hkmv
-  have hae : ∀ᵐ ω ∂(constGirsanovMeasure hW hWmeas ((m - r) / σ) H),
-      (market μ hWmeas V₀ m r σ).asset () T ω
+  have hae : ∀ᵐ ω ∂(constGirsanovMeasure hW ((m - r) / σ) H),
+      (market μ hW.measurable V₀ m r σ).asset () T ω
         = bsTerminal V₀ r σ T (girsanovDriver W ((m - r) / σ) H T ω / Real.sqrt T) :=
     ae_of_all _ fun ω ↦ (pathAssets_eq_girsanovDriver (W := W) (m := m) hσ.ne' hTH ω).trans
       (pathAssets_eq_bsTerminal _ hT V₀ r σ ω)
-  have hA : MeasurableSet {ω | (market μ hWmeas V₀ m r σ).asset () T ω ≤ F} :=
-    measurableSet_le ((market μ hWmeas V₀ m r σ).measurable_asset () T) measurable_const
-  have hcompl : {ω | (market μ hWmeas V₀ m r σ).asset () T ω ≤ F}ᶜ
-      =ᵐ[constGirsanovMeasure hW hWmeas ((m - r) / σ) H]
+  have hA : MeasurableSet {ω | (market μ hW.measurable V₀ m r σ).asset () T ω ≤ F} :=
+    measurableSet_le ((market μ hW.measurable V₀ m r σ).measurable_asset () T) measurable_const
+  have hcompl : {ω | (market μ hW.measurable V₀ m r σ).asset () T ω ≤ F}ᶜ
+      =ᵐ[constGirsanovMeasure hW ((m - r) / σ) H]
       {ω | bsTerminal V₀ r σ T
         (girsanovDriver W ((m - r) / σ) H T ω / Real.sqrt T) > F} :=
     Filter.eventuallyEqSet_iff.2 (hae.mono fun ω h ↦ by simp [h])
-  have := probReal_compl_eq_one_sub (μ := constGirsanovMeasure hW hWmeas ((m - r) / σ) H) hA
+  have := probReal_compl_eq_one_sub (μ := constGirsanovMeasure hW ((m - r) / σ) H) hA
   rw [measureReal_congr hcompl] at this
   simp only [measureReal_def] at this
   rw [hkmv, measureReal_def]
@@ -193,21 +193,21 @@ Default is the event at the maturity `T`, not a first passage. The four conjunct
 `price_defaultableZCB_constGirsanovMeasure` and `real_default_constGirsanovMeasure`. -/
 theorem merton_market {V₀ F m r σ : ℝ} {T H : ℝ≥0} (hTH : T ≤ H) (hV₀ : 0 < V₀) (hF : 0 < F)
     (hσ : 0 < σ) (hT : 0 < (T : ℝ)) :
-    (market μ hWmeas V₀ m r σ).IsPricingMeasure T
-        (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) ∧
-      (market μ hWmeas V₀ m r σ).price (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+    (market μ hW.measurable V₀ m r σ).IsPricingMeasure T
+        (constGirsanovMeasure hW ((m - r) / σ) H) ∧
+      (market μ hW.measurable V₀ m r σ).price (constGirsanovMeasure hW ((m - r) / σ) H)
           (europeanCall F T)
         = V₀ * Phi (bsd1 V₀ F r σ T) - F * Real.exp (-r * T) * Phi (bsd2 V₀ F r σ T) ∧
-      (market μ hWmeas V₀ m r σ).price (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+      (market μ hW.measurable V₀ m r σ).price (constGirsanovMeasure hW ((m - r) / σ) H)
           (defaultableZCB F T)
         = V₀ - (V₀ * Phi (bsd1 V₀ F r σ T) - F * Real.exp (-r * T) * Phi (bsd2 V₀ F r σ T)) ∧
-      (constGirsanovMeasure hW hWmeas ((m - r) / σ) H).real
-          {ω | (market μ hWmeas V₀ m r σ).asset () T ω ≤ F}
+      (constGirsanovMeasure hW ((m - r) / σ) H).real
+          {ω | (market μ hW.measurable V₀ m r σ).asset () T ω ≤ F}
         = kmvPD V₀ F r σ T :=
-  ⟨isPricingMeasure_constGirsanovMeasure hW hWmeas (S_0 := V₀) (m := m) (r := r) hσ.ne' hTH,
-    price_europeanCall_constGirsanovMeasure hW hWmeas (m := m) (r := r) (K := F) hTH hV₀ hF hσ hT,
-    price_defaultableZCB_constGirsanovMeasure hW hWmeas hTH hV₀ hF hσ hT,
-    real_default_constGirsanovMeasure hW hWmeas hTH hV₀ hF hσ hT⟩
+  ⟨isPricingMeasure_constGirsanovMeasure hW (S_0 := V₀) (m := m) (r := r) hσ.ne' hTH,
+    price_europeanCall_constGirsanovMeasure hW (m := m) (r := r) (K := F) hTH hV₀ hF hσ hT,
+    price_defaultableZCB_constGirsanovMeasure hW hTH hV₀ hF hσ hT,
+    real_default_constGirsanovMeasure hW hTH hV₀ hF hσ hT⟩
 
 end Merton
 

@@ -22,13 +22,13 @@ probability of a life aged `x` is the exponential of the integrated force,
 `tpₓ = exp(−∫ₓ^{x+t} μ)` (`survive_eq_exp_neg_integral_force`).
 
 The hypotheses are the classical regularity ones, and they say what a force of mortality needs:
-`S_X` continuous on `[0, t]` (no atom of the lifetime in `[0, t]`), differentiable inside,
-positive at `t`, with an integrable force. The direction from the force to the lifetime is
-`forceOfMortality_eq_of_survivalFunction_eq`: a lifetime whose survival function is
-`survivalFromIntensity μ` has the force `μ`. The Gompertz law is the instance
-`survive_gompertz`, `forceOfMortality_gompertz`. The probabilistic instance
-`forceOfMortality_eq_hazard` of `Insurance/SurvivalUnification.lean` shows that the hypotheses
-are met by a lifetime with a hazard rate, for example the Cox default time.
+`S_X` continuous on `[0, t]` (no atom of the lifetime in `[0, t]`), differentiable inside, positive
+at `t`, with an integrable force. The direction from the force to the lifetime is
+`forceOfMortality_eq_of_survivalFunction_eq`: for a continuous `μ`, a lifetime whose survival
+function is `survivalFromIntensity μ` has the force `μ` at every age `u > 0`. The Gompertz law is
+the instance `survive_gompertz`, `forceOfMortality_gompertz`. The probabilistic instance
+`forceOfMortality_eq_hazard` of `Insurance/SurvivalUnification.lean` shows that the hypotheses are
+met by a lifetime with a hazard rate, for example the Cox default time.
 
 The statements follow the identities `ccdfTx_ccdfX` and the force-of-mortality calculus of the AFP
 entry *Actuarial Mathematics* of Yosuke Ito (theory `Survival_Model`); the proofs are written
@@ -43,8 +43,8 @@ here from the mathematics.
 * `survivalFunction_eq_survivalFromIntensity_forceOfMortality`:
   `S_X(t) = survivalFromIntensity μ t`, the survival function rebuilt from its force.
 * `survive_eq_exp_neg_integral_force`: `tpₓ = exp(−∫ₓ^{x+t} μ)`.
-* `forceOfMortality_eq_of_survivalFunction_eq`: a lifetime whose survival function is
-  `survivalFromIntensity μ` has the force `μ`.
+* `forceOfMortality_eq_of_survivalFunction_eq`: for a continuous `μ`, a lifetime whose
+  survival function is `survivalFromIntensity μ` has the force `μ` at every age `u > 0`.
 * `survive_gompertz`, `forceOfMortality_gompertz`: the Gompertz instance.
 
 ## References

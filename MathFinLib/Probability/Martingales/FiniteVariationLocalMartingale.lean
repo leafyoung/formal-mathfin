@@ -65,7 +65,8 @@ adaptedly, and the statement is not claimed.
   times**.
 * `ae_forall_eq_zero_of_isLocalMartingale_of_ae_locallyBoundedVariation`: the same with finite
   variation almost surely, for a `P`-complete filtration.
-* `ae_forall_eq_of_decomposition`: **uniqueness of the decomposition**. If
+* `ae_forall_eq_of_decomposition`: **uniqueness of the decomposition**. On a `P`-complete
+  filtration, if
   `A + M = A' + M'` almost surely at all times, with `A, A'` almost surely of locally bounded
   variation and `M, M'` adapted continuous local martingales starting at `0`, then `M = M'`
   and `A = A'` up to indistinguishability.

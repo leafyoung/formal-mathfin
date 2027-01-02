@@ -148,7 +148,7 @@ theorem exists_itoIntegralCLM_eq_indicator_sub (hW : IsFilteredPreBrownian W ℱ
     refine AEStronglyMeasurable.congr (StronglyMeasurable.aestronglyMeasurable ?_) hF.symm
     exact stronglyMeasurable_const.indicator
       ((stronglyAdapted_natFiltration hm T).measurable hB)
-  obtain ⟨ψ, hψ, -⟩ := exists_itoIntegral_representation hpre hm h.continuous_mk T F hFm
+  obtain ⟨ψ, hψ, -⟩ := exists_itoIntegral_representation ⟨hpre, hm⟩ h.continuous_mk T F hFm
   obtain ⟨φ, hφ⟩ := itoIntegralCLM_natural_mem_range hW hm heq hW' T ψ
   have hint : ∫ x, F x ∂P = (gaussianReal 0 T).real B := by
     rw [integral_congr_ae hF, integral_indicator_const _ hset, smul_eq_mul, mul_one,
@@ -306,14 +306,13 @@ theorem exists_itoIntegralCLM_eq_comp_prodMk (hW : IsFilteredPreBrownian W ℱ P
           fun _ : Unit ↦ T).comp measurable_id (measurable_pi_apply ())
         exact (indep_of_indep_of_le_left h3
           fun s hs ↦ ⟨s, hs, rfl⟩).symm
-      have hfr := condExp_comp_prodMk_of_indep (P := P) (ℱ.le 0) hX hlaw.aemeasurable hind hg
+      have hfr := condExp_comp_prodMk_of_indep (P := P) (ℱ.le 0) hX hlaw hind hg
         ((hhΦ.integrable one_le_two).congr hgΦ)
       refine (condExp_congr_ae hgΦ).trans (hfr.trans ?_)
       have h0' : ∀ᵐ x ∂P.map X, ∫ z, g (x, z) ∂gaussianReal 0 T = 0 := by
         filter_upwards [h0, Measure.ae_ae_of_ae_prod hgh] with x hx hx'
         rwa [← integral_congr_ae hx']
-      filter_upwards [ae_of_ae_map hXm.aemeasurable h0'] with ω hω
-      rwa [hlaw.map_eq]
+      exact ae_of_ae_map hXm.aemeasurable h0'
     exact Lp.ext ((hE _).trans ((condExp_congr_ae hval).trans
       (hcond.trans (Lp.coeFn_zero ℝ 2 P).symm)))
   have hφ' : I φ = J (hh.toLp h) := by
@@ -358,7 +357,7 @@ theorem integral_eq (h : IsItoMartingaleBetween hW μ ν M₀ φ) (hμ : MemLp i
   have hinner : ⟪I φ, I one⟫_ℝ = ⟪φ, one⟫_ℝ :=
     (LinearIsometry.mk I.toLinearMap (itoIntegralCLM_norm hW 1)).inner_map_map φ one
   have h1 : ∫ p, φ p ∂trimMeasureT (μ := P) 1 ℱ = ∫ ω, I φ ω * W 1 ω ∂P := by
-    rw [L2.inner_def, L2.inner_def] at hinner
+    rw [inner_eq_integral_mul, inner_eq_integral_mul] at hinner
     refine (integral_congr_ae ?_).trans (hinner.symm.trans (integral_congr_ae ?_))
     · filter_upwards [FilteredIto.coeFn_oneKernel (μ := P) (ℱ := ℱ) 1] with p hp
       simp [one, hp]

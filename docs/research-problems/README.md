@@ -162,7 +162,7 @@ Edit `problems.json`, then run `python3 -m tools.verify.research_problems render
 
 <!-- BEGIN generated catalogue -->
 
-119 records: 75 open, 28 with a reported resolution, 16 solved.
+119 records: 74 open, 29 with a reported resolution, 16 solved.
 
 | Stable ID | Problem | Mathematics | Lean in this repository | Needs | Issue |
 |---|---|---|---|---|---|
@@ -174,7 +174,7 @@ Edit `problems.json`, then run `python3 -m tools.verify.research_problems render
 | MF-OP-006 | Convexity of the American-put exercise boundary for 0 <= q <= r | solved | proved | — | [#175](https://github.com/formal-applied-math/mathfinlib/issues/175) |
 | MF-OP-007 | Explicit semialgebraic certificate for the full SVI no-butterfly domain | solved | proved | — | [#174](https://github.com/formal-applied-math/mathfinlib/issues/174) |
 | MF-OP-008 | Uniqueness of the one-period Gaussian Kyle equilibrium | solved | proved | — | [#537](https://github.com/formal-applied-math/mathfinlib/issues/537) |
-| MF-OP-009 | Does the expected signature determine the law of the signature of Brownian motion stopped at a domain exit time? | resolution reported | blocked | `def:path-signature`, `def:brownian-signature` | [#545](https://github.com/formal-applied-math/mathfinlib/issues/545) |
+| MF-OP-009 | Does the expected signature determine the law of the signature of Brownian motion stopped at a domain exit time? | resolution reported | blocked | `def:brownian-signature` | [#545](https://github.com/formal-applied-math/mathfinlib/issues/545) |
 | MF-OP-010 | Robust American hedging duality for non-càdlàg payoffs under semimartingale-characteristic uncertainty | resolution reported | blocked | `def:nondominated-model` | [#546](https://github.com/formal-applied-math/mathfinlib/issues/546) |
 | MF-OP-011 | A mimicking Markov martingale for every peacock, Markov for the raw filtration | solved | proved | — | [#547](https://github.com/formal-applied-math/mathfinlib/issues/547) |
 | MF-OP-012 | Uniqueness for the Zakai equation of singular-control filtering when control jumps accumulate | solved | proved | — | [#548](https://github.com/formal-applied-math/mathfinlib/issues/548) |
@@ -194,7 +194,7 @@ Edit `problems.json`, then run `python3 -m tools.verify.research_problems render
 | MF-OP-026 | Lower bounds for adaptive strong approximation of SDEs with fractional Sobolev drift | open | blocked | `def:adaptive-brownian-approximation` | [#1365](https://github.com/formal-applied-math/mathfinlib/issues/1365) |
 | MF-OP-027 | Integrable solutions of backward equations whose generator is almost linear in z | open | statable | — | [#1366](https://github.com/formal-applied-math/mathfinlib/issues/1366) |
 | MF-OP-028 | Pathwise uniqueness for Filipović's discounted square-root model | resolution reported | statable | — | [#1369](https://github.com/formal-applied-math/mathfinlib/issues/1369) |
-| MF-OP-029 | Signature asymptotics recover the length of a tree-reduced path | resolution reported | blocked | `def:path-signature` | [#1371](https://github.com/formal-applied-math/mathfinlib/issues/1371) |
+| MF-OP-029 | Signature asymptotics recover the length of a tree-reduced path | resolution reported | blocked | `def:path-signature-bounded-variation` | [#1371](https://github.com/formal-applied-math/mathfinlib/issues/1371) |
 | MF-OP-030 | Uniqueness of the calibrated local-stochastic volatility model from a deterministic spot at large volatility ratios | open | blocked | `def:calibrated-lsv-solution` | [#1372](https://github.com/formal-applied-math/mathfinlib/issues/1372) |
 | MF-OP-031 | Uniqueness for the calibrated model with a two-valued volatility factor | resolution reported | blocked | `def:calibrated-lsv-solution` | [#1373](https://github.com/formal-applied-math/mathfinlib/issues/1373) |
 | MF-OP-032 | Moments of the rough Bergomi price under positive spot-volatility correlation | open | blocked | `def:rough-bergomi-model` | [#1374](https://github.com/formal-applied-math/mathfinlib/issues/1374) |
@@ -220,7 +220,7 @@ Edit `problems.json`, then run `python3 -m tools.verify.research_problems render
 | MF-OP-052 | Does delayed linear-feedback trading stay solvent up to the necessary gain threshold? | resolution reported | statable | — | [#1397](https://github.com/formal-applied-math/mathfinlib/issues/1397) |
 | MF-OP-053 | Exponential convergence of the Bass gradient flow in dimension two and higher | resolution reported | blocked | `def:bass-functional` | [#1396](https://github.com/formal-applied-math/mathfinlib/issues/1396) |
 | MF-OP-054 | Do projections decide convex order between a Gaussian and a mixture of three or more Gaussians? | resolution reported | statable | — | [#1398](https://github.com/formal-applied-math/mathfinlib/issues/1398) |
-| MF-OP-055 | Does the best two-date martingale coupling also dominate earlier averaging dates? | open | statable | — | [#1399](https://github.com/formal-applied-math/mathfinlib/issues/1399) |
+| MF-OP-055 | Does the best two-date martingale coupling also dominate earlier averaging dates? | resolution reported | stated (`sorry`) | — | [#1399](https://github.com/formal-applied-math/mathfinlib/issues/1399) |
 | MF-OP-056 | Integrable potentials for the martingale Schrödinger bridge without the separation assumption | open | blocked | `def:martingale-schrodinger-bridge` | [#1400](https://github.com/formal-applied-math/mathfinlib/issues/1400) |
 | MF-OP-057 | Is C-monotonicity sufficient for optimality when the weak transport cost is upper semicontinuous? | open | blocked | `def:weak-transport-c-monotone` | [#1402](https://github.com/formal-applied-math/mathfinlib/issues/1402) |
 | MF-OP-058 | Stability of minimal solutions of the drift-controlled supercooled Stefan problem | open | blocked | `def:drift-controlled-stefan-solution` | [#1401](https://github.com/formal-applied-math/mathfinlib/issues/1401) |

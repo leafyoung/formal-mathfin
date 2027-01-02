@@ -27,12 +27,11 @@ kernel satisfies the heat equation (`Probability/Gaussian/FeynmanKacHeatEquation
 
 ## The program (four steps)
 
-1. **Kernel-side heat equation** *(in `Probability/Gaussian/FeynmanKacHeatEquation.lean`)*:
-   for `g` locally integrable with sub-Gaussian growth and `τ > 0`,
-   `u(τ, x) := feynmanU g τ x` is smooth and `∂_τ u = ½ ∂_xx u`. The derivatives
-   fall on the smooth, fast-decaying *kernel* (`∂_τ K = ½ ∂_yy K`, already
-   proved), so `g` needs no regularity — the call payoff's kink and exponential
-   growth are irrelevant.
+1. **Kernel-side heat equation** *(in `Probability/Gaussian/FeynmanKacHeatEquation.lean`)*: for `g`
+   continuous with `|g z| ≤ eᶻ` and `τ > 0`, `u(τ, x) := feynmanU g τ x` is differentiable in `τ`,
+   twice in `x`, and `∂_τ u = ½ ∂_xx u`. The derivatives fall on the smooth, fast-decaying *kernel*
+   (`∂_τ K = ½ ∂_yy K`, already proved), so `g` need not be differentiable: the call payoff's kink
+   does not matter.
 2. **Feynman–Kac representation of the price** *(`bsCallFormula_eq_feynmanU`, below)*:
    `bsCallFormula K r σ S τ = feynmanU (fun ξ ↦ e^{−rτ}·(e^ξ − K)⁺) (σ²τ) (log S + (r − σ²/2)τ)`.
    This is the milestone that wires `feynmanU` into the pricing layer.

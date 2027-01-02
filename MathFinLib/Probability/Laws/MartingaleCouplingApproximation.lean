@@ -440,8 +440,8 @@ theorem ConvexOrder.of_tendsto_probabilityMeasure {μs νs : ℕ → Probability
     hμa hνa hπ
   exact hq.convexOrder hμ hν
 
-/-- Martingale couplings whose two marginals converge to the same law converge to its diagonal
-coupling. -/
+/-- Martingale couplings whose two marginals converge to the same law, together with their first
+absolute moments, converge to its diagonal coupling. -/
 lemma tendsto_integral_of_isMartingaleCoupling_self {αs βs : ℕ → ProbabilityMeasure ℝ}
     {μ : ProbabilityMeasure ℝ} {πs : ℕ → ProbabilityMeasure (ℝ × ℝ)}
     (hα : ∀ k, Integrable id (αs k : Measure ℝ)) (hβ : ∀ k, Integrable id (βs k : Measure ℝ))

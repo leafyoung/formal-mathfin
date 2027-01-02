@@ -62,26 +62,26 @@ private theorem usualPut_bounds (hK : 0 ≤ K) (hr : 0 ≤ r) {x : ℝ} (hx : 0 
 /-- At the American price a single stock holding covers exercise on the entire horizon. The
 stock integral at each date is the Brownian integral of the holding times the stock volatility
 (`mulLI`), and `X` is its continuous martingale version. -/
-theorem americanPut_stock_superhedge (hB : IsPreBrownianReal B P) (hm : ∀ t, Measurable (B t))
+theorem americanPut_stock_superhedge (hB : IsMeasurablePathPreBrownian B P)
     (hc : ∀ ω, Continuous (B · ω)) (hK : 0 < K) (hr : 0 ≤ r) (hσ : 0 < σ) (hS : 0 < S)
     (T : ℝ≥0) :
-    let F := natFiltration hm
-    let vol := stockVol hB hm hc T S σ
+    let F := natFiltration hB.measurable
+    let vol := stockVol hB hc T S σ
     ∃ (ψ : Lp ℝ 2 (bracketMeasure (μ := P) T vol)) (X : ℝ≥0 → Ω → ℝ),
-      (∀ t, X t =ᵐ[P] itoProcessCLM (hB.isFilteredPreBrownian hm) T t
+      (∀ t, X t =ᵐ[P] itoProcessCLM hB.isFilteredPreBrownian_natural T t
         (mulLI (trimMeasureT (μ := P) T F) (Lp.stronglyMeasurable vol).measurable ψ)) ∧
       (∀ ω, Continuous (X · ω)) ∧ (∀ ω, X 0 ω = 0) ∧ Martingale X (nullAugmentation F P) P ∧
       ∀ᵐ ω ∂P, ∀ t ≤ T, putRewardAt B K r 0 σ S t ω ≤
         americanPutValue P F B K r 0 σ S T + X t ω := by
-  let F := natFiltration hm
-  let vol := stockVol hB hm hc T S σ
+  let F := natFiltration hB.measurable
+  let vol := stockVol hB hc T S σ
   let spot := fun (t : ℝ≥0) ω ↦ gbmValue S (r-0) σ t (B t ω)
   let carry := fun (u : ℝ) ω ↦ Real.exp (-r*u) *
     exerciseCarry K r 0 σ (T-u.toNNReal) (gbmValue S (r-0) σ u (B u.toNNReal ω))
   let M := fun (t : ℝ≥0) ω ↦ Real.exp (-r*(min t T : ℝ≥0)) *
     brownianUsualAmericanPut K r 0 σ (spot (min t T) ω) (T-min t T) +
     ∫ u in (0 : ℝ)..(min t T : ℝ≥0), carry u ω
-  have hF := hB.isFilteredPreBrownian hm
+  have hF := hB.isFilteredPreBrownian_natural
   have hM : Martingale M F P :=
     martingale_discounted_americanPut_add_carry hF hc hK hr hσ hS T
   have hspot (t : ℝ≥0) (ω : Ω) : 0 < spot t ω := mul_pos hS (Real.exp_pos _)
@@ -113,10 +113,11 @@ theorem americanPut_stock_superhedge (hB : IsPreBrownianReal B P) (hm : ∀ t, M
     simp only [Real.norm_eq_abs, abs_of_nonneg (hci T ω), sub_zero,
       abs_of_nonneg T.coe_nonneg] at hlim
     linarith
-  obtain ⟨φ, hφ⟩ := martingale_representation hB hm hc T M hM hterm
+  obtain ⟨φ, hφ⟩ := martingale_representation hB hc T M hM hterm
   obtain ⟨ψ, hψ⟩ : ∃ ψ : Lp ℝ 2 (bracketMeasure (μ := P) T vol),
       mulLI (trimMeasureT (μ := P) T F) (Lp.stronglyMeasurable vol).measurable ψ = φ :=
-    exists_mulLI_eq (Lp.stronglyMeasurable vol).measurable (stockVol_ne_zero hB hm hc T hS hσ.ne') φ
+    exists_mulLI_eq (Lp.stronglyMeasurable vol).measurable
+      (stockVol_ne_zero hB hc T hS hσ.ne') φ
   obtain ⟨X, hX, hXc, hX0, hXm⟩ := exists_continuous_martingale_itoProcessCLM hF hc T φ
   refine ⟨ψ, X, fun t ↦ ?_, hXc, hX0, hXm, ?_⟩
   · change X t =ᵐ[P] itoProcessCLM hF T t (mulLI (trimMeasureT (μ := P) T F)
@@ -144,27 +145,27 @@ theorem americanPut_stock_superhedge (hB : IsPreBrownianReal B P) (hm : ∀ t, M
   exact hpay.trans (le_add_of_nonneg_right (hci t ω))
 
 /-- Initial capitals of stock holdings with continuous, square-integrable gains covering the put. -/
-noncomputable def stockHedgeCapitals (hB : IsPreBrownianReal B P) (hm : ∀ t, Measurable (B t))
+noncomputable def stockHedgeCapitals (hB : IsMeasurablePathPreBrownian B P)
     (hc : ∀ ω, Continuous (B · ω)) (K r σ S : ℝ) (T : ℝ≥0) : Set ℝ :=
-    let F := natFiltration hm
-    let vol := stockVol hB hm hc T S σ
+    let F := natFiltration hB.measurable
+    let vol := stockVol hB hc T S σ
     {x : ℝ | ∃ (ψ : Lp ℝ 2 (bracketMeasure (μ := P) T vol)) (X : ℝ≥0 → Ω → ℝ),
-      (∀ t, X t =ᵐ[P] itoProcessCLM (hB.isFilteredPreBrownian hm) T t
+      (∀ t, X t =ᵐ[P] itoProcessCLM hB.isFilteredPreBrownian_natural T t
         (mulLI (trimMeasureT (μ := P) T F) (Lp.stronglyMeasurable vol).measurable ψ)) ∧
       (∀ ω, Continuous (X · ω)) ∧ (∀ ω, X 0 ω = 0) ∧ Martingale X (nullAugmentation F P) P ∧
       ∀ᵐ ω ∂P, ∀ t ≤ T, putRewardAt B K r 0 σ S t ω ≤ x + X t ω}
 
 /-- The stopping value is the minimum initial capital over bracket-square-integrable stock
 positions with continuous martingale gains covering exercise at every date up to `T`. -/
-theorem americanPut_isLeast_stock_hedge (hB : IsPreBrownianReal B P) (hm : ∀ t, Measurable (B t))
+theorem americanPut_isLeast_stock_hedge (hB : IsMeasurablePathPreBrownian B P)
     (hc : ∀ ω, Continuous (B · ω)) (hK : 0 < K) (hr : 0 ≤ r) (hσ : 0 < σ) (hS : 0 < S)
-    (T : ℝ≥0) : IsLeast (stockHedgeCapitals hB hm hc K r σ S T)
-      (americanPutValue P (natFiltration hm) B K r 0 σ S T) := by
-  refine ⟨americanPut_stock_superhedge hB hm hc hK hr hσ hS T, ?_⟩
+    (T : ℝ≥0) : IsLeast (stockHedgeCapitals hB hc K r σ S T)
+      (americanPutValue P (natFiltration hB.measurable) B K r 0 σ S T) := by
+  refine ⟨americanPut_stock_superhedge hB hc hK hr hσ hS T, ?_⟩
   rintro x ⟨_, X, _, hXc, hz, hX, hhedge⟩
-  have hbm := measurable_uncurry_of_continuous_of_measurable hc hm
+  have hbm := measurable_uncurry_of_continuous_of_measurable hc hB.measurable
   refine (americanPutValue_mono_filtration (show
-    natFiltration hm ≤ nullAugmentation (natFiltration hm) P
+    natFiltration hB.measurable ≤ nullAugmentation (natFiltration hB.measurable) P
     from le_sup_left) hbm hK.le hr hS.le).trans ?_
   have hh := stoppingValue_le_martingale_bound (T := T) (Z := putRewardAt B K r 0 σ S) hX
     (fun ω ↦ (hXc ω).isRightContinuous) (ae_of_all _ hz)

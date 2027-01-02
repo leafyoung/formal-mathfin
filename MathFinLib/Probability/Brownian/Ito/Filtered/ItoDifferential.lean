@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla, Raphael Coelho
+Authors: axknxla, Raphael Coelho, Yang Ye
 -/
 module
 
@@ -381,11 +381,17 @@ theorem of_driftPath (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuou
     FilteredIto.localItoMod_eq_zero (hB.filtered j) (hBc j) hz] with ω h1 h2 t ht
   rw [h1 t ht, Finset.sum_eq_zero fun j _ ↦ h2 j t ht, add_zero]
 
+/-- A variable known at time zero is a process with no drift and no noise. -/
+theorem of_measurable_zero (hB : IsBrownianFamily B ℱ μ)
+    (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) (T : ℝ≥0) {z : Ω → ℝ} (hz : Measurable[ℱ 0] z) :
+    HasItoDifferential hB T (fun _ ↦ z) (fun _ _ ↦ 0) fun _ _ _ ↦ 0 :=
+  of_driftPath hB hBc hz (PredictableMemLp.const 0)
+    (ae_of_all _ fun _ _ _ ↦ by simp [driftPath])
+
 /-- A process that does not move. -/
 theorem const (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) (T : ℝ≥0)
     (c : ℝ) : HasItoDifferential hB T (fun _ _ ↦ c) (fun _ _ ↦ 0) fun _ _ _ ↦ 0 :=
-  of_driftPath hB hBc (x := fun _ ↦ c) measurable_const (PredictableMemLp.const 0)
-    (ae_of_all _ fun _ _ _ ↦ by simp [driftPath])
+  of_measurable_zero hB hBc T measurable_const
 
 /-- The bank account `e^{rt}` at a constant rate: `dN = r N dt`. -/
 theorem exp_mul (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuous fun t ↦ B j t ω) (T : ℝ≥0)
