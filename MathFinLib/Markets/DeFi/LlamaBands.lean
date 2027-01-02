@@ -227,8 +227,9 @@ theorem llammaInvariant_at_top (A p_o y₀ : ℝ) :
 
 /-- **The pool's price at the all-collateral state is the current down price** (eq. (8),
 first formula): for `A`, `p_o`, `p_up` and `y₀` nonzero, with `x = 0` and the invariant at the
-value `p_o · A² · y₀²` of eq. (4), the price `(x + f)/(y + g)` of eq. (5) is `p_o³/p_up²`. `internalPrice` is applied with the
-collateral reserve first, which gives the whitepaper's stablecoin-per-collateral direction. -/
+value `p_o · A² · y₀²` of eq. (4), the price `(x + f)/(y + g)` of eq. (5) is `p_o³/p_up²`.
+`internalPrice` is applied with the collateral reserve first, which gives the whitepaper's
+stablecoin-per-collateral direction. -/
 theorem internalPrice_all_collateral (A p_o p_up y₀ y : ℝ) (hA : A ≠ 0) (hp_o : p_o ≠ 0)
     (hp_up : p_up ≠ 0) (hy₀ : y₀ ≠ 0)
     (hI : llammaInvariant 0 y (virtualF A p_o p_up y₀) (virtualG A p_o p_up y₀)
@@ -247,8 +248,8 @@ theorem internalPrice_all_collateral (A p_o p_up y₀ y : ℝ) (hA : A ≠ 0) (h
 
 /-- **The pool's price at the all-stablecoin state is the current up price** (eq. (8), second
 formula): for `A > 1` and `p_o`, `p_up`, `y₀` nonzero, with `y = 0` and the invariant at the
-value `p_o · A² · y₀²` of eq. (4), the price `(x + f)/(y + g)` of eq. (5) is `p_o³/p_down²`, where the band's bottom edge `p_down` is in the
-ratio of eq. (2) to its top edge. -/
+value `p_o · A² · y₀²` of eq. (4), the price `(x + f)/(y + g)` of eq. (5) is `p_o³/p_down²`,
+where the band's bottom edge `p_down` is in the ratio of eq. (2) to its top edge. -/
 theorem internalPrice_all_stablecoin (A p_o p_up p_down y₀ x : ℝ) (hA : 1 < A)
     (hp_o : p_o ≠ 0) (hp_up : p_up ≠ 0) (hy₀ : y₀ ≠ 0)
     (hratio : p_down / p_up = (A - 1) / A)
