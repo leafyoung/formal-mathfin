@@ -2736,16 +2736,16 @@
       "id": "mf-time-dependent-vol-pricing-measure-unique",
       "name": "The Pricing Measure of the Black-Scholes Market with a Deterministic Volatility Clock Is Unique on the Information at Maturity",
       "domain": "mathematical_finance",
-      "description": "The Black-Scholes market with a deterministic volatility clock v (TimeDepVol.market), for a pre-Brownian motion W with continuous paths, S_0 nonzero and v monotone, continuous on [0, T] and zero at 0. Every pricing measure of the market up to T agrees, on the information at T, with the Girsanov measure of the constant price of risk theta at any horizon H >= v(T). Nothing is asked of its density, and v may be constant on intervals. For S_0, K > 0 and v(T) > 0, every pricing measure therefore gives the European call at maturity T the price S_0 Phi(d_1) - K' Phi(d_2) with K' = K e^(-rT), sigma = 1, rate 0 and maturity v(T). The asset is defined as the clocked exponential, not derived from an SDE; a general local volatility sigma(t, S) and a clock that jumps are not covered.",
+      "description": "The Black-Scholes market with a deterministic volatility clock v (TimeDepVol.market), for a pre-Brownian motion W with continuous paths, S_0 nonzero and v monotone, continuous on [0, T] and zero at 0. Every pricing measure of the market up to T agrees, on the information at T, with the Girsanov measure of the constant price of risk theta at any horizon H >= v(T). Nothing is asked of its density, and v may be constant on intervals, during which no information arrives. For S_0, K > 0 and v(T) > 0, every pricing measure therefore gives the European call at maturity T the price S_0 Phi(d_1) - K' Phi(d_2) with K' = K e^(-rT), sigma = 1, rate 0 and maturity v(T). The asset is defined as the clocked exponential, not derived from an SDE; a general local volatility sigma(t, S) and a clock that jumps are not covered.",
       "metadata": {
-        "reference": "Black and Scholes (1973); Shreve, Stochastic Calculus for Finance II, secs. 5.2 and 5.4; Gatheral, The Volatility Surface (2006)",
+        "reference": "Black and Scholes (1973); Shreve, Stochastic Calculus for Finance II, sec. 5.2, Exercise 5.4 and Theorem 5.4.9; Gatheral, The Volatility Surface (2006)",
         "citations": [
           {
             "key": "BlackScholes1973"
           },
           {
             "key": "ShreveSCFII",
-            "locator": "secs. 5.2 and 5.4"
+            "locator": "sec. 5.2, Exercise 5.4 and Theorem 5.4.9"
           },
           {
             "key": "Gatheral2006"

@@ -41,8 +41,9 @@ term-structure-of-volatility call price, at the strike `K e^{−rT}` of the defl
 The pricing measure is unique on `𝓕 (v T)` when `W` has continuous paths, `S₀ ≠ 0` and `v` is
 continuous on `[0, T]` with `v 0 = 0` (`trim_eq_of_isPricingMeasure`). Such a clock reaches every
 time of `[0, v T]`, so a pricing measure of the clocked market is one of the Black–Scholes market in
-clock time, where uniqueness holds. The clock may stand still, which is a period of zero volatility.
-A clock that jumps hides the times it skips, and uniqueness is not claimed for it.
+clock time, where uniqueness holds. The clock may stand still: a period of zero volatility in which
+no information arrives. A clock that jumps hides the times it skips, and uniqueness is not claimed
+for it.
 
 Not covered: a general `σ(t, S)`, whose asset needs the existence of the SDE's solution, and a
 non-constant price of risk in the clock.
@@ -78,7 +79,7 @@ non-constant price of risk in the clock.
 
 * [F. Black and M. Scholes, *The pricing of options and corporate liabilities*][BlackScholes1973]
 * [S. E. Shreve, *Stochastic Calculus for Finance II: Continuous-Time Models*][ShreveSCFII],
-  §5.2, §5.4
+  §5.2, Exercise 5.4 (the call price), §5.4.4, Theorem 5.4.9 (uniqueness)
 * [J. Gatheral, *The Volatility Surface: A Practitioner's Guide*][Gatheral2006]
 
 ## Tags
