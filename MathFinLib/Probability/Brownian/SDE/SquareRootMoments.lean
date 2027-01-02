@@ -88,11 +88,6 @@ private theorem energy_lt_top (hBc : ∀ j ω, Continuous fun t ↦ B j t ω)
     lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
   finiteness
 
-private theorem sq_mul_sqrt_le (b v : ℝ) : (b * √v) ^ 2 ≤ b ^ 2 * (1 + v ^ 2) := by
-  rw [mul_pow, Real.sq_sqrt']
-  refine mul_le_mul_of_nonneg_left (max_le ?_ (by positivity)) (sq_nonneg b)
-  nlinarith [sq_nonneg (v - 1)]
-
 /-- **The square-root diffusion is an Itô process with finite mean energy**, for a square-integrable
 start: its drift `κ (θ - V)` and its integrands `βⱼ √V` are square-integrable in time and
 probability. -/
@@ -111,7 +106,10 @@ theorem isItoProcess (hBc : ∀ j ω, Continuous fun t ↦ B j t ω)
         fun s ω ↦ by
           nlinarith [sq_nonneg (κ * (θ + V s ω)), sq_nonneg (κ * (θ * V s ω)), sq_nonneg κ] }
   integrand j := IsSDESolution.diffusion h () j
-  energy j := h.energy_lt_top hBc hy (sq_nonneg (β j)) fun s ω ↦ sq_mul_sqrt_le (β j) (V s ω)
+  energy j := h.energy_lt_top hBc hy (sq_nonneg (β j)) fun s ω ↦ by
+    rw [mul_pow, Real.sq_sqrt']
+    exact mul_le_mul_of_nonneg_left
+      (max_le (by nlinarith [sq_nonneg (V s ω - 1)]) (by positivity)) (sq_nonneg (β j))
   eq t ht := by
     filter_upwards [IsSDESolution.equation h] with ω hω
     exact hω t ht ()

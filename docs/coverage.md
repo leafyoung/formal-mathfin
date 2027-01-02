@@ -760,14 +760,14 @@ from 1729 to 1730 entries.
   (`IsSquareRootDiffusion.integral_driftPath_lt`), and
   `E exp(½ (κ/ξ)² ∫₀ᵀ V ds) ≤ exp((κ/ξ²) (v₀ + κ θ T))`
   (`IsSquareRootDiffusion.lintegral_exp_driftPath_le`).
-- `MathFinLib/Models/StochVol/Heston/MarketPriceOfVarianceRisk.lean`: for the market price of variance
-  risk `λ √V` with `|λ ξ| ≤ κ`, Novikov's condition (`Heston.novikov_variancePriceOfRisk`), the
+- `MathFinLib/Models/StochVol/Heston/MarketPriceOfVarianceRisk.lean`: for a Heston state
+  (`Heston.IsHestonState`) and the market price of variance risk `λ √V` with `|λ ξ| ≤ κ`, Novikov's condition (`Heston.novikov_varianceRiskKernel`), the
   equivalent measure (`Heston.isEquivProbMeasure_varianceGirsanovMeasure`), the equation of `V` under
   it with `κ + λ ξ` and `κ θ / (κ + λ ξ)` (`Heston.isSquareRootDiffusion_riskAdjusted`), the fair
   variance (`Heston.integral_driftPath_div_riskAdjusted`), and the sign of the variance premium
   (`Heston.integral_driftPath_lt_riskAdjusted`).
 
-Not proved: that the density has mean one for `|λ ξ| > κ`, and the stock under the new measure.
+Not proved: that the density has mean one for `|λ ξ| > κ`, and the log-price under the new measure.
 
 ### The price of a jump diffusion has a density (2026-12-31)
 

@@ -58,15 +58,6 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilit
   {ℱ : Filtration ℝ≥0 mΩ} {B : ℝ≥0 → Ω → ℝ} {T : ℝ≥0}
 
 omit mΩ in
-/-- A process with continuous paths is bounded on each path over each compact interval. -/
-private theorem exists_pathBound {f : ℝ≥0 → Ω → ℝ} (h : ∀ ω, Continuous fun s ↦ f s ω)
-    (t : ℝ≥0) (ω : Ω) : ∃ C : ℝ, ∀ s ≤ t, |f s ω| ≤ C := by
-  have himg : IsCompact ((fun x ↦ |f x ω|) '' (Set.Icc (0 : ℝ≥0) t)) :=
-    isCompact_Icc.image (h ω).abs
-  obtain ⟨C, hC⟩ := himg.bddAbove
-  exact ⟨C, fun s hs ↦ hC ⟨s, ⟨zero_le, hs⟩, rfl⟩⟩
-
-omit mΩ in
 /-- The Riemann–Itô sums of an integrand against the drift-corrected Brownian are the sums
 against the original Brownian plus the drift correction, on every path. -/
 private theorem riemannσ_BthetaPred {B Bθ θpr g : ℝ≥0 → Ω → ℝ} {u : ℝ≥0} (ω : Ω) (n : ℕ)
@@ -104,17 +95,18 @@ private theorem localItoMod_BthetaPred_at (hB : IsFilteredPreBrownian B ℱ μ)
       σ (unifPart t n k) ω * (driftPath θpr (unifPart t n (k + 1)) ω
         - driftPath θpr (unifPart t n k) ω)) atTop
       (𝓝 (∫ s in Set.Ioc 0 t, σ s ω * θpr s ω ∂timeMeasure)) := by
-    obtain ⟨Cσ, hCσ⟩ := exists_pathBound hσc t ω
-    obtain ⟨Cθ, hCθ⟩ := exists_pathBound hθc t ω
+    obtain ⟨Cσ, hCσ⟩ := (isCompact_Icc (a := 0) (b := t)).exists_bound_of_continuousOn
+      (hσc ω).continuousOn
+    obtain ⟨Cθ, hCθ⟩ := (isCompact_Icc (a := 0) (b := t)).exists_bound_of_continuousOn
+      (hθc ω).continuousOn
     -- the lemma's drift must be bounded along the whole path: cut `θpr` at `t`, where it
     -- agrees with `θpr` on the whole integration range
     have hθbc : Continuous fun s : ℝ≥0 ↦ θpr (min s t) ω :=
       (hθc ω).comp (continuous_id.min continuous_const)
     have hθbb : ∀ s : ℝ≥0, |θpr (min s t) ω| ≤ Cθ := fun s ↦
-      hCθ _ (min_le_right s t)
-    have hgb : ∀ s ∈ Set.Icc ((0 : ℝ≥0)) t, |σ s ω| ≤ Cσ := fun s hs ↦ hCσ s hs.2
+      hCθ _ ⟨zero_le, min_le_right s t⟩
     have hmain := tendsto_sum_mul_driftPath_sub hθbc hθbb t
-      (ContinuousOn.mono (hσc ω).continuousOn (subset_univ _)) hgb
+      (hσc ω).continuousOn hCσ
     have hconv : ∀ (v : ℝ≥0), v ≤ t →
         driftPath (fun s ω ↦ θpr (min s t) ω) v ω = driftPath θpr v ω :=
       fun v hv ↦ driftPath_congr (fun s hs ↦ by rw [min_eq_left (hs.2.trans hv)])
@@ -156,8 +148,8 @@ private theorem localItoMod_BthetaPred_at (hB : IsFilteredPreBrownian B ℱ μ)
 /-- **The Itô integral under a change of measure.** Let `B` and `θ` have continuous paths, and let
 `Q ≪ μ` be a probability measure under which `B^θ_t = B_t + ∫₀^{t∧T} θ ds` is a Brownian motion of
 the filtration. Let `σ` be adapted with continuous paths. Then `Q`-almost surely, for every `t ≤ T`,
-the Itô integral of `σ` against `B^θ` under `Q` is the Itô integral of `σ` against `B` under `μ` plus
-`∫₀ᵗ σ θ ds`. -/
+the Itô integral of `σ` against `B^θ` under `Q` is the Itô integral of `σ` against `B` under `μ`
+plus `∫₀ᵗ σ θ ds`. -/
 theorem localItoMod_BthetaPred (hB : IsFilteredPreBrownian B ℱ μ)
     (hBc : ∀ ω, Continuous fun t ↦ B t ω) (hT : 0 < T) {θ σ : ℝ≥0 → Ω → ℝ}
     (hθc : ∀ ω, Continuous fun s ↦ θ s ω)

@@ -3109,13 +3109,13 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Heston.isSquareRootDiffusion_riskAdjusted
 
-/-- info: 'MathFinLib.Heston.novikov_variancePriceOfRisk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathFinLib.Heston.novikov_varianceRiskKernel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.Heston.novikov_variancePriceOfRisk
+#print axioms MathFinLib.Heston.novikov_varianceRiskKernel
 
-/-- info: 'MathFinLib.Heston.pathwiseSquareIntegrable_variancePriceOfRisk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathFinLib.Heston.pathwiseSquareIntegrable_varianceRiskKernel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.Heston.pathwiseSquareIntegrable_variancePriceOfRisk
+#print axioms MathFinLib.Heston.pathwiseSquareIntegrable_varianceRiskKernel
 
 /-- info: 'MathFinLib.Heston.tendsto_hestonProfile_smallVolOfVol_blackScholes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -3125,9 +3125,9 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Heston.varianceGirsanovMeasure
 
-/-- info: 'MathFinLib.Heston.variancePriceOfRisk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathFinLib.Heston.varianceRiskKernel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.Heston.variancePriceOfRisk
+#print axioms MathFinLib.Heston.varianceRiskKernel
 
 /-- info: 'MathFinLib.HoLee.bondA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

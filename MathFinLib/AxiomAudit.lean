@@ -2150,10 +2150,10 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.IsSquareRootDiffusion.lintegral_exp_driftPath_le
 
-/-- info: 'MathFinLib.Heston.novikov_variancePriceOfRisk' depends on
+/-- info: 'MathFinLib.Heston.novikov_varianceRiskKernel' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.Heston.novikov_variancePriceOfRisk
+#print axioms MathFinLib.Heston.novikov_varianceRiskKernel
 
 /-- info: 'MathFinLib.Heston.isEquivProbMeasure_varianceGirsanovMeasure' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
