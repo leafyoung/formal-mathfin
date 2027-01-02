@@ -453,6 +453,7 @@ public import MathFinLib.Probability.Brownian.SDE.HolderSolution
 -- Linear equations, the square-root diffusion
 public import MathFinLib.Probability.Brownian.SDE.LinearEquation
 public import MathFinLib.Probability.Brownian.SDE.SquareRootDiffusion
+public import MathFinLib.Probability.Brownian.SDE.SquareRootMoments
 public import MathFinLib.Probability.Brownian.SDE.SquareRootVolterraLaw
 public import MathFinLib.Probability.Brownian.SDE.SquareRootVolterraPath
 -- The Feynman–Kac formula, and its solutions that are exponentials of affine functions
@@ -571,6 +572,7 @@ public import MathFinLib.Probability.Brownian.Girsanov.NovikovIto
 public import MathFinLib.Probability.Brownian.Girsanov.NovikovDensityMartingale
 public import MathFinLib.Probability.Brownian.Girsanov.NovikovContinuousDensity
 public import MathFinLib.Probability.Brownian.Girsanov.NovikovGirsanov
+public import MathFinLib.Probability.Brownian.Girsanov.ItoIntegralGirsanov
 -- Summit A′: time-dependent Itô formula in L² — TD Taylor remainder vanishes,
 -- TD Riemann↔CLM bridge, and the assembly f(T,B_T) = f(0,B₀) + ∫f_x dB + ∫(f_t+½f_xx)ds
 public import MathFinLib.Probability.Brownian.BrownianExpMoment

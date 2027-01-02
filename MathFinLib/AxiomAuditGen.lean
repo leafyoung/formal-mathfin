@@ -27,7 +27,7 @@ pick up `sorryAx` (a `sorry`) or a non-standard axiom without breaking
 
 The curated, storied audit is MathFinLib/AxiomAudit.lean (headliners + dated
 narrative); THIS file is its machine-written closure over the benchmark
-corpus (3080 MathFinLib constants, 30 upstream). Citations
+corpus (3092 MathFinLib constants, 30 upstream). Citations
 are resolved by declaration (tools/verify/mathfinlib_index.py), so a name cited
 unqualified under `open`, by dot notation on a hypothesis, or declared
 outside the MathFinLib namespace is pinned like any other. Statement-position
@@ -48,6 +48,10 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'ConvexOn.ae_exists_hasFDerivAt_subgradient' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms ConvexOn.ae_exists_hasFDerivAt_subgradient
+
+/-- info: 'MathFinLib.AdaptedDrift.driftPath' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.AdaptedDrift.driftPath
 
 /-- info: 'MathFinLib.AdaptedQuadraticVariation.tendsto_qv_adapted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -328,6 +332,10 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.BracketCompensator.condExp_sq_sub_bracket' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.BracketCompensator.condExp_sq_sub_bracket
+
+/-- info: 'MathFinLib.BthetaPred' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.BthetaPred
 
 /-- info: 'MathFinLib.Btheta_isBrownianOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -3081,9 +3089,45 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Heston.hestonTrapTransform
 
+/-- info: 'MathFinLib.Heston.integral_driftPath_div_riskAdjusted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.integral_driftPath_div_riskAdjusted
+
+/-- info: 'MathFinLib.Heston.integral_driftPath_lt_riskAdjusted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.integral_driftPath_lt_riskAdjusted
+
+/-- info: 'MathFinLib.Heston.isEquivProbMeasure_varianceGirsanovMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.isEquivProbMeasure_varianceGirsanovMeasure
+
+/-- info: 'MathFinLib.Heston.isFilteredPreBrownian_varianceGirsanovMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.isFilteredPreBrownian_varianceGirsanovMeasure
+
+/-- info: 'MathFinLib.Heston.isSquareRootDiffusion_riskAdjusted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.isSquareRootDiffusion_riskAdjusted
+
+/-- info: 'MathFinLib.Heston.novikov_variancePriceOfRisk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.novikov_variancePriceOfRisk
+
+/-- info: 'MathFinLib.Heston.pathwiseSquareIntegrable_variancePriceOfRisk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.pathwiseSquareIntegrable_variancePriceOfRisk
+
 /-- info: 'MathFinLib.Heston.tendsto_hestonProfile_smallVolOfVol_blackScholes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Heston.tendsto_hestonProfile_smallVolOfVol_blackScholes
+
+/-- info: 'MathFinLib.Heston.varianceGirsanovMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.varianceGirsanovMeasure
+
+/-- info: 'MathFinLib.Heston.variancePriceOfRisk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.variancePriceOfRisk
 
 /-- info: 'MathFinLib.HoLee.bondA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -3836,6 +3880,10 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.IsSnellEnvelope.ae_le_supermartingale_of_integrable_supUpTo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.IsSnellEnvelope.ae_le_supermartingale_of_integrable_supUpTo
+
+/-- info: 'MathFinLib.IsSquareRootDiffusion' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.IsSquareRootDiffusion
 
 /-- info: 'MathFinLib.IsStochasticDifferentialUtility.ae_le_of_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

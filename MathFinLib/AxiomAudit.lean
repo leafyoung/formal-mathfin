@@ -2135,20 +2135,45 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.isBrownianReal_of_novikov
 
-/-- info: 'MathFinLib.Heston.isProbabilityMeasure_varianceGirsanovMeasure' depends on
+/-- info: 'MathFinLib.localItoMod_BthetaPred' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.Heston.isProbabilityMeasure_varianceGirsanovMeasure
+#print axioms MathFinLib.localItoMod_BthetaPred
 
-/-- info: 'MathFinLib.Heston.isFilteredPreBrownian_varianceGirsanovBrownian' depends on
+/-- info: 'MathFinLib.IsSquareRootDiffusion.integral_driftPath' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.Heston.isFilteredPreBrownian_varianceGirsanovBrownian
+#print axioms MathFinLib.IsSquareRootDiffusion.integral_driftPath
 
-/-- info: 'MathFinLib.Heston.isSquareRootDiffusion_varianceGirsanovMeasure' depends on
+/-- info: 'MathFinLib.IsSquareRootDiffusion.lintegral_exp_driftPath_le' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.Heston.isSquareRootDiffusion_varianceGirsanovMeasure
+#print axioms MathFinLib.IsSquareRootDiffusion.lintegral_exp_driftPath_le
+
+/-- info: 'MathFinLib.Heston.novikov_variancePriceOfRisk' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.novikov_variancePriceOfRisk
+
+/-- info: 'MathFinLib.Heston.isEquivProbMeasure_varianceGirsanovMeasure' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.isEquivProbMeasure_varianceGirsanovMeasure
+
+/-- info: 'MathFinLib.Heston.isSquareRootDiffusion_riskAdjusted' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.isSquareRootDiffusion_riskAdjusted
+
+/-- info: 'MathFinLib.Heston.integral_driftPath_div_riskAdjusted' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.integral_driftPath_div_riskAdjusted
+
+/-- info: 'MathFinLib.Heston.integral_driftPath_lt_riskAdjusted' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.integral_driftPath_lt_riskAdjusted
 
 /-- info: 'MathFinLib.bracketProcess_ae_eq_of_sq_eq_one' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/

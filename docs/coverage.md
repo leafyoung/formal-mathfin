@@ -746,31 +746,28 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
-### The Heston variance under a market price of variance risk (2026-12-28)
+### The Heston variance under a market price of variance risk (2027-01-02)
 
-One `full` entry, `mf-heston-variance-premium`, in `benchmarks/girsanov_finance.json`.
+One `full` entry, `mf-heston-variance-premium`, in `benchmarks/girsanov_finance.json`. The corpus goes
+from 1729 to 1730 entries.
 
-`MathFinLib/Models/StochVol/Heston/MarketPriceOfVarianceRisk.lean`: the market price of variance
-risk `λ√V` of a Heston variance (the square-root diffusion) defines, through its Doléans density
-`Z_T = exp(−λ∫₀ᵀ √V dB − ½λ²∫₀ᵀ V ds)`, a measure change carried at the level of the Itô
-integral. Proved: under Novikov's bound the density measure `Heston.varianceGirsanovMeasure` is a
-probability measure (`Heston.isProbabilityMeasure_varianceGirsanovMeasure`); under `Q` the
-drift-corrected process `B + λ∫₀^{·∧T} √V ds` is a pre-Brownian motion of the same filtration
-(`Heston.isFilteredPreBrownian_varianceGirsanovBrownian`, Girsanov);
-`Heston.isSquareRootDiffusion_varianceGirsanovMeasure`: under `Q` the variance solves the
-square-root equation with speed `κ^Q = κ + λη`, level `θ^Q = κθ/κ^Q` and the same volatility `η`
-(Bagaria ch. 21 eq. (21.6)) — hypotheses `κ^Q ≠ 0`, `κθ ≥ 0`, nonnegative start, `Q ≪ μ`. The
-private core is an integrator-shift identity: the local Itô integral of an adapted continuous
-integrand against the corrected Brownian equals the original integral plus `∫₀ᵗ σθ ds` at every
-time simultaneously outside a `Q`-null set, proved from the in-measure convergence of the
-Riemann–Itô sums and the pathwise convergence of Riemann–Stieltjes sums against the drift path.
+- `MathFinLib/Probability/Brownian/Girsanov/ItoIntegralGirsanov.lean`: for an adapted `σ` and a `θ`
+  with continuous paths, the Itô integral of `σ` against `B + ∫ θ ds` under `Q` is its integral against
+  `B` under `μ` plus `∫ σ θ ds`, at all times at once (`localItoMod_BthetaPred`).
+- `MathFinLib/Probability/Brownian/SDE/SquareRootMoments.lean`: the mean of a square-root diffusion
+  from a constant start (`IsSquareRootDiffusion.integral_eq`) and of its integral over time
+  (`IsSquareRootDiffusion.integral_driftPath`), the growth of the second as `κ` falls at a fixed `κ θ`
+  (`IsSquareRootDiffusion.integral_driftPath_lt`), and
+  `E exp(½ (κ/ξ)² ∫₀ᵀ V ds) ≤ exp((κ/ξ²) (v₀ + κ θ T))`
+  (`IsSquareRootDiffusion.lintegral_exp_driftPath_le`).
+- `MathFinLib/Models/StochVol/Heston/MarketPriceOfVarianceRisk.lean`: for the market price of variance
+  risk `λ √V` with `|λ ξ| ≤ κ`, Novikov's condition (`Heston.novikov_variancePriceOfRisk`), the
+  equivalent measure (`Heston.isEquivProbMeasure_varianceGirsanovMeasure`), the equation of `V` under
+  it with `κ + λ ξ` and `κ θ / (κ + λ ξ)` (`Heston.isSquareRootDiffusion_riskAdjusted`), the fair
+  variance (`Heston.integral_driftPath_div_riskAdjusted`), and the sign of the variance premium
+  (`Heston.integral_driftPath_lt_riskAdjusted`).
 
-Not proved here (the module's stated next step): the fair-variance closed form
-`E_Q[∫₀ᵗ V ds] = θ^Q t + (∫v₀ − θ^Q)(1 − e^{−κ^Q t})/κ^Q` and the strict premium comparison for
-`κη < 0` — they need the mean of the integrated variance, whose zero-drift bookkeeping runs
-through a localization of the local Itô integral not yet in the library. The Novikov bound is a
-hypothesis; for `λ < 0` it need not hold on the whole horizon (the stopped-density route is open).
-
+Not proved: that the density has mean one for `|λ ξ| > κ`, and the stock under the new measure.
 
 ### The price of a jump diffusion has a density (2026-12-31)
 
