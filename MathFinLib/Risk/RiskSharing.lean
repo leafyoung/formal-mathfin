@@ -23,7 +23,8 @@ Finitely many agents share one total. Two classical statements.
 aversion `1/γ = ∑ 1/γᵢ` (`entropicRiskSharing_min`), attained when agent `i` takes the fraction
 `γ/γᵢ` of the loss (`entropicRiskSharing_attained`). The lower bound is Gibbs' variational
 inequality for every agent at one measure, the Esscher tilt of `X` at `γ`, where the dual
-formula for `ρ_γ(X)` is an equality.
+formula for `ρ_γ(X)` is an equality. For two agents this is the value of an inf-convolution, which
+`MathFinLib.infConvolution` defines for risk measures on a class of functions.
 
 **Pareto optimal splits.** A split of an endowment `S` is Pareto optimal when no other split of
 `S` leaves every agent at least as well off in expected utility and one agent better off
@@ -32,9 +33,10 @@ differentiable, strictly increasing and strictly concave on `ℝ` (`IsUtilityPro
 exactly when there are weights `αᵢ > 0` with `αᵢ uᵢ'(Yᵢ ω)` the same for every agent in each
 state (`borch_of_isParetoOptimal`, `isParetoOptimal_of_borch`). The condition is sufficient on
 any measure space, among splits with integrable utilities (`integral_eq_of_borch`): a concave
-utility lies below its tangents. It is necessary because, where two agents' ratios of marginal
-utility between two states differ, an exchange between the two states helps both. Every share
-is then a nondecreasing function of `S` (`shares_mono_of_isParetoOptimal`).
+utility lies below its tangents. Sufficiency needs neither monotone nor strictly concave
+utilities. The condition is necessary because, where two agents' ratios of marginal utility
+between two states differ, an exchange between the two states helps both. Every share is then a
+nondecreasing function of `S` (`shares_mono_of_isParetoOptimal`).
 
 ## Main definitions
 
@@ -171,21 +173,25 @@ variable [Fintype ι]
 
 /-- Under the marginal-utility condition the weighted total utility of a state is largest at `y`
 among the splits of the same total. -/
-private theorem sum_mul_le_of_borch (hu : IsUtilityProfile u) {α : ι → ℝ} (hα : ∀ i, 0 < α i)
+private theorem sum_mul_le_of_borch (hd : ∀ i, Differentiable ℝ (u i))
+    (hc : ∀ i, ConcaveOn ℝ Set.univ (u i)) {α : ι → ℝ} (hα : ∀ i, 0 < α i)
     {y z : ι → ℝ} {l : ℝ} (hl : ∀ i, α i * deriv (u i) (y i) = l) (hs : ∑ i, z i = ∑ i, y i) :
     ∑ i, α i * u i (z i) ≤ ∑ i, α i * u i (y i) := by
   have h (i : ι) : α i * u i (z i) ≤ α i * u i (y i) + l * (z i - y i) := by
     rw [← hl i, mul_assoc, ← mul_add]
-    exact mul_le_mul_of_nonneg_left ((hu i).2.2.concaveOn.le_add_deriv_mul_sub (Set.mem_univ _)
-      (Set.mem_univ _) ((hu i).1 _)) (hα i).le
+    exact mul_le_mul_of_nonneg_left ((hc i).le_add_deriv_mul_sub (Set.mem_univ _)
+      (Set.mem_univ _) (hd i _)) (hα i).le
   refine (sum_le_sum fun i _ ↦ h i).trans_eq ?_
   rw [sum_add_distrib, ← mul_sum, sum_sub_distrib, hs, sub_self, mul_zero, add_zero]
 
-/-- **Borch's condition is sufficient on any measure space.** Let `αᵢ > 0` and let
+/-- **Borch's condition is sufficient on any measure space.** For differentiable concave
+utilities, which may be affine, let `αᵢ > 0` and let
 `αᵢ uᵢ'(Yᵢ)` be the same almost everywhere for every agent. If `Z` splits the same total as `Y`,
 all the utilities are integrable, and no agent has a lower expected utility under `Z`, then
 every agent has the same expected utility under both. -/
-theorem integral_eq_of_borch [MeasurableSpace Ω] {P : Measure Ω} (hu : IsUtilityProfile u)
+theorem integral_eq_of_borch [MeasurableSpace Ω] {P : Measure Ω}
+    (hd : ∀ i, Differentiable ℝ (u i))
+    (hc : ∀ i, ConcaveOn ℝ Set.univ (u i))
     {α : ι → ℝ} (hα : ∀ i, 0 < α i) {Y Z : ι → Ω → ℝ} {lam : Ω → ℝ}
     (hlam : ∀ i, ∀ᵐ ω ∂P, α i * deriv (u i) (Y i ω) = lam ω)
     (hsum : ∀ᵐ ω ∂P, ∑ i, Z i ω = ∑ i, Y i ω)
@@ -201,7 +207,8 @@ theorem integral_eq_of_borch [MeasurableSpace Ω] {P : Measure Ω} (hu : IsUtili
     ← integral_finsetSum _ fun i _ ↦ (hY i).const_mul (α i)]
   refine integral_mono_ae (integrable_finsetSum _ fun i _ ↦ (hZ i).const_mul (α i))
     (integrable_finsetSum _ fun i _ ↦ (hY i).const_mul (α i)) ?_
-  filter_upwards [ae_all_iff.2 hlam, hsum] with ω hl hs using sum_mul_le_of_borch hu hα hl hs
+  filter_upwards [ae_all_iff.2 hlam, hsum] with ω hl hs using
+    sum_mul_le_of_borch hd hc hα hl hs
 
 variable [Fintype Ω] {p S : Ω → ℝ} {Y : ι → Ω → ℝ}
 
@@ -216,9 +223,11 @@ structure IsParetoOptimal (u : ι → ℝ → ℝ) (p S : Ω → ℝ) (Y : ι �
     ∀ i, expectedUtility univ (fun ω ↦ u i (Z i ω)) p
       = expectedUtility univ (fun ω ↦ u i (Y i ω)) p
 
-/-- **Borch's theorem, sufficiency**: a split of `S` for which there are weights `αᵢ > 0` with
+/-- **Borch's theorem, sufficiency**: for differentiable concave utilities, which may be
+affine, a split of `S` for which there are weights `αᵢ > 0` with
 `αᵢ uᵢ'(Yᵢ ω)` the same for every agent in each state is Pareto optimal. -/
-theorem isParetoOptimal_of_borch (hu : IsUtilityProfile u) (hp : ∀ ω, 0 ≤ p ω)
+theorem isParetoOptimal_of_borch (hd : ∀ i, Differentiable ℝ (u i))
+    (hc : ∀ i, ConcaveOn ℝ Set.univ (u i)) (hp : ∀ ω, 0 ≤ p ω)
     (hY : ∀ ω, ∑ i, Y i ω = S ω)
     (hborch : ∃ α : ι → ℝ, (∀ i, 0 < α i) ∧
       ∃ lam : Ω → ℝ, ∀ i ω, α i * deriv (u i) (Y i ω) = lam ω) :
@@ -230,7 +239,7 @@ theorem isParetoOptimal_of_borch (hu : IsUtilityProfile u) (hp : ∀ ω, 0 ≤ p
       (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
   refine ⟨hY, fun Z hZ ↦ ?_⟩
   simp_rw [expectedUtility_eq_integral univ fun ω _ ↦ hp ω]
-  exact integral_eq_of_borch hu hα (fun i ↦ .of_forall (hlam i))
+  exact integral_eq_of_borch hd hc hα (fun i ↦ .of_forall (hlam i))
     (.of_forall fun ω ↦ (hZ ω).trans (hY ω).symm) (fun _ ↦ hfin _) (fun _ ↦ hfin _)
 
 /-- If agent `i` values state `ω` against state `ω₀` more than agent `j` does, the two can
@@ -330,7 +339,8 @@ theorem isParetoOptimal_entropicSplit [Nonempty ι] {γ : ι → ℝ} (hγ : ∀
     (hp : ∀ ω, 0 ≤ p ω) (L : Ω → ℝ) :
     IsParetoOptimal (fun i ↦ caraUtility (γ i)) p (-L)
       (fun i ω ↦ -(sharedRiskAversion γ / γ i * L ω)) := by
-  refine isParetoOptimal_of_borch (isUtilityProfile_caraUtility hγ) hp (fun ω ↦ ?_)
+  have hu := isUtilityProfile_caraUtility hγ
+  refine isParetoOptimal_of_borch (fun i ↦ (hu i).1) (fun i ↦ (hu i).2.2.concaveOn) hp (fun ω ↦ ?_)
     ⟨fun i ↦ (γ i)⁻¹, fun i ↦ inv_pos.2 (hγ i), fun ω ↦ exp (sharedRiskAversion γ * L ω),
       fun i ω ↦ ?_⟩
   · rw [sum_neg_distrib, ← sum_mul, sum_sharedRiskAversion_div hγ, one_mul, Pi.neg_apply]

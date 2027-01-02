@@ -11622,7 +11622,8 @@ risk among finitely many agents.
   when there are `αᵢ > 0` with `αᵢ uᵢ′(Yᵢ ω)` the same for every agent in each state
   (`borch_of_isParetoOptimal`, `isParetoOptimal_of_borch`), and each share then rises with the
   endowment (`shares_mono_of_isParetoOptimal`). `integral_eq_of_borch` is the sufficient direction
-  on any measure space, for splits with integrable utilities.
+  on any measure space, for splits with integrable utilities. Sufficiency needs only differentiable
+  concave utilities.
 - `isParetoOptimal_entropicSplit`: for CARA utilities the split of the entropic agents is Pareto
   optimal.
 
