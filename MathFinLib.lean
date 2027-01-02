@@ -1279,8 +1279,8 @@ public import MathFinLib.Models.StochVol.HestonCharacteristicReal
 public import MathFinLib.Models.StochVol.Heston.State
 public import MathFinLib.Models.StochVol.Heston.PricingEquation
 public import MathFinLib.Models.StochVol.Heston.LogSpotCharacteristic
--- The Heston variance when the market price of variance risk is λ√V: the equation and the fair
--- variance under the pricing measure
+-- The Heston variance when the market price of variance risk is λ√V: the equation and the mean
+-- under the new measure
 public import MathFinLib.Models.StochVol.Heston.MarketPriceOfVarianceRisk
 public import MathFinLib.Models.StochVol.Bates
 -- The GJR-GARCH model: its locally risk-neutral measure is a pricing measure, and the long-run

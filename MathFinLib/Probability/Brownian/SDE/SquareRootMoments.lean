@@ -34,8 +34,11 @@ Throughout, the paths of the Brownian motions are continuous, and times are at m
 * `IsSquareRootDiffusion.isItoProcess`: the solution is an Itô process with square-integrable drift
   and integrands, for a square-integrable start.
 * `IsSquareRootDiffusion.integral_eq`: the mean of `V_t`.
-* `IsSquareRootDiffusion.integral_driftPath`: the mean of `∫₀ᵗ V ds`.
-* `IsSquareRootDiffusion.integral_driftPath_lt`: at a fixed `κ θ`, a smaller `κ` raises that mean.
+* `IsSquareRootDiffusion.integral_driftPath_eq_intervalIntegral`: the mean of `∫₀ᵗ V ds` as the
+  integral of the mean, for every `κ`.
+* `IsSquareRootDiffusion.integral_driftPath`: its closed form, for `κ ≠ 0`.
+* `IsSquareRootDiffusion.integral_driftPath_lt`: at a fixed `κ θ ≥ 0` and from
+  `v₀ > 0`, a smaller `κ` raises that mean.
 * `IsSquareRootDiffusion.lintegral_exp_driftPath_le`: the exponential moment of `∫₀ᵀ V ds`.
 
 ## References

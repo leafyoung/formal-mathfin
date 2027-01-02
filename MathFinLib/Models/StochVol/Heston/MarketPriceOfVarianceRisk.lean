@@ -14,23 +14,25 @@ public import MathFinLib.Probability.Martingales.EquivMeasure
 /-!
 # The Heston variance under a market price of variance risk
 
-Let `(X, V)` be a Heston state (`IsHestonState`) under the historical measure `μ`. Its variance
-solves `dV = κ (θ - V) dt + ξ √V dB⁰` from `v₀`, where `B⁰` is the first of the two Brownian
-motions. Let the market price of variance risk be `λ √V`, for a constant `λ`, and let `Q` have the
+Let `(X, V)` be a Heston state (`IsHestonState`) under `μ`. Its variance solves
+`dV = κ (θ - V) dt + ξ √V dB⁰` from `v₀`, where `B⁰` is the first of the two Brownian motions. Let the market price of variance risk be `λ √V`, for a constant `λ`, and let `Q` have the
 density `exp(-λ ∫₀ᵀ √V dB⁰ - ½ λ² ∫₀ᵀ V ds)`. Under `Q` the process `B⁰_t + λ ∫₀^{t∧T} √V ds` is a
 Brownian motion of the same filtration, and `V` solves the same equation driven by it, with the
 parameters
 
   `κ^Q = κ + λ ξ`,  `θ^Q = κ θ / κ^Q`  (`κ^Q ≠ 0`)
 
-and the same `ξ`. The fair variance over `[0, T]` is the mean of `(1/T) ∫₀ᵀ V ds` under `Q`, which
-is `θ^Q + (v₀ - θ^Q) (1 - e^{-κ^Q T}) / (κ^Q T)`. For `λ ξ < 0` it is larger than the mean of the
-same average under `μ`: this is the variance premium.
+and the same `ξ`. Call the mean of `(1/T) ∫₀ᵀ V ds` under `Q` the fair variance over `[0, T]`. It
+is `θ^Q + (v₀ - θ^Q) (1 - e^{-κ^Q T}) / (κ^Q T)`. For `λ ξ < 0` and `v₀ > 0` it is larger
+than the mean of the same average under `μ`: this is the variance premium.
 
 That `Q` is a probability measure is proved here for `|λ ξ| ≤ κ`, on every horizon. There Novikov's
 condition `E exp(½ λ² ∫₀ᵀ V ds) < ∞` follows from the exponential moment of the integral of a
-square-root diffusion, for `ξ ≠ 0`. Outside this range Novikov's condition is a hypothesis. The
-log-price `X` under `Q` is not treated.
+square-root diffusion, for `ξ ≠ 0`. Outside this range Novikov's condition is a hypothesis.
+
+The log-price under `Q` is not treated. Under `μ` it drifts at `r - q - V/2`, and `Q` moves `B⁰`
+alone, which adds `-ρ λ V` to that drift. So `Q` is not claimed to be a pricing measure for the
+asset `e^X`.
 
 Throughout, `κ θ ≥ 0`, `v₀ ≥ 0` and the paths of the Brownian motions are continuous.
 
@@ -41,6 +43,8 @@ Throughout, `κ θ ≥ 0`, `v₀ ≥ 0` and the paths of the Brownian motions ar
 
 ## Main results
 
+* `pathwiseSquareIntegrable_varianceRiskKernel`: the market price of variance risk has an Itô
+  integral.
 * `novikov_varianceRiskKernel`: Novikov's condition for `|λ ξ| ≤ κ`.
 * `isEquivProbMeasure_varianceGirsanovMeasure`: under Novikov's condition, `Q` is a probability
   measure equivalent to `μ`.
@@ -48,7 +52,8 @@ Throughout, `κ θ ≥ 0`, `v₀ ≥ 0` and the paths of the Brownian motions ar
   Brownian motion of the filtration under `Q`.
 * `isSquareRootDiffusion_riskAdjusted`: the equation of `V` under `Q`.
 * `integral_driftPath_div_riskAdjusted`: the fair variance.
-* `integral_driftPath_lt_riskAdjusted`: the variance premium is positive for `λ ξ < 0`.
+* `integral_driftPath_lt_riskAdjusted`: the variance premium is positive for `λ ξ < 0` and
+  `v₀ > 0`.
 
 ## References
 
@@ -171,7 +176,7 @@ private theorem varianceGirsanovMeasure_eq :
   simp only [contDoleansExp, h]
 
 /-- **Under Novikov's condition, the measure of the market price of variance risk is a probability
-measure equivalent to the historical one.** -/
+measure equivalent to `μ`.** -/
 theorem isEquivProbMeasure_varianceGirsanovMeasure :
     IsEquivProbMeasure μ (varianceGirsanovMeasure hB hL) := by
   obtain ⟨φ, hφ, he⟩ := varianceGirsanovMeasure_eq hB hBc hL hN
@@ -202,7 +207,7 @@ variable {Q : Measure Ω} [IsProbabilityMeasure Q] (hBc : ∀ j ω, Continuous f
   (hBQ : IsFilteredPreBrownian (BthetaPred (B 0) (varianceRiskKernel lam V) T) ℱ Q) (hQ : Q ≪ μ)
 include hBc hT hκQ hκθ h hBQ hQ
 
-/-- **The Heston variance under the pricing measure.** Let `(X, V)` be a Heston state under `μ` from
+/-- **The Heston variance under the new measure.** Let `(X, V)` be a Heston state under `μ` from
 a variance `v₀ ≥ 0`, with `κ θ ≥ 0`. Let `Q ≪ μ` be a probability measure under which
 `B⁰_t + λ ∫₀^{t∧T} √V ds` is a Brownian motion of the filtration, such as `varianceGirsanovMeasure`.
 Then under `Q` the variance `V` solves the square-root equation driven by that Brownian motion, with
@@ -257,7 +262,7 @@ theorem integral_driftPath_div_riskAdjusted (hv₀ : 0 ≤ v₀) :
 
 /-- **The variance premium.** In the setting of `isSquareRootDiffusion_riskAdjusted`, with `v₀ > 0`
 and `λ ξ < 0`, the mean of `∫₀ᵀ V ds` is larger under `Q` than under `μ`, for `T > 0`: the fair
-variance exceeds the variance expected under the historical measure. -/
+variance exceeds the mean under `μ`. -/
 theorem integral_driftPath_lt_riskAdjusted (hv₀ : 0 < v₀) (hlam : lam * p.xi < 0) :
     ∫ ω, driftPath V T ω ∂μ < ∫ ω, driftPath V T ω ∂Q :=
   h.isSquareRootDiffusion.integral_driftPath_lt hBc

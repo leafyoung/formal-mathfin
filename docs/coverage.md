@@ -756,18 +756,19 @@ from 1729 to 1730 entries.
   `B` under `μ` plus `∫ σ θ ds`, at all times at once (`localItoMod_BthetaPred`).
 - `MathFinLib/Probability/Brownian/SDE/SquareRootMoments.lean`: the mean of a square-root diffusion
   from a constant start (`IsSquareRootDiffusion.integral_eq`) and of its integral over time
-  (`IsSquareRootDiffusion.integral_driftPath`), the growth of the second as `κ` falls at a fixed `κ θ`
-  (`IsSquareRootDiffusion.integral_driftPath_lt`), and
-  `E exp(½ (κ/ξ)² ∫₀ᵀ V ds) ≤ exp((κ/ξ²) (v₀ + κ θ T))`
+  (`IsSquareRootDiffusion.integral_driftPath`), the growth of the second as `κ` falls at a fixed
+  `κ θ ≥ 0` from `v₀ > 0` (`IsSquareRootDiffusion.integral_driftPath_lt`), and `E exp(½ (κ/ξ)² ∫₀ᵀ V ds) ≤ exp((κ/ξ²) (v₀ + κ θ T))`
   (`IsSquareRootDiffusion.lintegral_exp_driftPath_le`).
 - `MathFinLib/Models/StochVol/Heston/MarketPriceOfVarianceRisk.lean`: for a Heston state
-  (`Heston.IsHestonState`) and the market price of variance risk `λ √V` with `|λ ξ| ≤ κ`, Novikov's condition (`Heston.novikov_varianceRiskKernel`), the
-  equivalent measure (`Heston.isEquivProbMeasure_varianceGirsanovMeasure`), the equation of `V` under
-  it with `κ + λ ξ` and `κ θ / (κ + λ ξ)` (`Heston.isSquareRootDiffusion_riskAdjusted`), the fair
-  variance (`Heston.integral_driftPath_div_riskAdjusted`), and the sign of the variance premium
-  (`Heston.integral_driftPath_lt_riskAdjusted`).
+  (`Heston.IsHestonState`) and the market price of variance risk `λ √V`, Novikov's condition when
+  `|λ ξ| ≤ κ` (`Heston.novikov_varianceRiskKernel`), the equivalent measure
+  (`Heston.isEquivProbMeasure_varianceGirsanovMeasure`), the equation of `V` under it with `κ + λ ξ`
+  and `κ θ / (κ + λ ξ)` (`Heston.isSquareRootDiffusion_riskAdjusted`), the mean of `(1/T) ∫₀ᵀ V ds`
+  under it (`Heston.integral_driftPath_div_riskAdjusted`), and that this mean exceeds the one under
+  the first measure for `λ ξ < 0` and `v₀ > 0` (`Heston.integral_driftPath_lt_riskAdjusted`).
 
-Not proved: that the density has mean one for `|λ ξ| > κ`, and the log-price under the new measure.
+Not proved: that the density has mean one for `|λ ξ| > κ`. The log-price under the new measure is not
+treated, so that measure is not claimed to be a pricing measure for the asset.
 
 ### The price of a jump diffusion has a density (2026-12-31)
 
