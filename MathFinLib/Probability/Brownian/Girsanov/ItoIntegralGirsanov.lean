@@ -22,7 +22,8 @@ continuous paths, the Itô integral against `B^θ` under `Q` and the Itô integr
 for all `t ≤ T` at once, `Q`-almost surely. So an equation driven by `B` under `μ` becomes an
 equation driven by `B^θ` under `Q`, with the drift lowered by `σ θ`.
 
-Both integrals are limits of the same Riemann sums, one in `Q`-measure and one in `μ`-measure.
+Both are limits of Riemann sums over the same partitions, one in `Q`-measure and one in
+`μ`-measure, and the sums differ by the Riemann sums of `∫ σ θ ds`.
 
 ## Main results
 
@@ -147,9 +148,9 @@ private theorem localItoMod_BthetaPred_at (hB : IsFilteredPreBrownian B ℱ μ)
 
 /-- **The Itô integral under a change of measure.** Let `B` and `θ` have continuous paths, and let
 `Q ≪ μ` be a probability measure under which `B^θ_t = B_t + ∫₀^{t∧T} θ ds` is a Brownian motion of
-the filtration. Let `σ` be adapted with continuous paths. Then `Q`-almost surely, for every `t ≤ T`,
-the Itô integral of `σ` against `B^θ` under `Q` is the Itô integral of `σ` against `B` under `μ`
-plus `∫₀ᵗ σ θ ds`. -/
+the filtration, for `T > 0`. Let `σ` be adapted with continuous paths. Then `Q`-almost surely, for
+every `t ≤ T`, the Itô integral of `σ` against `B^θ` under `Q` is the Itô integral of `σ` against
+`B` under `μ` plus `∫₀ᵗ σ θ ds`. -/
 theorem localItoMod_BthetaPred (hB : IsFilteredPreBrownian B ℱ μ)
     (hBc : ∀ ω, Continuous fun t ↦ B t ω) (hT : 0 < T) {θ σ : ℝ≥0 → Ω → ℝ}
     (hθc : ∀ ω, Continuous fun s ↦ θ s ω)

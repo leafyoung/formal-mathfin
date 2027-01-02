@@ -748,16 +748,18 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ### The Heston variance under a market price of variance risk (2027-01-02)
 
-One `full` entry, `mf-heston-variance-premium`, in `benchmarks/girsanov_finance.json`. The corpus goes
-from 1729 to 1730 entries.
+One `full` entry, `mf-heston-variance-premium`, in `benchmarks/girsanov_finance.json`. The corpus
+goes from 1729 to 1730 entries.
 
 - `MathFinLib/Probability/Brownian/Girsanov/ItoIntegralGirsanov.lean`: for an adapted `σ` and a `θ`
-  with continuous paths, the Itô integral of `σ` against `B + ∫ θ ds` under `Q` is its integral against
-  `B` under `μ` plus `∫ σ θ ds`, at all times at once (`localItoMod_BthetaPred`).
+  with continuous paths, the Itô integral of `σ` against `B + ∫ θ ds` under `Q` is its integral
+  against `B` under `μ` plus `∫ σ θ ds`, at all times at once (`localItoMod_BthetaPred`).
 - `MathFinLib/Probability/Brownian/SDE/SquareRootMoments.lean`: the mean of a square-root diffusion
   from a constant start (`IsSquareRootDiffusion.integral_eq`) and of its integral over time
-  (`IsSquareRootDiffusion.integral_driftPath`), the growth of the second as `κ` falls at a fixed
-  `κ θ ≥ 0` from `v₀ > 0` (`IsSquareRootDiffusion.integral_driftPath_lt`), and `E exp(½ (κ/ξ)² ∫₀ᵀ V ds) ≤ exp((κ/ξ²) (v₀ + κ θ T))`
+  (`IsSquareRootDiffusion.integral_driftPath`), and the growth of the second as `κ` falls at a fixed
+  `κ θ ≥ 0` from `v₀ > 0` (`IsSquareRootDiffusion.integral_driftPath_lt`). For one Brownian motion,
+  `ξ ≠ 0`, `κ ≥ 0`, `κ θ ≥ 0` and `v₀ ≥ 0`, also
+  `E exp(½ (κ/ξ)² ∫₀ᵀ V ds) ≤ exp((κ/ξ²) (v₀ + κ θ T))`
   (`IsSquareRootDiffusion.lintegral_exp_driftPath_le`).
 - `MathFinLib/Models/StochVol/Heston/MarketPriceOfVarianceRisk.lean`: for a Heston state
   (`Heston.IsHestonState`) and the market price of variance risk `λ √V`, Novikov's condition when

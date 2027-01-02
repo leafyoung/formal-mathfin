@@ -35,7 +35,8 @@ The log-price under `Q` is not treated. Under `μ` it drifts at `r - q - V/2`, a
 alone, which adds `-ρ λ V` to that drift. So `Q` is not claimed to be a pricing measure for the
 asset `e^X`.
 
-Throughout, `κ θ ≥ 0`, `v₀ ≥ 0` and the paths of the Brownian motions are continuous.
+Throughout, `κ θ ≥ 0`, `v₀ ≥ 0` and the paths of the Brownian motions are continuous. The equation
+of `V` under `Q` and the two results on its mean are for `T > 0`.
 
 ## Main definitions
 
@@ -212,7 +213,8 @@ include hBc hT hκQ hκθ h hBQ hQ
 a variance `v₀ ≥ 0`, with `κ θ ≥ 0`. Let `Q ≪ μ` be a probability measure under which
 `B⁰_t + λ ∫₀^{t∧T} √V ds` is a Brownian motion of the filtration, such as `varianceGirsanovMeasure`.
 Then under `Q` the variance `V` solves the square-root equation driven by that Brownian motion, with
-the speed `κ + λ ξ`, the level `κ θ / (κ + λ ξ)` and the same volatility `ξ`, for `κ + λ ξ ≠ 0`. -/
+the speed `κ + λ ξ`, the level `κ θ / (κ + λ ξ)` and the same volatility `ξ`, for `κ + λ ξ ≠ 0` and
+`T > 0`. -/
 theorem isSquareRootDiffusion_riskAdjusted (hv₀ : 0 ≤ v₀) :
     IsSquareRootDiffusion (.singleton hBQ) (p.kappa + lam * p.xi)
       (p.kappa * p.theta / (p.kappa + lam * p.xi)) (fun _ : Unit ↦ p.xi) T (fun _ ↦ v₀) V := by
