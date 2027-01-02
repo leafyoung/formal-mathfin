@@ -580,6 +580,7 @@ graph TD
   embeddedRuinBound["Lundberg's inequality for the embedded walk"]:::proved
   empiricalCdfStrongLaw["Strong law for the empirical distribution function"]:::proved
   entropicLeastPenalty["The least penalty of the entropic risk measure"]:::proved
+  entropicRiskSharing["Entropic agents share risk in proportion to their tolerance"]:::proved
   entropyMomentConstraints["Least entropy under countably many moment constraints"]:::proved
   esConvexOrder["Expected shortfall respects convex order"]:::proved
   expectedShortfallCoherent["Expected shortfall is a law-invariant coherent risk measure"]:::proved
@@ -627,6 +628,7 @@ graph TD
   martingaleTransportStability["Stability of martingale optimal transport on the line"]:::proved
   oneAssetMarketMakingHj["The one-asset matrix Riccati verifies the quadratic approximate HJ equation"]:::proved
   oneDateMarket["The one-date market and its pricing measures"]:::proved
+  paretoRiskSharing["Borch's theorem: efficient risk sharing"]:::proved
   perronFrobeniusMarkov["Ergodicity of a finite irreducible Markov chain"]:::proved
   poissonRuin["Lundberg's inequality from Poisson arrivals"]:::proved
   potentialsOptimalExponentialHedge["Schrödinger potentials are the optimal portfolio for exponential utility"]:::proved
@@ -1317,7 +1319,6 @@ graph TD
     dividendRatcheting["Dividends that may never be cut"]:::frontier
     dividendValueViscosity["The value of the dividend problem as the smallest supersolution"]:::frontier
     dualDividendBarrierOptimality["Barrier strategies with a surplus-dependent cost in the dual model"]:::frontier
-    entropicRiskSharing["Entropic agents share risk in proportion to their tolerance"]:::frontier
     exactRuinProbability["The exact ruin probability, and when ruin is certain"]:::frontier
     excessOfLossOptimal["Excess of loss is the optimal dynamic reinsurance for exponential utility"]:::frontier
     leastRuinDiffusion["The least ruin probability of a controlled diffusion"]:::frontier
@@ -1325,7 +1326,6 @@ graph TD
     lifetimeRuinInvestment["The least probability of lifetime ruin (Young)"]:::frontier
     mertonLifeInsurance["Optimal consumption, investment and life insurance (Richard, Pliska–Ye)"]:::frontier
     multidimensionalDividendBoundary["Optimal dividends of several insurers on the free boundary"]:::frontier
-    paretoRiskSharing["Borch's theorem: efficient risk sharing"]:::frontier
     reinsuranceLayers["Optimal reinsurance under distortion risk measures, layer by layer"]:::frontier
     ruinDiffusionApproximation["The diffusion approximation of the ruin probability, with a rate"]:::frontier
     ruinInterestReinsurance["Ruin with interest and reinsurance"]:::frontier
@@ -2739,6 +2739,10 @@ graph TD
   entropicRisk --> entropicLeastPenalty
   convexRiskRepresentation --> entropicLeastPenalty
   entropicGibbsGap --> entropicLeastPenalty
+  convexRiskMeasure --> entropicRiskSharing
+  entropicRisk --> entropicRiskSharing
+  entropicGibbsGap --> entropicRiskSharing
+  entropicRiskCertaintyEquivalent --> entropicRiskSharing
   entropyProjection --> entropyMomentConstraints
   csiszarInequality --> entropyMomentConstraints
   entropyProjection --> entropyMomentConstraints
@@ -2985,6 +2989,8 @@ graph TD
   pricingMeasure --> oneDateMarket
   revealed --> oneDateMarket
   revealedMarket --> oneDateMarket
+  expectedUtility --> paretoRiskSharing
+  marginalUtilityIsSdf --> paretoRiskSharing
   finiteStationaryDistribution --> perronFrobeniusMarkov
   markovPathMeasure --> perronFrobeniusMarkov
   martingale --> perronFrobeniusMarkov
@@ -7492,8 +7498,6 @@ graph TD
   robustAsymptoticGrowth --> eigenMeasureRobustClass
   brownianFamily --> ellipticPlanarMartingaleHitsPoints
   stochasticIntegralGeneral --> ellipticPlanarMartingaleHitsPoints
-  entropicRiskCertaintyEquivalent --> entropicRiskSharing
-  convexRiskMeasure --> entropicRiskSharing
   entropicLeastPenalty --> entropyBallWorstCase
   entropicGibbsGap --> entropyBallWorstCase
   relativeArbitrageVolatility --> entropyVolatileArbitrageHorizon
@@ -7887,8 +7891,6 @@ graph TD
   quantileElicitability --> osbandPrinciple
   itoFormulaC2 --> ouOptimalEntryExit
   brownianMotion --> ouOptimalEntryExit
-  expectedUtility --> paretoRiskSharing
-  marginalUtilityIsSdf --> paretoRiskSharing
   valueAtRisk --> paretoVarSuperadditivity
   quantile --> paretoVarSuperadditivity
   generalizedPareto --> paretoVarSuperadditivity
@@ -8735,6 +8737,7 @@ graph TD
 | `thm:embedded-ruin-bound` Lundberg's inequality for the embedded walk | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aembedded-ruin-bound%22%20in%3Abody) |
 | `thm:empirical-cdf-strong-law` Strong law for the empirical distribution function | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aempirical-cdf-strong-law%22%20in%3Abody) |
 | `thm:entropic-least-penalty` The least penalty of the entropic risk measure | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropic-least-penalty%22%20in%3Abody) |
+| `thm:entropic-risk-sharing` Entropic agents share risk in proportion to their tolerance | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropic-risk-sharing%22%20in%3Abody) |
 | `thm:entropy-moment-constraints` Least entropy under countably many moment constraints | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropy-moment-constraints%22%20in%3Abody) |
 | `thm:es-convex-order` Expected shortfall respects convex order | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aes-convex-order%22%20in%3Abody) |
 | `thm:expected-shortfall-coherent` Expected shortfall is a law-invariant coherent risk measure | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aexpected-shortfall-coherent%22%20in%3Abody) |
@@ -8782,6 +8785,7 @@ graph TD
 | `thm:martingale-transport-stability` Stability of martingale optimal transport on the line | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Amartingale-transport-stability%22%20in%3Abody) |
 | `thm:one-asset-market-making-hj` The one-asset matrix Riccati verifies the quadratic approximate HJ equation | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aone-asset-market-making-hj%22%20in%3Abody) |
 | `thm:one-date-market` The one-date market and its pricing measures | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aone-date-market%22%20in%3Abody) |
+| `thm:pareto-risk-sharing` Borch's theorem: efficient risk sharing | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apareto-risk-sharing%22%20in%3Abody) |
 | `thm:perron-frobenius-markov` Ergodicity of a finite irreducible Markov chain | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aperron-frobenius-markov%22%20in%3Abody) |
 | `thm:poisson-ruin` Lundberg's inequality from Poisson arrivals | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apoisson-ruin%22%20in%3Abody) |
 | `thm:potentials-optimal-exponential-hedge` Schrödinger potentials are the optimal portfolio for exponential utility | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apotentials-optimal-exponential-hedge%22%20in%3Abody) |
@@ -9346,7 +9350,6 @@ graph TD
 | `thm:eigen-measure-robust-class` The eigenfunction measure and the robust class | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aeigen-measure-robust-class%22%20in%3Abody) |
 | `thm:eisenberg-noe-clearing` Clearing payments in a network of liabilities (Eisenberg-Noe, Rogers-Veraart) | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aeisenberg-noe-clearing%22%20in%3Abody) |
 | `thm:elliptic-planar-martingale-hits-points` A uniformly elliptic planar martingale can hit a given point | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aelliptic-planar-martingale-hits-points%22%20in%3Abody) |
-| `thm:entropic-risk-sharing` Entropic agents share risk in proportion to their tolerance | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropic-risk-sharing%22%20in%3Abody) |
 | `thm:entropy-ball-worst-case` The worst expected loss over a relative-entropy ball | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropy-ball-worst-case%22%20in%3Abody) |
 | `thm:entropy-volatile-arbitrage-horizon` Critical horizon in entropy-volatile markets | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aentropy-volatile-arbitrage-horizon%22%20in%3Abody) |
 | `thm:epstein-zin-merton` Merton's problem with Epstein–Zin utility | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aepstein-zin-merton%22%20in%3Abody) |
@@ -9540,7 +9543,6 @@ graph TD
 | `thm:order-queue-fluid-limit` The fluid limit of the best queues and of the place of an order in its queue | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aorder-queue-fluid-limit%22%20in%3Abody) |
 | `thm:osband-principle` Osband's principle for consistent scores | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aosband-principle%22%20in%3Abody) |
 | `thm:ou-optimal-entry-exit` When to buy and when to sell a mean-reverting spread | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aou-optimal-entry-exit%22%20in%3Abody) |
-| `thm:pareto-risk-sharing` Borch's theorem: efficient risk sharing | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apareto-risk-sharing%22%20in%3Abody) |
 | `thm:pareto-var-superadditivity` Value-at-Risk of independent infinite-mean Pareto losses | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apareto-var-superadditivity%22%20in%3Abody) |
 | `thm:pareto-weighted-sum-riskmetrics` Pareto allocations and weighted-sum optima | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apareto-weighted-sum-riskmetrics%22%20in%3Abody) |
 | `thm:pathwise-superhedging-duality` Pathwise superhedging duality for continuous price paths | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Apathwise-superhedging-duality%22%20in%3Abody) |

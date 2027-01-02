@@ -5,7 +5,7 @@ Authors: Yang Ye
 -/
 module
 
-public import MathFinLib.Risk.RiskSharing
+public import MathFinLib
 
 /-!
 # Two insurers share a loss: by layers or by quota
