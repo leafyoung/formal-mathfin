@@ -19,8 +19,8 @@ For a process `B : ℝ → Ω → ℝ` with `B 0 = 0` a.s. and Gaussian incremen
 
   `u(t, x) := E[g(x + B_t)]`
 
-satisfies the heat equation `∂_t u − (1/2) ∂²_x u = 0` on `t > 0`, with
-boundary condition `u(0, x) = g(x)` (Saporito Theorem 9.2.1).
+has boundary condition `u(0, x) = g(x)`. When `g` is continuous with `|g z| ≤ eᶻ`, its heat-kernel
+form satisfies the heat equation `∂_t u − (1/2) ∂²_x u = 0` on `t > 0` (Saporito Theorem 9.2.1).
 
 This proof does **not** use Itô calculus. The mechanism is:
 
@@ -47,15 +47,15 @@ Statements about it assume `0 < t`.
   identity `E[f(B_t)] = f(0) + ½ ∫₀ᵗ E[f''(B_s)] ds`.
 * `hasFDerivAt_heatKernel` — the heat kernel is jointly Fréchet-differentiable in
   `(t, y)` (with `hasDerivAt_heatKernel_t` / `_y` / `_y_y`, the kernel-side derivatives).
-* `hasDerivAt_feynmanU_t` / `_x` / `_xx` + `feynmanU_heat_equation` — for sub-Gaussian `h`
-  the convolution `u = feynmanU h` is differentiable in `t`, twice in `x`, and solves
-  `∂_t u = ½ ∂_xx u` (every derivative falls on the kernel; `h` needs only the growth
-  bound); `deriv_feynmanU_t_eq_half_deriv_deriv` states the equation on `deriv` values
-  (`deriv_feynmanU_eq`, `differentiableAt_deriv_feynmanU`: the first derivative as a kernel
-  integral, and its differentiability); `hasDerivAt_feynmanU_comp_deriv` is the chain rule along
-  a line `s ↦ (α s, x₀ + β s)` in those derivatives. These
-  make the heat flow load-bearing for the Black–Scholes PDE
-  (`Models/BlackScholes/PDEFromFeynmanKac.lean`, benchmark `sc-bs-pde-feynman-kac`).
+* `hasDerivAt_feynmanU_t` / `_x` / `_xx` + `feynmanU_heat_equation` — for continuous `h` with
+  `|h z| ≤ eᶻ` the convolution `u = feynmanU h` is differentiable in `t`, twice in `x`, and solves
+  `∂_t u = ½ ∂_xx u` (every derivative falls on the kernel; `h` needs only the growth bound);
+  `deriv_feynmanU_t_eq_half_deriv_deriv` states the equation on `deriv` values (`deriv_feynmanU_eq`,
+  `differentiableAt_deriv_feynmanU`: the first derivative as a kernel integral, and its
+  differentiability); `hasDerivAt_feynmanU_comp_deriv` is the chain rule along a line
+  `s ↦ (α s, x₀ + β s)` in those derivatives. These make the heat flow load-bearing for the
+  Black–Scholes PDE (`Models/BlackScholes/PDEFromFeynmanKac.lean`, benchmark
+  `sc-bs-pde-feynman-kac`).
 * `integral_shift_eq_feynmanU`, `ibp_heatKernel`, `tendsto_integral_heatKernel_zero`,
   `hasDerivAt_heatKernel_y` / `_x` / `_x_x`, `integral_heatKernel_shift_eq_one` — the
   translation identity

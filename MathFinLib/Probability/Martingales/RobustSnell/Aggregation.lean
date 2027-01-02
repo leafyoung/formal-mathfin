@@ -45,7 +45,8 @@ The Lean proof is by axknxla, later and independent. It follows the same route: 
 at deterministic dates over laws and coded stopping times, pasting at finitely many dates, the right
 limit along dyadic dates, and `V = max ξ W`.
 
-The theorem here is stated for any standard Borel space with a filtration of countably generated
+The theorem here is stated for a `ConditionalLaws` family of laws (analytic graph, stable under
+conditioning and pasting) on any standard Borel space with a filtration of countably generated
 σ-algebras, and it asks only that each `ξ_τ` is integrable under each law, with one upper bound for
 the expectations under all laws. That it contains Liu's theorem is not proved: the space of càdlàg
 paths is not shown to satisfy the rules of a `Concatenation`. Liu also states `W_σ` as the value of

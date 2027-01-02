@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Read NUL-delimited tracked Lean paths, inside lake env. Each module gets its own checker.
 # REPLAY_JOBS checkers run at once (default 1). Most need under 1 GB of their own, one needs 5 GB.
+# A module may take ten minutes: checkers share the processors, and the heaviest module, which takes
+# two minutes on a good day, went past a limit of three on main (2027-01-01).
 set -euo pipefail
 
 modules=()
@@ -33,7 +35,7 @@ trap 'rm -rf "$logs"' EXIT
 # Accept one module. Its log is printed by the parent, so that two checkers never share a line.
 replay() {
   local module=$1 start=$SECONDS output status
-  if output=$(MATHFINLIB_REPLAY_MODULE="$module" timeout --kill-after=10s 3m \
+  if output=$(MATHFINLIB_REPLAY_MODULE="$module" timeout --kill-after=10s 10m \
       lean scripts/replay-module.lean < /dev/null) && [[ "$output" == "Kernel accepted $module" ]]; then
     echo "$module ok in $((SECONDS - start))s"
   else

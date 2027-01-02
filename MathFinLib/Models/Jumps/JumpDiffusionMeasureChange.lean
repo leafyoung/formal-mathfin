@@ -37,10 +37,10 @@ price.
 * **Law.** Up to `T` the process `W_t + θ t` and the jumps have for `Q` the Laplace functional of a
   Brownian motion and of independent Poisson jumps with the intensity `Λ (1 + φ x) ν(dx)`
   (`JumpDiffusionDrivers.martingale_exp_withDensity`).
-* **Price.** The discounted price is a martingale for `Q` up to `T` if and only if
-  `Λ ∫ (eˣ - 1) (1 + φ) dν = k + σ θ`: the mean gain from the jumps under `Q` makes up for the
-  drift. If `∫ eˣ dν < ∞`, so that the price has a finite mean for `P`, the condition reads
-  `Λ ∫ (eˣ - 1) dν - k = σ θ - Λ ∫ (eˣ - 1) φ dν`.
+* **Price.** For `S₀ ≠ 0`, `∫ eˣ (1 + φ) dν < ∞` and a complete filtration, the discounted price is
+  a martingale for `Q` up to `T` if and only if `Λ ∫ (eˣ - 1) (1 + φ) dν = k + σ θ`: the mean gain
+  from the jumps under `Q` makes up for the drift. If `∫ eˣ dν < ∞`, so that the price has a finite
+  mean for `P`, the condition reads `Λ ∫ (eˣ - 1) dν - k = σ θ - Λ ∫ (eˣ - 1) φ dν`.
 
 The left side of the last equation is the expected excess return of the stock per unit of time. The
 right side is the sum of a premium `σ θ` for the diffusion and a premium `-Λ ∫ (eˣ - 1) φ dν` for

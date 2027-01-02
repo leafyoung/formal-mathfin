@@ -20,12 +20,43 @@
         ],
         "difficulty": "advanced",
         "formalization_status": "full",
-        "formalization_scope": "The two-time identity uses the same finite-horizon Itô process at both times, including the natural Brownian filtration as a special case. The exceptional set may depend on the time pair. No continuous modification, stopping-time identity or transport of integrals is asserted.",
+        "formalization_scope": "The two-time identity uses the same finite-horizon Itô process at both times, including the natural Brownian filtration as a special case. The exceptional set may depend on the time pair. No path of the density is asserted to be continuous; the continuous version is the entry gir-novikov-density-process.",
         "provenance": {
           "source": "ai_assisted",
           "upstream": "https://github.com/formal-applied-math/mathfinlib/issues/40",
           "note": "AI-assisted adaptation of Félix Alfonso Camacho Moya’s event-switching argument using the filtered Itô integral and terminal normalization.",
           "model": "ChatGPT"
+        }
+      }
+    },
+    {
+      "id": "gir-novikov-density-process",
+      "name": "The density process under Novikov's condition, and local martingales under the new measure",
+      "description": "Let B be a Brownian motion relative to a filtration ℱ with every path continuous, and let θ be predictable for ℱ with ∫₀ᵀ θ² ds < ∞ almost surely and 𝔼 exp(½∫₀ᵀ θ² ds) < ∞. Then the measure Q with the density exp(−∫₀ᵀ θ dB − ½∫₀ᵀ θ² ds) is a probability measure equivalent to P. Its density process on ℱ augmented by the null events has a version Z with positive continuous paths, started at one and constant after T, equal almost surely to exp(−∫₀ᵗ θ dB − ½∫₀ᵗ θ² ds) at each time t ≤ T. For a càdlàg process X adapted to the augmented filtration, X is a local martingale under Q if and only if XZ is one under P.",
+      "domain": "stochastic_calculus",
+      "code": {
+        "lean": "import MathFinLib.Probability.Brownian.Girsanov.NovikovContinuousDensity\n\nopen MeasureTheory ProbabilityTheory MathFinLib\nopen MathFinLib.ItoIntegralL2 MathFinLib.FilteredIto\nopen scoped NNReal ENNReal\n\n/-- `𝒢` is the filtration augmented by the null events. `X` is any adapted process with càdlàg paths. -/\ntheorem novikov_density_process\n    {Ω : Type*} {m : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]\n    {B : ℝ≥0 → Ω → ℝ} {ℱ : Filtration ℝ≥0 m} (hB : IsFilteredPreBrownian B ℱ P)\n    (hBc : ∀ ω, Continuous fun t ↦ B t ω) (T : ℝ≥0) {θ : ℝ≥0 → Ω → ℝ}\n    (hθ : IsStronglyPredictable ℱ θ)\n    (hslice : ∀ᵐ ω ∂P, Integrable (fun u ↦ θ u ω ^ 2) (timeMeasureT T))\n    (hNov : ∫⁻ ω, ENNReal.ofReal (Real.exp (2⁻¹ *\n      ∫ u in Set.Ioc (0 : ℝ≥0) T, θ u ω ^ 2 ∂timeMeasure)) ∂P ≠ ⊤) :\n    let 𝒢 := ItoLocalMartingale.nullAugmentation ℱ P\n    let φ := (memLp_trim_of_novikov T hθ hslice hNov).toLp (Function.uncurry θ)\n    let Q := P.withDensity fun ω ↦\n      ENNReal.ofReal (contDoleansExp (⇑(itoIntegralCLM hB T φ)) θ T ω)\n    IsEquivProbMeasure P Q ∧ ∃ Z : ℝ≥0 → Ω → ℝ, IsDensityProcess 𝒢 P Q Z ∧\n      (∀ ω, Continuous (Z · ω)) ∧ (∀ t ω, 0 < Z t ω) ∧ (∀ ω, Z 0 ω = 1) ∧\n      (∀ t, T ≤ t → Z t = Z T) ∧\n      (∀ t ≤ T, Z t =ᵐ[P] contDoleansExp (⇑(itoProcessCLM hB T t φ)) θ t) ∧\n      ∀ X : ℝ≥0 → Ω → ℝ, StronglyAdapted 𝒢 X → (∀ ω, IsCadlag (X · ω)) →\n        (IsLocalMartingale X 𝒢 Q ↔ IsLocalMartingale (X * Z) 𝒢 P) := by\n  intro 𝒢 φ Q\n  obtain ⟨hQ, Z, hZ, hc, hp, h0, hT, he⟩ :=\n    exists_isDensityProcess_of_novikov hB hBc T hθ hslice hNov\n  have := hQ.isProb\n  exact ⟨hQ, Z, hZ, hc, hp, h0, hT, he, fun _ ↦\n    IsDensityProcess.isLocalMartingale_iff hZ (IsEquivProbMeasure.ac hQ) (IsEquivProbMeasure.ac' hQ)⟩\n"
+      },
+      "metadata": {
+        "chapter": 9,
+        "reference": "I. Karatzas and S. E. Shreve, Brownian Motion and Stochastic Calculus, Lemma 3.5.3 and Corollary 3.5.13. J. Jacod and A. N. Shiryaev, Limit Theorems for Stochastic Processes, Proposition III.3.8.",
+        "citations": [
+          {
+            "key": "KaratzasShreve1991",
+            "locator": "Lemma 3.5.3, Corollary 3.5.13"
+          },
+          {
+            "key": "JacodShiryaev2003",
+            "locator": "Proposition III.3.8"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "θ need not be bounded or locally bounded, and the filtration need not be complete or right-continuous; the null events added to it are the measurable ones. Z is constant after T, so Q is the measure of the horizon T. The identity with the explicit exponential holds outside a null event that may depend on t.",
+        "provenance": {
+          "source": "ai_assisted",
+          "upstream": "https://github.com/formal-applied-math/mathfinlib/pull/1579",
+          "note": "The continuous version of the density is Félix Alfonso Camacho Moya's, written with AI assistance."
         }
       }
     },

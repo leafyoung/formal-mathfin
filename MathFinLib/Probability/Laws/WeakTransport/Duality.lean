@@ -12,8 +12,9 @@ public import MathFinLib.Probability.Analysis.UpperSemianalytic
 # Weak optimal transport: existence and duality
 
 The cost of a plan from `μ` to `ν` depends on the conditional law of the target given the source. If
-the cost is jointly measurable, and convex and lower semicontinuous in that law, an optimal plan
-exists and the least cost is the supremum of `∫ R_ψ dμ - ∫ ψ dν` over continuous test functions `ψ`.
+the nonnegative cost is jointly measurable, and convex and lower semicontinuous in that law, an
+optimal plan exists and the least cost is the supremum of `∫ R_ψ dμ - ∫ ψ dν` over continuous test
+functions `ψ`.
 
 ## Main definitions
 

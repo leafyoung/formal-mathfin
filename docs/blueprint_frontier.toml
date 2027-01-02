@@ -1027,6 +1027,7 @@ title = "Nonnegative solutions of stochastic Volterra equations"
 statement = "Consider X_t = x + ∫₀ᵗ K(t − s)b(X_s) ds + ∫₀ᵗ K(t − s)σ(X_s) dW_s in ℝᵈ, where the scalar kernel K is completely monotone and not zero, and ∫₀ʰ K² = O(h^γ) and ∫₀ᵀ (K(t + h) − K(t))² dt = O(h^γ) for some γ in (0, 2] and every T. If b and σ are continuous with linear growth, and x_i = 0 implies b_i(x) ≥ 0 and that the i-th row of σ(x) vanishes (for every x in ℝᵈ), then from every x in the closed orthant ℝ₊ᵈ there is a continuous weak solution that stays in ℝ₊ᵈ."
 uses = ["thm:stochastic-volterra-lipschitz"]
 area = "probability/brownian"
+core = ["sc-rough-heston-variance-existence"]
 
 [[node]]
 label = "thm:rough-heston-cf"
@@ -1035,7 +1036,7 @@ statement = "Let K(t) = t^(α−1)/Γ(α) with α in (1/2, 1], let κ, θ, ξ �
 uses = ["thm:stochastic-volterra-existence", "def:stochastic-volterra-equation", "thm:girsanov-brownian-characterisation"]
 area = "valuation/volatility"
 family = "volatility"
-core = ["mf-heston-characteristic-function"]
+core = ["mf-heston-characteristic-function", "sc-rough-heston-variance-existence"]
 
 [[node]]
 label = "thm:stochastic-vol-martingality"
@@ -2122,6 +2123,7 @@ statement = "Let Ω_1 be Polish, Ω = Ω_1^T, and F_t the universal completion o
 uses = ["def:nondominated-model", "thm:dmw-multi-asset", "thm:robust-dynamic-programming-step"]
 area = "valuation/model-free"
 family = "model-free"
+core = ["mf-nondominated-finite-horizon-duality"]
 
 [[node]]
 label = "thm:pointwise-superhedging-duality"
@@ -3755,8 +3757,9 @@ area = "probability/gaussian"
 [[node]]
 label = "thm:asian-two-date-optimiser-dominates"
 title = "The two-date Asian optimiser and earlier averaging dates"
-statement = "Open (MF-OP-055, Stebegg 2014): whether for a martingale X, t ≤ t₁ < T and convex φ, E φ(t₁X_t + (T−t₁)X_T) is at most the maximum of ∫φ(t₁x + (T−t₁)y)dπ over martingale couplings π of the laws of X_{t₁} and X_T."
+statement = "MF-OP-055 (Stebegg 2014; resolution reported, stated in Lean, not proved here): whether for a martingale X, t ≤ t₁ < T and convex φ, E φ(t₁X_t + (T−t₁)X_T) is at most the maximum of ∫φ(t₁x + (T−t₁)y)dπ over martingale couplings π of the laws of X_{t₁} and X_T."
 uses = ["def:convex-order", "thm:strassen-martingale-kernel"]
+lean = "MathFinLibFrontier.asian_twoDate_optimiser_dominates"
 area = "valuation/model-free"
 family = "model-free"
 

@@ -14,7 +14,8 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 Let `ν` be a finite measure and `C` a class of measurable sets, for example the closed sets. A set
 can be approximated from inside by `C` if it contains sets of `C` which miss an arbitrarily small
 part of its mass. If this holds for every generator of a σ-algebra and for its complement, and `C`
-is closed under finite unions and countable intersections, then it holds for every set of the
+contains `∅` and the whole space and is closed under finite unions and countable intersections, then
+it holds for every set of the
 σ-algebra. No topology is involved; the section theorems use the class of the sets whose sections
 are closed from the right.
 

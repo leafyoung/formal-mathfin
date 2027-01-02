@@ -56,10 +56,12 @@ E exp(½∫₀ᵀ θ² dt) < ∞. Under the measure with density exp(−∫₀�
 modification of B_t + ∫₀^{t∧T} θ_s ds is a Brownian motion for F: it starts at 0, has N(0,t−s) \
 increments, and each increment is independent of F_s, on all of [0,∞). If B has continuous paths so \
 does the new process."""
-scope = """The density depends on the horizon T, and the drift stays fixed after T. That the density \
-process t ↦ Z_t is a martingale is not stated."""
+scope = """The density depends on the horizon T, and the drift stays fixed after T. If \
+B has continuous paths, Z has a version that is a martingale with positive continuous paths, the \
+density process of the new measure (exists_isDensityProcess_of_novikov)."""
 also = [
   "MathFinLib.exists_integral_contDoleansExp_eq_one_of_novikov",
+  "MathFinLib.exists_isDensityProcess_of_novikov",
   "MathFinLib.isBrownianReal_of_novikov",
   "MathFinLib.Btheta_isFilteredPreBrownian_predictable_of_bdd",
 ]

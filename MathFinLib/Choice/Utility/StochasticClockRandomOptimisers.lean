@@ -17,8 +17,9 @@ public import MathFinLib.Choice.Utility.StochasticClockDeflatorInfimum
 The clock's optional measure need not be a probability. The same utility proof works whenever
 an exact financing criterion identifies the normalized feasible rates with a polar. The proofs
 use that criterion to lift the optional version of the abstract optimiser to a financed rate.
-On a finite horizon, a positive càdlàg reference deflator suffices without a separating law
-for the original market. The dual infimum is then also over bare local martingale deflators.
+On a finite horizon with clock mass at most one, trivial `𝓕 0`, primal values above
+`-∞` and finite dual values, a positive càdlàg reference deflator suffices without a separating
+law for the original market. The dual infimum is then also over bare local martingale deflators.
 There is no asymptotic elasticity assumption.
 
 ## Main definitions

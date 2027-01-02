@@ -26,7 +26,8 @@ deflator does not lose a constraint from any prefix.
 
 ## Main results
 
-* `IsCadlagIncreasing.financesRateAllDates_iff_localDeflators`: exact whole-clock budget.
+* `IsCadlagIncreasing.financesRateAllDates_iff_localDeflators`: exact whole-clock budget,
+  when `𝓕 0` is trivial and a deflator exists on every horizon.
 * `IsCadlagIncreasing.financesRateAllDates_mul_iff_mem_polar`: the normalized feasibility set.
 
 ## References

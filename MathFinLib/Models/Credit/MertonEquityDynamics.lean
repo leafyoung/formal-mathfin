@@ -38,8 +38,8 @@ the market's price of the contract (`equity_initial_eq_market_price`).
 
 ## Main results
 
-* `hasItoDifferential_equity`: the differential of the equity, for a Brownian motion of any
-  filtration and any drift of the assets.
+* `hasItoDifferential_equity`: the differential of the equity, for a Brownian motion with continuous
+  paths for a filtration that contains the null sets, and any drift of the assets.
 * `hasItoDifferential_equity_physical`, `hasItoDifferential_equity_constGirsanovMeasure`: the same
   in the market, under the physical law and under the pricing measure.
 * `equityVolatility_mul_market_price`: the equation for the volatility in Merton's calibration, at

@@ -171,3 +171,34 @@ def test_a_forks_run_is_never_taken_for_this_branchs_own(tmp_path):
     result = subprocess.run(['jq', query], input=json.dumps({'workflow_runs': runs}), text=True, capture_output=True,
                             env={**os.environ, 'GITHUB_REPOSITORY': 'owner/library', 'HEAD_REF': 'topic'})
     assert result.stdout.split() == ['4'], result.stderr
+
+
+def _run(event, status, conclusion='', branch='main', id=0):
+    return dict(event=event, status=status, conclusion=conclusion, headBranch=branch, databaseId=id)
+
+
+@pytest.mark.parametrize('answers,looks,push,dispatch', [
+    ([[_run('push', 'queued')], [_run('push', 'in_progress')], [_run('push', 'completed', 'success', id=7)]], 3, '7', ''),
+    ([[_run('push', 'completed', 'failure'), _run('workflow_dispatch', 'in_progress', branch='fix')],
+      [_run('push', 'completed', 'failure', id=7), _run('workflow_dispatch', 'completed', 'success', 'fix', 8)]], 2, '', '8'),
+    ([[_run('push', 'in_progress')], [_run('push', 'completed', 'failure', id=7)]], 2, '', ''),
+    # Nothing to wait for: a finished base, no run at all, or runs that are not the base's own.
+    ([[_run('push', 'completed', 'success', id=7), _run('workflow_dispatch', 'in_progress', id=8)]], 1, '7', ''),
+    ([[]], 1, '', ''),
+    ([[_run('pull_request', 'in_progress'), _run('push', 'completed', 'success', 'topic', 9)]], 1, '', ''),
+])
+def test_a_pull_request_waits_while_its_base_is_building(tmp_path, answers, looks, push, dispatch):
+    """The wait, run as written, with GitHub's successive answers; `sleep` is a stub. The run comes
+    from the last answer, not from another query: in the two minutes around the end of main's build
+    the two can disagree."""
+    text = (Path(__file__).parents[1] / '.github/workflows/build.yml').read_text()
+    wait = re.search(r'(?ms)^ +for _ in \{1\.\.60\}; do\n.*?^ +done\n +built\(\).*?\n', text)[0]
+    for i, answer in enumerate(answers, 1):
+        (tmp_path / f'{i}.json').write_text(json.dumps(answer))
+    stubs = ('looks=0; sleep() { looks=$((looks + 1)); }\n'
+             'gh() { jq -r "${@: -1}" "$((looks + 1)).json"; }\n')
+    script = f'{stubs}{wait}echo "looks $((looks + 1)) push $(built push) dispatch $(built workflow_dispatch)"'
+    result = subprocess.run(['bash', '-euo', 'pipefail', '-c', script], cwd=tmp_path, text=True,
+                            capture_output=True, env={**os.environ, 'BASE_REF': 'main', 'BASE_SHA': 'a' * 40})
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines()[-1] == f'looks {looks} push {push} dispatch {dispatch}'

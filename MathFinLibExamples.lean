@@ -209,6 +209,7 @@ public import MathFinLibExamples.Applications.UnboundedAttainability
 public import MathFinLibExamples.Applications.UnboundedExercise
 public import MathFinLibExamples.Applications.ExerciseInformationGap
 public import MathFinLibExamples.Applications.NondominatedExercise
+public import MathFinLibExamples.Applications.NondominatedAmericanHorizon
 public import MathFinLibExamples.Applications.UnderfundedBinomialPut
 public import MathFinLibExamples.Applications.UnitLinkedPaymentHedge
 public import MathFinLibExamples.Applications.UsdJpyAtTheMoney
@@ -274,6 +275,7 @@ public import MathFinLibExamples.Applications.SquareFromGainsAndVariance
 public import MathFinLibExamples.Applications.TenDayValueAtRisk
 public import MathFinLibExamples.Applications.TickDataVarianceSwap
 public import MathFinLibExamples.Applications.UnboundedPriceOfRisk
+public import MathFinLibExamples.Applications.UniformFactor
 public import MathFinLibExamples.Applications.WiderSpreadEntry
 
 /-!
@@ -536,6 +538,9 @@ Each application states what the library supplies and what it does not.
 * `Applications.NovikovDigital`: a negative Brownian observation switches on a drift. The
   terminal Novikov tilt values an observed digital using the earlier density, and the same
   density satisfies the conditional martingale identity between two interior dates.
+  For continuous paths the density is a likelihood ratio watched at every moment up to time 4: it
+  reaches a level `c` with probability at most `1 / c` under the original law, and falls to `1 / c`
+  with probability at most `1 / c` under the tilted law.
 * `Applications.NumeraireChange`: a call hedge measured in shares, and holdings that are
   self-financing in bank units but not in currency.
 * `Applications.OneIntoFourSwaption`: a one-into-four payer swaption in Hull–White as four bond
@@ -780,4 +785,7 @@ Each application states what the library supplies and what it does not.
   and how a drift or a heavy tail breaks the rule.
 * `Applications.UnboundedPriceOfRisk`: a price of risk bounded only in conditional mean still gives
   a density of mean one.
+* `Applications.UniformFactor`: if the terminal information shows whether a uniform factor lies in
+  `[0, 1 / (n + 1)]` for every `n`, no finite set of assets traded at finitely many dates gives a
+  market that is complete and free of arbitrage.
 -/

@@ -13,7 +13,8 @@ public import MathFinLib.Pricing.WienerIntegralForwardMeasure
 # The GSR bond price at a time `t > 0`
 
 `Models/Rates/GSRPiecewiseVol.lean` prices the zero-coupon bond at time `0` when the volatility is
-`σ₁` up to the breakpoint `T*` and `σ₂` after it. This file prices it at a later time `t`, given
+`σ₁` up to the breakpoint `T*` and `σ₂` after it. This file prices it at a later time `t ≤ T`, for
+a breakpoint `T* ≤ T`, given
 the information `𝓕_t = σ(B_s : s ≤ t)` of the driving Brownian motion:
 
   `𝔼[exp(−∫₀ᵀ r) | 𝓕_t] = exp(−∫₀ᵗ r)·A(t, T)·exp(−B(T − t)·r_t)`   almost surely,

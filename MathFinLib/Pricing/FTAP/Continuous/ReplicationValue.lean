@@ -13,11 +13,11 @@ import MathFinLib.Probability.Martingales.DominatedLimit
 /-!
 # A common value process for all pricing laws
 
-A uniformly bounded sequence of hedges determines one adapted process, before
-choosing a probability for valuation. Its paths are continuous almost surely.
-If the elementary gains have mean zero, the process is a martingale. Hence its
-value at any intermediate date is the conditional value of its terminal payoff
-under every equivalent local martingale probability.
+A uniformly bounded sequence of hedges determines one adapted process, before choosing a probability
+for valuation. For continuous adapted prices its paths are continuous almost surely. If the
+elementary gains have mean zero, the process is a martingale. Hence its value at any intermediate
+date is the conditional value of its terminal payoff under every equivalent local martingale
+probability.
 
 ## Main results
 

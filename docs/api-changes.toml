@@ -3725,6 +3725,84 @@ before = ["MathFinLib.Probability.Brownian.Wiener.WienerMeasurablePath", "axiom"
 after = ["MathFinLib.Probability.Brownian.Wiener.WienerMeasurablePath", "axiom", "14101244346694791646", "umbrella"]
 reason = "`IsMeasurablePathPreBrownian` is a structure and no longer a class. Apply the field to the hypothesis, `hB.measurable t` or `hB.toIsPreBrownianReal`."
 
+[[declaration]]
+name = "MathFinLib.Exercise.absolutelyContinuous_prod_of_date_atoms"
+before = ["MathFinLib.Risk.NondominatedExerciseProducts", "axiom", "9656821261220656321", "umbrella"]
+after = []
+reason = "The same statement is `MeasureTheory.Measure.absolutelyContinuous_prod_of_map_fst` in `Probability/Analysis/DominatedMeasure.lean`."
+
+[[declaration]]
+name = "MathFinLib.Exercise.directedOn_liftedPriors"
+before = ["MathFinLib.Risk.NondominatedExerciseProducts", "axiom", "2473579780004663381", "umbrella"]
+after = ["MathFinLib.Risk.NondominatedExerciseProducts", "axiom", "7857222539008369932", "umbrella"]
+reason = "The statement holds for any finite nonempty set of dates and names the lifted family as a set. For `Fin T` with `0 < T`, provide `Nonempty (Fin T)` in place of the inequality; the set is `Exercise.liftedPriors T priors` by definition."
+
+[[declaration]]
+name = "MathFinLib.Nondominated.convex_twoStepPricingMeasures"
+before = ["MathFinLib.Pricing.FTAP.NondominatedProductMixture", "axiom", "14405287958129501586", "umbrella"]
+after = ["MathFinLib.Pricing.FTAP.NondominatedProductMarket", "axiom", "8283737783150029595", "umbrella"]
+reason = "The declaration moves to `Pricing/FTAP/NondominatedProductMarket.lean` beside the mixture lemma that proves it. The umbrella import still exposes it."
+
+[[declaration]]
+name = "MathFinLib.Nondominated.exists_twoStepPricingMeasures_smul_add"
+before = ["MathFinLib.Pricing.FTAP.NondominatedProductMixture", "axiom", "14536669661317340583", "umbrella"]
+after = ["MathFinLib.Pricing.FTAP.NondominatedProductMarket", "axiom", "10408859162661309789", "umbrella"]
+reason = "The declaration moves to `Pricing/FTAP/NondominatedProductMarket.lean` and is now a case of `Nondominated.exists_extendPricing_smul_add`. The umbrella import still exposes it."
+
+[[declaration]]
+name = "MathFinLib.Heston.roughVarianceApprox_drift_recovery"
+before = ["MathFinLib.Models.StochVol.RoughVarianceApproximation", "axiom", "705497210501471754", "umbrella"]
+after = []
+reason = "Nothing used it. It is the case of a cutoff solution's drift in `integral_fractionalResolvent_drift_convolution`, which stays. `Heston.roughVarianceApprox_deconvolution` gives the whole resolved equation with its noise, almost surely and under a bound on second moments."
+
+[[declaration]]
+name = "MathFinLib.HorizonPath"
+before = ["MathFinLib.Probability.Laws.SemimartingaleWasserstein", "def", "5303585235678922002", "umbrella"]
+after = ["MathFinLib.Probability.Martingales.PathSpaceLimit", "def", "5303585235678922002", "umbrella"]
+reason = "The declaration moves to `Probability/Martingales/PathSpaceLimit.lean` with the same type. The old module and the umbrella still expose it."
+
+[[declaration]]
+name = "MathFinLib.horizonPathFiltration"
+before = ["MathFinLib.Probability.Laws.SemimartingaleWasserstein", "def", "13003339431184723432", "umbrella"]
+after = ["MathFinLib.Probability.Martingales.PathSpaceLimit", "def", "13003339431184723432", "umbrella"]
+reason = "The declaration moves to `Probability/Martingales/PathSpaceLimit.lean` with the same type. The old module and the umbrella still expose it."
+
+[[declaration]]
+name = "MathFinLib.horizonProcess"
+before = ["MathFinLib.Probability.Laws.SemimartingaleWasserstein", "def", "9303500440107822760", "umbrella"]
+after = ["MathFinLib.Probability.Martingales.PathSpaceLimit", "def", "9303500440107822760", "umbrella"]
+reason = "The declaration moves to `Probability/Martingales/PathSpaceLimit.lean` with the same type. The old module and the umbrella still expose it."
+
+[[declaration]]
+name = "MathFinLib.measurable_stopPath"
+before = ["MathFinLib.Probability.Laws.SemimartingaleWasserstein", "axiom", "7967803085775045166", "umbrella"]
+after = ["MathFinLib.Probability.Martingales.PathSpaceLimit", "axiom", "7967803085775045166", "umbrella"]
+reason = "The declaration moves to `Probability/Martingales/PathSpaceLimit.lean` with the same type. The old module and the umbrella still expose it."
+
+[[declaration]]
+name = "MathFinLib.stopPath"
+before = ["MathFinLib.Probability.Laws.SemimartingaleWasserstein", "def", "13588394146452584823", "umbrella"]
+after = ["MathFinLib.Probability.Martingales.PathSpaceLimit", "def", "13588394146452584823", "umbrella"]
+reason = "The declaration moves to `Probability/Martingales/PathSpaceLimit.lean` with the same type. The old module and the umbrella still expose it."
+
+[[declaration]]
+name = "MathFinLib.stopPath_stopPath"
+before = ["MathFinLib.Probability.Laws.SemimartingaleWasserstein", "axiom", "16953750620061443320", "umbrella"]
+after = ["MathFinLib.Probability.Martingales.PathSpaceLimit", "axiom", "16953750620061443320", "umbrella"]
+reason = "The declaration moves to `Probability/Martingales/PathSpaceLimit.lean` with the same type. The old module and the umbrella still expose it."
+
+[[declaration]]
+name = "MathFinLib.stronglyAdapted_horizonProcess"
+before = ["MathFinLib.Probability.Laws.SemimartingaleWasserstein", "axiom", "5930884733256587579", "umbrella"]
+after = ["MathFinLib.Probability.Martingales.PathSpaceLimit", "axiom", "5930884733256587579", "umbrella"]
+reason = "The declaration moves to `Probability/Martingales/PathSpaceLimit.lean` with the same type. The old module and the umbrella still expose it."
+
+[[declaration]]
+name = "MathFinLib.exists_isDensityProcess_of_martingale_frozen"
+before = ["MathFinLib.Probability.Martingales.Semimartingale.FrozenDensity", "axiom", "2893554214935409146", "umbrella"]
+after = []
+reason = "Use `MathFinLib.isDensityProcess_of_martingale_frozen`, which has the same hypotheses and names the measure: `⟨_, isDensityProcess_of_martingale_frozen …⟩` is the former statement."
+
 [[reexport]]
 module = "MathFinLib.Insurance.Lundberg"
 dependency = "MathFinLib.Probability.Jumps.CompoundPoissonMGF"
@@ -3748,3 +3826,9 @@ module = "MathFinLib.Probability.Jumps.CompoundSum"
 dependency = "MathFinLib.Probability.Analysis.IndepFreezing"
 base = "2174b60af4ebe174dd08460004cc83f9ba14a9dc"
 reason = "The moments of a random sum now come from Wald's identity. Import this module directly."
+
+[[reexport]]
+module = "MathFinLib.Models.StochVol.RoughVarianceApproximation"
+dependency = "MathFinLib.Probability.Brownian.SDE.FractionalDriftResolvent"
+base = "02bf5f88bb599811303d59c7aa22400c7171041e"
+reason = "Only the removed `Heston.roughVarianceApprox_drift_recovery` used it here. Import the resolvent module directly."

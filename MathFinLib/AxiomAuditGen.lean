@@ -27,7 +27,7 @@ pick up `sorryAx` (a `sorry`) or a non-standard axiom without breaking
 
 The curated, storied audit is MathFinLib/AxiomAudit.lean (headliners + dated
 narrative); THIS file is its machine-written closure over the benchmark
-corpus (3078 MathFinLib constants, 30 upstream). Citations
+corpus (3086 MathFinLib constants, 30 upstream). Citations
 are resolved by declaration (tools/verify/mathfinlib_index.py), so a name cited
 unqualified under `open`, by dot notation on a hypothesis, or declared
 outside the MathFinLib namespace is pinned like any other. Statement-position
@@ -2433,6 +2433,10 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.FilteredIto.itoCutoff
 
+/-- info: 'MathFinLib.FilteredIto.itoIntegralCLM' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.FilteredIto.itoIntegralCLM
+
 /-- info: 'MathFinLib.FilteredIto.itoIntegralCLM_apply' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.FilteredIto.itoIntegralCLM_apply
@@ -3045,6 +3049,10 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Heston.exists_isHestonState
 
+/-- info: 'MathFinLib.Heston.exists_isVolterraSolution_roughVariance' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Heston.exists_isVolterraSolution_roughVariance
+
 /-- info: 'MathFinLib.Heston.globalAffineTransform_eq_hestonTransform' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Heston.globalAffineTransform_eq_hestonTransform
@@ -3264,6 +3272,10 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.IsCopula.sum_sub_le_measureReal_Iic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.IsCopula.sum_sub_le_measureReal_Iic
+
+/-- info: 'MathFinLib.IsDensityProcess' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.IsDensityProcess
 
 /-- info: 'MathFinLib.IsDensityProcess.ae_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -3972,6 +3984,10 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.ItoIntegralL2.timeMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.ItoIntegralL2.timeMeasure
+
+/-- info: 'MathFinLib.ItoLocalMartingale.nullAugmentation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.ItoLocalMartingale.nullAugmentation
 
 /-- info: 'MathFinLib.ItoProcessQV.tendsto_qv_ito_process' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -5052,6 +5068,14 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.NoFreeLunchWithQuotes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.NoFreeLunchWithQuotes
+
+/-- info: 'MathFinLib.Nondominated.isLeast_american_capital' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Nondominated.isLeast_american_capital
+
+/-- info: 'MathFinLib.Nondominated.pathSuperhedges_iff_forall_integral_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Nondominated.pathSuperhedges_iff_forall_integral_le
 
 /-- info: 'MathFinLib.OUSemigroup.differentiableAt_deriv_ouSemigroup' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -7569,6 +7593,10 @@ namespace MathFinLib.AxiomAuditGen
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exists_isDensityProcess
 
+/-- info: 'MathFinLib.exists_isDensityProcess_of_novikov' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.exists_isDensityProcess_of_novikov
+
 /-- info: 'MathFinLib.exists_isEMM_of_dynamicLogOptimal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exists_isEMM_of_dynamicLogOptimal
@@ -7796,6 +7824,10 @@ namespace MathFinLib.AxiomAuditGen
 /-- info: 'MathFinLib.exists_optionalDecomposition' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.exists_optionalDecomposition
+
+/-- info: 'MathFinLib.exists_partition_of_existsUnique_isEMM' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.exists_partition_of_existsUnique_isEMM
 
 /-- info: 'MathFinLib.exists_poissonRandomMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

@@ -92,12 +92,6 @@ theorem TwoStepSuperhedges.integral_le [MeasurableSpace G] [CompleteSpace F] [Co
     hdom.ae_le (hH P hP η hη)
   exact integral_le_of_twoStep_superhedge Q₀ κ hQ₀.1 hQ₀.2.1 hκ' hf hh
 
-private theorem integrable_of_abs_bound {E : Type*} [MeasurableSpace E] {μ : Measure E}
-    [IsProbabilityMeasure μ] {f : E → ℝ} (hf : IsUpperSemianalytic f) {C : ℝ}
-    (hC : ∀ z, |f z| ≤ C) : Integrable f μ :=
-  .of_bound (hf.aemeasurable_of_sFinite μ).aestronglyMeasurable C <|
-    ae_of_all _ fun z ↦ by simpa only [Real.norm_eq_abs] using hC z
-
 variable [StandardBorelSpace Ω] [Nonempty Ω] [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]
   [MeasurableSpace F] [BorelSpace F] [MeasurableSpace G] [BorelSpace G]
   {priors : Set (ProbabilityMeasure X)} {𝒟 : Set (X × ProbabilityMeasure Ω)}
@@ -120,7 +114,7 @@ theorem twoStepSuperhedges_iff_forall_integral_le
     TwoStepSuperhedges priors 𝒟 Y₀ Y₁ f x ↔
       ∀ S ∈ twoStepPricingMeasures priors 𝒟 Y₀ Y₁, ∫ p, f p ∂(S : Measure (X × Ω)) ≤ x := by
   constructor
-  · exact fun hh _ hS ↦ hh.integral_le hS (integrable_of_abs_bound hf hC)
+  · exact fun hh _ hS ↦ hh.integral_le hS (hf.integrable_of_abs_le hC _)
   · intro hprices
     let u (a : X) : EReal := upperExpectation (localPricingGraph 𝒟 Y₁) (fun p ↦ ↑(f p)) a
     let c (a : X) : ℝ := (u a).toReal
@@ -129,7 +123,7 @@ theorem twoStepSuperhedges_iff_forall_integral_le
         measurable_id.coe_real_ereal
     have hIfib (a : X) (S : Measure Ω) [IsProbabilityMeasure S] :
         Integrable (fun ω ↦ f (a, ω)) S :=
-      integrable_of_abs_bound (hf.comp_measurable measurable_prodMk_left) (fun ω ↦ hC (a, ω))
+      (hf.comp_measurable measurable_prodMk_left).integrable_of_abs_le (fun ω ↦ hC (a, ω)) _
     have hub (a : X) : (-(C : ℝ) : EReal) ≤ u a ∧ u a ≤ (C : EReal) := by
       constructor
       · obtain ⟨R, hR⟩ := hne₁ a
@@ -185,7 +179,7 @@ theorem twoStepSuperhedges_iff_forall_integral_le
     have hS : S ∈ twoStepPricingMeasures priors 𝒟 Y₀ Y₁ :=
       ⟨Q₀, hQ₀, κ, inferInstance, hκ, rfl, P, hP, η, inferInstance,
         hvalid.mono (fun _ hv ↦ hv.1), hdom Q₀ hQP⟩
-    have hSInt : Integrable f (S : Measure (X × Ω)) := integrable_of_abs_bound hf hC
+    have hSInt : Integrable f (S : Measure (X × Ω)) := hf.integrable_of_abs_le hC _
     have hOuter : Integrable (fun a ↦ ∫ ω, f (a, ω) ∂κ a) (Q₀ : Measure X) := by
       change Integrable f ((Q₀ : Measure X) ⊗ₘ κ) at hSInt
       rw [Measure.compProd] at hSInt

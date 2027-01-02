@@ -27,11 +27,11 @@ integral.
 
 `Contract.pay` fixes its date. `Contract.payAtHit i A amount` pays at the first time the observed
 underlying `i` enters the set `A` (`Scenario.hitTime`, Mathlib's `hittingAfter` of the observed
-path), which is how a payment at a default time is written: the underlying is the default
-indicator `1{τ ≤ u}` and `A = [1, ∞)`. The model-free results below hold for every contract; the
-integrability theorem of `Contracts/Adapted.lean` is for `Contract.FixedDated` ones, since a
-hitting time of an arbitrary path is not measurable and an unbounded discount factor evaluated at
-it need not be integrable.
+path), which is how a payment at a default time is written: the underlying is the default indicator
+`1{τ ≤ u}` and `A = [1, ∞)`. The linearity results below hold for every contract; the two congruence
+results for cash flows and present value, and the integrability theorem of `Contracts/Adapted.lean`,
+are for `Contract.FixedDated` ones, since a hitting time of an arbitrary path is not measurable and
+an unbounded discount factor evaluated at it need not be integrable.
 
 ## Deliberately absent
 

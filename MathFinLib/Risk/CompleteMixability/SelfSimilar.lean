@@ -17,15 +17,15 @@ many maps `φ_c y = t_c + r (s_c y)`, `c ∈ ι`, with a common ratio `r` and si
 `μ = (1/|ι|) ∑_c μ ∘ φ_c⁻¹`. The uniform law on a triangle is one: the midpoint triangles are its
 three corner copies and its reflected middle copy, each with ratio `1/2`.
 
-Such a law, if bounded and with `|r| < 1`, is `n`-completely mixable as soon as, for every sign
-pattern `σ : Fin n → ±1`, there is a *mixing scheme*: a law on the cells `a : Fin n → ι` whose
-coordinates are each uniform on `ι` and under which the signed centres cancel,
-`∑ᵢ σᵢ t_{aᵢ} = 0`. Place the `n` points in the cells `aᵢ` of their copies `σᵢ μ`, scale by `r`,
-and recurse in the sign pattern of the chosen cells:
-after `k` rounds the coordinates are exactly `σᵢ μ`-distributed, since each cell is chosen with
-probability `1/|ι|`, while the sum is at most `|r|ᵏ` times its initial size, since the centres
-cancel in each round. The couplings live on a fixed compact set, so they have a limit point
-(Prokhorov), whose marginals are still `μ` and whose sum is `0` (portmanteau).
+On a finite-dimensional space such a law, if bounded and with `|r| < 1`, is `n`-completely mixable
+as soon as, for every sign pattern `σ : Fin n → ±1`, there is a *mixing scheme*: a law on the cells
+`a : Fin n → ι` whose coordinates are each uniform on `ι` and under which the signed centres cancel,
+`∑ᵢ σᵢ t_{aᵢ} = 0`. Place the `n` points in the cells `aᵢ` of their copies `σᵢ μ`, scale by `r`, and
+recurse in the sign pattern of the chosen cells: after `k` rounds the coordinates are exactly
+`σᵢ μ`-distributed, since each cell is chosen with probability `1/|ι|`, while the sum is at most
+`|r|ᵏ` times its initial size, since the centres cancel in each round. The couplings live on a fixed
+compact set, so they have a limit point (Prokhorov), whose marginals are still `μ` and whose sum is
+`0` (portmanteau).
 
 ## Main definitions
 

@@ -36,7 +36,8 @@ radius.
 ## Main results
 
 * `IsAbsorbedSABR.tail_lower_bound`:
-  `exp (-(c₋ k² + c_{3/2} k ^ (3 / 2)) - C k ^ (4 / 3)) ≤ P(F_T > f₀ eᵏ)` for large `k`.
+  `exp (-(c₋ k² + c_{3/2} k ^ (3 / 2)) - C k ^ (4 / 3)) ≤ P(F_T > f₀ eᵏ)` for large `k`,
+  when `0 < β < 1` and `-1 < ρ ≤ 0`.
 
 ## References
 

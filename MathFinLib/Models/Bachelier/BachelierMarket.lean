@@ -34,7 +34,8 @@ result applies to it: the cheapest initial wealth from which an Itô-integrable 
 driver dominates the call is the Bachelier formula (`superReplicationPrice_europeanCall`).
 
 For `σ ≠ 0` and a Brownian motion with continuous paths, every pricing measure agrees with `μ` on
-`𝓕_T`, and so prices the call at the Bachelier formula: `MathFinLib.Models.Bachelier.Completeness`.
+`𝓕_T`, and so, for `σ, K, T > 0`, prices the call at the Bachelier formula:
+`MathFinLib.Models.Bachelier.Completeness`.
 
 ## Main definitions
 

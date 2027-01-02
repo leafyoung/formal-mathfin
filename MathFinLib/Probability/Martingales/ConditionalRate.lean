@@ -12,9 +12,9 @@ public import Mathlib.MeasureTheory.Integral.Prod
 /-!
 # The drift of a process from its conditional rate
 
-Let `Y` be an adapted integrable process whose conditional increments
-`E[Y_{t+δ} - Y_t | 𝓕_t]` are at most `C δ` in `L¹`, and suppose that `δ⁻¹ E[Y_{t+δ} - Y_t | 𝓕_t]`
-tends to `a_t` in `L¹` as `δ ↓ 0`, at every `t > 0`. Then `Y_t - ∫₀ᵗ a_u du` is a martingale.
+Let `Y` be an adapted integrable process whose conditional increments `E[Y_{t+δ} - Y_t | 𝓕_t]` are
+at most `C δ` in `L¹`, and suppose that `δ⁻¹ E[Y_{t+δ} - Y_t | 𝓕_t]` tends to `a_t` in `L¹` as
+`δ ↓ 0`, at every `t > 0`, for a strongly progressive `a`. Then `Y_t - ∫₀ᵗ a_u du` is a martingale.
 
 This finds the drift of a value process without Itô's formula: no derivative of the value in space
 is taken, and the rate may jump. For a supermartingale it is the classical construction of the

@@ -26,9 +26,10 @@ integral. The superhedging characterization is tracked at `thm:american-put-supe
 
 ## Main results
 
-* `MathFinLib.Contracts.BlackScholes.price_europeanPut_le_americanPutValue`: for `σ ≠ 0`, `T ≤ H`,
-  the price of `europeanPut K T` in `BlackScholes.market` under `constGirsanovMeasure` at horizon
-  `H` is at most `americanPutValue` of the driver, without dividends, over the rules bounded by `T`.
+* `MathFinLib.Contracts.BlackScholes.price_europeanPut_le_americanPutValue`: for `σ ≠ 0`, `T ≤ H`
+  and `r, K, S_0 ≥ 0`, the price of `europeanPut K T` in `BlackScholes.market` under
+  `constGirsanovMeasure` at horizon `H` is at most `americanPutValue` of the driver, without
+  dividends, over the rules bounded by `T`.
 
 ## References
 

@@ -32,8 +32,8 @@ proof splits the difference into
 
 ## Main results
 
-* `integral_adapted_mul_centered_sq`: the centred squared increment of a Brownian motion, times a
-  coefficient known at its start, has mean zero.
+* `integral_adapted_mul_centered_sq`: the centred squared increment of a Brownian motion, times an
+  integrable coefficient known at its start, has mean zero.
 * `tendsto_riemann_continuous`: left-endpoint Riemann sums of a continuous bounded `h : ℝ≥0 → ℝ`
   along `unifPart T n` converge to its integral.
 * `tendsto_riemann_L2_process`: left-endpoint Riemann sums of a bounded continuous-path process

@@ -27,7 +27,8 @@ of the infimum over the bipolar.
 ## Main results
 
 * `IsUtilityDualPair.randomDualUtilityValue_eq_of_countableMixtures`: a bipolar and its
-  generator set give the same random dual value if the generators admit countable mixtures.
+  generator set give the same random dual value if the generators are a.e. positive and admit
+  countable mixtures, the primal values are above `-∞` and the bipolar dual values are finite.
 * `IsCadlagIncreasing.randomDualUtilityValue_clockDeflatorRates`: the finite-horizon equality.
 * `IsCadlagIncreasing.hasCountableUtilityMixtures_clockDeflatorRatesAllDates`: whole-clock mixtures.
 

@@ -18,7 +18,8 @@ import MathFinLib.Probability.Brownian.LevyFamily
 Let `z` be a family of square integrable martingales with rates `⟪S i, S j⟫` and integral map `J`
 (`MartingaleIsometry`), and `g k` predictable vectors with `⟪g k, g l⟫ = δ_kl` that lie at almost
 every point in the closed span of the `S i`. The martingales `t ↦ J (𝟙_{(0,t]} g k)` have brackets
-`δ_kl t`, so by Lévy's characterisation they are a Brownian family `B k` for the same filtration.
+`δ_kl t`, so by Lévy's characterisation they are a Brownian family
+`B k` for the same filtration, if it contains the measurable null sets.
 
 The Itô integral of a scalar `φ` against `B k` is `J (φ g k)`, because both are continuous and
 linear in `φ` and agree on rectangles. So if a vector `G` of the closed span of the `S i` lies in

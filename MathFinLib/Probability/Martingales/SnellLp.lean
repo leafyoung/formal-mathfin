@@ -30,8 +30,8 @@ conditional values at bounded stopping times, when both processes have integrabl
   identify the Snell envelope at stopping times.
 * `IsSnellEnvelope.ae_le_supermartingale_of_integrable_supUpTo`: the one-law envelope is
   below every càdlàg supermartingale majorant of an integrably bounded reward.
-* `exists_isSnellEnvelope_of_memLp_supUpTo`: a signed càdlàg reward with an `Lᵖ` running norm
-  supremum has a càdlàg Snell envelope whose running norm supremum is also in `Lᵖ`.
+* `exists_isSnellEnvelope_of_memLp_supUpTo`: a signed càdlàg reward whose running norm supremum is
+  in `Lᵖ`, `p > 1`, has a càdlàg Snell envelope whose running norm supremum is also in `Lᵖ`.
 * `Supermartingale.integrable_and_setIntegral_le_of_finite_stopping`: optional sampling on a
   finite grid without path regularity.
 * `Supermartingale.integrableOn_and_setIntegral_le_of_bounded_stopping`: an integrable pathwise

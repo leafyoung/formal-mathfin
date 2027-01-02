@@ -2122,6 +2122,27 @@
       }
     },
     {
+      "id": "sc-rough-heston-variance-existence",
+      "name": "Weak Existence of the Rough Heston Variance",
+      "description": "For 0 < H < 1/2, real κ, θ, ξ with κθ ≥ 0, a start v₀ ≥ 0 and a horizon T, there are a probability space, a Brownian motion and an adapted process V with continuous paths that solves, on [0, T], the stochastic Volterra equation with the constant forcing v₀, the fractional kernel K(t) = t^(H - 1/2)/Γ(H + 1/2), the drift κ(θ - v) and the volatility ξ √v, both integrals taken against the kernel at t - s. Almost surely V is nonnegative at all times and V_0 = v₀, and the fourth moments of V are bounded. The solution is weak: the space and the Brownian motion are part of the conclusion. Uniqueness in law is not proved, and nothing is said about the log-price, a characteristic function or a price.",
+      "domain": "stochastic_differential_equations",
+      "code": {
+        "lean": "import MathFinLib.Models.StochVol.RoughVarianceExistence\n\nopen MeasureTheory ProbabilityTheory MathFinLib.FilteredIto MathFinLib.Heston\nopen scoped NNReal ENNReal\n\n/-- **Weak existence of the rough Heston variance** on `[0, T]`: a continuous nonnegative solution\nof the Volterra equation with the fractional kernel, drift `κ (θ - v)` and diffusion `ξ √v`. -/\ntheorem rough_heston_variance_existence_thm {H : ℝ} (hH : 0 < H) (hH₂ : H < 1 / 2)\n    (κ θ ξ v₀ : ℝ) (hv₀ : 0 ≤ v₀) (hκθ : 0 ≤ κ * θ) (T : ℝ≥0) :\n    ∃ (Ω : Type) (_ : MeasurableSpace Ω) (Q : Measure Ω) (_ : IsProbabilityMeasure Q)\n      (ℱ : Filtration ℝ≥0 ‹MeasurableSpace Ω›) (B : Unit → ℝ≥0 → Ω → ℝ)\n      (hB : IsBrownianFamily B ℱ Q) (V : ℝ≥0 → Ω → Unit → ℝ),\n      (∀ j ω, Continuous fun t ↦ B j t ω) ∧\n      IsVolterraSolution hB\n        (convCoeff (roughVarianceKernel H) (fun _ v _ ↦ κ * (θ - v ())))\n        (convCoeff (roughVarianceKernel H) (fun _ v _ _ ↦ ξ * Real.sqrt (v ())))\n        T (fun _ _ _ ↦ v₀) V ∧\n      (∀ᵐ ω ∂Q, (∀ t, 0 ≤ V t ω ()) ∧ V 0 ω () = v₀) ∧\n      ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ t, ∫⁻ ω, ‖V t ω ()‖ₑ ^ (4 : ℝ) ∂Q ≤ C :=\n  exists_isVolterraSolution_roughVariance hH hH₂ κ θ ξ v₀ hv₀ hκθ T\n"
+      },
+      "metadata": {
+        "reference": "Abi Jaber, Larsson and Pulido, Affine Volterra processes, Theorems 3.4 and 3.6",
+        "citations": [
+          {
+            "key": "AbiJaberLarssonPulido2019",
+            "locator": "Theorems 3.4 and 3.6, scalar rough Heston case"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Re-export of exists_isVolterraSolution_roughVariance (MathFinLib/Models/StochVol/RoughVarianceExistence.lean). Cutting the drift and the square root off near zero makes them Lipschitz, and those solutions have tight laws on the path space; along a weakly convergent subsequence the resolved process and its square minus the bracket are martingales under the limit law, and the equation is recovered from that martingale problem. LIMITS: the variance equation alone, in one dimension and on a fixed horizon; H = 1/2, the square-root equation, is not covered; no uniqueness in law or pathwise. The source treats general completely monotone kernels and affine coefficients in several dimensions."
+      }
+    },
+    {
       "id": "sc-reflected-sde-strong-solution",
       "name": "Existence and Uniqueness for a Scalar Lipschitz Equation Reflected at Zero",
       "description": "Let b and σ₁, …, σₘ be Lipschitz functions on the line, B¹, …, Bᵐ independent Brownian motions with continuous paths on a filtration ℱ that contains the null sets at time zero, and η ≥ 0 an ℱ₀-measurable start with a second moment. On any horizon [0, T] there are adapted continuous processes X and L with dX = b(X) dt + ∑ⱼ σⱼ(X) dBʲ + dL, X₀ = η, X ≥ 0, L₀ = 0, L nondecreasing and constant while X > 0, and any other such pair agrees with (X, L) almost surely, at all t ≤ T at once. One real state, reflected at zero, one horizon at a time; the vector equation with floors and caps is not proved.",

@@ -115,9 +115,10 @@ prices `q ω = (N 0 / N t)(ω) · Q {ω}` (`price_pay_eq_statePricePricing`), no
   its initial value is constant.
 * `Market.price_forward_eq_zero_iff`: a forward is worth zero exactly at the ratio of the prices of
   the delivered asset and the zero-coupon bond.
-* `Market.IsPricingMeasure.price_pay_obs_pos`: an asset that can be worth something has a positive
-  price; `Market.IsPricingMeasure.antitone_price_europeanCall`: under the money-market numéraire
-  a call struck lower is worth at least as much.
+* `Market.IsPricingMeasure.price_pay_obs_pos`: under the money-market numéraire a nonnegative asset
+  that can be worth something has a positive price;
+  `Market.IsPricingMeasure.antitone_price_europeanCall`: under the money-market numéraire a call
+  struck lower is worth at least as much.
 * `Market.price_eq_of_equiv`: statically equivalent contracts have one price, in every market.
 * `Market.priceₗ`: the price as a linear map on the classes of contracts up to static equivalence
   with integrable deflated present value.

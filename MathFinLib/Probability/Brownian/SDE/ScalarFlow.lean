@@ -25,7 +25,8 @@ functions of a real variable.
 * `isTwiceDifferentiableCoeff_scalar`: the theorems on the derivatives in the start apply to
   coefficients with bounded continuous derivatives of the orders one and two in the real state.
 * `IsTangentFlow.hasDerivAt_integral_comp`: the derivative of `x ↦ E g(X x T)` is
-  `E (g'(X x T) Y x T)`, the pathwise delta of one asset.
+  `E (g'(X x T) Y x T)`, the pathwise delta of one asset, for `g` Lipschitz and almost surely
+  differentiable at `X x T`.
 * `exists_isScalarSDESolution_hasDerivAt_integral_comp`: the same with solutions, linearised
   equation and derivative all written for real processes.
 * `fderiv_comp_unit`, `hasLineDerivAt_unit_iff`: the derivative of a function of the one coordinate,

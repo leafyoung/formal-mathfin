@@ -58,13 +58,12 @@ is load-bearing.
   `Contract.value_payFlows_add_sub` — a schedule whose payoffs are a signed sum of the payoffs of
   other schedules (in the model, outcome by outcome) is worth the same signed sum of their values:
   consequences of the linearity of `valueₗ` and of `mk_payFlows_add`, `mk_payFlows_sub`.
-* `Contract.value_deliverAsset` — a contract that simply delivers the asset `S` at time `T`
-  is worth `∫ ω, S 0 ω ∂Q` today, given `S` is a `Q`-martingale and `Q` a probability
-  measure. Mechanically this *is* conditional-expectation machinery (`condExp_ae_eq` +
-  `integral_condExp`), the same kind `value_process_martingale` uses, evaluated at the
-  fixed times `0` and `T` — it carries no equivalence content, so it is stated against
-  `Martingale` directly rather than the library's `IsEMM` bundle, whose `ac`/`ac'` fields
-  this argument never needs.
+* `Contract.value_deliverAsset` — with the deflator `1`, a contract that simply delivers the asset
+  `S` at time `T` is worth `∫ ω, S 0 ω ∂Q` today, given `S` is a `Q`-martingale and `Q` a
+  probability measure. Mechanically this *is* conditional-expectation machinery (`condExp_ae_eq` +
+  `integral_condExp`), the same kind `value_process_martingale` uses, evaluated at the fixed times
+  `0` and `T` — it carries no equivalence content, so it is stated against `Martingale` directly
+  rather than the library's `IsEMM` bundle, whose `ac`/`ac'` fields this argument never needs.
 * `Contract.value_eq_of_pathPV_eq`, `value_zeroCouponBond`, `value_fixedFlows_deterministic` — a
   contract whose deflated present value is the same along every outcome is worth that amount; the
   zero-coupon bond and a schedule of fixed cash flows on a deterministic curve are two.

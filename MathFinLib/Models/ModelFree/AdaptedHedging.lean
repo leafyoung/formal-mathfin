@@ -16,9 +16,10 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 
 A claim `C` on a path of prices is hedged with capital `m` and a Borel trading strategy whose
 holdings have norm at most `k`; the hedging error of a model is the least mean shortfall. For a
-claim that is `L`-Lipschitz in the path the hedging error is `(L + 2 k)`-Lipschitz in the model,
-for the adapted Wasserstein distance. A bicausal coupling turns a strategy of one model into a
-strategy of the other: the conditional mean of its holding given the own past.
+claim that is `L`-Lipschitz in the path the hedging error is `(L + 2 k)`-Lipschitz in the model, for
+the adapted Wasserstein distance, over models with a finite first moment. A bicausal coupling turns
+a strategy of one model into a strategy of the other: the conditional mean of its holding given the
+own past.
 
 ## Main definitions
 

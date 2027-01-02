@@ -29,7 +29,7 @@ about a single slice that need no price; that the slice is free of butterfly arb
 ## Main results
 
 * `variance_ge`: `a + bσ√(1 − ρ²) ≤ w(k)` for `b, σ ≥ 0` and `ρ² ≤ 1`.
-* `variance_nonneg_iff`: for `b, σ ≥ 0` and `ρ² < 1`, `w ≥ 0` everywhere iff
+* `variance_nonneg_iff`: for `b ≥ 0`, `σ > 0` and `ρ² < 1`, `w ≥ 0` everywhere iff
   `0 ≤ a + bσ√(1 − ρ²)`.
 * `convexOn_variance`: `w` is convex for `b ≥ 0` and `σ > 0`.
 * `tendsto_variance_div_abs_atTop`, `tendsto_variance_div_abs_atBot`: the slopes of the wings.

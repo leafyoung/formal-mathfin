@@ -36,9 +36,10 @@ jump:
 
 So for these integrands the isometry, proved for the `L²` integral, holds for the stochastic
 integral of the theory of semimartingales, which has Itô's formula and the change of measure.
-For integrands that depend on the mark, and for sets of marks of infinite intensity, there are the
-`L²` integral and, if the integrand is integrable, the integral in each scenario
-(`compensatedMarkIntegral`). That the two agree is not proved here.
+For integrands that depend on the mark there are the `L²` integral and, if the integrand is
+integrable, the integral in each scenario (`compensatedMarkIntegral`). They agree on sets of marks
+of finite intensity (`PoissonRandomMeasure.integrableOn_ae_and_markClip_agreement`, in
+`Probability/Jumps/CompensatedItoLevyAgreement.lean`).
 
 ## Main definitions
 

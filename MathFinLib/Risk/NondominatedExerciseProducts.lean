@@ -7,6 +7,7 @@ module
 
 public import MathFinLib.Pricing.FTAP.NondominatedBellman
 public import MathFinLib.Risk.SemistaticExercise
+import MathFinLib.Probability.Analysis.DominatedMeasure
 import Mathlib.Probability.Distributions.Uniform
 
 /-!
@@ -30,7 +31,8 @@ prior graph copied to each noticed history. It does not impose an inception opti
 
 ## Main results
 
-* `Exercise.directedOn_liftedPriors`: directedness passes to the existing finite exercise lift.
+* `Exercise.nonempty_liftedPriors`, `Exercise.directedOn_liftedPriors`: nonemptiness and
+  directedness pass to the laws with an added finite date coordinate.
 * `Exercise.noArbitrage_liftedPriors`: adding an untraded exercise coordinate does not introduce
   initial arbitrage.
 * `Exercise.twoStep_dynamic_dual`: the bounded two-step dynamic dual with exercise information.
@@ -56,51 +58,49 @@ open scoped ENNReal InnerProductSpace
 
 variable {X Ω : Type*} [MeasurableSpace X] [MeasurableSpace Ω]
 
-/-- A law on state-date pairs is dominated by a product if its state marginal is dominated by
-that product's state marginal and every date has positive mass in the product. The state and date
-under the law need not be independent. -/
-theorem absolutelyContinuous_prod_of_date_atoms {E : Type*} [MeasurableSpace E]
-    {ρ : Measure (X × E)} {P : Measure X} {U : Measure E} [SFinite U]
-    (hP : ρ.map Prod.fst ≪ P) (hU : ∀ d, U {d} ≠ 0) : ρ ≪ P.prod U := by
-  refine Measure.AbsolutelyContinuous.mk fun A hA hnull ↦ ?_
-  have hsec : ∀ᵐ a ∂P, ∀ d, (a, d) ∉ A := by
-    filter_upwards [(Measure.measure_prod_null hA).1 hnull] with a ha d hd
-    refine hU d (measure_mono_null ?_ ha)
-    intro e he
-    have h : e = d := mem_singleton_iff.1 he
-    subst e
-    exact hd
-  have h : ∀ᵐ z ∂ρ, z ∉ A :=
-    (ae_of_ae_map measurable_fst.aemeasurable (hP.ae_le hsec)).mono fun z hz ↦ hz z.2
-  simpa only [ae_iff, not_not, setOf_mem_eq] using h
+/-- Some lifted prior exists whenever a native prior does. -/
+theorem nonempty_liftedPriors {E : Type*} [MeasurableSpace E] [Nonempty E]
+    {priors : Set (ProbabilityMeasure X)} (hne : priors.Nonempty) :
+    {Q : ProbabilityMeasure (X × E) | Q.map Prod.fst ∈ priors}.Nonempty := by
+  obtain ⟨R, hR⟩ := hne
+  refine ⟨R.map fun a ↦ (a, Classical.arbitrary E), ?_⟩
+  have h : (R.map fun a ↦ (a, Classical.arbitrary E)).map Prod.fst = R := by
+    apply ProbabilityMeasure.toMeasure_injective
+    change Measure.map Prod.fst
+      (Measure.map (fun a ↦ (a, Classical.arbitrary E)) (R : Measure X)) = R
+    rw [Measure.map_map measurable_fst measurable_prodMk_right]
+    exact Measure.map_id
+  change (R.map fun a ↦ (a, Classical.arbitrary E)).map Prod.fst ∈ priors
+  rwa [h]
 
-/-- Lifted priors with positive finite exercise horizon are directed by absolute continuity
-whenever the native priors are. A comparison prior uses the uniform exercise-date law, but
-membership in the lifted family imposes no restriction on the date law. -/
-theorem directedOn_liftedPriors {T : ℕ} (hT : 0 < T) {priors : Set (ProbabilityMeasure X)}
+/-- The laws on state-date pairs whose state marginal is a prior are directed by absolute
+continuity whenever the priors are, for a finite nonempty set of dates. A comparison prior uses
+the uniform date law; membership imposes no restriction on the date law. -/
+theorem directedOn_liftedPriors {E : Type*} [MeasurableSpace E] [MeasurableSingletonClass E]
+    [Finite E] [Nonempty E] {priors : Set (ProbabilityMeasure X)}
     (hdir : DirectedOn
       (fun P R : ProbabilityMeasure X ↦ (P : Measure X) ≪ (R : Measure X)) priors) :
-    DirectedOn (fun P R : ProbabilityMeasure (X × Fin T) ↦
-      (P : Measure (X × Fin T)) ≪ (R : Measure (X × Fin T))) (liftedPriors T priors) := by
-  let U := Measure.uniformOfFinset (Finset.univ : Finset (Fin T))
-  have hcard : (T : ℝ≥0∞) ≠ 0 := by exact_mod_cast hT.ne'
+    DirectedOn (fun P R : ProbabilityMeasure (X × E) ↦
+      (P : Measure (X × E)) ≪ (R : Measure (X × E))) {Q | Q.map Prod.fst ∈ priors} := by
+  have := Fintype.ofFinite E
+  let U := Measure.uniformOfFinset (Finset.univ : Finset E)
   let : IsProbabilityMeasure U := ⟨by
     rw [Measure.uniformOfFinset_apply]
-    simp only [mem_univ, Finset.filter_true, Finset.card_univ, Fintype.card_fin]
-    exact ENNReal.div_self hcard (ENNReal.natCast_ne_top T)⟩
-  have hpos (d : Fin T) : U {d} ≠ 0 := by
+    simp only [mem_univ, Finset.filter_true, Finset.card_univ]
+    exact ENNReal.div_self (Nat.cast_ne_zero.2 Fintype.card_ne_zero) (ENNReal.natCast_ne_top _)⟩
+  have hpos (d : E) : U {d} ≠ 0 := by
     rw [Measure.uniformOfFinset_apply_singleton_of_mem (Finset.mem_univ d)]
-    simp only [Finset.card_univ, Fintype.card_fin, ne_eq, ENNReal.inv_eq_zero]
-    exact ENNReal.natCast_ne_top T
+    simp only [Finset.card_univ, ne_eq, ENNReal.inv_eq_zero]
+    exact ENNReal.natCast_ne_top _
   intro P hP Q hQ
   obtain ⟨R, hR, hPR, hQR⟩ := hdir (P.map Prod.fst) hP (Q.map Prod.fst) hQ
-  let S : ProbabilityMeasure (X × Fin T) := ⟨(R : Measure X).prod U, inferInstance⟩
+  let S : ProbabilityMeasure (X × E) := ⟨(R : Measure X).prod U, inferInstance⟩
   have hS : S.map Prod.fst = R := by
     apply ProbabilityMeasure.toMeasure_injective
     change ((R : Measure X).prod U).fst = _
     exact Measure.fst_prod
-  refine ⟨S, ?_, absolutelyContinuous_prod_of_date_atoms hPR hpos,
-    absolutelyContinuous_prod_of_date_atoms hQR hpos⟩
+  refine ⟨S, ?_, Measure.absolutelyContinuous_prod_of_map_fst hPR hpos,
+    Measure.absolutelyContinuous_prod_of_map_fst hQR hpos⟩
   change S.map Prod.fst ∈ priors
   rwa [hS]
 
@@ -165,21 +165,10 @@ theorem twoStep_dynamic_dual {priors : Set (ProbabilityMeasure X)}
     split
     · exact heC _
     · exact hlC _
-  have hP : P.Nonempty := by
-    obtain ⟨R, hR⟩ := hne₀
-    let U := Measure.dirac (0 : Fin 2)
-    let S : ProbabilityMeasure (X × Fin 2) := ⟨(R : Measure X).prod U, inferInstance⟩
-    have hS : S.map Prod.fst = R := by
-      apply ProbabilityMeasure.toMeasure_injective
-      change ((R : Measure X).prod U).fst = _
-      exact Measure.fst_prod
-    refine ⟨S, ?_⟩
-    change S.map Prod.fst ∈ priors
-    rwa [hS]
   refine twoStepSuperhedges_iff_forall_integral_le (𝒟 := D) (Y₁ := Z₁)
     (hD.preimage (f := fun p : (X × Fin 2) × ProbabilityMeasure Ω ↦ (p.1.1, p.2)) (by fun_prop))
-    (hY₀.comp measurable_fst) (hY₁.comp (by fun_prop)) hf.isUpperSemianalytic hfC hP
-    (directedOn_liftedPriors hT hdir₀) (noArbitrage_liftedPriors hT hNA₀)
+    (hY₀.comp measurable_fst) (hY₁.comp (by fun_prop)) hf.isUpperSemianalytic hfC
+    (nonempty_liftedPriors hne₀) (directedOn_liftedPriors hdir₀) (noArbitrage_liftedPriors hT hNA₀)
     (fun a ↦ hne₁ a.1) (fun a ↦ hdir₁ a.1) (fun a ↦ hNA₁ a.1)
 
 end DynamicDual

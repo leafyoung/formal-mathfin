@@ -31,9 +31,9 @@ equivalent to `μ`, its density being a positive exponential. Under it the drive
 
 The price of a contract in this market is its value with the discount `e^{−rt}` on the physical
 asset (`price_market`); under `Q` the European call is worth the Black–Scholes formula
-(`price_europeanCall_constGirsanovMeasure`). It is the only pricing measure on `𝓕 T`:
-`Models/BlackScholes/Completeness.lean` proves this among all pricing measures
-(`trim_eq_of_isPricingMeasure`).
+(`price_europeanCall_constGirsanovMeasure`). For `S₀ ≠ 0`, `σ ≠ 0`, `T ≤ H` and continuous
+paths, every pricing measure agrees with it on `𝓕 T`:
+`Models/BlackScholes/Completeness.lean`, `trim_eq_of_isPricingMeasure`.
 
 The Black–Scholes market has no arbitrage on any grid of dates inside the Girsanov horizon
 (`noArbitrage_market`): a pricing measure rules out arbitrage

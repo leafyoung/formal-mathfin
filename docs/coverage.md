@@ -57,8 +57,15 @@ proved. The two that misread a result:
 were stated only for even smiles, and now hold for every smile.
 
 Of 330 other docstrings drawn at random, 17 left out a hypothesis or a restriction. Of 70 module
-headers drawn at random, 10 did. All are corrected. The remaining 14,530 public docstrings and 2,065
-headers have not been read this way.
+headers drawn at random, 10 did. All are corrected.
+
+The other 2,066 module headers were then read in full, and 229 passages corrected in 211 files. In
+156 the header left out a hypothesis of the theorem it names, most often continuity, boundedness or a
+sign. In 23 it called open or assumed something the library has since proved. Two stated more than the
+file proves: `FeynmanKacHeatEquation` gave the heat equation for every bounded continuous payoff, and
+it is proved for a continuous payoff bounded by `eᶻ`; `DiscreteItoPolynomial` gave a remainder formula
+for every power, and it is proved for the third and the fourth. The remaining 14,530 public docstrings
+have not been read this way.
 
 ## Exercise, dynamic risk, and continuous trading (2026-12-29)
 
@@ -342,6 +349,10 @@ with almost surely finite energy and Novikov’s condition at T. The result adva
 [#40](https://github.com/formal-applied-math/mathfinlib/issues/40).
 The [binary payoff example](../MathFinLibExamples/Applications/NovikovDigital.lean)
 uses the natural Brownian filtration to evaluate the same event at two density dates.
+
+For a driver with continuous paths the density also has a continuous version, which is the density
+process of the new measure: see
+[the entry of 2027-01-01](#the-density-process-under-novikovs-condition-2027-01-01).
 
 ## Remaining reduced cores
 
@@ -854,6 +865,106 @@ manipulation (`not_noPermanentImpactManipulation_sqrt`).
 Not proved: the statement for absolutely continuous strategies, temporary impact, random schedules,
 and impact that depends on the position. Blueprint: `thm:permanent-impact-linear`, which was a
 frontier node.
+
+### The density process under Novikov's condition (2027-01-01)
+
+One `full` entry, `gir-novikov-density-process` (`benchmarks/girsanov_finance.json`), on the node
+`thm:novikov-density-process`. Module
+`Probability/Brownian/Girsanov/NovikovContinuousDensity.lean`, contributed by Félix Alfonso Camacho
+Moya (#1579).
+
+For a Brownian motion with continuous paths and a predictable `θ` under Novikov's condition at `T`,
+`exists_continuous_novikovDensity` gives a positive continuous martingale on the filtration augmented
+by the null events. It starts at one, is constant after `T`, and equals the explicit exponential
+almost surely at each time up to `T`. `exists_isDensityProcess_of_novikov` identifies it: it is the
+density process (`IsDensityProcess`) of the measure of `isFilteredPreBrownian_of_novikov`. So a
+càdlàg `X` adapted to the augmented filtration is a local martingale for this measure if and only if
+`XZ` is one for the original law (`IsDensityProcess.isLocalMartingale_iff`). The two laws are
+equivalent, so an integral operator for one is one for the other
+(`IsIntegralOperator.of_absolutelyContinuous`).
+
+Not proved: the same on a right-continuous filtration, which the theorem of Girsanov and Meyer asks
+for.
+
+`isDensityProcess_of_martingale_frozen` now names the measure given by a martingale that is constant
+after a horizon. This entry, the deflators with withdrawals, the capped-bracket exponential and the
+Föllmer–Schweizer density all use it.
+
+Worked example: [NovikovDigital](../MathFinLibExamples/Applications/NovikovDigital.lean). Watched up
+to time 4, the likelihood ratio of a triggered drift reaches a level `c` with probability at most
+`1/c` under the original law, and falls to `1/c` with probability at most `1/c` under the tilted one.
+
+### Terminal information in a complete market is a finite partition (2027-01-01)
+
+One `full` entry, `mf-complete-market-atoms` (`benchmarks/no_arbitrage.json`), on the node
+`thm:second-ftap-converse`, contributed by Graham Bertele and Aditya Viswanathan (#1568, which
+answers #1099).
+
+With `d` traded risks over `T` periods, if the equivalent martingale measures induce a unique law on
+a σ-algebra containing the terminal information, then at most `(d + 1) ^ T` disjoint events of
+positive probability generate that σ-algebra up to null events
+(`exists_partition_of_existsUnique_isEMM`). `Probability/Analysis/FiniteSpanning.lean` proves it for
+any finite spanning family: a disjoint family of maximal size covers almost every outcome, and no
+event cuts a member into two parts of positive probability. Hence no event is arbitrarily unlikely:
+some `ε > 0` bounds the probability of every event of positive probability from below
+(`exists_pos_forall_le_measure_of_existsUnique_isEMM`).
+
+Worked example: [UniformFactor](../MathFinLibExamples/Applications/UniformFactor.lean). If the
+terminal information shows whether a uniform factor lies in `[0, 1/(n+1)]` for every `n`, no finite
+set of assets traded at finitely many dates gives a market that is complete and free of arbitrage.
+
+### The rough Heston variance exists (2027-01-01)
+
+One `full` entry, `sc-rough-heston-variance-existence` (`benchmarks/stochastic_calculus.json`), on the
+node `thm:rough-heston-variance-existence`. Module `Models/StochVol/RoughVarianceExistence.lean`.
+
+For `0 < H < 1/2`, `0 ≤ κθ`, `0 ≤ v₀` and a horizon `T`,
+`Heston.exists_isVolterraSolution_roughVariance` gives a probability space, a Brownian motion and a
+continuous adapted solution of `V_t = v₀ + ∫₀ᵗ K(t−s) κ(θ − V_s) ds + ∫₀ᵗ K(t−s) ξ √V_s dW_s` with the
+fractional kernel of Hurst index `H`, nonnegative at all times almost surely and with bounded fourth
+moments.
+
+The coefficients cut off near zero are Lipschitz. Their solutions are nonnegative
+(`roughVarianceApprox_nonneg`) and have tight laws. Under a limit law the process resolved by the
+first-kind resolvent of `K`, and its square minus the bracket, are martingales
+(`Heston.exists_isSquareRootLaw`). That martingale problem gives a Brownian motion and the equation,
+for any fractional kernel of order between `1/2` and `1`
+(`Volterra.IsSquareRootLaw.exists_isVolterraSolution`).
+
+Not proved: uniqueness in law or pathwise, a log-price driven with the variance, the characteristic
+function, any price, and general completely monotone kernels or several dimensions. These keep
+`thm:stochastic-volterra-existence` and `thm:rough-heston-cf` on the frontier.
+
+Worked example: [RoughHestonLimit](../MathFinLibExamples/Applications/RoughHestonLimit.lean). The fair
+strike of a one-year variance swap depends on `κ`, `θ`, `v₀` and `H`, and not on the volatility of
+variance.
+
+### Superhedging over many dates without a dominating law (2027-01-01)
+
+Two `full` entries, on the nodes `thm:nondominated-finite-horizon-duality` and
+`thm:nondominated-semistatic-exercise-duality`.
+
+- **`mf-nondominated-finite-horizon-duality`** (`benchmarks/no_arbitrage.json`,
+  `Nondominated.pathSuperhedges_iff_forall_integral_le`): over `n` dates with standard Borel states,
+  where the laws allowed at each history form a nonempty set directed under absolute continuity with
+  an analytic graph, a capital superhedges a bounded upper semianalytic claim under every prior
+  exactly when it bounds the claim's mean under every product pricing law. No arbitrage is asked of
+  the whole market, and the histories where it fails locally are polar
+  (`NoDynamicArbitrage.localNoArbitrage`).
+- **`mf-nondominated-semistatic-exercise-duality`** (`benchmarks/american_options.json`,
+  `Nondominated.isLeast_american_capital`): with finitely many bounded quotes held statically, the
+  least capital of an American hedge that learns of exercise when it happens is attained, and is the
+  supremum of the exercised claim over the calibrated pricing laws of the market with exercise
+  notices.
+
+Not proved: that the product pricing laws are all the martingale laws dominated by a prior, over which
+the sources take the supremum; unbounded claims; and attainment of the supremum in general. The first
+two keep `thm:robust-ftap-nondominated` on the frontier.
+
+Worked example:
+[NondominatedAmericanHorizon](../MathFinLibExamples/Applications/NondominatedAmericanHorizon.lean), a
+market over two or more dates with no dominating law, where each fixed date is worth `1/2`, the hedge
+costs `3/4`, and a calibrated law with exercise notices attains that value.
 
 ### The Merton integro-differential equation (2026-12-31)
 

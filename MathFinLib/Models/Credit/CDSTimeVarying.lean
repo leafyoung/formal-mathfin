@@ -26,7 +26,7 @@ where (with constant recovery `R` for simplicity)
   `losses(T)  = ∫_0^T h(s) · S(s) · e^{−rs} ds`,
 
 and `S(s) = exp(−∫_0^s h(u) du)` is the survival from `HazardCurve.lean`.
-Under no arbitrage, the fair spread is `c* = (1 − R) · losses(T) /
+Solving the balance, the fair spread is `c* = (1 − R) · losses(T) /
 annuity(T)`. No integral is evaluated — the balance is stated at the cash-
 flow level.
 

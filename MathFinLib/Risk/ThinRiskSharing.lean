@@ -59,7 +59,7 @@ equilibrium.
 * `ThinMarket.forall_neg_entropicRisk_postTradePosition_le_iff`: it is the unique maximiser of the
   certainty equivalent of the trader's position after the trade.
 * `ThinMarket.IsEquilibrium.neg_entropicRisk_postTradePosition_le`: in an equilibrium no trader
-  gains by another report.
+  whose others report a finite positive total gains by another report.
 * `ThinMarket.existsUnique_isEquilibrium`: there is exactly one Nash equilibrium.
 
 ## References

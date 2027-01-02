@@ -27,8 +27,9 @@ Under a **Gompertz** mortality law `μ(t) = B · e^{c·t}`:
 
   `∫₀^t μ(u) du = (B/c) · (e^{c·t} - 1)`,
 
-so `S(t) = exp(-(B/c)·(e^{c·t} - 1))`. The structural identity in this file is
-the FTC connection between cumulative force and survival.
+so `S(t) = exp(-(B/c)·(e^{c·t} - 1))`.
+
+The file also gives Thiele's equation for the reserve (`hasDerivAt_thieleReserve`).
 
 This is the deterministic half of the survival model. `Insurance/SurvivalForce.lean` joins it to
 the probabilistic lifetime of `Insurance/SurvivalModel.lean`: the force of mortality of a random

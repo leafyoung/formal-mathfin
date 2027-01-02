@@ -17,6 +17,9 @@ event empty first gives unit mean at s. For a general event, cancel the compleme
 integrals to identify the conditional expectation of the terminal density. The tower
 property then gives the result at any two times on the same horizon.
 
+For a driver with continuous paths, `NovikovContinuousDensity` gives this martingale a version with
+continuous paths, the density process of the tilted law.
+
 ## Main results
 
 * `MathFinLib.novikovDensity_condExp_ae_eq` gives the conditional expectation identity

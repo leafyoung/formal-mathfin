@@ -38,10 +38,10 @@ the physical measure and the risk-neutral measure alike.
   log-price (drift pinned to `r − σ²/2`). This file strengthens it twice:
   convergence of the estimator itself in `L²` (concentration, not just
   unbiasedness in the limit), and for every drift.
-* `Models/ModelFree/VarianceSwap.lean` proves the Demeterfi–Derman–Kamal
-  log-payoff replication `(2/T)·E[log(F/S_T)] = σ²` — the static-hedge leg.
-  Together: the floating leg the swap *measures* (here) and the option
-  portfolio that *replicates* its strike (there) identify the same `σ²`.
+* `Models/ModelFree/VarianceSwap.lean` computes the expected log payoff
+  `(2/T)·E[log(F/S_T)] = σ²` under Black–Scholes.
+  Together: the floating leg the swap *measures* (here) and the log payoff that
+  prices its strike (there) identify the same `σ²`.
 
 ## Main results
 

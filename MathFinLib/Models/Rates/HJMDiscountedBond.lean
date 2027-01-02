@@ -15,12 +15,13 @@ public import MathFinLib.Probability.Brownian.Ito.Filtered.FiniteMeanEnergy
 # The drift condition of the Heath–Jarrow–Morton model
 
 For a regular Heath–Jarrow–Morton model with stochastic volatility, the discounted bond
-`Z(·,T) = P(·,T)/B` stopped at its maturity satisfies `dZ/Z = (½σ*² - α*) dt - σ* dB`. It is a
-local martingale under the model's measure exactly when its drift vanishes, that is, when the
-integrated drift condition `α*(s,T) = ½σ*(s,T)²` holds. Asked of every maturity at once, this is
-the Heath–Jarrow–Morton condition `α(s,u) = σ(s,u) σ*(s,u)`, outside one null set for all dates
-and maturities. When moreover the integrated volatility is bounded, the discounted bond is a true
-martingale, and the initial forward curve prices fixed cash flows.
+`Z(·,T) = P(·,T)/B` stopped at its maturity satisfies `dZ/Z = (½σ*² - α*) dt - σ* dB`. It is a local
+martingale under the model's measure exactly when its drift vanishes, that is, when the integrated
+drift condition `α*(s,T) = ½σ*(s,T)²` holds. Asked of every maturity at once, with drift and
+volatility continuous in the maturity, this is the Heath–Jarrow–Morton condition
+`α(s,u) = σ(s,u) σ*(s,u)`, outside one null set for all dates and maturities. When moreover the
+integrated volatility is bounded, the discounted bond is a true martingale, and the initial forward
+curve prices fixed cash flows.
 
 The measure is taken as given: no change from a physical to a pricing measure is made, and a
 single Brownian motion drives the curve.

@@ -13,8 +13,8 @@ import Mathlib.Tactic.Linarith
 /-!
 # Exact replication and the second fundamental theorem
 
-A bounded claim whose upper price is attained under an equivalent local
-martingale law has an exact hedge with a uniform wealth bound. Under NFLVR,
+For continuous adapted prices, a bounded claim whose upper price is attained under an equivalent
+local martingale law has an exact hedge with a uniform wealth bound. Under NFLVR,
 a bounded claim admits bounded replication at a given cost iff all equivalent valuations
 agree with that cost. The second theorem follows by applying this to indicators.
 

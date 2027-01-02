@@ -53,9 +53,9 @@ risk-neutral lognormal hypothesis:
   **Scope (honest):**
   - `t = 0` specialization (general `t` recovers via `T → T − t`)
   - European call (path-independent)
-  - The risk-neutral lognormal law is *assumed* via `HasLaw`; we don't
-    derive it from `dS = rS dt + σS dW` (that needs Itô on `log S`,
-    research-grade upstream).
+  - The risk-neutral lognormal law is *assumed* via `HasLaw`; this file does not derive it from
+    `dS = rS dt + σS dW`. `BlackScholesSDE.lean` proves that geometric Brownian motion solves that
+    equation.
 
   ## File contents
 

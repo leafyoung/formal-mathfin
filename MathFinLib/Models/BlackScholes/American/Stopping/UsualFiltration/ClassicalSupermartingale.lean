@@ -13,9 +13,9 @@ public import MathFinLib.Models.BlackScholes.American.Stopping.Localization.Cont
 
 The classical PDE contract supplies both stochastic verification properties: the envelope and the
 waiting inequality (`DividendPutSolution.putWaiting`) give the supermartingale
-(`brownianClassicalCandidate_supermartingale`, generic, in `ClassicalTransition`), and the
-contact martingale comes from the PDE. Existence of a pair satisfying that contract is a
-separate obligation.
+(`brownianClassicalCandidate_supermartingale`, generic, in `ClassicalTransition`), and the contact
+martingale comes from the PDE. `canonicalPrice_dividendPutSolution` constructs a pair satisfying
+that contract for `0 < k` and `0 ≤ h ≤ k`.
 
 ## Main results
 

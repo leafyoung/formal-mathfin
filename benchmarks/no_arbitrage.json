@@ -1293,6 +1293,35 @@
       }
     },
     {
+      "id": "mf-complete-market-atoms",
+      "name": "Finitely generated information from uniqueness of the pricing law",
+      "description": "With d risky assets over T periods, suppose equivalent martingale measures induce a unique law on a σ-algebra containing the terminal information. Then at most (d + 1)^T pairwise disjoint events of that σ-algebra, each of positive probability, cover almost every outcome, and every event of the σ-algebra agrees almost surely with the union of some of them.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Pricing.FTAP.MartingaleRepresentation\n\nopen MeasureTheory MathFinLib\n\n/-- The information may be any σ-algebra containing the terminal one. -/\ntheorem complete_market_atoms {Ω F : Type*} {I m : MeasurableSpace Ω}\n    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]\n    {𝓕 : Filtration ℕ m} {P : Measure Ω} {S : ℕ → Ω → F} {T : ℕ}\n    (hI : I ≤ m) (hT : 𝓕 T ≤ I) (hu : ∃! ν, ∃ Q, IsEMM 𝓕 P S T Q ∧ Q.trim hI = ν) :\n    ∃ n ≤ (Module.finrank ℝ F + 1) ^ T, ∃ A : Fin n → Set Ω,\n      (∀ i, MeasurableSet[I] (A i) ∧ 0 < P (A i)) ∧ (Pairwise fun i j ↦ Disjoint (A i) (A j)) ∧\n      (∀ᵐ ω ∂P, ω ∈ ⋃ i, A i) ∧\n      ∀ B, MeasurableSet[I] B → ∃ s : Set (Fin n), B =ᵐ[P] ⋃ i ∈ s, A i :=\n  MathFinLib.exists_partition_of_existsUnique_isEMM hI hT hu\n"
+      },
+      "metadata": {
+        "chapter": 14,
+        "reference": "J. Jacod and A. N. Shiryaev, Local martingales and the fundamental asset pricing theorems in the discrete-time case, Finance and Stochastics 2 (1998). H. Föllmer and A. Schied, Stochastic Finance, Chapter 5.",
+        "citations": [
+          {
+            "key": "JacodShiryaev1998"
+          },
+          {
+            "key": "FollmerSchied",
+            "locator": "Chapter 5"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "The information may be the terminal sigma-algebra, the ambient one, or any intermediate sigma-algebra. The partition holds only up to null sets: its members are events, not points, and nothing bounds the cardinality of the sample space.",
+        "provenance": {
+          "model": "claude-opus-5-5",
+          "note": "Proof outline and Lean skeleton drafted by Claude (Opus 5.5) under the contributors' supervision and direction; proof statements manually verified by contributors."
+        }
+      }
+    },
+    {
       "id": "mf-market-second-ftap",
       "name": "A unique terminal pricing law on a trading grid",
       "description": "For a finite family of assets traded on a finite grid, no arbitrage and completeness hold exactly when the sampled market has a unique pricing law on events at the last grid date.",
@@ -2434,6 +2463,27 @@
           "model": "claude-opus-5-6",
           "note": "Drafted by Claude (Opus 5.6) under the contributor's direction."
         }
+      }
+    },
+    {
+      "id": "mf-nondominated-finite-horizon-duality",
+      "name": "Superhedging Duality over Finitely Many Dates without a Dominating Law",
+      "domain": "mathematical_finance",
+      "description": "A market over n dates on a standard Borel state space, with traded increments in a finite-dimensional space. At each history the next state may have any law of a nonempty set; these sets have an analytic graph and are directed under absolute continuity, as convex sets are. No single law need dominate the priors, which are the products of the allowed laws. If no strategy has a gain that is nonnegative under every prior and positive with positive probability under some prior, then a capital x superhedges a bounded upper semianalytic claim under every prior, with universally measurable holdings, exactly when the claim has expectation at most x under every product pricing law: a product of conditional laws that centre each increment, each dominated by an allowed law. Part of Bouchard and Nutz, Theorem 5.1: the claim is bounded, and the pricing laws are not shown to be all the martingale laws dominated by a prior.",
+      "code": {
+        "lean": "import MathFinLib.Pricing.FTAP.NondominatedFiniteHorizon\n\nopen MeasureTheory MathFinLib MathFinLib.Nondominated\n\n/-- **Superhedging duality over `n` dates without a dominating law**, for a bounded upper\nsemianalytic claim. -/\ntheorem nondominated_finite_horizon_duality_thm\n    {Ω F : Type*} [MeasurableSpace Ω] [StandardBorelSpace Ω] [Nonempty Ω]\n    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]\n    [MeasurableSpace F] [BorelSpace F] {𝒟 : ∀ t, Set ((Fin t → Ω) × ProbabilityMeasure Ω)}\n    {Y : ∀ t, (Fin t → Ω) × Ω → F}\n    (hD : ∀ t, IsMeasurableAnalytic (𝒟 t)) (hY : ∀ t, Measurable (Y t))\n    (hne : ∀ t a, ({R | (a, R) ∈ 𝒟 t} : Set (ProbabilityMeasure Ω)).Nonempty)\n    (hdir : ∀ t a, DirectedOn (fun P R : ProbabilityMeasure Ω ↦ (P : Measure Ω) ≪ (R : Measure Ω))\n      {R | (a, R) ∈ 𝒟 t})\n    {n : ℕ} (hNA : NoDynamicArbitrage 𝒟 Y n) {f : (Fin n → Ω) → ℝ} (hf : IsUpperSemianalytic f)\n    {C : ℝ} (hC : ∀ ω, |f ω| ≤ C) {x : ℝ} :\n    PathSuperhedges 𝒟 Y n f x ↔\n      ∀ S ∈ productPricing 𝒟 Y n, ∫ ω, f ω ∂(S : Measure (Fin n → Ω)) ≤ x :=\n  MathFinLib.Nondominated.pathSuperhedges_iff_forall_integral_le hD hY hne hdir hNA hf hC\n"
+      },
+      "metadata": {
+        "reference": "BouchardNutz2015",
+        "citations": [
+          {
+            "key": "BouchardNutz2015",
+            "locator": "Theorem 5.1, bounded claims"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Standard Borel states and finitely many dates. The allowed laws at each history are directed under absolute continuity, which convexity implies. The claim is bounded and upper semianalytic; the increments are Borel and may be unbounded. The pricing laws are products of conditional laws under which each increment is integrable and centred; they are not identified with the martingale laws dominated by a prior, and the increments need not be integrable on the path space. Attainment of the least capital is the entry on static quotes with an empty book."
       }
     },
     {

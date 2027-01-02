@@ -30,9 +30,10 @@ With `r_s = f(s,s)`, on `[0, T]` for `T ≤ H`:
 Here `B` is the Brownian motion driving the model, under the measure `μ` it is given with. No
 drift condition is assumed.
 
-Deterministic continuous coefficients give `IsRegular` (`IsRegular.of_detVol`). The model
-`tenorVol` of a volatility `g(u - s)` is an instance, and with it the Ho–Lee model and the model
-with exponentially decaying volatility of `Models.Rates.HJMExpVol`.
+Deterministic continuous coefficients give `IsRegular`, when `B` has continuous paths and the
+forward curve is continuous on every path and deterministic at time `0` (`IsRegular.of_detVol`). The
+model `tenorVol` of a volatility `g(u - s)` is an instance, and with it the Ho–Lee model and the
+model with exponentially decaying volatility of `Models.Rates.HJMExpVol`.
 
 ## Main definitions
 

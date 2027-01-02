@@ -197,12 +197,10 @@ rows that differ from verified main are checked again. Manual `ledger-sweep.yml`
 `python3 -m tools.verify.ledger merge-fragments --scope stale fragment-build.json` (use `all`
 for an all-entry sweep). Never edit hashes by hand.
 
-Rollout: migrate historical rows through a real full sweep. Leave `MATHFINLIB_REUSE` unset
-while comparing `verification-plan` with completed judgments and builds on documentation,
-proof, pin and automation changes. Investigate any failure on a proposed skip before setting
-this repository variable to `true`. Unset it to return to shadow mode. Only exact input matches
-against a verified main push can reuse comparator results. Only allowlisted documentation-only
-PRs may omit compilation; main still builds. Manual and periodic independent checks ignore reuse.
+Reuse is on for every run, pull requests from forks included. Only exact input matches against a
+verified main push can reuse comparator results. Only allowlisted documentation-only PRs may omit
+compilation; main still builds. Manual and periodic independent checks ignore reuse. To judge every
+entry again on each run, remove `--reuse` from the plan step of `build.yml`.
 
 After a green migration and a tested merge-group run, a maintainer can require **verification**
 from GitHub Actions in a `main` ruleset, require a current PR or merge queue, and block force
@@ -228,7 +226,8 @@ clients across the library using `import MathFinLib`.
 
 For an intentional compatibility change, record the exact transition shown by CI and its reason
 in [`docs/api-changes.toml`](docs/api-changes.toml). Describe the change and how callers migrate in
-the pull request. If the exact base has no retained artifact, run the `build` workflow for that
+the pull request. A pull request opened while `main` is still building waits for that build, up to
+two hours. If the exact base has no retained artifact, run the `build` workflow for that
 revision to regenerate it. Generate an inventory with
 `MATHFINLIB_INDEX_REVISION=$(git rev-parse HEAD) lake exe mathfinlib_index --public-api api-index.json`.
 Compare two inventories with `python3 -m tools.verify.public_api base/api-index.json api-index.json`

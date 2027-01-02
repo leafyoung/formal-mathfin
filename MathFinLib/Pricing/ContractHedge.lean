@@ -49,9 +49,9 @@ complete Brownian price, not that it is the cost of hedging the contract's own u
 ## Main results
 
 * `Contract.exists_unique_hedge_in_price` — a fixed-dated contract whose observations and payment
-  dates lie in `[0, T]`, on a Brownian-adapted model and deflator, with square-integrable
-  discounted cash flows, is replicated by a unique holding in the price, with initial wealth
-  `Contract.value`.
+  dates lie in `[0, T]`, on a Brownian-adapted model and deflator, with square-integrable discounted
+  cash flows, and a price whose volatility is almost everywhere nonzero, is replicated by a unique
+  holding in the price, with initial wealth `Contract.value`.
 * `Contract.exists_unique_hedge_in_price_of_bounded` — the same for a bounded model and a
   deterministic discount factor, with no integrability hypothesis.
 * `Market.exists_unique_hedge_in_price` — the same for a `Market` whose filtration is the Brownian

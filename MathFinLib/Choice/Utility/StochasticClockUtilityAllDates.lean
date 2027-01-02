@@ -26,7 +26,8 @@ deflators, not just their bipolar. The optional dual optimizer itself lives in t
 * `IsCadlagIncreasing.mem_smul_bipolar_allDates_iff_dominated_limit`: the scaled bipolar is
   the closure in clock measure of the optional rates dominated by scaled global deflators.
 * `IsCadlagIncreasing.randomUtilityDuality_allDates_of_boundedInMeasure`: financed primal
-  attainment, duality over global deflators and regularity of the whole-clock utility values.
+  attainment, duality over global deflators and regularity of the whole-clock utility values, for a
+  bounded clock, trivial `𝓕 0`, primal values above `-∞` and finite dual values.
 
 ## References
 

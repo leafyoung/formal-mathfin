@@ -16,7 +16,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 # Schrödinger potentials of the calibrated law of least entropy
 
 Let `Q` be the calibrated law of least entropy relative to a reference law `R` with the null sets of
-a product measure. This file says when `Q` has Schrödinger potentials, that is, when `log dQ/dR` is
+a product measure. This file says when `Q` has Schrödinger potentials, if the law of
+`T(Y)` is not carried by a hyperplane (`Nondegenerate`), that is, when `log dQ/dR` is
 the payoff `f(X) + g(V) + h(Y) + p(X, V) (T(Y) - S(X, V))` of a semistatic portfolio, and when this
 portfolio has integrable parts.
 
@@ -36,7 +37,8 @@ position are integrable one by one is not claimed. For SPX and VIX, Liu (2026) h
 them: Theorem 3.1, and Theorem 6.1 if the VIX may approach zero.
 
 *A test on the marginals.* A calibrating weight (`IsCalibratingWeight`) is a condition on `μ`, `θ`
-and `ν`, and it gives all that these two results ask for: a calibrated law of finite entropy that
+and `ν`, and when `μ ⊗ θ ⊗ ν` has finite entropy relative to `R` it gives all that
+these two results ask for: a calibrated law of finite entropy that
 charges what `μ ⊗ θ ⊗ ν` charges, and an `S(X, V)` that stays in one compact subset of the body. For
 the second point, `S(X, V)` can be moved a little further away from the mean `m` of `T(Y)` without
 making the density `1 + ψ(Y) (S(X, V) - m)` negative. The moved point is a weighted mean of `T(Y)`

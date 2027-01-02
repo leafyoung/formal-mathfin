@@ -10,10 +10,10 @@ public import MathFinLib.Models.BlackScholes.American.Boundary.Speed.StrictBound
 /-!
 # Strict stock-boundary curvature, with no extra speed assumption
 
-The classical pricing contract now implies both weak log curvature and
-strictly negative speed. These give strictly positive stock curvature in
-calendar time and in time remaining. Canonical stopping-value identification is
-still a separate obligation; strict logarithmic curvature is not asserted.
+The classical pricing contract now implies both weak log curvature and strictly negative speed.
+These give strictly positive stock curvature in calendar time and in time remaining. The canonical
+stopping value satisfies the contract for `0 < k` and `0 ≤ h ≤ k`
+(`canonicalPrice_dividendPutSolution`); strict logarithmic curvature is not asserted.
 
 ## Main definitions
 

@@ -44,7 +44,8 @@ read as prices (`price_fixedFlows_hullWhite`, `price_fixedFlows_gsr`). The Vasic
   on the zero curve of the integrated rate.
 * `MathFinLib.Rates.price_fixedFlows_hullWhite`, `MathFinLib.Rates.price_fixedFlows_gsr`: the
   coupon bond
-  of the Hull–White and two-piece GSR models as a market price.
+  of the Hull–White and two-piece GSR models as a market price (for GSR, with no payment before the
+  breakpoint).
 
 ## References
 

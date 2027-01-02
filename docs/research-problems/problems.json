@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-26",
+  "updated_at": "2027-01-01",
   "scope": "Research problems in mathematical finance, independent of immediate Lean implementation readiness.",
   "organization_reference": {
     "title": "Ulam AI / UnsolvedMath",
@@ -4978,18 +4978,23 @@
       "statement": "Let $0<t_1<T$ and let $X$ be a martingale on $[0,T]$ on a filtered probability space. Put $\\mu=\\mathrm{Law}(X_{t_1})$ and $\\nu=\\mathrm{Law}(X_T)$. Let $\\varphi:\\mathbb R\\to\\mathbb R$ be convex, and let $\\pi$ maximise $\\int\\varphi(t_1x+(T-t_1)y)\\,d\\pi(x,y)$ over the laws $\\pi$ of one-step martingales with marginals $\\mu$ and $\\nu$. The integrals may equal $+\\infty$. Is it true for every $t\\in[0,t_1]$ that $E[\\varphi(t_1X_t+(T-t_1)X_T)]\\le\\int\\varphi(t_1x+(T-t_1)y)\\,d\\pi(x,y)$? Prove it, or give a counterexample.",
       "statement_origin": "source_question",
       "background": "A seller of an Asian option who knows only the vanilla prices at two dates needs the largest arbitrage-free price. The conjecture says that the two-date optimiser already covers averaging dates before the first quoted one.",
-      "mathematical_status": "open",
+      "mathematical_status": "resolution_reported",
       "difficulty": "unassessed",
       "formalization": {
-        "status": "not_started",
+        "status": "stated",
         "scope": "this repository",
         "declarations": [],
         "lean_statement": {
-          "status": "statable",
+          "status": "stated",
           "blueprint": "thm:asian-two-date-optimiser-dominates",
           "needs": [],
-          "lean": null,
-          "note": "Martingales, convex order and couplings with a martingale kernel can be written today."
+          "lean": "MathFinLibFrontier.asian_twoDate_optimiser_dominates",
+          "note": "Stated with Mathlib's martingales on the index set Set.Icc 0 T, the library's martingale couplings (IsMartingaleCoupling, which for integrable laws says E[Y|X] = X by isMartingaleCoupling_iff_condExp) and expectations in EReal (erealIntegral), so that they may be +∞. It asserts the positive answer.",
+          "pinned": {
+            "commit": "4fd760b327aae09ce7bf3ed668824b606a57609e",
+            "pr": 1594,
+            "statement_sha256": "455c414d8ba2bccbf4644a0030659f574b9cd6990c9e6208f423267265931a71"
+          }
         }
       },
       "known_results": [
@@ -5015,10 +5020,28 @@
           "locator": "Abstract",
           "role": "nearby_result",
           "finding": "The abstract reports exact bounds for two-fixing Asian calls in a one-parameter family. The full text was not read."
+        },
+        {
+          "id": "rubtsov",
+          "title": "Bogdan Rubtsov, Earlier averaging dates in the robust pricing of Asian options (Zenodo deposit)",
+          "url": "https://doi.org/10.5281/zenodo.25785096",
+          "date": "2026-12-30",
+          "locator": "Theorem 1",
+          "role": "resolution_claim",
+          "finding": "Reports a proof of the conjecture for every convex payoff and all dates, in which one martingale coupling serves all convex payoffs at once. The note is not peer reviewed, and its proof is not checked here."
+        },
+        {
+          "id": "samalous",
+          "title": "Hamada Samalous, Model-independent price bounds for Asian options with several maturities (preprint and Lean files)",
+          "url": "https://github.com/hamadasamalous/asian-option-bounds/tree/8b600cb67ce2aaa592142e74e08116a2c2e782c3",
+          "date": "2027-01-01",
+          "locator": "Corollary 1; lean/mathfinlib/EarlierAveragingDates.lean",
+          "role": "resolution_claim",
+          "finding": "Reports an independent proof by a different argument. The repository has held a Lean proof for finitely many dates and prices with finitely many values since 2026-12-29 (highest_price in lean/Models.lean), and the preprint and a Lean proof for general laws since 2027-01-01. The preprint is not peer reviewed. The Lean proof for general laws compiles against this library and proves the statement in MathFinLibFrontier with only the three standard axioms; it is not part of the library yet."
         }
       ],
       "review": {
-        "checked_at": "2026-12-25",
+        "checked_at": "2027-01-01",
         "evidence_type": "explicit_open_statement",
         "latest_openness_evidence_date": "2014-12-03",
         "resolution_searches": [
@@ -5028,12 +5051,21 @@
           "arXiv export API 'all:\"Asian\" AND all:\"martingale optimal transport\"' (newest 8), 2026-12-25",
           "Semantic Scholar citations of arXiv:1412.1429 (18 listed), 2026-12-25",
           "gh search repos and issues 'Stebegg conjecture Asian martingale transport' (no hit), 2026-12-25",
-          "Crossref and OpenAlex records for 10.1145/3858063.3858691, 2026-12-25"
+          "Crossref and OpenAlex records for 10.1145/3858063.3858691, 2026-12-25",
+          "GitHub search of repositories, issues and code for 'MF-OP-055', 'Stebegg conjecture Asian' and 'earlier averaging dates Asian option martingale' (only this repository), 2027-01-01",
+          "Web searches 'MF-OP-055 Asian option martingale coupling earlier averaging dates', 'Stebegg conjecture model-independent Asian options two quoted maturities proof 2026' and 'robust price Asian option intermediate marginal martingale optimal transport Stebegg conjecture proved' (no other proof), 2027-01-01",
+          "arXiv export API 'all:\"Asian\" AND all:\"martingale optimal transport\"' (newest first), 2027-01-01"
         ],
         "nearby_results_checked": [
           "Wang (2026), abstract only. By its abstract it does not prove the conjecture."
         ],
-        "conclusion": "No resolution of this scoped question was located. The full text of Wang (2026) and Stebegg's Columbia thesis were not read."
+        "conclusion": "Two independent proofs are reported, by Bogdan Rubtsov in a Zenodo deposit of 2026-12-30 and by Hamada Samalous in a preprint with Lean files. Neither text is peer reviewed. No other resolution was located. The full text of Wang (2026) and Stebegg's Columbia thesis were not read here.",
+        "referee": {
+          "verdict": "faithful",
+          "date": "2027-01-01",
+          "comment": "https://github.com/formal-applied-math/mathfinlib/issues/1399#issuecomment-8289904644",
+          "target_sha256": "5411c8fefbc1d0432749347a0597f4f9035dc63cea293f06d3497724eead9d6d"
+        }
       },
       "related_problems": [],
       "issue_number": 1399,
@@ -5043,6 +5075,11 @@
           "date": "2026-12-25",
           "status": "open",
           "reason": "Added after a source and resolution search."
+        },
+        {
+          "date": "2027-01-01",
+          "status": "resolution_reported",
+          "reason": "Two independent proofs are reported, by Bogdan Rubtsov (2026-12-30) and Hamada Samalous. The Lean statement was added by Hamada Samalous and refereed."
         }
       ]
     },

@@ -24,7 +24,8 @@ of all bounded terminal claims.
 
 * `existsUnique_localPricingLaw` and `existsUnique_pricingLaw` give uniqueness at maturity.
 * `trim_eq_of_isPricingMeasure` identifies the terminal law with the reference measure.
-* `price_europeanCall_of_isPricingMeasure` gives Bachelier's formula for any pricing measure.
+* `price_europeanCall_of_isPricingMeasure` gives Bachelier's formula for any pricing measure, for
+  `σ, K, T > 0`.
 * `boundedReplication_of_measurable` replicates bounded claims at their expectation.
 * `exists_admissibleGain_europeanCall` gives an admissible hedge at the Bachelier price.
 

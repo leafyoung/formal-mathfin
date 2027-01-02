@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Raphael Coelho
 -/
 module
 
+public import MathFinLib.Probability.Martingales.PathSpaceLimit
 public import MathFinLib.Probability.Analysis.RunningSup
 public import MathFinLib.Probability.Brownian.PathFiltration
 public import MathFinLib.Probability.Laws.CausalCoupling
@@ -25,13 +26,12 @@ sets. The source's distance has no term for the initial prices, and its proofs t
 martingale parts from a common start; the term `|x₀ - y₀|` here covers paths with different initial
 prices.
 
-The paths live on their own space `C([0, T])`, not on the space `C(ℝ≥0, ℝ)` of
-`Brownian/PathFiltration`: the Wasserstein bound needs the sup norm up to the horizon, which the
-paths on the half-line do not have. So the filtration is defined here by the stopped path.
+The paths live on the space `C([0, T])` of `Martingales/PathSpaceLimit`, not on the space
+`C(ℝ≥0, ℝ)` of `Brownian/PathFiltration`: the Wasserstein bound needs the sup norm up to the
+horizon, which the paths on the half-line do not have.
 
 ## Main definitions
 
-* `HorizonPath`, `horizonProcess`, `horizonPathFiltration`: the path space up to the horizon.
 * `IsPathCausal`, `IsBicausalPathCoupling`: causal and bicausal couplings of two paths.
 * `IsSemimartingaleLaw`, `semimartingaleDist`, `semimartingaleMetricSpace`.
 
@@ -77,53 +77,7 @@ theorem IsImmersion.usualFiltration {p : Ω' → Ω} {𝓗 : Filtration ℝ≥0 
 
 end Usual
 
-/-! ### Path space up to a horizon -/
-
-/-- The continuous paths up to the horizon `T`. -/
-abbrev HorizonPath (T : ℝ≥0) := C(Icc (0 : ℝ≥0) T, ℝ)
-
 variable {T : ℝ≥0}
-
-/-- The path stopped at the time `t`. -/
-def stopPath (t : ℝ≥0) (ω : HorizonPath T) : HorizonPath T :=
-  ω.comp ⟨fun s ↦ ⟨min s.1 t, zero_le, (min_le_left _ _).trans s.2.2⟩, by fun_prop⟩
-
-/-- The coordinate process, stopped at the horizon. -/
-def horizonProcess (T : ℝ≥0) (t : ℝ≥0) (ω : HorizonPath T) : ℝ :=
-  ω ⟨min t T, zero_le, min_le_right _ _⟩
-
-/-- Stopping a path is measurable. -/
-@[fun_prop]
-theorem measurable_stopPath (t : ℝ≥0) : Measurable (stopPath (T := T) t) :=
-  (ContinuousMap.continuous_precomp _).measurable
-
-/-- Stopping twice is stopping at the earlier time. -/
-theorem stopPath_stopPath {s t : ℝ≥0} (h : s ≤ t) (ω : HorizonPath T) :
-    stopPath s (stopPath t ω) = stopPath s ω :=
-  ContinuousMap.ext fun r ↦ congrArg ω <| Subtype.ext <| min_eq_left <|
-    (min_le_right r.1 s).trans h
-
-/-- The raw filtration of the paths: at `t` it knows the path stopped at `t`. -/
-def horizonPathFiltration (T : ℝ≥0) :
-    Filtration ℝ≥0 (inferInstance : MeasurableSpace (HorizonPath T)) where
-  seq t := .comap (stopPath t) inferInstance
-  mono' s t h := by
-    have e : stopPath (T := T) s = stopPath s ∘ stopPath t :=
-      funext fun ω ↦ (stopPath_stopPath h ω).symm
-    change MeasurableSpace.comap (stopPath s) _ ≤ MeasurableSpace.comap (stopPath t) _
-    rw [e, ← MeasurableSpace.comap_comp]
-    exact MeasurableSpace.comap_mono (measurable_stopPath s).comap_le
-  le' t := (measurable_stopPath t).comap_le
-
-/-- The coordinate process is adapted to the filtration of the paths. -/
-theorem stronglyAdapted_horizonProcess :
-    StronglyAdapted (horizonPathFiltration T) (horizonProcess T) := fun t ↦ by
-  have e : horizonProcess T t
-      = (fun ω ↦ ω ⟨min t T, zero_le, min_le_right _ _⟩) ∘ stopPath t := by
-    funext ω
-    exact congrArg ω (Subtype.ext (min_eq_left (min_le_left t T)).symm)
-  rw [e]
-  exact ((ContinuousMap.measurable_eval _).comp (comap_measurable _)).stronglyMeasurable
 
 /-! ### Bicausal couplings -/
 

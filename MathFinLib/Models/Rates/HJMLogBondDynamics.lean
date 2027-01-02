@@ -25,17 +25,17 @@ maturity `w` switched off after `w`, so that its Itô integral up to `t` is the 
 `w ∧ t` (`itoProcessCLM_sub_restrictAfterCLM`); this is how the moving upper limit `w ∧ t` of the
 stochastic term becomes a parameter family of integrals up to the **fixed** time `t`.
 
-**Hypotheses.** The Itô integrals enter as `L²` classes, so the statement needs, as in
-`stochFubini_ito`: the Bochner integrability of `w ↦ volTrunc w` in `L²(trim_H)`, the joint
-integrability of the representatives `ψ` of the family, and the joint integrability of the
-stochastic terms `S(w ∧ t, w)(ω)` in `(w, ω)`. The model bundle `HJMModel` gives joint
-measurability of drift and volatility in `(s,u)` for each scenario but not these; they are the
-regularity that the HJM literature assumes (`∫∫ σ² < ∞`). They are hypotheses here and are derived
-for a deterministic volatility in `Models/Rates/HJMDeterministicVol.lean` (one joint measurability
-condition on the stochastic term remains), where the Ho–Lee model satisfies them
-(`Models/Rates/HJMHoLee.lean`). The conclusion is an almost-sure identity **at each fixed `t`**,
-not an identity of processes in `t` (that is `stochFubini_process`, which takes continuous
-versions as hypotheses).
+**Hypotheses.** The Itô integrals enter as `L²` classes, so the statement needs the joint
+integrability of the drift and, as in `stochFubini_ito`: the Bochner integrability of
+`w ↦ volTrunc w` in `L²(trim_H)`, the joint integrability of the representatives `ψ` of the family,
+and the joint integrability of the stochastic terms `S(w ∧ t, w)(ω)` in `(w, ω)`. The model bundle
+`HJMModel` gives joint measurability of drift and volatility in `(s,u)` for each scenario but not
+these; they are the regularity that the HJM literature assumes (`∫∫ σ² < ∞`). They are hypotheses
+here and are derived for a deterministic volatility in `Models/Rates/HJMDeterministicVol.lean` (one
+joint measurability condition on the stochastic term remains), where the Ho–Lee model satisfies them
+(`Models/Rates/HJMHoLee.lean`). The conclusion is an almost-sure identity **at each fixed `t`**, not
+an identity of processes in `t` (that is `stochFubini_process`, which takes continuous versions as
+hypotheses).
 
 ## Main definitions
 

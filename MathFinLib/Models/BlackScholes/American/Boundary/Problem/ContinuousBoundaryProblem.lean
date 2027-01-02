@@ -30,8 +30,8 @@ price is unique), and the price is smooth near each continuation point.
   boundary `b`, for `0 < k` and `0 ≤ h ≤ k`, in `(log spot, time remaining)` coordinates. It asks
   for the put envelope, `b 0 = 0`, smoothness of `p` in the continuation region, `p` equal to
   `1 − eˣ` for `x ≤ b t`, the pricing equation for `x > b t`, right smooth fit with right
-  gradient trace at `b t`, and decay as `x → ∞`. It is a solution predicate: existence is not
-  proved.
+  gradient trace at `b t`, and decay as `x → ∞`. It is a solution predicate; the canonical stopping
+  value satisfies it (`canonicalPrice_continuousBoundaryPutSolution`).
 
 * `MonotonePutSolution`: a `ContinuousBoundaryPutSolution` whose price is monotone in time.
 

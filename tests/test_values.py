@@ -381,6 +381,9 @@ PROSE_STATEMENT_ALLOWLIST: dict[str, str] = {
     "mf-sabr-black-scholes-case":
         "the third clause gives every such `F` as the exponential of the named integral, "
         "pointwise (`F t ω = …`), which the pattern `F =` does not see",
+    "gir-novikov-density-process":
+        "the statement equates `Z t` with the explicit exponential almost surely at each `t ≤ T`, "
+        "which the pattern `Z =` does not see",
 }
 
 

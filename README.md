@@ -12,8 +12,8 @@ hypothesis is stated and every step is checked by Lean's kernel. It covers stoch
 no-arbitrage theory, derivative pricing, fixed income, portfolio choice, risk measures and
 actuarial mathematics.
 
-The [corpus](docs/glossary.md#corpus) records 1726 results in [`benchmarks/`](benchmarks), each
-with a Lean statement, proof and literature references. Of these, 1690 are proved in
+The [corpus](docs/glossary.md#corpus) records 1731 results in [`benchmarks/`](benchmarks), each
+with a Lean statement, proof and literature references. Of these, 1695 are proved in
 full, 19 restate a lemma from Mathlib or BrownianMotion, and 17 are
 [reduced cores](docs/glossary.md#status) that prove less than the result they are named after,
 and say so. The library contains no `sorry`, and a build-time audit checks that every library
@@ -211,6 +211,9 @@ For upgrades from v3, see [Upgrading to v4](docs/migration-v4.md), and from v2 t
   <a href="https://github.com/axknxla"><img src="https://github.com/axknxla.png?size=88" width="44" height="44" alt="axknxla" title="axknxla"></a>
   <a href="https://github.com/SymmetricSymplectic"><img src="https://github.com/SymmetricSymplectic.png?size=88" width="44" height="44" alt="Félix Alfonso Camacho Moya" title="Félix Alfonso Camacho Moya"></a>
   <a href="https://github.com/amadeorr5"><img src="https://github.com/amadeorr5.png?size=88" width="44" height="44" alt="Amadeo Rodríguez Ribas" title="Amadeo Rodríguez Ribas (GitHub: Amadeo Rodriguez Ribas)"></a>
+  <a href="https://github.com/gjbertele"><img src="https://github.com/gjbertele.png?size=88" width="44" height="44" alt="Graham Bertele" title="Graham Bertele"></a>
+  <a href="https://github.com/adsv70"><img src="https://github.com/adsv70.png?size=88" width="44" height="44" alt="Aditya Viswanathan" title="Aditya Viswanathan"></a>
+  <a href="https://github.com/hamadasamalous"><img src="https://github.com/hamadasamalous.png?size=88" width="44" height="44" alt="Hamada Samalous" title="Hamada Samalous"></a>
 </p>
 
 Raphael Coelho maintains the library. What each contributor did is in the

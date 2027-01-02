@@ -36,8 +36,8 @@ ratio of reserve-to-weight ratios
 
 The spot price is *derived*, not posited: `hasDerivAt_swapOut_zero` differentiates the
 out-amount at `Δ = 0`. The library's constant-product pool is the two-token, equal-weight
-instance: `ConstantProductAMM.lean` imports this module and derives the pool's invariant
-preservation and marginal price from the lemmas here.
+instance: `ConstantProductAMM.lean` imports this module and derives the pool's marginal
+price from the lemmas here.
 
 The whitepaper's weights are normalized (`∑ k, w k = 1`), which makes `V` the invariant of
 a constant-value-share (weighted) portfolio; the trades-preserve, out-amount and spot-price

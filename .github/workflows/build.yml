@@ -32,16 +32,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2  # the merge commit and its first parent, the base
       - name: Check this PR and the blueprint
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-        run: python3 -m tools.verify.blueprint_issues check --branch --pr "$PR"
+        run: python3 -m tools.verify.blueprint_issues check --branch --pr "$PR" --base HEAD^1
 
   gates:
     name: python gates
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 140  # nearly all of it is the wait for the base build; the tests have their own limit
     outputs:
       compile: ${{ steps.plan.outputs.compile }}
       replay: ${{ steps.plan.outputs.replay }}
@@ -70,6 +71,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/actionlint" -shellcheck="" -pyflakes=""
       - name: Python gates
+        timeout-minutes: 10
         run: |
           python3 -m pip install --quiet --require-hashes -r requirements/verify.txt
           python3 -m pytest tests/ -q -m 'not compiled' --strict-skips --durations=10 \
@@ -84,8 +86,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          run=$(gh run list --workflow build.yml --branch "$BASE_REF" --event push --commit "$BASE_SHA" \
-            --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          # Right after a merge the base is still building: wait for it, for two hours at most. The
+          # run is read from the last answer: a list filtered by status lags behind a run that just
+          # ended.
+          for _ in {1..60}; do
+            runs=$(gh run list --workflow build.yml --commit "$BASE_SHA" --limit 50 \
+              --json databaseId,event,headBranch,status,conclusion --jq '
+                [.[] | select(.event == "workflow_dispatch" or (.event == "push" and .headBranch == env.BASE_REF))]')
+            jq -e 'any(.conclusion == "success") or all(.status == "completed")' <<< "$runs" > /dev/null && break
+            echo "$(date +%T) $BASE_REF is still building $BASE_SHA; looking again in two minutes."
+            sleep 120
+          done
+          built() { jq -r --arg event "$1" 'map(select(.event == $event and .conclusion == "success"))[0].databaseId // empty' <<< "$runs"; }
+          run=$(built push)
           if [[ -n "$run" ]]; then
             artifacts=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
               --jq '.artifacts[] | select(.expired == false) | .name')
@@ -96,11 +109,10 @@ jobs:
           fi
           if [[ -z "$run" ]]; then
             # A manual rebuild may recover the API, never eligibility for reuse or publication.
-            run=$(gh run list --workflow build.yml --event workflow_dispatch --commit "$BASE_SHA" \
-              --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            run=$(built workflow_dispatch)
           fi
           if [[ -z "$run" ]]; then
-            echo "::error::Recover the exact API baseline with a build dispatch at $BASE_SHA."
+            echo "::error::$BASE_REF has no successful build of $BASE_SHA to compare with. Re-run this job once it has one; if its artifacts have expired, dispatch build at that commit."
             exit 1
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
@@ -123,15 +135,13 @@ jobs:
               select(.head_repository.full_name == env.GITHUB_REPOSITORY and .head_branch == env.HEAD_REF) | .id'); do
             if gh run download "$run" --name proposed-ledger --dir "$RUNNER_TEMP/accepted"; then break; fi
           done
-      - name: Plan from trusted receipts (shadow until explicitly promoted)
+      - name: Plan from trusted receipts
+        # `--reuse` is written here and not in a repository variable, which GitHub leaves empty in
+        # a run from a fork: there every pull request judged all the comparator entries again.
         id: plan
-        env:
-          REUSE: ${{ vars.MATHFINLIB_REUSE }}
         shell: bash
         run: |
-          args=()
-          if [[ "$REUSE" == true ]]; then args+=(--reuse); fi
-          python3 -m tools.verify.ci_evidence plan --base "$BASE_SHA" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -m tools.verify.ci_evidence plan --base "$BASE_SHA" --reuse | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verification-plan
@@ -354,7 +364,9 @@ jobs:
   ledger:
     name: commit the verified ledger rows
     needs: [gates, reconcile]
+    # Without `!cancelled()` a skipped `replay`, which `reconcile` accepts, skips this job too.
     if: >-
+      !cancelled() && needs.reconcile.result == 'success' &&
       github.event_name == 'pull_request' && needs.gates.outputs.stale != '0' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref != 'main'

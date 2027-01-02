@@ -40,7 +40,8 @@ derivative from the right is differentiable.
 * `HasBoundedSpaceDerivs.hasC12On_of_eq_integral_transitionKernel`: `w` is of class `C^{1,2}` and
   solves the equation.
 * `HasBoundedSpaceDerivs.hasC12On_of_eq_integral_transitionKernel_of_le`: the same on `[0, T']` for
-  some `T' ≤ T`, if the derivatives are bounded there only.
+  some `T' ≤ T`, if the derivatives are bounded there only and `g` is continuous with polynomial
+  growth.
 * `HasBoundedSpaceDerivs.hasDerivWithinAt_time`: the derivative in time, one-sided at the ends.
 
 ## References

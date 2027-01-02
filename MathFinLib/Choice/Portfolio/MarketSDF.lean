@@ -42,8 +42,9 @@ the gross return `R = S_i(T) / S_i(0)` (`integral_sdf_mul_grossReturn`). So the 
 * `Market.IsPricingMeasure.integral_sdf_mul_grossReturn`: `E_P[sdf * R_i] = 1` for the gross
   return of an asset with a deterministic initial price.
 * `Market.IsPricingMeasure.abs_sharpeRatio_le`: the Hansen–Jagannathan bound,
-  `|sharpeRatio (E R_i) r_f σ(R_i)| ≤ σ(sdf) / E[sdf]`, for every asset of a market with a pricing
-  measure, an instance of `abs_sharpeRatio_le_of_discountFactor`.
+  `|sharpeRatio (E R_i) r_f σ(R_i)| ≤ σ(sdf) / E[sdf]`, for an asset with a deterministic nonzero
+  initial price and a square-integrable gross return of positive variance, when the initial
+  numéraire is deterministic, an instance of `abs_sharpeRatio_le_of_discountFactor`.
 * `Market.IsPricingMeasure.capm_of_affine_sdf`: the security market line for a market whose `sdf`
   is affine in the return of one of its assets, an instance of `capm_of_affine_discountFactor`.
 * `Market.IsPricingMeasure.integral_sdf_pos`: an integrable `sdf` has positive mean.

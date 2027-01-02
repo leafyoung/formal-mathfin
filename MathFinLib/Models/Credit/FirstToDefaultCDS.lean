@@ -21,7 +21,8 @@ discount factors on the grid.
 ## Main results
 
 * `value_cdsBuyer_marshallOlkin` prices both legs of the basket swap using the basket survival law.
-* `value_cdsBuyer_marshallOlkin_eq_zero_iff` gives its unique fair spread on a nonempty grid.
+* `value_cdsBuyer_marshallOlkin_eq_zero_iff` gives its unique fair spread on a nonempty grid of
+  increasing dates with positive discount factors.
 
 ## References
 

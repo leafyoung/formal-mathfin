@@ -16,8 +16,8 @@ and compactly supported on the whole space. The time to stop is the exit time `e
 continuous adapted process `X` from an open set `V` with compact closure in `U`, capped at `T`.
 
 The last theorem is the scalar case with the open half-line. Let `V` be a continuous adapted process
-that solves `dV = a dt + b dW`, `V_0 = c`, as long as it is at least `δ > 0`, and let `f` be `C²` on
-`(0, ∞)`, with no condition at zero. Almost surely
+that solves `dV = a dt + b dW`, `V_0 = c`, with continuous adapted `a` and `b`, as long as it is at
+least `δ > 0`, and let `f` be `C²` on `(0, ∞)`, with no condition at zero. Almost surely
 
 `f(V_t) = f(c) + ∫₀ᵗ (f'(V) a + ½ f''(V) b²) ds + ∫₀ᵗ H dW`
 

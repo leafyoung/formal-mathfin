@@ -30,6 +30,8 @@ These results do not give existence of a nonnegative Volterra solution.
 
 * `fractionalResolventMeasure_Icc_lt_top`: the resolvent has finite mass on bounded intervals.
 * `fractionalResolventMeasure_antitone_window`: a fixed window loses mass when shifted right.
+* `isFiniteMeasure_fractionalResolventMeasure_Ioc`: on a horizon the measure is finite.
+* `setIntegral_fractionalResolventMeasure`: its integrals are time integrals against the density.
 * `integral_fractionalKernel_resolventMeasure`: convolution against this measure is integrable
   and gives `1` at positive times.
 * `fractionalShiftedMemoryWeight_resolvent`: the weight is `1` minus the translated resolvent tail.
@@ -93,6 +95,27 @@ theorem fractionalResolventMeasure_antitone_window {α : ℝ} (hα : 0 < α) (h�
   have hst' : s + r ≤ t + r := add_le_add hst le_rfl
   exact fractionalKernel_antitoneOn (sub_pos.mpr hα₁) (by linarith) hs (hs.trans_le hst') hst'
 
+/-- The resolvent measure of a horizon `(0, t]` is finite. -/
+theorem isFiniteMeasure_fractionalResolventMeasure_Ioc {α : ℝ} (hα₁ : α < 1) (t : ℝ≥0) :
+    IsFiniteMeasure ((fractionalResolventMeasure α).restrict (Ioc 0 t)) := ⟨by
+  rw [Measure.restrict_apply_univ]
+  exact (measure_mono Ioc_subset_Icc_self).trans_lt (fractionalResolventMeasure_Icc_lt_top hα₁ t)⟩
+
+/-- An integral against the resolvent measure is a time integral against the complementary
+fractional kernel. -/
+theorem setIntegral_fractionalResolventMeasure {α : ℝ} (hα₁ : α < 1) (φ : ℝ≥0 → ℝ)
+    {s : Set ℝ≥0} (hs : MeasurableSet s) :
+    (∫ u in s, φ u ∂fractionalResolventMeasure α) =
+      ∫ u in s, fractionalKernel (1 - α) u * φ u ∂timeMeasure := by
+  rw [fractionalResolventMeasure, setIntegral_withDensity_eq_setIntegral_toReal_smul
+    (measurable_fractionalKernel _).ennreal_ofReal (.of_forall fun _ ↦ ENNReal.ofReal_lt_top) _ hs]
+  simp only [ENNReal.toReal_ofReal (fractionalKernel_nonneg (sub_pos.mpr hα₁) _), smul_eq_mul]
+
+/-- Below order one, the fractional kernel vanishes at the truncated lag zero. -/
+theorem fractionalKernel_zero_of_lt_one {α : ℝ} (hα₁ : α < 1) :
+    fractionalKernel α 0 = 0 := by
+  rw [fractionalKernel, NNReal.coe_zero, Real.zero_rpow (sub_ne_zero.mpr hα₁.ne), zero_div]
+
 /-- Convolution of the fractional kernel against its first-kind resolvent measure has value
 `1` at each positive time, and the integral is finite. -/
 theorem integral_fractionalKernel_resolventMeasure {α : ℝ} (hα : 0 < α) (hα₁ : α < 1)
@@ -114,10 +137,27 @@ theorem integral_fractionalKernel_resolventMeasure {α : ℝ} (hα : 0 < α) (h�
       integrable_withDensity_iff_integrable_smul' hm hfinite]
     simpa only [IntegrableOn, hreal, smul_eq_mul, mul_comm] using
       integrableOn_fractionalKernel_convolution hα hβ t
-  · rw [fractionalResolventMeasure, setIntegral_withDensity_eq_setIntegral_toReal_smul
-      hm hfinite _ measurableSet_Ioc]
-    simpa only [hreal, smul_eq_mul, mul_comm] using
-      (integral_fractionalKernel_complement hα hα₁ ht).1
+  · rw [setIntegral_fractionalResolventMeasure hα₁ _ measurableSet_Ioc]
+    simpa only [mul_comm] using (integral_fractionalKernel_complement hα hα₁ ht).1
+
+/-- The convolution against the resolvent, read in the inner variable: for `s < t`, the integral
+of `u ↦ K_α (t - u - s)` over `(0, t]` is `1`, since the kernel vanishes once `u ≥ t - s`. -/
+theorem integral_fractionalKernel_resolventMeasure_of_lt {α : ℝ} (hα : 0 < α) (hα₁ : α < 1)
+    {s t : ℝ≥0} (hst : s < t) :
+    IntegrableOn (fun u ↦ fractionalKernel α (t - u - s)) (Ioc 0 t)
+      (fractionalResolventMeasure α) ∧
+      (∫ u in Ioc 0 t, fractionalKernel α (t - u - s) ∂fractionalResolventMeasure α) = 1 := by
+  have he : (fun u ↦ fractionalKernel α (t - u - s)) =
+      fun u ↦ fractionalKernel α (t - s - u) := by
+    simp only [tsub_right_comm]
+  have hz : ∀ u ∈ Ioc 0 t \ Ioc 0 (t - s), fractionalKernel α (t - s - u) = 0 := fun u hu ↦ by
+    rw [tsub_eq_zero_of_le (le_of_not_ge fun h ↦ hu.2 ⟨hu.1.1, h⟩),
+      fractionalKernel_zero_of_lt_one hα₁]
+  obtain ⟨hi, hk⟩ := integral_fractionalKernel_resolventMeasure hα hα₁ (tsub_pos_of_lt hst)
+  rw [he]
+  exact ⟨hi.of_forall_sdiff_eq_zero measurableSet_Ioc hz,
+    (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
+      (Ioc_subset_Ioc_right tsub_le_self) hz).trans hk⟩
 
 /-- Convolve the kernel shifted by `h` with the resolvent up to time `t`. -/
 def fractionalShiftedMemoryWeight (α : ℝ) (h t : ℝ≥0) : ℝ :=
@@ -158,10 +198,7 @@ private theorem integral_fractionalResolventMeasure_translated_tail {α : ℝ}
       funext hcomp
     rw [← he]
     exact hmove.integrable_comp_of_integrable hi
-  · rw [fractionalResolventMeasure, setIntegral_withDensity_eq_setIntegral_toReal_smul
-      (measurable_fractionalKernel _).ennreal_ofReal
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top) _ measurableSet_Ioc]
-    simp only [ENNReal.toReal_ofReal (fractionalKernel_nonneg hβ _), smul_eq_mul]
+  · rw [setIntegral_fractionalResolventMeasure hα₁ _ measurableSet_Ioc]
     have he : MeasurableEmbedding (t + · : ℝ≥0 → ℝ≥0) :=
       (measurable_const_add t).measurableEmbedding (add_right_injective t)
     calc

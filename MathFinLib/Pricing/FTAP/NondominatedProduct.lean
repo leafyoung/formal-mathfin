@@ -26,6 +26,8 @@ hedging event need not be Borel on the whole path space.
   a given kernel on the histories where domination is needed.
 * `Nondominated.exists_dominated_markov_versions`: under a fixed initial reference, a universally
   measurable family and its witnessing priors can be realized as actual Markov kernels.
+* `Nondominated.ae_integral_le_of_centred_superhedge`: a hedge with a conditionally centred
+  increment bounds the conditional expectation of the payoff.
 * `Nondominated.integral_le_of_twoStep_superhedge`: a hedge under a calibrated product bounds
   its expected payoff by the initial capital, even without joint integrability of the gains.
 * `Nondominated.exists_twoStep_superhedge`: a real terminal continuation and a cash process
@@ -147,6 +149,29 @@ theorem exists_dominated_markov_versions
   exact ⟨κ, η, inferInstance, inferInstance, hvalid, fun ν hν ↦
     hν.compProd (hν.ae_le (hvalid.mono fun _ h ↦ h.2.2))⟩
 
+/-- Under a history law, let the traded increment be conditionally integrable and centred. If a
+payoff is almost surely at most a history amount plus a history holding times the increment, then
+its conditional expectation is almost surely at most that amount. The amount and the holding need
+not be integrable. -/
+theorem ae_integral_le_of_centred_superhedge
+    {X Ω F : Type*} [MeasurableSpace X] [MeasurableSpace Ω]
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
+    {Q : Measure X} [SFinite Q] {κ : Kernel X Ω} [IsMarkovKernel κ]
+    {Y : X × Ω → F} {f : X × Ω → ℝ} {g : X → ℝ} {H : X → F}
+    (hf : Integrable f (Q ⊗ₘ κ))
+    (hκ : ∀ᵐ a ∂Q, Integrable (fun ω ↦ Y (a, ω)) (κ a) ∧ ∫ ω, Y (a, ω) ∂(κ a) = 0)
+    (h : ∀ᵐ p ∂(Q ⊗ₘ κ), f p ≤ g p.1 + inner ℝ (H p.1) (Y p)) :
+    ∀ᵐ a ∂Q, ∫ ω, f (a, ω) ∂(κ a) ≤ g a := by
+  filter_upwards [((Measure.integrable_compProd_iff hf.1).1 hf).1, hκ,
+    Measure.ae_ae_of_ae_compProd h] with a hfib hcent hle
+  have hi := Integrable.const_inner (𝕜 := ℝ) (H a) hcent.1
+  calc
+    _ ≤ ∫ ω, g a + inner ℝ (H a) (Y (a, ω)) ∂(κ a) :=
+      integral_mono_ae hfib ((integrable_const _).add hi) hle
+    _ = g a := by
+      rw [integral_add (integrable_const _) hi, integral_inner (𝕜 := ℝ) hcent.1,
+        hcent.2, inner_zero_right, add_zero, integral_const, probReal_univ, one_smul]
+
 /-- Integrate a two-step hedge under an initial pricing law and conditionally centered stock
 increments. The second holding needs no integrability assumption on the whole product: once
 the history is fixed it is constant and the conditional stock gain has mean zero. -/
@@ -166,16 +191,7 @@ theorem integral_le_of_twoStep_superhedge
   let g (a : X) := x + inner ℝ H₀ (Y₀ a)
   have hgi : Integrable g (Q : Measure X) := (integrable_const x).add
     (Integrable.const_inner (𝕜 := ℝ) H₀ hY₀)
-  have hsec : ∀ᵐ a ∂(Q : Measure X), ∫ ω, f (a, ω) ∂(κ a) ≤ g a := by
-    filter_upwards [((Measure.integrable_compProd_iff hf.1).1 hf).1, hκ,
-      Measure.ae_ae_of_ae_compProd hhedge] with a hfib hcent hle
-    have hi := Integrable.const_inner (𝕜 := ℝ) (H₁ a) hcent.1
-    calc
-      _ ≤ ∫ ω, g a + inner ℝ (H₁ a) (Y₁ (a, ω)) ∂(κ a) :=
-        integral_mono_ae hfib ((integrable_const _).add hi) hle
-      _ = g a := by
-        rw [integral_add (integrable_const _) hi, integral_inner (𝕜 := ℝ) hcent.1,
-          hcent.2, inner_zero_right, add_zero, integral_const, probReal_univ, one_smul]
+  have hsec := ae_integral_le_of_centred_superhedge (g := g) (H := H₁) hf hκ hhedge
   have hfouter : Integrable (fun a ↦ ∫ ω, f (a, ω) ∂(κ a)) (Q : Measure X) := by
     rw [Measure.compProd] at hf
     simpa only [Kernel.const_apply, Kernel.prodMkLeft_apply] using hf.integral_compProd

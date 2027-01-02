@@ -12,10 +12,10 @@ public import MathFinLib.Contracts.StaticHedge
 /-!
 # Hedging integrable claims in a complete market
 
-With a unique terminal pricing law, every integrable terminal claim bounded
-from below can be hedged at its expectation. The gain is a martingale under
-every pricing measure. For a contract this gives one version of its discounted
-value process at all dates, without a bound on the upside of its cash flows.
+With continuous deflated prices and a unique terminal pricing law, every integrable terminal claim
+bounded from below can be hedged at its expectation. The gain is a martingale under every pricing
+measure. For a contract this gives one version of its discounted value process at all dates, without
+a bound on the upside of its cash flows.
 
 The object hedged is the aggregate of all payments in time-zero units.
 Equality to the deflated `priceAt` holds almost surely at each fixed date.

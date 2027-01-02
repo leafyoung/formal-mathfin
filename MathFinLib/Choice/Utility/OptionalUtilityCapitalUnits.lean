@@ -12,8 +12,9 @@ public import MathFinLib.Choice.Utility.UtilityCapitalUnits
 # Changing capital units for financed optional optimizers
 
 The scale of a normalized primal domain can change without moving payments, changing the
-optional measure, or changing the utility function. The dual price rate changes inversely;
-its product with the new marginal value of capital is unchanged.
+optional measure, or changing the utility function. Where the primal value is differentiable at
+`x * a`, the dual price rate changes inversely and its product with the new marginal value of
+capital is unchanged.
 
 ## Main results
 

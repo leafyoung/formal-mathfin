@@ -20,7 +20,8 @@ canonical polar of optional local martingale deflators.
 
 ## Main results
 
-* `IsCadlagIncreasing.financesRate_iff_localDeflators`: exact optional rate budget.
+* `IsCadlagIncreasing.financesRate_iff_localDeflators`: exact optional rate budget,
+  when `𝓕 0` is trivial and a local martingale deflator exists.
 * `IsCadlagIncreasing.financesRate_mul_iff_mem_polar_clockDeflatorRates`: the scaled rate is
   financed if and only if its normalized rate lies in the deflator polar.
 * `IsCadlagIncreasing.isUtilityDualPair_of_bounded_clock`: the polar pair when the clock mass

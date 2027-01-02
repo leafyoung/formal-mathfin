@@ -41,14 +41,14 @@ affine borrow rate), §3.1 cToken Contracts (exchange rate) and §3.2.1 Market D
   `Index_0 / zcbPrice r 0 (n t)`, and accruing a horizon `T` in `n` equal periods converges to
   `Index_0 / zcbPrice r 0 T`. Rates that change between periods are not covered.
 
-* `exchangeRate_accrued`, `exchangeRate_accrued_eq_mul_iff`,
-  `exchangeRate_accrued_le_inv_zcbPrice`: the exchange rate against the borrow index. When the
-  borrows accrue at the index growth `g`, the exchange rate moves by the suppliers' share of the
-  interest; it grows exactly like the index (a money-market account at the borrow index) iff
-  `g = 1` or `cash − reserves + φ · borrows = 0` (full utilisation without reserves), otherwise
-  it is the index mixed with idle cash, and at a constant rate it stays below continuous
-  compounding `1 / zcbPrice`. The cToken is thus *not* a money-market account at the borrow
-  rate in general; the statement records exactly where it differs.
+* `exchangeRate_accrued`, `exchangeRate_accrued_eq_mul_iff`, `exchangeRate_accrued_le_inv_zcbPrice`:
+  the exchange rate against the borrow index. When the borrows accrue at the index growth `g`, the
+  exchange rate moves by the suppliers' share of the interest; it grows exactly like the index (a
+  money-market account at the borrow index) iff `g = 1` or `cash − reserves + φ · borrows = 0` (for
+  instance full utilisation with no reserves and `φ = 0`), otherwise it is the index mixed with idle
+  cash, and at a constant rate its gain is at most the suppliers' share of the borrows per token
+  times `1 / zcbPrice − 1`. The cToken is thus *not* a money-market account at the borrow rate in
+  general; the statement records exactly where it differs.
 
 ## References
 

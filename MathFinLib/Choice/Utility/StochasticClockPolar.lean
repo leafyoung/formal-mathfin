@@ -12,7 +12,8 @@ public import MathFinLib.Choice.Utility.MarketUtilityDuality
 # The optional polar of a stochastic-clock budget
 
 The separating laws on paths induce finite measures on optional events through the stochastic
-clock. Financing from one unit of capital is the polar budget of their optional densities.
+clock. When the clock mass is bounded and a separating law exists, financing from one unit of
+capital is the polar budget of their optional densities.
 For clock mass bounded by one, this polar and its bipolar form a utility dual pair. The densities
 here come from separating laws, not from closing the family of local martingale deflators under
 NUPBR alone.

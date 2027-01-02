@@ -11,7 +11,7 @@ public import MathFinLib.Models.Rates.HullWhiteBond
 /-!
 # Bond prices at `t > 0` in the Vasicek model
 
-`bondPrice Q 𝓕 D t T = 𝔼_Q[D T | 𝓕 t] / D t` (`Models/Rates/Caplet.lean`) is the price at `t`
+`bondPrice Q 𝓕 D t T = 𝔼_Q[D T | 𝓕 t] / D t` (`Pricing/BondPrice.lean`) is the price at `t`
 of one unit paid at `T`, for any stochastic discount factor `D`. For the Vasicek discount factor
 `D t = exp(−∫₀ᵗ r)` and the natural filtration of the driving Brownian motion it is the affine
 form of the time-`0` price at the remaining maturity (`bondPrice_vasicek`):

@@ -24,11 +24,10 @@ yield `q`,
   `bsDivPutFormula K r q σ S T = e^{−qT}·(K·e^{−(r−q)T}·Φ(−d₂) − S·Φ(−d₁))`
 
 (`maturityReward_eq_bsDivPutFormula`, via `bs_dividends_put_formula_via_brownian`, i.e.
-`bs_put_formula` under `BSCallHyp.of_isPreBrownian`). Hence the American put value is at least
-the closed-form European put (`bsDivPutFormula_le_americanPutValue`), in particular for the
-constructed Brownian model on its raw natural filtration and on its completed usual filtration,
-the setting of the
-exercise-boundary results (`bsDivPutFormula_le_brownianAmericanPut`,
+`bs_put_formula` under `BSCallHyp.of_isPreBrownian`). Hence, for `r ≥ 0`, the American put value is
+at least the closed-form European put (`bsDivPutFormula_le_americanPutValue`), in particular for the
+constructed Brownian model on its raw natural filtration and on its completed usual filtration, the
+setting of the exercise-boundary results (`bsDivPutFormula_le_brownianAmericanPut`,
 `bsDivPutFormula_le_brownianUsualAmericanPut`).
 
 Not proved here: that the inequality is strict (a positive early-exercise premium), or any

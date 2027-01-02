@@ -712,6 +712,7 @@ graph TD
   nettedFirstToDefaultCloseout["First-to-default CVA and DVA from a cashflow book"]:::proved
   nettingExposure["Netting does not raise expected exposure"]:::proved
   noArbitrageJumps["A local pricing law excludes arbitrage when prices jump"]:::proved
+  nondominatedFiniteHorizonDuality["Superhedging over finitely many dates without a dominating law"]:::proved
   nondominatedOnePeriodSemistatic["One-period superhedging across priors with static option quotes"]:::proved
   novikovDensityMartingale["The Novikov density process is a martingale"]:::proved
   oneLawReplication["Testing exact admissible replication at a single price"]:::proved
@@ -784,6 +785,8 @@ graph TD
   marketContinuousSecondFtap["Completeness and the pricing law at maturity"]:::proved
   marketGridSuperhedging["Superhedging duality on a one-period market grid"]:::proved
   marketRiskParityCenteredVar["Risk parity equally allocates the centered VaR of a traded portfolio"]:::proved
+  nondominatedSemistaticExerciseDuality["American superhedging with static quotes without a dominating law"]:::proved
+  novikovDensityProcess["The continuous density process under Novikov's condition"]:::proved
   quotesMarketRealisation["Arbitrage-free call quotes are the prices of a market"]:::proved
   runningMinimumDrift["Running minimum of a Brownian motion with drift"]:::proved
   schrodingerSpxVix["Schrödinger calibration of SPX/VIX: integrable potentials"]:::proved
@@ -944,6 +947,7 @@ graph TD
   hjbStationaryViscosity["The value of a discounted problem is the only bounded viscosity solution"]:::proved
   martingaleRepresentation["Martingale representation theorem"]:::proved
   martingaleRepresentationL1["Martingale representation without a second moment"]:::proved
+  roughHestonVarianceExistence["Weak existence of the rough Heston variance"]:::proved
   sdeFlowDerivative["The solution of an SDE is differentiable in its starting point"]:::proved
   sdeHolderSolution["Existence and uniqueness for a Hölder diffusion coefficient in dimension one"]:::proved
   sdeLipschitzUniqueLaw["One law of the solution for Lipschitz coefficients"]:::proved
@@ -3515,6 +3519,18 @@ graph TD
   martingale --> noArbitrageJumps
   holdingGainsJumps --> noArbitrageJumps
   jumpIntegralLocalMartingale --> noArbitrageJumps
+  emm --> nondominatedFiniteHorizonDuality
+  martingale --> nondominatedFiniteHorizonDuality
+  noArbitrage --> nondominatedFiniteHorizonDuality
+  onePeriodCentringMeasure --> nondominatedFiniteHorizonDuality
+  onePeriodOptimalPortfolio --> nondominatedFiniteHorizonDuality
+  upperSemianalytic --> nondominatedFiniteHorizonDuality
+  analyticSelection --> nondominatedFiniteHorizonDuality
+  discreteSuperhedgingDuality --> nondominatedFiniteHorizonDuality
+  martingaleTransform --> nondominatedFiniteHorizonDuality
+  nondominatedOnePeriodFtap --> nondominatedFiniteHorizonDuality
+  onePeriodUtilityMaximisation --> nondominatedFiniteHorizonDuality
+  robustDynamicProgrammingStep --> nondominatedFiniteHorizonDuality
   emm --> nondominatedOnePeriodSemistatic
   martingale --> nondominatedOnePeriodSemistatic
   noArbitrage --> nondominatedOnePeriodSemistatic
@@ -4100,6 +4116,21 @@ graph TD
   eulerAllocation --> marketRiskParityCenteredVar
   riskParityNAsset --> marketRiskParityCenteredVar
   varianceVarRiskParity --> marketRiskParityCenteredVar
+  martingale --> nondominatedSemistaticExerciseDuality
+  upperSemianalytic --> nondominatedSemistaticExerciseDuality
+  analyticSelection --> nondominatedSemistaticExerciseDuality
+  nondominatedFiniteHorizonDuality --> nondominatedSemistaticExerciseDuality
+  brownianMotion --> novikovDensityProcess
+  continuousDoleansExponential --> novikovDensityProcess
+  covariance --> novikovDensityProcess
+  densityProcess --> novikovDensityProcess
+  filteredBrownianMotion --> novikovDensityProcess
+  fullHorizonItoIntegral --> novikovDensityProcess
+  itoIntegralClm --> novikovDensityProcess
+  martingale --> novikovDensityProcess
+  simpleItoIntegral --> novikovDensityProcess
+  isometryExtension --> novikovDensityProcess
+  novikovDensityMartingale --> novikovDensityProcess
   contract --> quotesMarketRealisation
   interpolationKnots --> quotesMarketRealisation
   market --> quotesMarketRealisation
@@ -6280,6 +6311,29 @@ graph TD
   itoProductRule --> martingaleRepresentationL1
   martingaleRepresentationVector --> martingaleRepresentationL1
   stoppedLocalItoEnergy --> martingaleRepresentationL1
+  brownianFamily --> roughHestonVarianceExistence
+  brownianMotion --> roughHestonVarianceExistence
+  brownianNaturalFiltration --> roughHestonVarianceExistence
+  covariance --> roughHestonVarianceExistence
+  filteredBrownianMotion --> roughHestonVarianceExistence
+  fullHorizonItoIntegral --> roughHestonVarianceExistence
+  itoDifferential --> roughHestonVarianceExistence
+  itoIntegralClm --> roughHestonVarianceExistence
+  localItoPathwiseSquareIntegrable --> roughHestonVarianceExistence
+  localMartingale --> roughHestonVarianceExistence
+  martingale --> roughHestonVarianceExistence
+  matrixBracket --> roughHestonVarianceExistence
+  simpleItoIntegral --> roughHestonVarianceExistence
+  stochasticVolterraEquation --> roughHestonVarianceExistence
+  bracketCompensator --> roughHestonVarianceExistence
+  burkholderDavisGundy --> roughHestonVarianceExistence
+  doobRepresentation --> roughHestonVarianceExistence
+  isometryExtension --> roughHestonVarianceExistence
+  itoProcessLocalMartingaleIffZeroDrift --> roughHestonVarianceExistence
+  itoProductRule --> roughHestonVarianceExistence
+  stochasticFubini --> roughHestonVarianceExistence
+  stochasticVolterraLipschitz --> roughHestonVarianceExistence
+  stoppedLocalItoEnergy --> roughHestonVarianceExistence
   brownianFamily --> sdeFlowDerivative
   brownianMotion --> sdeFlowDerivative
   covariance --> sdeFlowDerivative
@@ -8813,6 +8867,7 @@ graph TD
 | `thm:netted-first-to-default-closeout` First-to-default CVA and DVA from a cashflow book | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Anetted-first-to-default-closeout%22%20in%3Abody) |
 | `thm:netting-exposure` Netting does not raise expected exposure | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Anetting-exposure%22%20in%3Abody) |
 | `thm:no-arbitrage-jumps` A local pricing law excludes arbitrage when prices jump | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Ano-arbitrage-jumps%22%20in%3Abody) |
+| `thm:nondominated-finite-horizon-duality` Superhedging over finitely many dates without a dominating law | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Anondominated-finite-horizon-duality%22%20in%3Abody) |
 | `thm:nondominated-one-period-semistatic` One-period superhedging across priors with static option quotes | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Anondominated-one-period-semistatic%22%20in%3Abody) |
 | `thm:novikov-density-martingale` The Novikov density process is a martingale | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Anovikov-density-martingale%22%20in%3Abody) |
 | `thm:one-law-replication` Testing exact admissible replication at a single price | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aone-law-replication%22%20in%3Abody) |
@@ -8885,6 +8940,8 @@ graph TD
 | `thm:market-continuous-second-ftap` Completeness and the pricing law at maturity | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Amarket-continuous-second-ftap%22%20in%3Abody) |
 | `thm:market-grid-superhedging` Superhedging duality on a one-period market grid | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Amarket-grid-superhedging%22%20in%3Abody) |
 | `thm:market-risk-parity-centered-var` Risk parity equally allocates the centered VaR of a traded portfolio | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Amarket-risk-parity-centered-var%22%20in%3Abody) |
+| `thm:nondominated-semistatic-exercise-duality` American superhedging with static quotes without a dominating law | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Anondominated-semistatic-exercise-duality%22%20in%3Abody) |
+| `thm:novikov-density-process` The continuous density process under Novikov's condition | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Anovikov-density-process%22%20in%3Abody) |
 | `thm:quotes-market-realisation` Arbitrage-free call quotes are the prices of a market | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aquotes-market-realisation%22%20in%3Abody) |
 | `thm:running-minimum-drift` Running minimum of a Brownian motion with drift | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Arunning-minimum-drift%22%20in%3Abody) |
 | `thm:schrodinger-spx-vix` Schrödinger calibration of SPX/VIX: integrable potentials | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aschrodinger-spx-vix%22%20in%3Abody) |
@@ -9045,6 +9102,7 @@ graph TD
 | `thm:hjb-stationary-viscosity` The value of a discounted problem is the only bounded viscosity solution | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Ahjb-stationary-viscosity%22%20in%3Abody) |
 | `thm:martingale-representation` Martingale representation theorem | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Amartingale-representation%22%20in%3Abody) |
 | `thm:martingale-representation-l1` Martingale representation without a second moment | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Amartingale-representation-l1%22%20in%3Abody) |
+| `thm:rough-heston-variance-existence` Weak existence of the rough Heston variance | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Arough-heston-variance-existence%22%20in%3Abody) |
 | `thm:sde-flow-derivative` The solution of an SDE is differentiable in its starting point | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asde-flow-derivative%22%20in%3Abody) |
 | `thm:sde-holder-solution` Existence and uniqueness for a Hölder diffusion coefficient in dimension one | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asde-holder-solution%22%20in%3Abody) |
 | `thm:sde-lipschitz-unique-law` One law of the solution for Lipschitz coefficients | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Asde-lipschitz-unique-law%22%20in%3Abody) |

@@ -30,7 +30,8 @@ only for individual priors.
 
 ## Main results
 
-* `Nondominated.noArbitrage_iff`: quasi-sure no arbitrage iff calibrated laws cover the priors.
+* `Nondominated.noArbitrage_iff`: for directed priors, quasi-sure no arbitrage iff calibrated
+  laws cover the priors.
 * `Nondominated.superhedges_iff_forall_integral_le`: real-capital duality including its boundary.
 * `Nondominated.directedOn_of_convex`: the usual convex-family hypothesis implies directedness.
 * `Nondominated.isMeasurableAnalytic_localPricingGraph`: analyticity of the local pricing graph.

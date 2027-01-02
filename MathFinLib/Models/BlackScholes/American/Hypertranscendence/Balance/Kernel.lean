@@ -29,8 +29,8 @@ in coordinates relative to the perpetual log level these match the two exponenti
   arguments.
 * `balance_kernel`: the closed exponential form away from the two apparent poles.
 * `balance_source_shift`: `balanceSource` in coordinates relative to the perpetual level.
-* `balance_kernel_gap`: `qKernel` at `r = l - γ` equals a difference of values of
-  `balanceSource`, for `l > 1`.
+* `balance_kernel_gap`: `qKernel` at `r = l - γ` equals a constant multiple of a difference of
+  values of `balanceSource`, for `l > 1`.
 
 ## References
 

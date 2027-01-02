@@ -35,10 +35,12 @@ Gronwall inequality for a singular kernel is needed. With `k` the difference of 
 ## Main results
 
 * `rpow_lintegral_mul_le`: Hölder's inequality for a weighted integral.
+* `lintegral_rpow_lintegral_mul_le`: moments of a weighted time integral of random variables.
 * `IsVolterraSolution.ae_forall_eq_of_lipschitzWith`: pathwise uniqueness.
 * `exists_isVolterraSolution_of_isLipschitzCoeff`: existence, with all moments.
 * `IsVolterraSolution.exists_uniform_moment_bound`: a bound independent of the coefficient index
-  for solutions with common linear growth and constant forcing.
+  for solutions with common linear growth and constant forcing, each with bounded moments of
+  order `p ≥ 2`.
 * `IsVolterraSolution.exists_uniform_increment_bound`: an increment moment bound for such
   families with bounded deterministic-time moments, using the kernel's `L²` exponent.
 
@@ -79,6 +81,34 @@ theorem rpow_lintegral_mul_le {ν : Measure ℝ≥0} {w f : ℝ≥0 → ℝ≥0�
     lintegral_withDensity_eq_lintegral_mul _ hw (hf.pow_const q),
     withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at h
   simpa only [Pi.mul_apply] using h
+
+/-- A weighted time integral of random variables with `q`-th moments at most `C` has `q`-th
+moment at most `(∫ w)^q C`, for `q ≥ 1`. -/
+theorem lintegral_rpow_lintegral_mul_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [SFinite μ] {ν : Measure ℝ≥0} [SFinite ν] {w : ℝ≥0 → ℝ≥0∞} (hw : Measurable w)
+    {F : ℝ≥0 → Ω → ℝ≥0∞} (hF : Measurable (Function.uncurry F)) {q : ℝ} (hq : 1 ≤ q)
+    {C : ℝ≥0∞} (h : ∀ᵐ u ∂ν, ∫⁻ ω, F u ω ^ q ∂μ ≤ C) :
+    ∫⁻ ω, (∫⁻ u, w u * F u ω ∂ν) ^ q ∂μ ≤ (∫⁻ u, w u ∂ν) ^ q * C := by
+  set m := ∫⁻ u, w u ∂ν with hm
+  have hFq : Measurable fun p : Ω × ℝ≥0 ↦ w p.2 * F p.2 p.1 ^ q :=
+    (hw.comp measurable_snd).mul ((hF.comp measurable_swap).pow_const _)
+  have h1 (ω : Ω) : (∫⁻ u, w u * F u ω ∂ν) ^ q ≤ m ^ (q - 1) * ∫⁻ u, w u * F u ω ^ q ∂ν :=
+    rpow_lintegral_mul_le hw (hF.comp (measurable_id.prodMk measurable_const) :
+      Measurable fun u ↦ F u ω) hq
+  refine (lintegral_mono h1).trans ?_
+  rw [lintegral_const_mul _ hFq.lintegral_prod_right', lintegral_lintegral_swap hFq.aemeasurable]
+  have h2 : ∫⁻ u, ∫⁻ ω, w u * F u ω ^ q ∂μ ∂ν ≤ m * C := by
+    rw [hm, ← lintegral_mul_const _ hw]
+    refine lintegral_mono_ae (h.mono fun u hu ↦ ?_)
+    have hm : Measurable fun ω ↦ F u ω ^ q :=
+      (hF.comp (measurable_prodMk_left (x := u))).pow_const _
+    rw [lintegral_const_mul (w u) hm]
+    exact mul_le_mul' le_rfl hu
+  have he : m ^ q = m ^ (q - 1) * m := by
+    conv_lhs => rw [show q = q - 1 + 1 by ring]
+    rw [ENNReal.rpow_add_of_nonneg _ _ (by linarith only [hq]) zero_le_one, ENNReal.rpow_one]
+  rw [he, mul_assoc]
+  exact mul_le_mul' le_rfl h2
 
 variable {Ω ι J : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
   {ℱ : Filtration ℝ≥0 mΩ} [Fintype ι] [Fintype J] {B : J → ℝ≥0 → Ω → ℝ}
@@ -760,49 +790,6 @@ private lemma localItoMod_extend {W φ : ℝ≥0 → Ω → ℝ} (hW : IsFiltere
       split_ifs <;> simp)
   filter_upwards [h1, h2, h3] with ω h1 h2 h3
   rw [h3 t le_rfl, min_eq_right hst, ← h2 s le_rfl, h1 s le_rfl]
-
-/-- The mean square distance of the kernel read backwards from two times. -/
-private lemma lintegral_sq_kernel_sub_le (hKm : Measurable K) {C : ℝ≥0∞} {γ : ℝ} {N s t : ℝ≥0}
-    (hC : ∀ h ≤ N, ∫⁻ r in Ioc 0 h, ‖K r‖ₑ ^ 2 ∂timeMeasure ≤ C * (h : ℝ≥0∞) ^ γ ∧
-      ∫⁻ r in Ioc 0 N, ‖K (r + h) - K r‖ₑ ^ 2 ∂timeMeasure ≤ C * (h : ℝ≥0∞) ^ γ)
-    (hst : s ≤ t) (ht : t ≤ N) :
-    ∫⁻ u in Ioc 0 t, ‖K (t - u) - (Iic s).indicator (fun u ↦ K (s - u)) u‖ₑ ^ 2 ∂timeMeasure
-      ≤ 2 * C * ((t - s : ℝ≥0) : ℝ≥0∞) ^ γ := by
-  have hh : t - s ≤ N := tsub_le_self.trans ht
-  have hF : Measurable fun r ↦ ‖K r‖ₑ ^ 2 := hKm.eNorm.pow_const 2
-  have h1 : ∫⁻ u in Ioc 0 s, ‖K (t - u) - (Iic s).indicator (fun u ↦ K (s - u)) u‖ₑ ^ 2
-      ∂timeMeasure ≤ C * ((t - s : ℝ≥0) : ℝ≥0∞) ^ γ := by
-    have hm : Measurable fun r ↦ ‖K (r + (t - s)) - K r‖ₑ ^ 2 :=
-      ((hKm.comp (measurable_add_const _)).sub hKm).eNorm.pow_const 2
-    have h : ∫⁻ u in Ioc 0 s, ‖K (t - u) - (Iic s).indicator (fun u ↦ K (s - u)) u‖ₑ ^ 2
-        ∂timeMeasure = ∫⁻ u in Ioc 0 s, ‖K ((s - u) + (t - s)) - K (s - u)‖ₑ ^ 2 ∂timeMeasure :=
-      setLIntegral_congr_fun measurableSet_Ioc fun u hu ↦ by
-        rw [indicator_of_mem (mem_Iic.2 hu.2), add_comm, tsub_add_tsub_cancel hst hu.2]
-    rw [h, (measurePreserving_sub_left_timeMeasure s).lintegral_comp hm]
-    exact (lintegral_mono_set (Ioc_subset_Ioc_right (hst.trans ht))).trans (hC _ hh).2
-  have h2 : ∫⁻ u in Ioc s t, ‖K (t - u) - (Iic s).indicator (fun u ↦ K (s - u)) u‖ₑ ^ 2
-      ∂timeMeasure ≤ C * ((t - s : ℝ≥0) : ℝ≥0∞) ^ γ := by
-    set F : ℝ≥0 → ℝ≥0∞ := (Iio (t - s)).indicator fun r ↦ ‖K r‖ₑ ^ 2 with hFdef
-    have hFm : Measurable F := hF.indicator measurableSet_Iio
-    calc _ ≤ ∫⁻ u in Ioc s t, F (t - u) ∂timeMeasure := by
-          refine setLIntegral_mono' measurableSet_Ioc fun u hu ↦ ?_
-          have h3 : t - u < t - s := tsub_lt_tsub_left_of_le hu.2 hu.1
-          rw [indicator_of_notMem (notMem_Iic.2 hu.1), sub_zero, hFdef,
-            indicator_of_mem (mem_Iio.2 h3)]
-      _ ≤ ∫⁻ u in Ioc 0 t, F (t - u) ∂timeMeasure :=
-          lintegral_mono_set (Ioc_subset_Ioc_left zero_le)
-      _ = ∫⁻ r in Ioc 0 t, F r ∂timeMeasure :=
-          (measurePreserving_sub_left_timeMeasure t).lintegral_comp hFm
-      _ ≤ ∫⁻ r in Ioc 0 (t - s), ‖K r‖ₑ ^ 2 ∂timeMeasure := by
-          rw [hFdef, lintegral_indicator measurableSet_Iio,
-            Measure.restrict_restrict measurableSet_Iio]
-          exact lintegral_mono_set fun r hr ↦ ⟨hr.2.1, le_of_lt hr.1⟩
-      _ ≤ _ := (hC _ hh).1
-  calc _ ≤ _ := lintegral_mono_set (show Ioc 0 t ⊆ Ioc 0 s ∪ Ioc s t from fun u hu ↦
-        (le_or_gt u s).imp (fun h ↦ ⟨hu.1, h⟩) fun h ↦ ⟨h, hu.2⟩)
-    _ ≤ _ := lintegral_union_le _ _ _
-    _ ≤ C * ((t - s : ℝ≥0) : ℝ≥0∞) ^ γ + C * ((t - s : ℝ≥0) : ℝ≥0∞) ^ γ := add_le_add h1 h2
-    _ = _ := by ring
 
 /-- **The increments of the integral part** under common linear growth and moment bounds. -/
 private lemma exists_lintegral_volterraPart_increment_le

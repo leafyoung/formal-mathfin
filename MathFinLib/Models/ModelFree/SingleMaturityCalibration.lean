@@ -11,7 +11,8 @@ public import MathFinLib.Pricing.Market
 /-!
 # Finite calibration with a strictly positive shadow stock
 
-A cash-settled call observes a reference fixing. At the same date the stock has a positive
+A cash-settled call observes a reference fixing, which the model takes to be at least the allowed
+spread `ε`. At the same date the stock has a positive
 shadow fixing no farther than the allowed spread from the reference. With a unit discount factor
 the shadow stock starts at its mean. Grouping states by which calls finish in the money preserves
 every quoted call and the mean stock. This gives a finite feasibility test in the quotes alone.

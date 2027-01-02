@@ -39,8 +39,11 @@ is the ambient σ-algebra, `noArbitrage_and_isCompleteMarket_iff_existsUnique_is
 compares the full measures.
 
 Suppose the terminal law is unique. With `d` price coordinates and `N` trading steps,
-each real terminal observation has a law with at most `(d + 1) ^ N` support points. A bounded perturbation of the pricing law would separate any missing
-direction. Hence cash and the next price increments span each new layer of information.
+each real terminal observation has a law with at most `(d + 1) ^ N` support points. The terminal
+information itself is generated, up to null events, by at most `(d + 1) ^ N` disjoint events of
+positive probability (`exists_partition_of_existsUnique_isEMM`), so the events that can happen have
+probability at least some `ε > 0` (`exists_pos_forall_le_measure_of_existsUnique_isEMM`).
+A bounded perturbation of the pricing law would separate any missing direction. Hence cash and the next price increments span each new layer of information.
 Counting the resulting spanning family gives the support bound. Truncating a measurable
 payoff outside its finite support then gives a bounded predictable hedge for that payoff,
 even when no bound was assumed.

@@ -11,12 +11,11 @@ public import MathFinLib.Contracts.Adapted
 /-!
 # Replication and the price process of a fixed-dated contract
 
-The library evaluates a contract's discounted cash flows by `Market.price`
-and conditions their present value at each date in `Market.priceAt`.
-A bounded replication of that present value gives one adapted process with
-almost surely continuous paths. Under any pricing measure and at each fixed
-date it agrees almost surely with the contract's deflated price. The null
-event for this equality may depend on the date and on the measure.
+The library evaluates a contract's discounted cash flows by `Market.price` and conditions their
+present value at each date in `Market.priceAt`. When the deflated asset prices are continuous, a
+bounded replication of that present value gives one adapted process with almost surely continuous
+paths. Under any pricing measure and at each fixed date it agrees almost surely with the contract's
+deflated price. The null event for this equality may depend on the date and on the measure.
 
 ## Main results
 

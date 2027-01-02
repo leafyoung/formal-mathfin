@@ -36,6 +36,10 @@ The invariants, checked by ``check``:
    closes is skipped: delivering a frontier node can move its cell, and main relabels the issue
    from the merged tree.
 
+Anyone can open an issue, so a pull request's build (``--branch --pr N --base REV``) fails only on
+what its own tree did: a fault in somebody's issue is a note there, unless the tree dropped a node
+that the issue names. Main's sync still fails on it and comments on the issue.
+
     python3 -m tools.verify.blueprint_issues check            # all issues, via `gh api`
     python3 -m tools.verify.blueprint_issues check --issues issues.json
     python3 -m tools.verify.blueprint_issues comment 412      # bot comment on one issue
@@ -465,6 +469,16 @@ def check(issues: list[Issue], nodes: dict[str, Node],
     return problems
 
 
+def issue_fault(problem: Problem, issues: list[Issue], nodes: dict[str, Node],
+                base: set[str], own_pr: int | None) -> bool:
+    """Whether the problem lies in an issue, and not in the tree of the pull request being built.
+    It lies in the tree when that dropped a node the issue names (``base``: the labels before)."""
+    if problem.issue is None or problem.issue == own_pr:
+        return False
+    named = {label for i in issues if i.number == problem.issue for label in i.nodes}
+    return not any(label in base and label not in nodes for label in named)
+
+
 def issues_url(label: str, repo: str = REPO) -> str:
     """The live list of issues and pull requests naming a node (GitHub search, no snapshot)."""
     from urllib.parse import quote
@@ -517,6 +531,14 @@ def planned_in_open_prs(repo: str) -> set[str]:
                 raise
             print(f"No comparable blueprint files on the PR at {head}.", file=sys.stderr)
     return added
+
+
+def labels_before(revision: str) -> set[str]:
+    """The node labels in the files of a local revision."""
+    def raw(path: Path) -> str:
+        return subprocess.run(["git", "show", f"{revision}:{path.as_posix()}"], check=True,
+                              capture_output=True, text=True).stdout
+    return {n["label"] for n in json.loads(raw(NODES_JSON))} | frontier_labels(raw(FRONTIER_TOML))
 
 
 def frontier_labels(text: str) -> set[str]:
@@ -602,6 +624,9 @@ def main(argv: list[str] | None = None) -> int:
                          "(labels follow main's tree; blueprint-sync relabels at merge)")
     ap.add_argument("--pr", type=int,
                     help="check: the open pull request this tree belongs to; its names must be nodes")
+    ap.add_argument("--base",
+                    help="check --branch: the revision before the pull request; a fault in an issue "
+                         "is then a note, unless this tree dropped a node the issue names")
     args = ap.parse_args(argv)
 
     nodes = load_nodes()
@@ -646,6 +671,12 @@ def main(argv: list[str] | None = None) -> int:
         for p in (p for p in problems if p.drift):
             print(f"note (relabelled from main at merge): {p.message}")
         problems = [p for p in problems if not p.drift]
+        if args.base:
+            before = labels_before(args.base)
+            notes = [p for p in problems if issue_fault(p, issues, nodes, before, args.pr)]
+            for p in notes:
+                print(f"note (for the issue, not this pull request): {p.message}")
+            problems = [p for p in problems if p not in notes]
     for p in problems:
         print(p.message)
     n_frontier = sum(n.status == "frontier" for n in nodes.values())

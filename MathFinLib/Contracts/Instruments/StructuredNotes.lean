@@ -13,10 +13,10 @@ public import MathFinLib.Contracts.Instruments.FixedIncome
 
 A principal-protected participation note and a reverse convertible allocate upside and downside
 differently. Nonnegative call participation preserves the face amount. Buying both at matching
-strikes and participation restores linear exposure. A buffered
-note removes a band of losses. A range accrual pays a fixed amount at each scheduled settlement
-whose fixing lies in the interval (lower, upper]. In a payment schedule, fixings precede or
-coincide with their payments. All cash flows are in one settlement currency.
+strikes and participation restores linear exposure. A buffered note removes a band of losses. A
+range accrual pays a fixed amount at each scheduled settlement whose fixing lies in the interval
+(lower, upper]. The fixing and payment dates are supplied as data; no order between them is assumed.
+All cash flows are in one settlement currency.
 
 ## Main definitions
 

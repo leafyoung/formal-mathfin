@@ -22,7 +22,7 @@ bracket, including a wrong one.
 
 The bracket stays inside the starting bracket and straddling, the iterate stays in the bracket,
 and the width at least halves per step, the rate of bisection itself. With `f` continuous the
-brackets converge to a root of `f` at the bisection rate, and the iterates with them. The
+brackets converge to a solution of `f r = C` at the bisection rate, and the iterates with them. The
 proposal's own local rate is not part of these statements. The guaranteed rate is one halving
 per step; a step evaluates `f` at the safeguarded point and at the midpoint, plus whatever the
 proposal itself evaluates (for Newton's method, `f` at the midpoint), so per evaluation the
@@ -247,8 +247,8 @@ theorem abs_safeguardedPoint_sub_le {f : ℝ → ℝ} {C : ℝ} {g : ℝ × ℝ 
   constructor <;> linarith [hp.1, hp.2, hr.1, hr.2]
 
 /-- **Safeguarded convergence.** If `a ≤ b`, the bracket `(a, b)` straddles `C` and `f` is
-continuous on `[a, b]`, then for any proposal `g` the safeguarded brackets, iterates and
-estimates converge to a root `r ∈ [a, b]` of `f`, enclosed by every bracket: the estimates within
+continuous on `[a, b]`, then for any proposal `g` the safeguarded brackets, iterates and estimates
+converge to a point `r ∈ [a, b]` with `f r = C`, enclosed by every bracket: the estimates within
 `(b − a)/2ⁿ⁺¹` and the iterates within `(b − a)/2ⁿ` of `r` after `n` steps. -/
 theorem safeguarded_tendsto_root {f : ℝ → ℝ} {C : ℝ} {g : ℝ × ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
     (hlo : f a < C) (hhi : C ≤ f b) (hcont : ContinuousOn f (Icc a b)) :

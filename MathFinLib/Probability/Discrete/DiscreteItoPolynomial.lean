@@ -17,22 +17,15 @@ whatever isn't captured by the linear-and-quadratic Taylor expansion. For
 for the continuous-time Itô lemma to drop the remainder in the partition
 limit.
 
-This file computes the remainder closed-form for the keystone polynomial
-families:
+This file computes the remainder in closed form for two monomials:
 
 * **`x²`** — remainder is `0` (Taylor expansion exact at degree 2;
   `discreteTaylorRemainder_sq`, already in `ItoSquaringIdentity.lean`).
 * **`x³`** — remainder is `(b − a)³`.
 * **`x⁴`** — remainder is `4a·(b − a)³ + (b − a)⁴`.
-* **`x^(n+3)`** — remainder is `(b − a)³ · (lower-order polynomial in a, b)`,
-  i.e., the third-and-higher-order Taylor tail.
 
-The closed-form lets the continuous-time L² Itô lemma for **any polynomial**
-drop the remainder via the existing third-moment bound on Brownian
-increments (each `|ΔB|³` has `L¹(μ)`-norm `O(Δt^{3/2})`, summed over `n`
-intervals of mesh `T/n` gives `O(T^{3/2} / √n) → 0`). The L² extension is
-deferred — the polynomial *moment generation* it enables is the QF
-application (recursion for `E[B_t^n]`, variance-of-variance, etc.).
+The third-order factor is what makes the remainders vanish with the mesh along a Brownian path. The
+Itô formula itself is in `Probability/Martingales/Semimartingale/ItoFormula.lean`.
 
 ## Main results
 
@@ -41,7 +34,7 @@ application (recursion for `E[B_t^n]`, variance-of-variance, etc.).
 * `discreteTaylorRemainder_quartic` — for `f(x) = x⁴`,
   `R = 4a·(b − a)³ + (b − a)⁴`.
 * `discrete_cubing_identity` — the pathwise `X_N³ − X_0³` decomposition
-  along any partition: `2·∑ X_k²·ΔX_k`, `1·∑ X_k·(ΔX_k)²` and `∑ (ΔX_k)³`.
+  along any partition: `3·∑ X_k²·ΔX_k`, `3·∑ X_k·(ΔX_k)²` and `∑ (ΔX_k)³`.
 
 ## References
 

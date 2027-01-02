@@ -29,8 +29,8 @@ dominated convergence, uniformly on `[0, T]` in probability. For local martingal
 
 ## Main results
 
-* `supermartingale_of_isLocalMartingale_of_integrable_le`: a local martingale with integrable lower
-  bounds is a supermartingale.
+* `supermartingale_of_isLocalMartingale_of_integrable_le`: a local martingale with integrable
+  initial value and integrable lower bounds is a supermartingale.
 * `IsIntegrandFor.exists_isLocalMartingaleIntegral`, `IsLocalMartingaleIntegral.ae_eq`:
   existence and uniqueness.
 * `IsLocalMartingaleIntegral.isLocalMartingale`.

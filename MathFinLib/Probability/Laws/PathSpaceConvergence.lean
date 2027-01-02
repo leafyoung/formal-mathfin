@@ -53,7 +53,8 @@ with independent increments the second condition is checked on blocks
   and only if its values are.
 * `exists_le_interpolatedWalk_iff`: the interpolated walk reaches a level if and only if a partial
   sum does.
-* `tendsto_measure_exists_ge`: convergence of the probability to reach a level.
+* `tendsto_measure_exists_ge`: convergence of the probability to reach a level on a compact set,
+  when the limit almost never reaches the level without exceeding it.
 * `tendstoInDistribution_continuousMap_iff`: the criterion.
 * `tendstoInDistribution_continuousMap_of_blocks`: the sufficient condition on blocks.
 

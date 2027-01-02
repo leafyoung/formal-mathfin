@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Raphael Coelho
 -/
 module
 
@@ -27,11 +27,13 @@ moment of `f` by that of `g`.
 ## Main results
 
 * `two_mul_mul_le_sq_add_sq`: `2 a b ≤ a² + b²` in `ℝ≥0∞`.
+* `pow_le_one_add_rpow`, `rpow_four_add_le`: a power is at most one plus a higher one, and the
+  fourth power of a sum.
 * `pi_enorm_pow_le_sum`, `pi_norm_sq_le_sum`: a power of the maximum norm is at most the sum of the
   powers of the entries.
 * `prod_enorm_pow_le_add`: the same for a pair.
-* `lintegral_rpow_le_measure_univ_add`, `lintegral_rpow_le_one_add`: a moment is at most the mass
-  of the space (one for a probability) plus any higher moment.
+* `lintegral_rpow_le_measure_univ_add`, `lintegral_rpow_le_one_add`, `lintegral_pow_le_one_add`: a
+  moment is at most the mass of the space (one for a probability) plus any higher moment.
 * `lintegral_iSup_rpow`: the moments of an increasing limit.
 * `lintegral_rpow_le_of_good_lambda`: a good-`λ` inequality bounds moments.
 * `integral_sq_sum_le_of_lag`: the second moment of a sum whose terms are orthogonal at lag `k`.
@@ -58,6 +60,20 @@ theorem two_mul_mul_le_sq_add_sq (a b : ℝ≥0∞) : 2 * (a * b) ≤ a ^ 2 + b 
   obtain ⟨c, rfl⟩ := exists_add_of_le h
   calc 2 * (a * (a + c)) ≤ 2 * (a * (a + c)) + c ^ 2 := le_self_add
     _ = a ^ 2 + (a + c) ^ 2 := by ring
+
+/-- A power is at most one plus any higher real power, in `ℝ≥0∞`. -/
+theorem pow_le_one_add_rpow {m : ℕ} {q : ℝ} (h : m ≤ q) (a : ℝ≥0∞) : a ^ m ≤ 1 + a ^ q := by
+  rcases le_total a 1 with h1 | h1
+  · exact (pow_le_one' h1 m).trans le_self_add
+  · rw [← ENNReal.rpow_natCast]
+    exact (ENNReal.rpow_le_rpow_of_exponent_le h1 h).trans le_add_self
+
+/-- `(a + b)⁴ ≤ 8 (a⁴ + b⁴)` in `ℝ≥0∞`, written with the real exponent of a fourth moment. -/
+theorem rpow_four_add_le (a b : ℝ≥0∞) :
+    (a + b) ^ (4 : ℝ) ≤ 8 * (a ^ (4 : ℝ) + b ^ (4 : ℝ)) := by
+  refine (ENNReal.rpow_add_le_mul_rpow_add_rpow a b (p := 4) (by norm_num)).trans_eq ?_
+  rw [show (4 : ℝ) - 1 = ((3 : ℕ) : ℝ) by norm_num, ENNReal.rpow_natCast]
+  norm_num
 
 /-- A power of the maximum norm of a finite vector is at most the sum of the powers of the norms of
 its entries. -/
@@ -104,6 +120,13 @@ theorem lintegral_rpow_le_one_add {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : 
     [IsProbabilityMeasure μ] (f : Ω → ℝ≥0∞) {p q : ℝ} (hp : 0 ≤ p) (hpq : p ≤ q) :
     ∫⁻ ω, f ω ^ p ∂μ ≤ 1 + ∫⁻ ω, f ω ^ q ∂μ :=
   (lintegral_rpow_le_measure_univ_add μ f hp hpq).trans_eq (by rw [measure_univ])
+
+/-- On a probability space an integer moment is at most one plus any bound of a higher moment. -/
+theorem lintegral_pow_le_one_add {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {f : Ω → ℝ≥0∞} {C : ℝ≥0∞} {m : ℕ} {q : ℝ} (hq : m ≤ q)
+    (h : ∫⁻ ω, f ω ^ q ∂μ ≤ C) : ∫⁻ ω, f ω ^ m ∂μ ≤ 1 + C := by
+  simpa only [ENNReal.rpow_natCast] using
+    (lintegral_rpow_le_one_add μ f m.cast_nonneg hq).trans (add_le_add le_rfl h)
 
 /-- **The moment of an increasing limit**: if `f t` increases with `t`, a moment of `sup_t f t` is
 the supremum of those of `f n` over the integers `n`. -/

@@ -39,7 +39,8 @@ one input. This is the additive-noise reflected SDE, solved path by path.
 * `MathFinLib.Skorokhod.reflectedPicard_iterate_bound`: the factorial estimate for the iterates.
 * `MathFinLib.Skorokhod.existsUnique_reflectedPicard_fixed`: existence and uniqueness of the
   solution on every finite horizon.
-* `MathFinLib.Skorokhod.reflectedPicard_initial`: the solution starts at `start`.
+* `MathFinLib.Skorokhod.reflectedPicard_initial`: if the driver vanishes at time `0`
+  and `start` is nonnegative in the reflected coordinates, the solution starts at `start`.
 * `MathFinLib.Skorokhod.existsUnique_scalarPicard_fixed`: the one-coordinate case, `scalarPicard`,
   the vector Picard map at `I := Unit` read through its coordinate.
 

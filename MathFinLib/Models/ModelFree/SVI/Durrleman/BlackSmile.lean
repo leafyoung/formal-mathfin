@@ -21,7 +21,9 @@ The Black terms are the abstract-variance ones of `Models/LocalVol/ForwardSmile.
 total
 variance `w(k)`: `dpl k (w k)`, `dmi k (w k)` and `blackForm k (w k)` are used directly, and the
 Gaussian density cancellation is `exp_mul_pdf_dmi` at `w(k)`.
-`1 + smileDelta` of Dupire's ratio.
+`SVI.durrleman_eq_one_add_smileDelta` (`Models/LocalVol/SVIComparison.lean`) identifies `durrleman`
+with the factor `1 + smileDelta` of Dupire's ratio, where the two smiles share total variance, slope
+and curvature.
 
 ## Main definitions
 
@@ -41,7 +43,6 @@ Gaussian density cancellation is `exp_mul_pdf_dmi` at `w(k)`.
   `eᵏ · blackDelta p k`.
 * `blackDelta_hasDerivAt`: given the derivatives of the variance and of its slope and `w > 0`, the
   derivative of `blackDelta` is the Gaussian factor `ϕ(d₋)/√w` times `durrleman p k`.
-  share total variance, slope and curvature, `durrleman p k = 1 + smileDelta σ ψ₁ T₀ ε k T`.
 
 ## References
 

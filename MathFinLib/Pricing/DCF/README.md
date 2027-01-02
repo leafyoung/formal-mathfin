@@ -78,7 +78,7 @@ $$
 
 The same iteration under $Q$ uses the risk-free rates. At the end of life both sums give the same price. Equality of the sums does not imply equality of the summands as we will see.
 
-*Lean:* [`costOfCapital`](CostOfCapital.lean#L48) · [`DeterministicCostOfCapital`](CostOfCapital.lean#L54) · [`ValuationInputs`](CostOfCapital.lean#L60) · [`valuationWithContinuation`](ContinuationValue.lean#L61) · [`valuation_under_subjective_measure`](MarketValue.lean#L46) · [`subjective_valuation_eq_risk_neutral_valuation`](RiskNeutralValuation.lean#L82)
+*Lean:* [`costOfCapital`](CostOfCapital.lean#L48) · [`DeterministicCostOfCapital`](CostOfCapital.lean#L54) · [`ValuationInputs`](CostOfCapital.lean#L60) · [`valuationWithContinuation`](ContinuationValue.lean#L61) · [`valuation_under_subjective_measure`](MarketValue.lean#L46) · [`subjective_valuation_eq_risk_neutral_valuation`](RiskNeutralValuation.lean#L83)
 
 ## 3. Martingale-like cash flows
 
@@ -384,7 +384,7 @@ If $l_t$ is deterministic and $1-l_t\ne 0$, knowing any one of the three determi
 
 When all three valuation hypotheses hold, dividing the FTE value by $1-l_t$ gives the same levered firm value as TCF and WACC. This result neither identifies the three rates nor implies the deterministic debt schedule of Section 7.
 
-*Lean:* [`leveredEquityCashFlow_eq_netRepayment`](TaxedValuation.lean#L66) · [`leveredCostOfEquity`](TaxedValuation.lean#L81) · [`tcfCostOfCapital`](TaxedValuation.lean#L87) · [`waccCostOfCapital`](TaxedValuation.lean#L93) · [`valuation_under_subjective_measure`](MarketValue.lean#L46) · [`tcf_textbookFormula`](TaxedValuation.lean#L107) · [`tcf_eq_wacc_add_taxDebt`](TaxedValuation.lean#L153) · [`wacc_textbookFormula`](TaxedValuation.lean#L190) · [`debtRatio_of_distinct_rates`](TaxedValuation.lean#L223) · [`deterministicCapitalCosts_iff`](TaxedValuation.lean#L276) · [`valuationMethods_agree`](TaxedValuation.lean#L324)
+*Lean:* [`leveredEquityCashFlow_eq_netRepayment`](TaxedValuation.lean#L67) · [`leveredCostOfEquity`](TaxedValuation.lean#L82) · [`tcfCostOfCapital`](TaxedValuation.lean#L88) · [`waccCostOfCapital`](TaxedValuation.lean#L94) · [`valuation_under_subjective_measure`](MarketValue.lean#L46) · [`tcf_textbookFormula`](TaxedValuation.lean#L108) · [`tcf_eq_wacc_add_taxDebt`](TaxedValuation.lean#L154) · [`wacc_textbookFormula`](TaxedValuation.lean#L191) · [`debtRatio_of_distinct_rates`](TaxedValuation.lean#L224) · [`deterministicCapitalCosts_iff`](TaxedValuation.lean#L277) · [`valuationMethods_agree`](TaxedValuation.lean#L325)
 
 ## 9. The Miles–Ezzell adjustment
 
@@ -429,7 +429,7 @@ $$
 
 These substitutions use the stated identities, not an additional determinism assumption. Under the finite-life market-value financing assumptions, imposing the Modigliani–Miller adjustment $w_t=k_t^u(1-\tau l_t)$ leads to a contradiction if $\tau l_t(k_t^u-r_{f,t})\ne 0$ at any date (Theorem 2.14). This does not refute Modigliani–Miller under its own financing assumptions.
 
-*Lean:* [`MarketValueFinancingInputs`](AdjustmentFormulas.lean#L153) · [`marketValueFinancing_pricingStep`](AdjustmentFormulas.lean#L123) · [`milesEzzell_from_unlevered`](AdjustmentFormulas.lean#L197) · [`milesEzzell_from_wacc`](AdjustmentFormulas.lean#L218) · [`milesEzzell_equity_adjustment`](AdjustmentFormulas.lean#L232) · [`milesEzzell_tcf_adjustment`](AdjustmentFormulas.lean#L261) · [`modiglianiMiller_adjustment_inconsistent`](AdjustmentFormulas.lean#L306)
+*Lean:* [`MarketValueFinancingInputs`](AdjustmentFormulas.lean#L154) · [`marketValueFinancing_pricingStep`](AdjustmentFormulas.lean#L124) · [`milesEzzell_from_unlevered`](AdjustmentFormulas.lean#L198) · [`milesEzzell_from_wacc`](AdjustmentFormulas.lean#L219) · [`milesEzzell_equity_adjustment`](AdjustmentFormulas.lean#L233) · [`milesEzzell_tcf_adjustment`](AdjustmentFormulas.lean#L262) · [`modiglianiMiller_adjustment_inconsistent`](AdjustmentFormulas.lean#L307)
 
 ## 10. Market-value financing over an infinite horizon
 

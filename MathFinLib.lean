@@ -56,6 +56,7 @@ public import MathFinLib.Probability.Laws.CausalCoupling
 public import MathFinLib.Probability.Laws.SemimartingaleWasserstein
 public import MathFinLib.Probability.Martingales.Immersion
 public import MathFinLib.Probability.Martingales.OptionalStopping
+public import MathFinLib.Probability.Martingales.PathSpaceLimit
 public import MathFinLib.Probability.Brownian.ExitInterval
 public import MathFinLib.Probability.Brownian.IteratedLogarithm
 public import MathFinLib.Probability.Brownian.NowhereDifferentiable
@@ -319,6 +320,7 @@ public import MathFinLib.Probability.Analysis.CondExpAgree
 public import MathFinLib.Probability.Analysis.CondExpPullOut
 public import MathFinLib.Probability.Analysis.CylinderApproximation
 public import MathFinLib.Probability.Analysis.ContinuousPathTightness
+public import MathFinLib.Probability.Analysis.MomentWeakLimit
 public import MathFinLib.Probability.Analysis.CylinderEvents
 public import MathFinLib.Probability.Laws.Strassen
 public import MathFinLib.Probability.Laws.WeakConvergenceBorel
@@ -451,6 +453,8 @@ public import MathFinLib.Probability.Brownian.SDE.HolderSolution
 -- Linear equations, the square-root diffusion
 public import MathFinLib.Probability.Brownian.SDE.LinearEquation
 public import MathFinLib.Probability.Brownian.SDE.SquareRootDiffusion
+public import MathFinLib.Probability.Brownian.SDE.SquareRootVolterraLaw
+public import MathFinLib.Probability.Brownian.SDE.SquareRootVolterraPath
 -- The Feynman–Kac formula, and its solutions that are exponentials of affine functions
 public import MathFinLib.Probability.Brownian.SDE.FeynmanKac
 public import MathFinLib.Probability.Brownian.SDE.ExponentialAffine
@@ -461,6 +465,8 @@ public import MathFinLib.Probability.Brownian.SDE.FractionalKernelResolvent
 public import MathFinLib.Probability.Brownian.SDE.VolterraEquation
 public import MathFinLib.Probability.Brownian.SDE.VolterraExistence
 public import MathFinLib.Probability.Brownian.SDE.FractionalDriftResolvent
+public import MathFinLib.Probability.Brownian.SDE.FractionalDeconvolution
+public import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoWindow
 public import MathFinLib.Probability.Brownian.SDE.VolterraExponentialMixture
 -- geometric Brownian motion as the solution of its equation, and its drift as an L² integrand
 public import MathFinLib.Probability.Brownian.SDE.GeometricBrownianMotion
@@ -563,6 +569,7 @@ public import MathFinLib.Probability.Brownian.Girsanov.GirsanovHorizon
 public import MathFinLib.Probability.Brownian.Girsanov.NovikovCore
 public import MathFinLib.Probability.Brownian.Girsanov.NovikovIto
 public import MathFinLib.Probability.Brownian.Girsanov.NovikovDensityMartingale
+public import MathFinLib.Probability.Brownian.Girsanov.NovikovContinuousDensity
 public import MathFinLib.Probability.Brownian.Girsanov.NovikovGirsanov
 -- Summit A′: time-dependent Itô formula in L² — TD Taylor remainder vanishes,
 -- TD Riemann↔CLM bridge, and the assembly f(T,B_T) = f(0,B₀) + ∫f_x dB + ∫(f_t+½f_xx)ds
@@ -957,6 +964,10 @@ public import MathFinLib.Pricing.FTAP.NondominatedProduct
 public import MathFinLib.Pricing.FTAP.NondominatedBellman
 public import MathFinLib.Pricing.FTAP.NondominatedProductMixture
 public import MathFinLib.Pricing.FTAP.NondominatedInception
+public import MathFinLib.Pricing.FTAP.NondominatedProductMarket
+public import MathFinLib.Pricing.FTAP.NondominatedLocalArbitrage
+public import MathFinLib.Pricing.FTAP.NondominatedFiniteHorizon
+public import MathFinLib.Pricing.FTAP.NondominatedFiniteBook
 -- Phase 20: first-principles core derivations
 public import MathFinLib.Pricing.NoArbitrageDerivations
 -- Phase 1 (convex-duality unification): fundamental superhedging bound — every EMM prices a claim
@@ -1256,6 +1267,8 @@ public import MathFinLib.Models.LocalVol.DupireDiscounted
 public import MathFinLib.Models.StochVol.Heston
 public import MathFinLib.Models.StochVol.RoughHeston
 public import MathFinLib.Models.StochVol.RoughVarianceApproximation
+public import MathFinLib.Models.StochVol.RoughVarianceExistence
+public import MathFinLib.Models.StochVol.RoughVariancePositivity
 -- The Heston transform at vanishing vol-of-vol: the Black-Scholes moment with the integrated
 -- deterministic variance
 public import MathFinLib.Models.StochVol.HestonSmallVolOfVol
@@ -1811,6 +1824,7 @@ public import MathFinLib.Risk.ExponentialIndifference
 public import MathFinLib.Risk.SemistaticSuperhedging
 public import MathFinLib.Risk.SemistaticExercise
 public import MathFinLib.Risk.NondominatedExerciseProducts
+public import MathFinLib.Risk.NondominatedAmericanDuality
 public import MathFinLib.Risk.SemistaticExponentialHedging
 public import MathFinLib.Risk.LawInvariance
 public import MathFinLib.Risk.Credit.BernoulliMixture
@@ -2172,6 +2186,8 @@ public import MathFinLib.Probability.Filtering.ZakaiUniqueness
 public import MathFinLib.Probability.Analysis.SeparatedLimits
 public import MathFinLib.Probability.Analysis.PrescribedMean
 public import MathFinLib.Probability.Analysis.SuperlinearWeight
+-- continuity in `Lᵖ` from a higher moment, through uniform integrability
+public import MathFinLib.Probability.Analysis.LpContinuity
 public import MathFinLib.Probability.Analysis.MarginalIntegrals
 public import MathFinLib.Pricing.Calibration.Problem
 public import MathFinLib.Pricing.Calibration.CalibratedLaws

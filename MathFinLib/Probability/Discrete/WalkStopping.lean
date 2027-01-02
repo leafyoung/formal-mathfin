@@ -45,7 +45,8 @@ condition `(φ_{ν n}(ξ) - 1) / h n → ψ ξ`.
 ## Main results
 
 * `snellEnvelopeAux_ae_eq_walkStoppingValue`, `stoppingValue_eq_walkStoppingValue`: the recursion
-  computes the Snell envelope and the stopping value of every adapted process whose increments are
+  computes, for bounded measurable rewards, the Snell envelope and the stopping value of every
+  adapted process whose increments are
   independent of the past with the laws `κ i`.
 * `continuous_walkStoppingValue`: it is continuous in the state for bounded continuous rewards.
 * `walkStoppingValue_convPow_le` and `walkStoppingValue_le_convPow_add`: the value on a coarse grid

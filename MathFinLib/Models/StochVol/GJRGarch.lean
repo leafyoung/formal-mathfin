@@ -71,7 +71,7 @@ variance held fixed.
   asset.
 * `GJRGarch.integral_varianceFactor`: the mean of the factor that multiplies `h_t` is `φ`, which is
   nonnegative (`GJRGarch.persistence_nonneg`).
-* `GJRGarch.persistence_zero_lt`: a positive premium raises the persistence.
+* `GJRGarch.persistence_zero_lt`: a positive premium raises the persistence when `β₂ + β₃ > 0`.
 * `GJRGarch.integrable_condVariance`, `GJRGarch.integral_condVariance`: up to the horizon the
   variance is `Q`-integrable, with its mean in closed form.
 * `GJRGarch.integral_condVariance_succ`, `GJRGarch.tendsto_integral_condVariance`: the recursion of

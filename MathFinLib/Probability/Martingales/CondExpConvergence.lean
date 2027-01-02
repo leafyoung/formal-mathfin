@@ -31,8 +31,8 @@ conditional expectations.
 * `condExp_le_of_setIntegral_le`: a bound for a conditional expectation from bounds for integrals.
 * `uniformIntegrable_of_reverse_supermartingale`: a reverse supermartingale with bounded
   expectations is uniformly integrable.
-* `exists_subseq_tendsto_ae_condExp_iInf`: conditional expectations along a decreasing sequence
-  of σ-algebras converge almost surely along a subsequence.
+* `exists_subseq_tendsto_ae_condExp_iInf`: conditional expectations of a bounded variable along a
+  decreasing sequence of σ-algebras converge almost surely along a subsequence.
 
 ## References
 

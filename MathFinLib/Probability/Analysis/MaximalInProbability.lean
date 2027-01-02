@@ -19,7 +19,8 @@ import MathFinLib.Probability.Analysis.LpMulIsometry
 Let `𝒞` be a convex set of random variables with a common lower bound, bounded in probability. In
 the proof of the fundamental theorem of asset pricing `𝒞` is the set of final values of the
 strategies whose losses are at most `1`, and one looks for a sequence in `𝒞` whose limit `ξ` cannot
-be improved and is above a given random variable `f`. Such a limit exists, in a strong sense: a
+be improved and is above a given random variable `f`. If `f` is a limit in probability of variables
+below elements of `𝒞`, such a limit exists, in a strong sense: a
 sequence `g k` of elements of `𝒞` which is asymptotically above `ξ` has to converge to `ξ`.
 
 **The proof.** Among the sequences in `𝒞` whose elements are asymptotically above `f`, take one for

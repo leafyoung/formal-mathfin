@@ -5,7 +5,7 @@ Authors: Raphael Coelho
 -/
 module
 
-public import MathFinLib.Pricing.FTAP.NondominatedProductMixture
+public import MathFinLib.Pricing.FTAP.NondominatedProductMarket
 
 /-!
 # Inception calibration in a two-step market
@@ -205,12 +205,10 @@ theorem twoStep_inception_book_superhedges_iff {n : ℕ} {g : Fin n → X × Ω 
   let m (Q : ProbabilityMeasure (X × Ω)) : (Fin n → ℝ) × ℝ :=
     (fun i ↦ ∫ p, g i p ∂(Q : Measure (X × Ω)), ∫ p, f p ∂(Q : Measure (X × Ω)))
   have hIf (Q : ProbabilityMeasure (X × Ω)) : Integrable f (Q : Measure (X × Ω)) :=
-    .of_bound (hf.aemeasurable_of_sFinite _).aestronglyMeasurable C
-      (ae_of_all _ fun p ↦ by simpa only [Real.norm_eq_abs] using hC p)
+    hf.integrable_of_abs_le hC _
   have hIg (Q : ProbabilityMeasure (X × Ω)) (i : Fin n) :
       Integrable (g i) (Q : Measure (X × Ω)) :=
-    .of_bound (hg i).aestronglyMeasurable (D i)
-      (ae_of_all _ fun p ↦ by simpa only [Real.norm_eq_abs] using hDg i p)
+    (hg i).isUpperSemianalytic.integrable_of_abs_le (hDg i) _
   have hdual (h : Fin n → ℝ) :
       TwoStepSuperhedges priors 𝒟 Y₀ Y₁ (fun p ↦ f p - ∑ i, h i * g i p) x ↔
         ∀ Q ∈ S, (m Q).2 - ∑ i, h i * (m Q).1 i ≤ x := by

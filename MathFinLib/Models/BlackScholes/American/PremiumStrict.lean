@@ -51,8 +51,9 @@ continuation region included (`bsPutFormula_lt_americanPutValue`, and
 
 * `bsPutFormula_lt_intrinsic_of_deep_in_the_money`: the closed form is strictly below `K - S` when
   `S < K * (1 - e^{-rT})`.
-* `bsPutFormula_lt_americanPutValue_of_lt_exerciseThreshold`: the tower value is strictly above the
-  closed form at every spot strictly below the exercise threshold.
+* `bsPutFormula_lt_americanPutValue_of_lt_exerciseThreshold`: given that the closed form
+  is at most the tower value at every positive spot, the inequality is strict at every spot
+  strictly below the exercise threshold.
 * `bsPutFormula_lt_brownianUsualAmericanPut_of_lt_exerciseThreshold`: the same on the constructed
   Brownian model's usual filtration.
 * `MathFinLib.Contracts.BlackScholes.price_europeanPut_lt_americanPutValue_of_deep_in_the_money`:

@@ -14,7 +14,7 @@ public import MathFinLib.Probability.Brownian.Wiener.ExponentialWienerIntegral
 For a Brownian motion `B`, the Wiener integral `M_t = ∫₀ᵗ G e^{νs} dB_s`, taken by parts on every
 path (`MathFinLib.WienerByParts.expWienerIntegral`), is a centred Gaussian process with continuous
 paths. Its covariance is `clock ν G (s ∧ t)`, where `clock` is the quadratic-variation clock
-`G² (e^{2νt} - 1) / (2ν)`. Read at the inverse clock, `s ↦ M (clock⁻¹ s)` is a Brownian motion.
+`G² (e^{2νt} - 1) / (2ν)`. For `ν > 0` and `G > 0`, `s ↦ M (clock⁻¹ s)` is a Brownian motion.
 
 ## Main definitions
 

@@ -33,9 +33,9 @@ past at time `s`, though the index `N_s` at which one begins to read them is ran
 
 For any number of sources: two families of independent σ-algebras which are independent of each
 other can be joined member by member (`iIndep_sup_of_indep_iSup`), and independent pairs of two
-independent σ-algebras can be joined column by column (`indep_iSup_iSup_of_iIndep`). If the
-increments of several processes over each period are independent of each other, and together
-independent of the past, then the processes are independent, each with all its times
+independent σ-algebras can be joined column by column (`indep_iSup_iSup_of_iIndep`). If several
+processes start from constants and their increments over each period are independent of each other,
+and together independent of the past, then the processes are independent, each with all its times
 (`iIndep_iSup_of_increments`).
 
 ## Main results
@@ -49,13 +49,14 @@ independent of the past, then the processes are independent, each with all its t
 * `MathFinLib.indep_comap_of_forall_dual`: a random vector is independent of a σ-algebra if each of
   its linear functionals is.
 * `MathFinLib.indep_sup_of_indep_sup`: independence survives enlarging one σ-algebra by a third
-  that is independent of both.
+  that is independent of the two jointly.
 * `MathFinLib.indep_comap_restart`: if the increments of an adapted process are independent of the
   past, so is the whole path restarted at a fixed time.
 * `MathFinLib.indep_sup_sup_of_indep`: independence from the past for two sources of information
   together.
-* `MathFinLib.hasLaw_and_indep_of_random_index`: a family of random variables, each independent of
-  the past, read at a random index which the past knows, is independent of the past.
+* `MathFinLib.hasLaw_and_indep_of_random_index`: a family of random variables with one common law,
+  each independent of the past, read at a random index which the past knows, is independent of the
+  past.
 * `MathFinLib.iIndep_sup_of_indep_iSup`, `MathFinLib.indep_iSup_iSup_of_iIndep`: independent
   families of σ-algebras joined member by member, and independent pairs joined column by column.
 * `MathFinLib.iIndep_iSup_of_increments`: independent processes from independent increments.

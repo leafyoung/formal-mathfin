@@ -39,7 +39,8 @@ increments at a constant `b ≥ 0`. Up to time `τ_a` the cut walk is at most `a
 to `m`.
 
 A walk that drifts down may never arrive: `measure_firstPassageTime_ne_top_le`
-(`Probability/Jumps/ExpMartingaleIndepIncrements.lean`) bounds the probability that it does.
+(`Probability/Jumps/ExpMartingaleIndepIncrements.lean`) bounds the probability that it does, when
+`E[e^{X₀}] ≤ 1`.
 
 ## Main definitions
 

@@ -13,7 +13,8 @@ public import MathFinLib.Pricing.FTAP.OnePeriodUtility
 /-!
 # The market-wide Hansen–Jagannathan frontier
 
-For a market with deterministic nonzero initial quotes, recorded gross returns determine the
+For a market on a finite state space with deterministic nonzero
+initial quotes, recorded gross returns determine the
 space of excess-return portfolios. At a fixed riskless gross return, project a signed pricing
 kernel onto the span of cash and those excess returns. The projection keeps the same prices
 and minimizes variance. When some asset has a nonzero risk premium, the negative of the

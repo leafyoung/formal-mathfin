@@ -38,7 +38,8 @@ The same is done for derivatives. A field is differentiable in `Lᵖ` at `x`, un
 if `E sup_{t ≤ T} ‖X (x + h) t - X x t - Y t h‖^p = o(‖h‖^p)` for a random path `Y` of linear maps.
 This is a statement about each point, and it does not make a single path differentiable. But if it
 holds at every point for `p = 1`, if the field and its derivative are continuous in the point, and
-if the derivative has bounded first moments, then almost surely `X` is the integral of its
+if the field is integrable and the derivative has bounded first moments, then
+almost surely `X` is the integral of its
 derivative along every segment, and so `x ↦ X x ω t` is continuously differentiable.
 
 ## Main definitions

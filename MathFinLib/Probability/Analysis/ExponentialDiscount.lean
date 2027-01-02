@@ -17,8 +17,8 @@ public import Mathlib.Tactic.LinearCombination
 /-!
 # The exponential-discount / cumulative-rate principle
 
-Five apparently distinct quantities in this library share *one* structural
-identity:
+One structural identity covers the first four rows below; the Vasicek rate in the
+last row only contains such a factor:
 
   *quantity*  =  `exp(−H(t))`,        where `H(t) = ∫₀^t rate(u) du`.
 

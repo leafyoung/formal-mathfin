@@ -56,8 +56,9 @@ probability (`IsEMM.real_horizonAtom`), and at `t = T` the atoms are the paths, 
 
 * `comap_flips_horizonFiltration` — at times `t ≤ T`, `flipFiltration t` is the pullback of
   `horizonFiltration T t` along `flips T`.
-* `isEMM_horizonSpot_map` — a measure on the paths making the frozen discounted spot a martingale
-  maps to an equivalent martingale measure of the `T`-period tree.
+* `isEMM_horizonSpot_map` — a probability measure on the paths making the frozen discounted spot a
+  martingale, with image equivalent to the real-world law, maps to an equivalent martingale measure
+  of the `T`-period tree.
 * `isEMM_horizonSpot` — under `BinomialNoArb`, `horizonMeasure (crrUpProb)` is an equivalent
   martingale measure for every real-world `horizonMeasure p`, `0 < p < 1`.
 * `noArbitrage_horizonSpot_iff` — `NoArbitrage ↔ BinomialNoArb u d r` (for `S₀ > 0`, `0 < d < u`,

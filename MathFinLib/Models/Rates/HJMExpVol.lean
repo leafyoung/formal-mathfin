@@ -11,14 +11,13 @@ public import MathFinLib.Models.Rates.HJMTrading
 /-!
 # The Heath–Jarrow–Morton model with exponentially decaying volatility
 
-The forward volatility is `σ e^{-κ(u-t)}`, `κ ≠ 0`, and the drift is the one of the drift
-condition. The model is `tenorVol` of `g(x) = σ e^{-κx}` (`expVol_eq_tenorVol`), over a Brownian
-motion with continuous paths and from a continuous initial curve, with the forward curve and the
-drift written in closed form. The model is regular (`HJMModel.IsRegular`), it satisfies
-`α* = ½σ*²`, and for the initial curve induced by a forcing function `θ` it is an
-exponential-volatility model in the sense of `HJMModel.HasExponentialVol`, so the Vasicek and
-Hull–White bond formulas apply to it. The measure under which `B` is a Brownian motion is the one
-given; no change of measure is made.
+The forward volatility is `σ e^{-κ(u-t)}`, `κ ≠ 0`, and the drift is the one of the drift condition.
+The model is `tenorVol` of `g(x) = σ e^{-κx}` (`expVol_eq_tenorVol`), over a Brownian motion with
+continuous paths and from a continuous initial curve, with the forward curve and the drift written
+in closed form. The model is regular (`HJMModel.IsRegular`), it satisfies `α* = ½σ*²`, and for the
+initial curve induced by a forcing function `θ` it is an exponential-volatility model in the sense
+of `HJMModel.HasExponentialVol`, so for `κ > 0` the Vasicek and Hull–White bond formulas apply to
+it. The measure under which `B` is a Brownian motion is the one given; no change of measure is made.
 
 ## Main definitions
 

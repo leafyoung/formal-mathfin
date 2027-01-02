@@ -61,7 +61,8 @@ branches. This file proves the inverse at the butterfly-fixed parameters used in
 * `naturalOfRaw_rawOfNatural`, `rawOfNatural_naturalOfRaw`: the maps invert each other.
 * `varianceGate_rawOfNatural`, `butterflyFreeFormula_rawOfNatural`: the gate and the
   butterfly-free conditions translate to natural variables.
-* `exists_market_of_naturalVarianceGate`: an admissible natural slice is realized as a market.
+* `exists_market_of_naturalVarianceGate`: a natural slice with `ζ > 0` and `ρ² < 1` that passes
+  the gate, has a convex smiled call and satisfies `ωζ(1 + ρ)/2 < 2` is realized as a market.
 * `jw_v_eq_variance_zero`, `jw_psi_eq_slope`, `jw_psi_eq_deriv`: the SVI-JW at-the-money
   variance and skew.
 * `naturalVarianceGate_iff`: the natural gate, in its equivalent strict-polynomial form.

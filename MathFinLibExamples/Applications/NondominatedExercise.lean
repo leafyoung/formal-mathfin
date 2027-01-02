@@ -764,7 +764,7 @@ private theorem orderedAmerican_pricing_witness :
   have hD : IsMeasurableAnalytic D :=
     isMeasurableAnalytic_orderedPriors.preimage
       (f := fun p : (Bool × Fin 2) × ProbabilityMeasure State ↦ (p.1.1, p.2)) (by fun_prop)
-  have hdir₀ := Exercise.directedOn_liftedPriors (T := 2) (by decide) directedOn_forwardPriors
+  have hdir₀ := Exercise.directedOn_liftedPriors (E := Fin 2) directedOn_forwardPriors
   have hne₁ (b : Bool × Fin 2) :
       ({R | (b, R) ∈ D} : Set (ProbabilityMeasure State)).Nonempty :=
     ⟨pointLaw (orderAtom b.1 0), atom_mem_orderedPriors b.1 0⟩

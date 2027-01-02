@@ -16,7 +16,8 @@ public import Mathlib.Probability.Kernel.CompProdEqIff
 
 A transport plan from `μ` to `ν` is the same thing as a coupling of `μ` and `ν`, described by the
 conditional laws of the target. This gives existence and duality for weak optimal transport with
-costs in `(-∞, ∞]`, and, for a cost linear in the conditional law, the classical duality of
+costs in `(-∞, ∞]` that are bounded below and lower semicontinuous and convex in the
+conditional law, and, for a cost linear in the conditional law, the classical duality of
 Kantorovich.
 
 ## Main definitions

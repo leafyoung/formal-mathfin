@@ -34,6 +34,12 @@ def check(base, head, *extra):
     return public_api.main([str(base), str(head), "--base-revision", "base", "--head-revision", "head", *extra])
 
 
+def test_the_record_of_changes_is_well_formed():
+    """The build reads it an hour in; a bad merge of two branches' records should fail at once."""
+    declarations, imports = public_api.documented_changes(Path(__file__).parents[1] / "docs/api-changes.toml")
+    assert declarations and imports
+
+
 def test_additions_and_wider_visibility_preserve_compatibility(tmp_path, capsys):
     base = inventory(tmp_path, "base", {"MathFinLib.old": declaration(umbrella=False)})
     head = inventory(tmp_path, "head", {"MathFinLib.old": declaration(), "MathFinLib.new": declaration()})

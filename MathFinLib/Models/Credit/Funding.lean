@@ -24,7 +24,8 @@ unit-stream roll converges to this integral as the funding mesh tends to zero.
 
 ## Main results
 
-* `tendsto_fundedUnitRoll` bounds the finite-grid error and proves the continuous limit.
+* `fundedUnitRoll_grid_bounds` bounds the finite-grid error and `tendsto_fundedUnitRoll` gives the
+  continuous limit.
 
 * `stream_eq_riskyAnnuityWeighted`: a deterministic payoff stream funded continuously at
   deterministic rate `f` against intensity `lam` equals the survival-weighted stream at

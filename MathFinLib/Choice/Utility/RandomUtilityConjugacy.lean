@@ -14,7 +14,8 @@ Support the negative dual value at a positive price. An outward perturbation of 
 by any element of the polar, tested against the pointwise inverse marginal, bounds the cost of the
 inverse-marginal rate. Perturbing towards an optimiser at a smaller price gives the reverse budget
 bound as that price tends to zero. These two bounds give an uncapped saddle point and identify the
-actual extended-real value functions as conjugates.
+actual extended-real value functions as conjugates, on a finite measure when the primal value is
+above `-∞` at every capital and the dual value is finite at every price.
 
 ## Main results
 

@@ -18,7 +18,7 @@ an integrable claim could grow arbitrarily large, weighting a suitable
 sequence of laws geometrically would give a law under which the claim
 fails to be integrable.
 
-Under NFLVR this gives a finite, attained superhedging price for every
+For continuous adapted prices under NFLVR this gives a finite, attained superhedging price for every
 measurable claim bounded below and integrable under each equivalent local
 martingale law.
 No separate bound on the set of expectations is required.

@@ -17,8 +17,8 @@ The equivalent martingale measure of the Black–Scholes model, **constructed** 
 Girsanov density change of the physical measure — not recognised after the fact. Under
 the physical measure `P` the stock has drift `μ`,
 `S_t = S_0 · exp((μ − σ²/2)t + σ X_t)`, so the discounted price is
-`D_t = e^{−rt} S_t = S_0 · exp((μ − r − σ²/2)t + σ X_t)`, a `P`-submartingale (drift
-`μ − r ≠ 0`). Tilting by the **Girsanov density** with constant market price of risk
+`D_t = e^{−rt} S_t = S_0 · exp((μ − r − σ²/2)t + σ X_t)`, not a `P`-martingale unless `μ = r` (drift
+`μ − r`). Tilting by the **Girsanov density** with constant market price of risk
 `θ = (μ − r)/σ`,
 
   `Z_t = exp(−θ X_t − ½θ² t)`   (the Wald exponential at `α = −θ`),

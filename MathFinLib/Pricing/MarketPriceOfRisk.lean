@@ -27,8 +27,9 @@ and only `⟨M, L⟩`, the compensator of `[M, L]`, has to exist.
   the bracket is part of the equivalence and not a hypothesis.
 * **Returns.** For a price `S = S₀ ℰ(R)` without zeros the same condition holds for the drift and
   the martingale part of the returns `R` (`IsDensityProcess.isLocalMartingale_iff_of_returns`).
-* **The price of risk.** If `L = L₀ - ∫ H dM`, then the drift is `A = ∫ H d⟨M, M⟩`: the excess
-  return is the variance rate times the market price of risk `H`
+* **The price of risk.** If `L = L₀ - ∫ H dM` with `H` predictable and locally bounded, then `S` is
+  a local martingale for `Q` exactly if the drift is `A = ∫ H d⟨M, M⟩`: the excess return is the
+  variance rate times the market price of risk `H`
   (`IsDensityProcess.isLocalMartingale_iff_ae_eq_integral`).
 * **A bound on the premium.** `∫ f g |dA| ≤ (∫ f² d⟨M, M⟩)^{1/2} (∫ g² d⟨L, L⟩)^{1/2}`: the drift is
   bounded by the variance of the price and the variance of the density

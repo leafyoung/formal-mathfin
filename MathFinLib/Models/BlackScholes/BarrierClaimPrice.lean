@@ -55,7 +55,8 @@ in other bibliographies.
 ## Main results
 
 * `map_restrict_gbm_touched`: the image principle, as an identity of measures on pairs of prices.
-* `setIntegral_gbm_not_touched`: the same for the integral of any integrable payoff `g (S_T)`.
+* `setIntegral_gbm_not_touched`: the same for the integral of a payoff `g (S_T)` integrable from the
+  spot `S` and from `H² / S`.
 * `measureReal_gbm_not_beyond_inter`: the law of `(S_t, S_T)` on quadrants, with the correlation
   `√(t/T)`.
 * `measureReal_gbm_survival`: `barrierSurvival` is the probability it is named for.
@@ -64,7 +65,8 @@ in other bibliographies.
 * `setIntegral_gbm_pow_survival`: the integral of `S_T ^ n` on survival.
 * `value_barrierClaim`, `value_knockIn_add_knockOut`: the value of any barrier claim as an integral
   over the live scenarios, and in–out parity.
-* `value_onAsset_knockOut_eq_image`: the image formula for the knock-out on any payoff `g (S_T)`.
+* `value_onAsset_knockOut_eq_image`: the image formula for the knock-out on a payoff `g (S_T)`
+  integrable from the spot `S` and from `H² / S`.
 * `value_noTouch`, `value_oneTouch`: one unit at maturity if the barrier is not reached, or is
   reached, in the monitoring window.
 * `value_barrierClaim_of_beyond`: if the spot starts at or beyond the barrier, a knock-in is the

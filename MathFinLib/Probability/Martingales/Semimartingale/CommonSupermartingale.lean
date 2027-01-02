@@ -43,8 +43,8 @@ Throughout the filtration is right-continuous and complete for the probability `
 ## Main results
 
 * `MeasureTheory.supermartingale_of_setIntegral_le`: supermartingales through integrals over events.
-* `MeasureTheory.supermartingale_of_forall_exists_withDensity`: a process which is a supermartingale
-  under laws near `Q` is one under `Q`.
+* `MeasureTheory.supermartingale_of_forall_exists_withDensity`: a nonnegative adapted process with
+  `X 0` integrable under `Q`, which is a supermartingale under laws near `Q`, is one under `Q`.
 * `MeasureTheory.Supermartingale.mul_min_sub_min`: the gain of a nonnegative holding between two
   dates is a supermartingale.
 * `MathFinLib.exists_convexHull_tendsto_of_supermartingale`: convex combinations which converge at

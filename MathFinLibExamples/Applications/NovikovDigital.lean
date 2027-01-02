@@ -18,6 +18,15 @@ unit drift after time 1. The event observed at time 2 is a negative Brownian obs
 the payoff is due at time 4. The density also satisfies the conditional identity from time 3
 to time 2, both strictly before maturity. The tilt defines an equivalent probability law;
 no traded asset or replication assumption is used.
+
+The density is also the likelihood ratio of the tilted law, under which the Brownian motion drifts
+at the rate `-θ`, against the original law, where it does not drift. For a continuous driver the
+ratio can be watched at every moment up to time 4. Suppose one decides for the tilted law as soon as
+the ratio reaches a level `c`, and for the original law as soon as it falls to `1 / c`. Each of the
+two mistakes has probability at most `1 / c` under the law it is made against
+(`triggered_likelihood_ratio_bounds`): for `c = 20`, at most one in twenty. The first bound is the
+maximal inequality for the density, the second the same inequality for its reciprocal under the
+tilted law. Both average over the paths on which the drift is never turned on.
 -/
 
 @[expose] public section
@@ -156,5 +165,46 @@ theorem triggered_digital (hB : IsMeasurablePathPreBrownian B P) :
         ((natFiltration hB.measurable).le 2 A hA)
     _ = ∫ ω in A, Z 2 ω ∂P :=
       value_at_observation hB (by norm_num) hA hθ hslice hNov
+
+/-- **Two error bounds for a monitored likelihood ratio.** Let `Q` be the terminal tilt for the
+triggered drift, `Z` its continuous density process, started at one, and `c > 0` a level. Under the
+original law `Z` reaches `c` by time 4 with probability at most `1 / c`, and under `Q` it falls to
+`1 / c` by time 4 with probability at most `1 / c`. The levels are watched over the whole interval,
+including between observation dates. -/
+theorem triggered_likelihood_ratio_bounds (hB : IsMeasurablePathPreBrownian B P)
+    (hBc : ∀ ω, Continuous fun t ↦ B t ω) {c : ℝ} (hc0 : 0 < c) :
+    let θ := triggeredDrift B
+    let φ := (memLp_trim_of_novikov 4 (triggeredDrift_predictable hB)
+      (ae_of_all P (triggeredDrift_integrable_sq hB 4))
+      (triggeredDrift_novikov hB 4)).toLp (Function.uncurry θ)
+    let Q := P.withDensity fun ω ↦ ENNReal.ofReal
+      (contDoleansExp (⇑(itoIntegralCLM hB.isFilteredPreBrownian_natural 4 φ)) θ 4 ω)
+    ∃ Z : ℝ≥0 → Ω → ℝ,
+      IsDensityProcess (ItoLocalMartingale.nullAugmentation (natFiltration hB.measurable) P)
+        P Q Z ∧
+      (∀ ω, Continuous (Z · ω)) ∧ (∀ ω, Z 0 ω = 1) ∧
+      P {ω | ∃ t ≤ 4, c ≤ Z t ω} ≤ ENNReal.ofReal (1 / c) ∧
+      Q {ω | ∃ t ≤ 4, Z t ω ≤ 1 / c} ≤ ENNReal.ofReal (1 / c) := by
+  intro θ φ Q
+  obtain ⟨hQ, Z, hZ, hc, hp, h0, -, -⟩ := exists_isDensityProcess_of_novikov
+    hB.isFilteredPreBrownian_natural hBc 4 (triggeredDrift_predictable hB)
+    (ae_of_all P (triggeredDrift_integrable_sq hB 4)) (triggeredDrift_novikov hB 4)
+  have := hQ.isProb
+  have h0' (ω : Ω) : Z ⊥ ω = 1 := h0 ω
+  refine ⟨Z, hZ, hc, h0, ?_, ?_⟩
+  · have h := hZ.martingale.supermartingale.measure_exists_le_le
+      (fun t ↦ .of_forall fun ω ↦ (hp t ω).le)
+      (.of_forall fun ω ↦ (hc ω).isRightContinuous) hc0
+    simp only [h0', integral_const, probReal_univ, one_smul] at h
+    refine (measure_mono ?_).trans h
+    rintro ω ⟨t, _, ht⟩
+    exact ⟨t, ht⟩
+  · have h := hZ.supermartingale_inv.measure_exists_le_le
+      (fun t ↦ .of_forall fun ω ↦ (inv_pos.2 (hp t ω)).le)
+      (.of_forall fun ω ↦ ((hc ω).inv₀ fun t ↦ (hp t ω).ne').isRightContinuous) hc0
+    simp only [h0', inv_one, integral_const, probReal_univ, one_smul] at h
+    refine (measure_mono ?_).trans h
+    rintro ω ⟨t, _, ht⟩
+    exact ⟨t, (le_inv_comm₀ hc0 (hp t ω)).2 (by simpa using ht)⟩
 
 end MathFinLib.Examples.NovikovDigital

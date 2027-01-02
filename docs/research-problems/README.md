@@ -162,7 +162,7 @@ Edit `problems.json`, then run `python3 -m tools.verify.research_problems render
 
 <!-- BEGIN generated catalogue -->
 
-119 records: 75 open, 28 with a reported resolution, 16 solved.
+119 records: 74 open, 29 with a reported resolution, 16 solved.
 
 | Stable ID | Problem | Mathematics | Lean in this repository | Needs | Issue |
 |---|---|---|---|---|---|
@@ -220,7 +220,7 @@ Edit `problems.json`, then run `python3 -m tools.verify.research_problems render
 | MF-OP-052 | Does delayed linear-feedback trading stay solvent up to the necessary gain threshold? | resolution reported | statable | — | [#1397](https://github.com/formal-applied-math/mathfinlib/issues/1397) |
 | MF-OP-053 | Exponential convergence of the Bass gradient flow in dimension two and higher | resolution reported | blocked | `def:bass-functional` | [#1396](https://github.com/formal-applied-math/mathfinlib/issues/1396) |
 | MF-OP-054 | Do projections decide convex order between a Gaussian and a mixture of three or more Gaussians? | resolution reported | statable | — | [#1398](https://github.com/formal-applied-math/mathfinlib/issues/1398) |
-| MF-OP-055 | Does the best two-date martingale coupling also dominate earlier averaging dates? | open | statable | — | [#1399](https://github.com/formal-applied-math/mathfinlib/issues/1399) |
+| MF-OP-055 | Does the best two-date martingale coupling also dominate earlier averaging dates? | resolution reported | stated (`sorry`) | — | [#1399](https://github.com/formal-applied-math/mathfinlib/issues/1399) |
 | MF-OP-056 | Integrable potentials for the martingale Schrödinger bridge without the separation assumption | open | blocked | `def:martingale-schrodinger-bridge` | [#1400](https://github.com/formal-applied-math/mathfinlib/issues/1400) |
 | MF-OP-057 | Is C-monotonicity sufficient for optimality when the weak transport cost is upper semicontinuous? | open | blocked | `def:weak-transport-c-monotone` | [#1402](https://github.com/formal-applied-math/mathfinlib/issues/1402) |
 | MF-OP-058 | Stability of minimal solutions of the drift-controlled supercooled Stefan problem | open | blocked | `def:drift-controlled-stefan-solution` | [#1401](https://github.com/formal-applied-math/mathfinlib/issues/1401) |

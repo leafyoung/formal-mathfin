@@ -35,9 +35,9 @@ Specialised here to a **single asset** (`d = 1`), we verify, in three layers:
 * **Value function** — the quadratic ansatz `θ̌(t, q) = −A(t) q² − B(t) q − C(t)` solves the
   approximate Hamilton–Jacobi equation (the paper's Eq. 9) whenever `(A, B, C)` solve the
   Riccati/linear ODE system, with `A` the Riccati coefficient.
-* **Quotes** — with the known exponential-intensity quote map `δ̃_ξ(p) = p + c`, the greedy
-  bid/ask give a **constant** half-spread and an **inventory-linear** skew, for both the CARA
-  (Model A) and risk-adjusted (Model B) objectives.
+* **Quotes** — with the known exponential-intensity quote map `δ̃_ξ(p) = p + c`, the greedy bid/ask
+  give a half-spread that **does not depend on the inventory** and an **inventory-linear** skew, for
+  both the CARA (Model A) and risk-adjusted (Model B) objectives.
 
 ## Scope (mirroring `AlmgrenChriss.lean`)
 

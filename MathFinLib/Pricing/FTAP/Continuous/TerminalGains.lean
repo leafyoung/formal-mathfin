@@ -29,7 +29,8 @@ cone without assuming it.
 
 * `IsStableProcessSpace.covered_of_fatouClosure` turns iterated terminal limits into covers.
 * `IsStableProcessSpace.coveredCone_eq_weakStarClosure` identifies the covered claims
-  with the weak-star closure of the lower cone under absence of covered events.
+  with the weak-star closure of the lower cone when there are no covered events and no
+  non-null event can be covered at arbitrarily small loss.
 
 ## References
 

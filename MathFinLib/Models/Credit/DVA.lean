@@ -38,7 +38,8 @@ their joint law and is out of scope.
   the pointwise identity `(−x)⁺ = x⁺ − x`; `expectedNegativeExposure_gaussian` is its closed form
   for `V_s = a + b√s Z` with `Z ~ N(0, 1)`, `b > 0` and `s > 0`.
 * `dva_eq_integral_expectedNegativeExposure`: with the bank's default independent of the
-  exposure and a deterministic continuous hazard,
+  exposure, a deterministic continuous hazard `h ≥ 0`, `T ≥ 0` and an integrable discounted
+  exposure at default,
   `DVA = LGD_B · ∫₀ᵀ D(s) · ENE(s) · λ(s)Q(s) ds`, the integral of the expected negative exposure
   (`CVA.integral_exposure_eq` at `-V`).
 * `dva_gaussian`: the Gaussian closed form, from `CVA.cva_gaussian` at the mirrored exposure

@@ -26,15 +26,15 @@ the laws that belong to these characteristics. So the law of the path of `X` on 
 statements are about the times up to `T` only.
 
 Let the price of a stock be `S₀ e^{X_t}`, let `r` be the interest rate and `κ` the Laplace exponent
-of `X`. The Esscher measure for `θ` is a pricing measure up to `T` if and only if
-`κ (1 + θ) - κ θ = r`. The price of a call under the Esscher measure is the call price function of
-the tilted characteristics. Let the jumps have exponential moments of every order. If `σ ≠ 0` or
-there are jumps of both signs, then exactly one `θ` has this property. Under the same hypothesis on
-the moments, for every `σ` and jumps of any sign, the market has a pricing measure if and only if
-one of the Esscher measures is one. Without the moments this is not proved, and it can fail: if
-`σ ≠ 0`, `Λ > 0` and `∫ e^{u x} dν = ∞` for every `u ≠ 0`, no Esscher measure is a pricing measure.
-For a process built from its drivers with a complete filtration,
-`JumpDiffusionDrivers.exists_isPricingMeasure` still gives a pricing measure.
+of `X`. If also `∫ e^{(1 + θ) x} dν < ∞`, `S₀ ≠ 0` and `T > 0`, the Esscher measure for `θ` is a
+pricing measure up to `T` if and only if `κ (1 + θ) - κ θ = r`. The price of a call under the
+Esscher measure is the call price function of the tilted characteristics. Let the jumps have
+exponential moments of every order. If `σ ≠ 0` or there are jumps of both signs, then exactly one
+`θ` has this property. Under the same hypothesis on the moments, for every `σ` and jumps of any
+sign, the market has a pricing measure if and only if one of the Esscher measures is one. Without
+the moments this is not proved, and it can fail: if `σ ≠ 0`, `Λ > 0` and `∫ e^{u x} dν = ∞` for
+every `u ≠ 0`, no Esscher measure is a pricing measure. For a process built from its drivers with a
+complete filtration, `JumpDiffusionDrivers.exists_isPricingMeasure` still gives a pricing measure.
 
 If the process is built from a Brownian motion, a Poisson process and the sizes of the jumps, the
 Esscher measure is one of the measures of the theorem of Girsanov and Meyer

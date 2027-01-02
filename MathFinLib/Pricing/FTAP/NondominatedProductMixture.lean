@@ -10,22 +10,18 @@ import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.Probability.Kernel.Composition.WithDensity
 
 /-!
-# Mixtures of two-step nondominated pricing laws
+# Mixtures of nondominated pricing laws
 
 The weights of the conditional mixture are the Radon–Nikodym derivatives of the weighted initial
-laws with respect to their sum. A branch contributes conditional integrability, centering, and a
-prior witness only where its weight is nonzero. Directedness provides a common prior for the active
-branches. To choose a dominating Markov kernel under the initial reference law, require fibrewise
-domination on the support of the pricing marginal's density and allow any admissible prior off it.
+laws with respect to their sum. A branch needs to be a pricing law only where its weight is
+nonzero, and directedness provides a common prior for the two branches.
 
 ## Main results
 
 * `MeasureTheory.Measure.isProbabilityMeasure_smul_add`: probability normalization of a mixture.
 * `MeasureTheory.Measure.exists_markovKernel_compProd_add`: a Markov kernel for the sum of two
   products, with conditional weights given by the marginal densities.
-* `Nondominated.exists_twoStepPricingMeasures_smul_add`: a two-law mixture is a two-step pricing
-  law with a single allowed dominating product.
-* `Nondominated.convex_twoStepPricingMeasures`: convexity of the two-step pricing laws as measures.
+* `Nondominated.pricingMeasures_smul_add`: a mixture of pricing laws is a pricing law.
 
 ## References
 
@@ -52,7 +48,9 @@ theorem _root_.MeasureTheory.Measure.isProbabilityMeasure_smul_add {μ ν : Meas
     IsProbabilityMeasure (a • μ + b • ν) :=
   ⟨by simpa only [_root_.add_apply, smul_apply, smul_eq_mul, measure_univ, mul_one] using hab⟩
 
-private theorem pricingMeasures_smul_add {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+/-- A mixture of pricing laws is a pricing law. Only the branches with positive weight need be
+pricing laws, and directedness gives one prior dominating both. -/
+theorem pricingMeasures_smul_add {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     {priors : Set (ProbabilityMeasure X)} {Y : X → F} {Q₁ Q₂ : ProbabilityMeasure X}
     {a b : ℝ≥0∞} (hab : a + b = 1)
     (hdir : DirectedOn (fun P R : ProbabilityMeasure X ↦ (P : Measure X) ≪ (R : Measure X)) priors)
@@ -142,84 +140,5 @@ theorem _root_.MeasureTheory.Measure.exists_markovKernel_compProd_add
       ← Measure.withDensity_compProd hz, hμ, hν]
   · filter_upwards [hsum, hw_eq, hz_eq] with x hs hwx hzx
     exact ⟨hs, by rw [hτ, hwx, hzx]⟩
-
-variable [StandardBorelSpace Ω] [Nonempty Ω]
-  {F G : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-  [NormedAddCommGroup G] [InnerProductSpace ℝ G]
-  {priors : Set (ProbabilityMeasure X)} {𝒟 : Set (X × ProbabilityMeasure Ω)}
-  {Y₀ : X → F} {Y₁ : X × Ω → G}
-
-/-- The mixture of two calibrated product laws is a calibrated product dominated by a single
-allowed product. Only the active branches of the conditional mixture must be calibrated at a
-history. No joint integrability of the second increment is required. -/
-theorem exists_twoStepPricingMeasures_smul_add
-    (hD : IsMeasurableAnalytic 𝒟)
-    (hdir₀ : DirectedOn (fun P R : ProbabilityMeasure X ↦ (P : Measure X) ≪ (R : Measure X)) priors)
-    (hne₁ : ∀ x, ({R | (x, R) ∈ 𝒟} : Set (ProbabilityMeasure Ω)).Nonempty)
-    (hdir₁ : ∀ x, DirectedOn (fun P R : ProbabilityMeasure Ω ↦ (P : Measure Ω) ≪ (R : Measure Ω))
-      {R | (x, R) ∈ 𝒟})
-    {S₁ S₂ : ProbabilityMeasure (X × Ω)} (hS₁ : S₁ ∈ twoStepPricingMeasures priors 𝒟 Y₀ Y₁)
-    (hS₂ : S₂ ∈ twoStepPricingMeasures priors 𝒟 Y₀ Y₁) {a b : ℝ≥0∞} (hab : a + b = 1) :
-    ∃ S ∈ twoStepPricingMeasures priors 𝒟 Y₀ Y₁,
-      (S : Measure (X × Ω)) = a • (S₁ : Measure (X × Ω)) + b • (S₂ : Measure (X × Ω)) := by
-  obtain ⟨Q₁, hQ₁, κ₁, _, hκ₁, e₁, -⟩ := hS₁
-  obtain ⟨Q₂, hQ₂, κ₂, _, hκ₂, e₂, -⟩ := hS₂
-  let μ := a • (Q₁ : Measure X)
-  let ν := b • (Q₂ : Measure X)
-  have hfin : a < ∞ ∧ b < ∞ := ENNReal.add_lt_top.mp (by rw [hab]; exact ENNReal.one_lt_top)
-  letI : IsFiniteMeasure μ := (Q₁ : Measure X).smul_finite hfin.1.ne
-  letI : IsFiniteMeasure ν := (Q₂ : Measure X).smul_finite hfin.2.ne
-  let Q : ProbabilityMeasure X :=
-    ⟨a • (Q₁ : Measure X) + b • (Q₂ : Measure X), Measure.isProbabilityMeasure_smul_add hab⟩
-  have hQ : Q ∈ pricingMeasures priors Y₀ :=
-    pricingMeasures_smul_add hab hdir₀ (fun _ ↦ hQ₁) (fun _ ↦ hQ₂)
-  obtain ⟨P, hP, hQP⟩ := hQ.2.2
-  obtain ⟨κ, _, hcomp, hκ⟩ := Measure.exists_markovKernel_compProd_add μ ν κ₁ κ₂
-  have hc₁ := Measure.ae_rnDeriv_ne_zero_imp_of_ae (μ + ν) (Measure.ae_smul_measure hκ₁ a)
-  have hc₂ := Measure.ae_rnDeriv_ne_zero_imp_of_ae (μ + ν) (Measure.ae_smul_measure hκ₂ b)
-  have hlocal : ∀ᵐ x ∂(Q : Measure X),
-      (x, (⟨κ x, inferInstance⟩ : ProbabilityMeasure Ω)) ∈ localPricingGraph 𝒟 Y₁ := by
-    filter_upwards [hκ, hc₁, hc₂] with x hx hx₁ hx₂
-    have he : (⟨κ x, inferInstance⟩ : ProbabilityMeasure Ω) =
-        ⟨_, Measure.isProbabilityMeasure_smul_add (μ := κ₁ x) (ν := κ₂ x) hx.1⟩ :=
-      ProbabilityMeasure.toMeasure_injective hx.2
-    rw [he]
-    exact pricingMeasures_smul_add (Y := fun ω ↦ Y₁ (x, ω))
-      (Q₁ := ⟨κ₁ x, inferInstance⟩) (Q₂ := ⟨κ₂ x, inferInstance⟩) hx.1 (hdir₁ x) hx₁ hx₂
-  let d := (Q : Measure X).rnDeriv (P : Measure X)
-  have hd : MeasurableSet {x | d x ≠ 0} :=
-    (measurableSet_eq_fun (Measure.measurable_rnDeriv _ _) measurable_const).compl
-  have hw : ∀ᵐ x ∂(Q : Measure X), ∃ R : ProbabilityMeasure Ω, (x, R) ∈ 𝒟 ∧
-      κ x ≪ (R : Measure Ω) := hlocal.mono fun _ hx ↦ hx.2.2
-  obtain ⟨η, _, hη⟩ := exists_markov_prior_on hD P κ hd (by
-    filter_upwards [Measure.ae_rnDeriv_ne_zero_imp_of_ae (P : Measure X) hw] with x hx
-    by_cases hzero : d x = 0
-    · obtain ⟨R, hR⟩ := hne₁ x
-      exact ⟨R, hR, fun h ↦ (h hzero).elim⟩
-    · obtain ⟨R, hR, hac⟩ := hx hzero
-      exact ⟨R, hR, fun _ ↦ hac⟩)
-  have hκη : ∀ᵐ x ∂(Q : Measure X), κ x ≪ η x := by
-    filter_upwards [hQP.ae_le hη, Measure.rnDeriv_pos hQP] with x hx hpos
-    exact hx.2 hpos.ne'
-  let S : ProbabilityMeasure (X × Ω) := ⟨(Q : Measure X) ⊗ₘ κ, inferInstance⟩
-  refine ⟨S, ⟨Q, hQ, κ, inferInstance, hlocal, rfl, P, hP, η, inferInstance,
-    hη.mono (fun _ hx ↦ hx.1), hQP.compProd hκη⟩, ?_⟩
-  change (μ + ν) ⊗ₘ κ = _
-  rw [e₁, e₂]
-  simpa only [μ, ν, Measure.compProd_smul_left] using hcomp
-
-/-- Under the analytic and domination-directed prior assumptions, the measure-valued image of
-the two-step pricing family is convex. This does not add calibration at any other trading date. -/
-theorem convex_twoStepPricingMeasures
-    (hD : IsMeasurableAnalytic 𝒟)
-    (hdir₀ : DirectedOn (fun P R : ProbabilityMeasure X ↦ (P : Measure X) ≪ (R : Measure X)) priors)
-    (hne₁ : ∀ x, ({R | (x, R) ∈ 𝒟} : Set (ProbabilityMeasure Ω)).Nonempty)
-    (hdir₁ : ∀ x, DirectedOn (fun P R : ProbabilityMeasure Ω ↦ (P : Measure Ω) ≪ (R : Measure Ω))
-      {R | (x, R) ∈ 𝒟}) :
-    Convex ℝ≥0∞ ((fun S : ProbabilityMeasure (X × Ω) ↦ (S : Measure (X × Ω))) ''
-      twoStepPricingMeasures priors 𝒟 Y₀ Y₁) := by
-  refine convex_iff_add_mem.2 ?_
-  rintro _ ⟨S₁, hS₁, rfl⟩ _ ⟨S₂, hS₂, rfl⟩ a b _ _ hab
-  exact exists_twoStepPricingMeasures_smul_add hD hdir₀ hne₁ hdir₁ hS₁ hS₂ hab
 
 end MathFinLib.Nondominated

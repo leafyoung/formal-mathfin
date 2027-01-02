@@ -1,0 +1,13 @@
+{
+  "challenge_module": "MathFinLibFrontier.OpenProblems.EarlierAveragingDates",
+  "solution_module": "Catedra.MF_OP_055.Solution",
+  "theorem_names": [
+    "MathFinLibFrontier.asian_twoDate_optimiser_dominates"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
