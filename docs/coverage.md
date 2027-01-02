@@ -1043,8 +1043,8 @@ the constant-product one (`bandSwapOut_eq`) and the swap preserves the invariant
 (`bandSpotPrice_eq`), the reciprocal of the printed eq. (5). The band can settle a swap only when
 the out-amount is at most the collateral `y` it holds; the identities do not assume this.
 
-Not proved: the quadratic that determines `y₀` (eq. (6) and (7)), so the theorems on eq. (8), (12)
-and (13) take the value of the invariant as a hypothesis; the adiabatic end states (eq. (9) and
+Not proved: the quadratic that determines `y₀` (eq. (6) and (7)), so the pool-price theorems on eq. (8),
+(12) and (13) take the value of the invariant as a hypothesis; the adiabatic end states (eq. (9) and
 (10)), closed forms the whitepaper supports by numeric computation; fees; trades across several
 bands; and the liquidation dynamic.
 

@@ -57,8 +57,8 @@ not assume it. They apply `constantMeanInvariant_two_sq_eq`, `swapOut_two_eq_swa
 `swap_preserves_invariant` and `spotPrice_two_eq_internalPrice` at the shifted reserves.
 
 Scope: the quadratic that determines `y₀` from the balances (eq. (6) and (7)) is not
-covered, so the theorems on eq. (8), (12) and (13) take the invariant's value as a
-hypothesis. Also not covered are the adiabatic end states (eq. (9) and (10)), fees, trades
+covered, so the pool-price theorems on eq. (8), (12) and (13) take the invariant's value
+as a hypothesis. Also not covered are the adiabatic end states (eq. (9) and (10)), fees, trades
 across several bands and the liquidation dynamic.
 
 ## Main definitions
