@@ -19,10 +19,11 @@ inverse `ψ` (`φ (ψ i) = i`), the converse holds: a process whose reading alon
 is one itself (`Martingale.of_indexComap`). When `φ` is only known to reach every time up to
 `φ T`, the converse holds for the process frozen at `φ T` (`Martingale.of_indexComap_min`).
 
-The time change that matters here is the step count of a discrete market seen in continuous time:
+The first converse serves the step count of a discrete market seen in continuous time:
 `t ↦ ⌊t⌋₊` for unit steps, `t ↦ ⌊t / h⌋₊` for steps of length `h`. The discrete market and the
 binomial tree become markets indexed by `ℝ≥0` this way (`Pricing/DiscreteMarket.lean`,
-`Models/Binomial/Market.lean`).
+`Models/Binomial/Market.lean`). The second serves a deterministic volatility clock, which need not
+reach every time (`Models/LocalVol/TimeDependentVol.lean`).
 
 ## Main definitions
 

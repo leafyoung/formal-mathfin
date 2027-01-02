@@ -66,11 +66,13 @@ non-constant price of risk in the clock.
 * `MathFinLib.Contracts.TimeDepVol.isPricingMeasure_blackScholes`: for a clock continuous on
   `[0, T]` from `0`, a pricing measure of the market up to `T` is one of the Black–Scholes market
   with `σ = 1`, rate `0` and drift `θ` up to `v T`.
-* `MathFinLib.Contracts.TimeDepVol.trim_eq_of_isPricingMeasure`: every pricing measure agrees on the
-  information at `T` with the Girsanov measure of `θ`.
+* `MathFinLib.Contracts.TimeDepVol.trim_eq_of_isPricingMeasure`: for such a clock, continuous paths
+  of `W` and `S₀ ≠ 0`, every pricing measure agrees on the information at `T` with the Girsanov
+  measure of `θ`.
 * `MathFinLib.Contracts.TimeDepVol.price_eq_of_isPricingMeasure`,
   `price_europeanCall_of_isPricingMeasure`: so every pricing measure gives a fixed-dated contract
-  observed and paid by `T` one value, and the European call the formula above.
+  observed and paid by `T` one value, and, for `S₀, K, v(T) > 0`, the European call the formula
+  above.
 
 ## References
 
@@ -258,9 +260,10 @@ theorem price_eq_of_isPricingMeasure (hS₀ : S_0 ≠ 0) (hv₀ : v 0 = 0)
     (trim_eq_of_isPricingMeasure hW hv hWcont hS₀ hv₀ hvc hTH hQ)
 
 /-- **The European call under any pricing measure of the clocked market** is worth the
-Black–Scholes formula of the total variance `v(T)` at the deflated strike `K e^{−rT}`, when `W` has
-continuous paths and the clock is continuous on `[0, T]` from `0`. Under the Girsanov measure
-`price_europeanCall_constGirsanovMeasure` gives this value without these two conditions. -/
+Black–Scholes formula of the total variance `v(T)` at the deflated strike `K e^{−rT}`, for
+`S₀, K, v(T) > 0`, when `W` has continuous paths and the clock is continuous on `[0, T]` from `0`.
+Under the Girsanov measure `price_europeanCall_constGirsanovMeasure` gives this value without the
+conditions on the paths and on the clock. -/
 theorem price_europeanCall_of_isPricingMeasure {K : ℝ} (hS₀ : 0 < S_0) (hK : 0 < K)
     (hv₀ : v 0 = 0) (hvc : ContinuousOn v (Set.Icc 0 T)) (hT : 0 < (v T : ℝ))
     (hQ : (market μ hW.measurable S_0 r θ hv).IsPricingMeasure T Q) :
