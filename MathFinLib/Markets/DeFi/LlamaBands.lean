@@ -56,9 +56,9 @@ not assume it. They apply `constantMeanInvariant_two_sq_eq`, `swapOut_two_eq_swa
 `swap_preserves_invariant` and `spotPrice_two_eq_internalPrice` at the shifted reserves.
 
 Scope: the quadratic that determines `y₀` from the balances (eq. (6) and (7)) is not
-covered, so the theorems on eq. (8), (12) and (13) take the invariant's value as a hypothesis. Also not
-covered are the adiabatic end states (eq. (9) and (10)), fees, trades across several bands
-and the liquidation dynamic.
+covered, so the theorems on eq. (8), (12) and (13) take the invariant's value as a
+hypothesis. Also not covered are the adiabatic end states (eq. (9) and (10)), fees, trades
+across several bands and the liquidation dynamic.
 
 ## Main definitions
 
@@ -198,12 +198,13 @@ theorem bandUpperPrice_succ_eq_bandLowerPrice (A p_base : ℝ) (n : ℕ) :
     bandUpperPrice A p_base (n + 1) = bandLowerPrice A p_base n :=
   rfl
 
-/-- **The price formulas agree at a shared edge** (behind eq. (12) and (13)): at one oracle price `p_o`, the "current
-up" price of band `n`, evaluated at its bottom edge `p↓(n)`, equals the "current down" price
-of band `n + 1`, evaluated at its top edge `p↑(n + 1)`. The two edges are the same price by
-`bandUpperPrice_succ_eq_bandLowerPrice`. The whitepaper prints `p_cd(n) = p_cu(n − 1)`
-(eq. (12)) and `p_cu(n) = p_cd(n + 1)` (eq. (13)); the second is the form here, and the first
-is the same identity with the index shifted. `spotPrice_no_gap` states it for the pools. -/
+/-- **The price formulas agree at a shared edge** (behind eq. (12) and (13)): at one oracle
+price `p_o`, the "current up" price of band `n`, evaluated at its bottom edge `p↓(n)`, equals
+the "current down" price of band `n + 1`, evaluated at its top edge `p↑(n + 1)`. The two edges
+are the same price by `bandUpperPrice_succ_eq_bandLowerPrice`. The whitepaper prints `p_cd(n) =
+p_cu(n − 1)` (eq. (12)) and `p_cu(n) = p_cd(n + 1)` (eq. (13)); the second is the form here, and
+the first is the same identity with the index shifted. `spotPrice_no_gap` states it for the
+pools. -/
 theorem currentUp_eq_currentDown_succ (A p_base p_o : ℝ) (n : ℕ) :
     currentUpPrice p_o (bandLowerPrice A p_base n)
       = currentDownPrice p_o (bandUpperPrice A p_base (n + 1)) :=
