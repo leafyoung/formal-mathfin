@@ -50,7 +50,8 @@ is then a nondecreasing function of `S` (`shares_mono_of_isParetoOptimal`).
   `MathFinLib.RiskSharing.borch_of_isParetoOptimal`: Borch's theorem on a finite space.
 * `MathFinLib.RiskSharing.shares_mono_of_isParetoOptimal`: each share of a Pareto optimal split
   rises with the endowment.
-* `MathFinLib.RiskSharing.isParetoOptimal_entropicSplit`: for CARA utilities the split of the
+* `MathFinLib.RiskSharing.isUtilityProfile_caraUtility`,
+  `MathFinLib.RiskSharing.isParetoOptimal_entropicSplit`: for CARA utilities the split of the
   entropic agents is Pareto optimal.
 
 ## References
@@ -147,28 +148,32 @@ variable {ι Ω : Type*} {u : ι → ℝ → ℝ}
 
 /-- The utilities of Borch's agents: differentiable, strictly increasing and strictly concave on
 the whole line. -/
-structure IsUtilityProfile (u : ι → ℝ → ℝ) : Prop where
-  differentiable : ∀ i, Differentiable ℝ (u i)
-  strictMono : ∀ i, StrictMono (u i)
-  strictConcaveOn : ∀ i, StrictConcaveOn ℝ Set.univ (u i)
+def IsUtilityProfile (u : ι → ℝ → ℝ) : Prop :=
+  ∀ i, Differentiable ℝ (u i) ∧ StrictMono (u i) ∧ StrictConcaveOn ℝ Set.univ (u i)
+
+/-- CARA utilities with positive risk aversions are a profile of Borch's agents. -/
+theorem isUtilityProfile_caraUtility {γ : ι → ℝ} (hγ : ∀ i, 0 < γ i) :
+    IsUtilityProfile fun i ↦ caraUtility (γ i) := fun i ↦
+  ⟨fun x ↦ (hasDerivAt_caraUtility (γ i) x).differentiableAt, strictMono_caraUtility (hγ i),
+    strictConcaveOn_caraUtility (hγ i)⟩
 
 private theorem deriv_strictAnti (hu : IsUtilityProfile u) (i : ι) : StrictAnti (deriv (u i)) :=
-  fun _ _ h ↦ (hu.strictConcaveOn i).strictAntiOn_deriv (fun x _ ↦ hu.differentiable i x)
+  fun _ _ h ↦ (hu i).2.2.strictAntiOn_deriv (fun x _ ↦ (hu i).1 x)
     (Set.mem_univ _) (Set.mem_univ _) h
 
 private theorem deriv_pos (hu : IsUtilityProfile u) (i : ι) (x : ℝ) : 0 < deriv (u i) x :=
-  ((hu.strictMono i).monotone.deriv_nonneg (x := x + 1)).trans_lt
+  ((hu i).2.1.monotone.deriv_nonneg (x := x + 1)).trans_lt
     (deriv_strictAnti hu i (lt_add_one x))
 
 private theorem le_tangent (hu : IsUtilityProfile u) (i : ι) (x z : ℝ) :
     u i z ≤ u i x + deriv (u i) x * (z - x) := by
-  have hc := (hu.strictConcaveOn i).concaveOn
+  have hc := (hu i).2.2.concaveOn
   rcases lt_trichotomy z x with h | rfl | h
-  · have hs := hc.deriv_le_slope (Set.mem_univ z) (Set.mem_univ x) h (hu.differentiable i x)
+  · have hs := hc.deriv_le_slope (Set.mem_univ z) (Set.mem_univ x) h ((hu i).1 x)
     rw [slope_def_field, le_div_iff₀ (sub_pos.2 h)] at hs
     linarith
   · simp
-  · have hs := hc.slope_le_deriv (Set.mem_univ x) (Set.mem_univ z) h (hu.differentiable i x)
+  · have hs := hc.slope_le_deriv (Set.mem_univ x) (Set.mem_univ z) h ((hu i).1 x)
     rw [slope_def_field, div_le_iff₀ (sub_pos.2 h)] at hs
     linarith
 
@@ -185,13 +190,6 @@ private theorem sum_mul_le_of_borch (hu : IsUtilityProfile u) {α : ι → ℝ} 
   refine (sum_le_sum fun i _ ↦ h i).trans_eq ?_
   rw [sum_add_distrib, ← mul_sum, sum_sub_distrib, hs, sub_self, mul_zero, add_zero]
 
-private theorem eq_of_sum_mul_le {α a b : ι → ℝ} (hα : ∀ i, 0 < α i) (hab : ∀ i, a i ≤ b i)
-    (h : ∑ i, α i * b i ≤ ∑ i, α i * a i) (i : ι) : b i = a i := by
-  have hle : ∀ j ∈ univ, α j * a j ≤ α j * b j :=
-    fun j _ ↦ mul_le_mul_of_nonneg_left (hab j) (hα j).le
-  exact (mul_left_cancel₀ (hα i).ne'
-    ((sum_eq_sum_iff_of_le hle).1 (le_antisymm (sum_le_sum hle) h) i (mem_univ i))).symm
-
 /-- **Borch's condition is sufficient on any measure space.** Let `αᵢ > 0` and let
 `αᵢ uᵢ'(Yᵢ)` be the same almost everywhere for every agent. If `Z` splits the same total as `Y`,
 all the utilities are integrable, and no agent has a lower expected utility under `Z`, then
@@ -203,7 +201,10 @@ theorem integral_eq_of_borch [MeasurableSpace Ω] {P : Measure Ω} (hu : IsUtili
     (hY : ∀ i, Integrable (fun ω ↦ u i (Y i ω)) P) (hZ : ∀ i, Integrable (fun ω ↦ u i (Z i ω)) P)
     (hdom : ∀ i, ∫ ω, u i (Y i ω) ∂P ≤ ∫ ω, u i (Z i ω) ∂P) (i : ι) :
     ∫ ω, u i (Z i ω) ∂P = ∫ ω, u i (Y i ω) ∂P := by
-  refine eq_of_sum_mul_le hα hdom ?_ i
+  have hle : ∀ j ∈ univ, α j * ∫ ω, u j (Y j ω) ∂P ≤ α j * ∫ ω, u j (Z j ω) ∂P :=
+    fun j _ ↦ mul_le_mul_of_nonneg_left (hdom j) (hα j).le
+  refine (mul_left_cancel₀ (hα i).ne' ((sum_eq_sum_iff_of_le hle).1
+    (le_antisymm (sum_le_sum hle) ?_) i (mem_univ i))).symm
   simp_rw [← integral_const_mul]
   rw [← integral_finsetSum _ fun i _ ↦ (hZ i).const_mul (α i),
     ← integral_finsetSum _ fun i _ ↦ (hY i).const_mul (α i)]
@@ -232,12 +233,14 @@ theorem isParetoOptimal_of_borch (hu : IsUtilityProfile u) (hp : ∀ ω, 0 ≤ p
       ∃ lam : Ω → ℝ, ∀ i ω, α i * deriv (u i) (Y i ω) = lam ω) :
     IsParetoOptimal u p S Y := by
   obtain ⟨α, hα, lam, hlam⟩ := hborch
-  refine ⟨hY, fun Z hZ hdom ↦ eq_of_sum_mul_le hα hdom ?_⟩
-  simp_rw [expectedUtility, mul_sum, mul_left_comm (α _)]
-  rw [sum_comm, sum_comm (s := univ (α := ι))]
-  simp_rw [← mul_sum]
-  exact sum_le_sum fun ω _ ↦ mul_le_mul_of_nonneg_left
-    (sum_mul_le_of_borch hu hα (hlam · ω) ((hZ ω).trans (hY ω).symm)) (hp ω)
+  let _ : MeasurableSpace Ω := ⊤
+  have hfin (f : Ω → ℝ) : Integrable f (Measure.ofWeights univ p) :=
+    integrable_finsetSum_measure.2 fun ω _ ↦
+      (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
+  refine ⟨hY, fun Z hZ ↦ ?_⟩
+  simp_rw [expectedUtility_eq_integral univ fun ω _ ↦ hp ω]
+  exact integral_eq_of_borch hu hα (fun i ↦ .of_forall (hlam i))
+    (.of_forall fun ω ↦ (hZ ω).trans (hY ω).symm) (fun _ ↦ hfin _) (fun _ ↦ hfin _)
 
 /-- If agent `i` values state `ω` against state `ω₀` more than agent `j` does, the two can
 trade: `i` receives a small amount `t` in `ω` and gives `r t` in `ω₀`, at a rate `r` strictly
@@ -265,7 +268,7 @@ private theorem not_isParetoOptimal_of_lt (hu : IsUtilityProfile u) (hp : ∀ ω
       (s k * (p ω * deriv (u k) (Y k ω) - r * (p ω₀ * deriv (u k) (Y k ω₀)))) 0 := by
     have hd (σ : Ω) : HasDerivAt (fun t ↦ p σ * u k (Y k σ + t * (s k * a σ)))
         (p σ * (deriv (u k) (Y k σ) * (1 * (s k * a σ)))) 0 :=
-      (HasDerivAt.comp_of_eq 0 (hu.differentiable k (Y k σ)).hasDerivAt
+      (HasDerivAt.comp_of_eq 0 ((hu k).1 (Y k σ)).hasDerivAt
         (((hasDerivAt_id' 0).mul_const _).const_add _) (by simp)).const_mul _
     refine (HasDerivAt.fun_sum fun σ (_ : σ ∈ univ) ↦ hd σ).congr_deriv ?_
     have he (σ : Ω) : p σ * (deriv (u k) (Y k σ) * (1 * (s k * a σ)))
@@ -339,10 +342,9 @@ theorem isParetoOptimal_entropicSplit [Nonempty ι] {γ : ι → ℝ} (hγ : ∀
     (hp : ∀ ω, 0 ≤ p ω) (L : Ω → ℝ) :
     IsParetoOptimal (fun i ↦ caraUtility (γ i)) p (-L)
       (fun i ω ↦ -(sharedRiskAversion γ / γ i * L ω)) := by
-  refine isParetoOptimal_of_borch ⟨fun i x ↦ (hasDerivAt_caraUtility (γ i) x).differentiableAt,
-    fun i ↦ strictMono_caraUtility (hγ i), fun i ↦ strictConcaveOn_caraUtility (hγ i)⟩ hp
-    (fun ω ↦ ?_) ⟨fun i ↦ (γ i)⁻¹, fun i ↦ inv_pos.2 (hγ i),
-      fun ω ↦ exp (sharedRiskAversion γ * L ω), fun i ω ↦ ?_⟩
+  refine isParetoOptimal_of_borch (isUtilityProfile_caraUtility hγ) hp (fun ω ↦ ?_)
+    ⟨fun i ↦ (γ i)⁻¹, fun i ↦ inv_pos.2 (hγ i), fun ω ↦ exp (sharedRiskAversion γ * L ω),
+      fun i ω ↦ ?_⟩
   · rw [sum_neg_distrib, ← sum_mul, sum_sharedRiskAversion_div hγ, one_mul, Pi.neg_apply]
   · have hi := (hγ i).ne'
     rw [(hasDerivAt_caraUtility _ _).deriv, inv_mul_cancel_left₀ hi]

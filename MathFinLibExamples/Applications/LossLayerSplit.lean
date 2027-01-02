@@ -44,16 +44,13 @@ rest is not Pareto optimal. -/
 theorem not_isParetoOptimal_layers {γ : Fin 2 → ℝ} (hγ : ∀ i, 0 < γ i) (hp : ∀ ω, 0 < p ω) :
     ¬ IsParetoOptimal (fun i ↦ caraUtility (γ i)) p ![-1, -2] ![![-1, -1], ![0, -1]] := by
   intro h
-  obtain ⟨α, hα, lam, hlam⟩ := borch_of_isParetoOptimal
-    ⟨fun i x ↦ (hasDerivAt_caraUtility (γ i) x).differentiableAt,
-      fun i ↦ strictMono_caraUtility (hγ i), fun i ↦ strictConcaveOn_caraUtility (hγ i)⟩ hp h
+  obtain ⟨α, hα, lam, hlam⟩ := borch_of_isParetoOptimal (isUtilityProfile_caraUtility hγ) hp h
   have h₁ : lam 0 = lam 1 := (hlam 0 0).symm.trans (hlam 0 1)
   have h₂ := (hlam 1 0).trans (h₁.trans (hlam 1 1).symm)
   simp only [(hasDerivAt_caraUtility _ _).deriv] at h₂
   have h₃ := Real.exp_injective
     (mul_left_cancel₀ (hγ 1).ne' (mul_left_cancel₀ (hα 1).ne' h₂))
-  simp at h₃
-  exact (hγ 1).ne h₃
+  exact (hγ 1).ne (by simpa using h₃)
 
 /-- Insurers with risk aversions `1` and `3` who pay `3/4` and `1/4` of the loss share it
 Pareto optimally. -/
