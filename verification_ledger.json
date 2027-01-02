@@ -22859,11 +22859,32 @@
       "verifier": "f00b4fdca73e87d59f41d2d80a847c3a2dfea3b72ba02bc34d37d368bf641c7c"
     },
     "mf-heston-variance-premium": {
+      "audit": {
+        "anonymous": 0,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "declarations_checked": 1
+      },
       "benchmark_file": "girsanov_finance.json",
-      "date": "2026-12-27",
-      "elapsed_s": 6.0,
-      "input_hash": "22b5d05671e766d15c593e9010fc8acc620368a3b259475a3f7a0c424d775166",
-      "verified_at_commit": "f99e983"
+      "build_hash": "00562a972ab642279eef022f8d206a388c5fc8ed164e9181ddabc7111fd39281",
+      "checker_hash": "b5756fbdae2386c9f2fe7679138ca6f9b39a4b7bd7ba967aaa0998a9c99f07c7",
+      "compiled_hash": "152ab555666e5cef26bd93f0286080ae6e20111eb8a99c140e77f690b2c8c3b8",
+      "date": "2027-01-02",
+      "dependencies": "ebe611ac465354c1c748bad57d2e4fe2492ee8ca128a5b0a92c6066d02959b14",
+      "elapsed_s": 9.487149850999998,
+      "id": "mf-heston-variance-premium",
+      "input_hash": "74ee441a78ca358e7e4971419b2638f310bd33f1a5d1f7deb7ae50084ddcfde7",
+      "pins": "03ced3563cbf10448da78852411b6bd1fe4b3b14c7bfaef20db5886cbf2916c0",
+      "receipt_hash": "0403645f4ba6a7a1b26a909d2e3bdbdb7489ba8ce8c7bbc8f8c85c7ca3956b09",
+      "schema": 2,
+      "snippet": "3ba262643b0febb502a538f27159fe33284e6c4d1ade6dc771a5e1caa322e5c0",
+      "status": "passed",
+      "toolchain": "4.36.0",
+      "verified_at_commit": "62e31c6f23ba482da69d2381c513f06e212cc3ac",
+      "verifier": "f00b4fdca73e87d59f41d2d80a847c3a2dfea3b72ba02bc34d37d368bf641c7c"
     },
     "mf-heston-zero-maturity-pointmass-collapse": {
       "audit": {
