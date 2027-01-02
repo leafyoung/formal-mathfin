@@ -16442,7 +16442,7 @@
   "On a finite space with positive state weights let finitely many agents with\n  differentiable, strictly increasing, strictly concave utilities $u_i$ on $\\mathbb{R}$ share an\n  endowment $S = \\sum_i Y_i$. If the split is Pareto optimal there are weights $\\alpha_i > 0$\n  with $\\alpha_i\\,u_i'(Y_i(\\omega))$ the same for every $i$ in each state $\\omega$\n  (`borch_of_isParetoOptimal`). Conversely such weights make the split Pareto optimal\n  (`isParetoOptimal_of_borch`). Each $Y_i$ is then a nondecreasing function of $S$\n  (`shares_mono_of_isParetoOptimal`).",
   "name": "MathFinLib.RiskSharing.borch_of_isParetoOptimal",
   "module": "MathFinLib.Risk.RiskSharing",
-  "line": 296,
+  "line": 288,
   "leanOk": true,
   "latexEnv": "theorem",
   "label": "thm:pareto-risk-sharing",

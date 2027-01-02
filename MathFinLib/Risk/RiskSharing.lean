@@ -171,19 +171,6 @@ private theorem deriv_pos (hu : IsUtilityProfile u) (i : ι) (x : ℝ) : 0 < der
 
 variable [Fintype ι]
 
-/-- Under the marginal-utility condition the weighted total utility of a state is largest at `y`
-among the splits of the same total. -/
-private theorem sum_mul_le_of_borch (hd : ∀ i, Differentiable ℝ (u i))
-    (hc : ∀ i, ConcaveOn ℝ Set.univ (u i)) {α : ι → ℝ} (hα : ∀ i, 0 < α i)
-    {y z : ι → ℝ} {l : ℝ} (hl : ∀ i, α i * deriv (u i) (y i) = l) (hs : ∑ i, z i = ∑ i, y i) :
-    ∑ i, α i * u i (z i) ≤ ∑ i, α i * u i (y i) := by
-  have h (i : ι) : α i * u i (z i) ≤ α i * u i (y i) + l * (z i - y i) := by
-    rw [← hl i, mul_assoc, ← mul_add]
-    exact mul_le_mul_of_nonneg_left ((hc i).le_add_deriv_mul_sub (Set.mem_univ _)
-      (Set.mem_univ _) (hd i _)) (hα i).le
-  refine (sum_le_sum fun i _ ↦ h i).trans_eq ?_
-  rw [sum_add_distrib, ← mul_sum, sum_sub_distrib, hs, sub_self, mul_zero, add_zero]
-
 /-- **Borch's condition is sufficient on any measure space.** For differentiable concave
 utilities, which may be affine, let `αᵢ > 0` and let
 `αᵢ uᵢ'(Yᵢ)` be the same almost everywhere for every agent. If `Z` splits the same total as `Y`,
@@ -207,8 +194,13 @@ theorem integral_eq_of_borch [MeasurableSpace Ω] {P : Measure Ω}
     ← integral_finsetSum _ fun i _ ↦ (hY i).const_mul (α i)]
   refine integral_mono_ae (integrable_finsetSum _ fun i _ ↦ (hZ i).const_mul (α i))
     (integrable_finsetSum _ fun i _ ↦ (hY i).const_mul (α i)) ?_
-  filter_upwards [ae_all_iff.2 hlam, hsum] with ω hl hs using
-    sum_mul_le_of_borch hd hc hα hl hs
+  filter_upwards [ae_all_iff.2 hlam, hsum] with ω hl hs
+  have h (i : ι) : α i * u i (Z i ω) ≤ α i * u i (Y i ω) + lam ω * (Z i ω - Y i ω) := by
+    rw [← hl i, mul_assoc, ← mul_add]
+    exact mul_le_mul_of_nonneg_left ((hc i).le_add_deriv_mul_sub (Set.mem_univ _)
+      (Set.mem_univ _) (hd i _)) (hα i).le
+  refine (sum_le_sum fun i _ ↦ h i).trans_eq ?_
+  rw [sum_add_distrib, ← mul_sum, sum_sub_distrib, hs, sub_self, mul_zero, add_zero]
 
 variable [Fintype Ω] {p S : Ω → ℝ} {Y : ι → Ω → ℝ}
 
