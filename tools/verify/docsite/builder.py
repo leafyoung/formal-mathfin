@@ -34,9 +34,9 @@ def build_builder(out: str | Path, page: Callable[..., str], urls: Mapping[str, 
     links = {n: urls[n] for n in cited_names() if n in urls}
     data = json.dumps(links, ensure_ascii=False).replace("</", "<\\/")
     body = f"""<link rel="stylesheet" href="assets/builder.css">
-<h1>Build</h1>
-<p class="lede ink2">A contract made of blocks: what it pays, how to hedge it, the library theorems
-that apply, and a Lean file to check them.</p>
+<h1>Contract builder</h1>
+<p class="lede ink2">Choose an example or assemble a payoff from blocks. Inspect the hedge and export
+the Lean file. The browser does not run Lean. <a href="start.html#verify">How to check a file</a></p>
 <div id="mfb"><noscript><p>This page needs JavaScript.</p></noscript></div>
 <script type="application/json" id="mfb-decls">{data}</script>
 <script src="assets/builder-core.js" defer></script>

@@ -600,15 +600,21 @@ theorem marshallOlkin_firstToDefault_survival (hrate : ∀ i, 0 < rate i)
     (ht : 0 ≤ t) :
     P.real {ω | t < min (min (T 0 ω) (T 2 ω)) (min (T 1 ω) (T 2 ω))}
       = Real.exp (-((rate 0 + rate 1 + rate 2) * t)) := by
+  have h := minimum_survival_of_aemeasurable hrate (fun i ↦ (hT i).map_eq) hind
+    (fun i ↦ (hT i).aemeasurable) (by decide : 0 < 3) ht
+  rw [setOf_lt_inf'_eq_iInter_preimage (τ := T) (by decide : 0 < 3) t] at h
   have hset : {ω | t < min (min (T 0 ω) (T 2 ω)) (min (T 1 ω) (T 2 ω))}
-      = {ω | t < min (T 0 ω) (T 2 ω) ∧ t < min (T 1 ω) (T 2 ω)} := by
+      = ⋂ i : Fin 3, (T i) ⁻¹' Set.Ioi t := by
     ext ω
-    change t < min (min (T 0 ω) (T 2 ω)) (min (T 1 ω) (T 2 ω))
-      ↔ t < min (T 0 ω) (T 2 ω) ∧ t < min (T 1 ω) (T 2 ω)
-    exact lt_min_iff
-  rw [hset, marshallOlkin_survival hrate hT hind ht ht, max_self]
-  congr 1
-  ring
+    simp only [Set.mem_setOf_eq, Set.mem_iInter, Set.mem_preimage, Set.mem_Ioi, lt_min_iff]
+    refine ⟨fun he i ↦ ?_, fun he ↦ ⟨⟨he 0, he 2⟩, he 1, he 2⟩⟩
+    fin_cases i
+    · exact he.1.1
+    · exact he.2.1
+    · exact he.1.2
+  rw [hset]
+  simpa only [Measure.real, Fin.sum_univ_three, ENNReal.toReal_ofReal (Real.exp_nonneg _)] using
+    congrArg ENNReal.toReal h
 
 omit [IsProbabilityMeasure P] in
 /-- The first-to-default credit spread under a common shock, `−log P(min(X₁, X₂) > t) / t`, is the

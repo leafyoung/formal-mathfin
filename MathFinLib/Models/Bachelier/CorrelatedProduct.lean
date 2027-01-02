@@ -19,9 +19,9 @@ Two prices follow driftless Bachelier dynamics on one filtration: `X = U + σ B`
 covariation of the two prices is `ρ σ τ` per unit of time, and `X_t Y_t - ρ σ τ t` is what
 remains of the product once it is taken out.
 
-With constant starting prices it is a martingale, so `E[X_T Y_T] = U V + ρ σ τ T`. With
-starting prices that are only known at time zero, with no integrability assumed, it is a local
-martingale. Without the term `ρ σ τ t` the product has no local martingale version when
+With constant starting prices it is a martingale, so `E[X_T Y_T] = U V + ρ σ τ T`. With starting
+prices that are only known at time zero, with no integrability assumed, `X_t Y_t - ρ σ τ t - U V` is
+a local martingale. Without the term `ρ σ τ t` the product has no local martingale version when
 `ρ σ τ ≠ 0`.
 
 The law is the one under which `B` and `Z` are Brownian motions, so both prices are driftless

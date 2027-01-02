@@ -38,10 +38,10 @@ the physical measure and the risk-neutral measure alike.
   log-price (drift pinned to `r − σ²/2`). This file strengthens it twice:
   convergence of the estimator itself in `L²` (concentration, not just
   unbiasedness in the limit), and for every drift.
-* `Models/ModelFree/VarianceSwap.lean` proves the Demeterfi–Derman–Kamal
-  log-payoff replication `(2/T)·E[log(F/S_T)] = σ²` — the static-hedge leg.
-  Together: the floating leg the swap *measures* (here) and the option
-  portfolio that *replicates* its strike (there) identify the same `σ²`.
+* `Models/ModelFree/VarianceSwap.lean` computes the expected log payoff
+  `(2/T)·E[log(F/S_T)] = σ²` under Black–Scholes.
+  Together: the floating leg the swap *measures* (here) and the log payoff that
+  prices its strike (there) identify the same `σ²`.
 
 ## Main results
 
@@ -76,8 +76,8 @@ realized variance of log-returns along the uniform partition of `[0, T]`
 converges in mean-square to `σ²·T`. The drift is absent from the limit:
 the fair variance strike is a quadratic-variation functional, immune to
 the (physical vs. risk-neutral) drift. -/
-theorem tendsto_realizedVariance_gbm_L2 (hB : IsPreBrownianReal B μ)
-    (hBmeas : ∀ t, Measurable (B t)) (T : ℝ≥0)
+theorem tendsto_realizedVariance_gbm_L2 (hB : IsMeasurablePathPreBrownian B μ)
+    (T : ℝ≥0)
     {S : ℝ≥0 → Ω → ℝ} {S₀ μd σ : ℝ} (hS₀ : 0 < S₀)
     (hS : ∀ t ω, S t ω = S₀ * Real.exp ((μd - σ ^ 2 / 2) * (t : ℝ) + σ * B t ω)) :
     Tendsto (fun n : ℕ ↦ ∫ ω, (∑ k ∈ Finset.range n,
@@ -92,7 +92,7 @@ theorem tendsto_realizedVariance_gbm_L2 (hB : IsPreBrownianReal B μ)
     intro t ω
     rw [hS t ω, Real.log_mul hS₀.ne' (Real.exp_pos _).ne', Real.log_exp]
     ring
-  exact ItoProcessQV.tendsto_qv_ito_process hB hBmeas T
+  exact ItoProcessQV.tendsto_qv_ito_process hB T
     (X := fun t ω ↦ Real.log (S t ω))
     (Ca := |μd - σ ^ 2 / 2|) (abs_nonneg _) hlog
     (fun t ↦ measurable_const)

@@ -11,8 +11,8 @@ public import Mathlib.Analysis.Complex.LocallyUniformLimit
 /-!
 # A normal family of positive mixture transforms
 
-Uniform positive mass bounds give a locally uniform analytic subsequential limit on
-the lower half-plane. The limit has nonpositive imaginary part there.
+Uniform positive mass bounds give an analytic limit on the lower half-plane, pointwise along a
+filter finer than `atTop`. The limit has nonpositive imaginary part there.
 
 ## Main results
 

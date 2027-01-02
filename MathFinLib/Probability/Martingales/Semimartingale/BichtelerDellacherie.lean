@@ -28,7 +28,8 @@ bounded in probability (`IsBoundedInProbability`). The integrators of the librar
 control measure on each `[0, T]`, are therefore exactly the semimartingales. What is easy to prove
 for integrators then holds for semimartingales.
 
-* **Change of measure.** A semimartingale for `P` is one for every finite `Q ≪ P`.
+* **Change of measure.** A semimartingale for `P` is one for every finite `Q ≪ P` for which the
+  filtration is also complete.
 * **Smaller filtrations.** A semimartingale is one for each smaller filtration to which it is
   adapted, if that filtration is right-continuous and complete (Stricker's theorem).
 * **Localisation.** An adapted càdlàg process which is locally a semimartingale is one.

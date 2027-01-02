@@ -17,12 +17,14 @@ available together with a residual `ρ` indexed by `R` (cash and stock left over
 in a finitely generated cone, and it is feasible when `ρ = 0`. The objective `∑ j, u j (z j)` is
 separable and concave, with `u j` real on a domain `D j` closed upwards, and `zs` is optimal.
 
-Then there are a strictly positive price `π` of consumption and a price `τ` of the residuals that
-are nonpositive on the whole cone, not only on its feasible part, and such that `zs` is optimal
-among all `z` costing at most `π · zs`. This is proved under either of two constraint
-qualifications: some feasible change takes every coordinate into the interior of its domain, or `zs`
-sits at the bottom of every domain. With neither the conclusion can fail
-(`Choice/Utility/ShadowPriceCounterexample.lean`).
+Assume also that each `u j` is nondecreasing, that the cone attains every residual, and that one
+unit of any coordinate `j` can be traded, leaving no residual, for a nonzero nonnegative bundle of
+coordinates whose `u` is strictly increasing. Then there are a strictly positive price `π` of
+consumption and a price `τ` of the residuals that are nonpositive on the whole cone, not only on its
+feasible part, and such that `zs` is optimal among all `z` costing at most `π · zs`. This is proved
+under either of two constraint qualifications: some feasible change takes every coordinate into the
+interior of its domain, or `zs` sits at the bottom of every domain. With neither the conclusion can
+fail (`Choice/Utility/ShadowPriceCounterexample.lean`).
 
 ## Main results
 

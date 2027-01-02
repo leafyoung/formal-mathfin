@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -59,8 +59,8 @@ noncomputable def bsLogPrice (S₀ r σ : ℝ) (B : ℝ≥0 → Ω → ℝ) (t :
 `[0, T]` into `n + 1` steps is `σ²T + (r − σ²/2)²T²/(n + 1)`. -/
 theorem expected_bsLogPrice_equipartition_sum (hB : IsPreBrownianReal B P) (S₀ r σ : ℝ) (T : ℝ≥0)
     (n : ℕ) :
-    ∫ ω, ∑ k ∈ Finset.range (n + 1), (bsLogPrice S₀ r σ B ((k + 1) * T / (n + 1)) ω
-        - bsLogPrice S₀ r σ B (k * T / (n + 1)) ω) ^ 2 ∂P
+    ∫ ω, ∑ k ∈ Finset.range (n + 1), (bsLogPrice S₀ r σ B (unifPart T (n + 1) (k + 1)) ω
+        - bsLogPrice S₀ r σ B (unifPart T (n + 1) k) ω) ^ 2 ∂P
       = σ ^ 2 * T + (r - σ ^ 2 / 2) ^ 2 * T ^ 2 / (n + 1) := by
   have hX (s t : ℝ≥0) (hst : s ≤ t) :
       HasLaw (fun ω ↦ bsLogPrice S₀ r σ B t ω - bsLogPrice S₀ r σ B s ω)
@@ -92,7 +92,9 @@ theorem tendsto_expected_bsLogPrice_equipartition_sum (hB : IsPreBrownianReal B 
         (bsLogPrice S₀ r σ B ((k + 1) * T / (n + 1)) ω
           - bsLogPrice S₀ r σ B (k * T / (n + 1)) ω) ^ 2 ∂P)
       atTop (𝓝 (σ ^ 2 * T)) := by
-  simp only [expected_bsLogPrice_equipartition_sum hB S₀ r σ T]
+  have hsum (n : ℕ) := expected_bsLogPrice_equipartition_sum hB S₀ r σ T n
+  simp only [unifPart_eq_mul_div, Nat.cast_add_one] at hsum
+  simp only [hsum]
   have h0 : Tendsto (fun n : ℕ ↦ (r - σ ^ 2 / 2) ^ 2 * (T : ℝ) ^ 2 / ((n : ℝ) + 1))
       atTop (𝓝 0) := by
     simpa only [mul_one_div, mul_zero] using

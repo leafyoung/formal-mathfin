@@ -55,7 +55,8 @@ computed on its copula (MFE Definition 7.33). Under a copula it equals `12 E[U�
 * `spearmanRho_fgmCopula`: `ρ_S = θ/3`.
 * `tendsto_claytonCopulaFun_diag_div`: Clayton lower tail dependence `λ_l = 2^{−1/θ}`.
 * `tendsto_claytonCopulaFun_zero`, `tendsto_claytonCopulaFun_atTop`: the limits `Π` and `M`.
-* `claytonCopulaFun_zero_coord`: for `θ > 0` and `0 < v < 1`, `C_θ(0, v) > 0`.
+* `claytonCopulaFun_zero_coord`: for `θ > 0` and `0 < v < 1` the closed form is positive at
+  `(0, v)`, because Lean's `0^{−θ}` is `0`; the copula itself vanishes there.
 
 ## References
 

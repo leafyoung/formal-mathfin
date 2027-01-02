@@ -44,7 +44,8 @@ read as prices (`price_fixedFlows_hullWhite`, `price_fixedFlows_gsr`). The Vasic
   on the zero curve of the integrated rate.
 * `MathFinLib.Rates.price_fixedFlows_hullWhite`, `MathFinLib.Rates.price_fixedFlows_gsr`: the
   coupon bond
-  of the Hull–White and two-piece GSR models as a market price.
+  of the Hull–White and two-piece GSR models as a market price (for GSR, with no payment before the
+  breakpoint).
 
 ## References
 
@@ -127,25 +128,26 @@ end MathFinLib.Market
 namespace MathFinLib.Rates
 
 variable {ι Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
-  [IsProbabilityMeasure μ] (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+  [IsProbabilityMeasure μ] (hB : IsMeasurablePathPreBrownian B μ)
 
 /-- The Wiener integral of a kernel on `(0, T]` is almost surely `𝓕_T`-measurable, for the natural
 filtration of `B`. -/
 lemma aestronglyMeasurable_wienerIntegralLp {T : ℝ≥0}
     (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (T : ℝ)))) :
-    AEStronglyMeasurable[natFiltration hBm T] (WienerIntegralL2.wienerIntegralLp B hB T f) μ :=
-  mem_lpMeas_iff_aestronglyMeasurable.1 (wienerIntegralLp_mem_lpMeas hB hBm (t := T) f)
+    AEStronglyMeasurable[natFiltration hB.measurable T]
+      (WienerIntegralL2.wienerIntegralLp B hB.toIsPreBrownianReal T f) μ :=
+  mem_lpMeas_iff_aestronglyMeasurable.1 (wienerIntegralLp_mem_lpMeas hB (t := T) f)
 
 /-- The Wiener integral of a kernel is integrable: it is an element of `L²(μ)` on a probability
 space. -/
-lemma integrable_wienerIntegralLp {T : ℝ≥0}
+lemma integrable_wienerIntegralLp (hB : IsPreBrownianReal B μ) {T : ℝ≥0}
     (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) (T : ℝ)))) :
     Integrable (WienerIntegralL2.wienerIntegralLp B hB T f) μ :=
   (Lp.memLp _).integrable one_le_two
 
 omit [IsProbabilityMeasure μ] in
 /-- The Wiener integral of the zero kernel on `(0, 0]` vanishes almost surely. -/
-lemma wienerIntegralLp_zero_ae
+lemma wienerIntegralLp_zero_ae (hB : IsPreBrownianReal B μ)
     (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) ((0 : ℝ≥0) : ℝ)))) :
     ∀ᵐ ω ∂μ, WienerIntegralL2.wienerIntegralLp B hB 0 f ω = 0 := by
   have hf : f = 0 :=
@@ -162,21 +164,23 @@ Hull–White short rate with continuous forcing `θ`, the schedule paying `cᵢ`
 `∑ A(tᵢ) e^{−B(tᵢ) r₀} cᵢ` (`Contracts.value_fixedFlows_hullWhite`, read as a price). -/
 theorem price_fixedFlows_hullWhite {θ : ℝ → ℝ} (hθ : Continuous θ) (κ σ r₀ : ℝ) (hκ : 0 < κ)
     (τ : ι → ℝ≥0) (t : ℕ → ℝ≥0) (c : ℕ → ℝ) (n : ℕ) :
-    (Market.ofShortRate μ (natFiltration hBm) (HullWhite.integratedRate hB θ κ σ r₀ hκ) τ).price μ
-        (fixedFlows t c n)
+    (Market.ofShortRate μ (natFiltration hB.measurable)
+        (HullWhite.integratedRate hB.toIsPreBrownianReal θ κ σ r₀ hκ) τ).price μ (fixedFlows t c n)
       = ∑ i ∈ Finset.range n,
           HullWhite.bondA θ σ κ (t i) * Real.exp (-(vasicekBondB κ (t i) * r₀)) * c i :=
-  Market.price_fixedFlows_ofShortRate μ (natFiltration hBm) _ τ
-    (fun s ↦ ((aestronglyMeasurable_wienerIntegralLp hB hBm
+  Market.price_fixedFlows_ofShortRate μ (natFiltration hB.measurable) _ τ
+    (fun s ↦ ((aestronglyMeasurable_wienerIntegralLp hB
       (vasicekIntegratedKernelLp hκ s)).const_mul σ).const_add _)
     (fun s ↦ (integrable_const _).add
-      ((integrable_wienerIntegralLp hB (vasicekIntegratedKernelLp hκ s)).const_mul σ))
+      ((integrable_wienerIntegralLp hB.toIsPreBrownianReal
+      (vasicekIntegratedKernelLp hκ s)).const_mul σ))
     (by
-      filter_upwards [wienerIntegralLp_zero_ae hB (vasicekIntegratedKernelLp hκ 0)] with ω hω
+      filter_upwards [wienerIntegralLp_zero_ae hB.toIsPreBrownianReal
+        (vasicekIntegratedKernelLp hκ 0)] with ω hω
       simp [HullWhite.integratedMean]
       exact Or.inr hω)
     t c n (P := fun s ↦ HullWhite.bondA θ σ κ s * Real.exp (-(vasicekBondB κ s * r₀)))
-    (fun i _ ↦ HullWhite.bondPrice_affine hB θ κ σ r₀ hθ hκ (t i))
+    (fun i _ ↦ HullWhite.bondPrice_affine hB.toIsPreBrownianReal θ κ σ r₀ hθ hκ (t i))
     fun _ _ ↦ (mul_pos (Real.exp_pos _) (Real.exp_pos _)).ne'
 
 /-- **A coupon bond in the two-piece GSR model is a market price**: in the market of the GSR short
@@ -184,22 +188,23 @@ rate with volatility `σ₁` before `T*` and `σ₂` after, the schedule paying 
 worth `∑ exp(−M(tᵢ) + V(tᵢ)/2) cᵢ` (`Contracts.value_fixedFlows_gsr`, read as a price). -/
 theorem price_fixedFlows_gsr (r₀ θ σ1 σ2 : ℝ) {κ : ℝ} (hκ : 0 < κ) (Tstar : ℝ≥0)
     (τ : ι → ℝ≥0) (t : ℕ → ℝ≥0) (c : ℕ → ℝ) (n : ℕ) (ht : ∀ i < n, Tstar ≤ t i) :
-    (Market.ofShortRate μ (natFiltration hBm) (gsrIntegratedRate hB r₀ θ σ1 σ2 hκ Tstar) τ).price μ
-        (fixedFlows t c n)
+    (Market.ofShortRate μ (natFiltration hB.measurable)
+        (gsrIntegratedRate hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar) τ).price μ (fixedFlows t c n)
       = ∑ i ∈ Finset.range n, Real.exp (-(vasicekIntegratedMean r₀ θ κ (t i))
           + gsrBondV κ σ1 σ2 (Tstar : ℝ) (t i) / 2) * c i :=
-  Market.price_fixedFlows_ofShortRate μ (natFiltration hBm) _ τ
-    (fun s ↦ (aestronglyMeasurable_wienerIntegralLp hB hBm
+  Market.price_fixedFlows_ofShortRate μ (natFiltration hB.measurable) _ τ
+    (fun s ↦ (aestronglyMeasurable_wienerIntegralLp hB
       (gsrKernelLp hκ σ1 σ2 (Tstar : ℝ) s)).const_add _)
     (fun s ↦ (integrable_const _).add
-      (integrable_wienerIntegralLp hB (gsrKernelLp hκ σ1 σ2 (Tstar : ℝ) s)))
+      (integrable_wienerIntegralLp hB.toIsPreBrownianReal (gsrKernelLp hκ σ1 σ2 (Tstar : ℝ) s)))
     (by
-      filter_upwards [wienerIntegralLp_zero_ae hB (gsrKernelLp hκ σ1 σ2 (Tstar : ℝ) 0)] with ω hω
+      filter_upwards [wienerIntegralLp_zero_ae hB.toIsPreBrownianReal
+        (gsrKernelLp hκ σ1 σ2 (Tstar : ℝ) 0)] with ω hω
       simp [gsrIntegratedRate, vasicekIntegratedMean, vasicekBondB]
       exact hω)
     t c n (P := fun s ↦ Real.exp (-(vasicekIntegratedMean r₀ θ κ s)
       + gsrBondV κ σ1 σ2 (Tstar : ℝ) s / 2))
-    (fun i hi ↦ gsrBondPrice_eq hB r₀ θ σ1 σ2 hκ Tstar (t i) (ht i hi))
+    (fun i hi ↦ gsrBondPrice_eq hB.toIsPreBrownianReal r₀ θ σ1 σ2 hκ Tstar (t i) (ht i hi))
     fun _ _ ↦ (Real.exp_pos _).ne'
 
 end MathFinLib.Rates

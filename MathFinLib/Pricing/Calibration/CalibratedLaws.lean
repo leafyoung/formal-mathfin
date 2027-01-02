@@ -63,8 +63,8 @@ with the covariance `Σ` of `T(Y)` and `ψ(y) = Σ⁻¹ (T(y) - m)`.
 * `CalibrationProblem.exists_isTiltedReference`,
   `CalibrationProblem.IsTiltedReference.toReal_klDiv`,
   `CalibrationProblem.IsTiltedReference.isPotential`: tilting.
-* `CalibrationProblem.IsPotential.prior_ac`: a law with potentials charges every event that
-  `μ ⊗ θ ⊗ ν` charges.
+* `CalibrationProblem.IsPotential.prior_ac`: if `μ ⊗ θ ⊗ ν ≪ R`, a law with potentials charges every
+  event that `μ ⊗ θ ⊗ ν` charges.
 * `CalibrationProblem.integral_T_eq_of_mem_laws`: `T(Y)` and `S(X, V)` must have the same mean.
 * `CalibrationProblem.IsCalibratingWeight.weightedLaw_mem_laws`,
   `CalibrationProblem.IsCalibratingWeight.smul_prior_le_weightedLaw`,

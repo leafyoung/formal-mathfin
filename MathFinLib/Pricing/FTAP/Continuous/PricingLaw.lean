@@ -12,12 +12,11 @@ public import MathFinLib.Probability.Martingales.BoundedChange
 /-!
 # Testing the pricing law without bounds on asset prices
 
-A market pricing measure makes deflated prices true martingales. A local
-pricing law requires only local martingales. If at least one pricing
-measure exists, agreement on terminal events among pricing measures is
-equivalent to agreement among local pricing laws. Indeed it suffices to
-test equivalent changes with bounded density. Under those changes a true martingale
-that remains a local martingale remains a true martingale.
+A market pricing measure makes deflated prices true martingales. A local pricing law requires only
+local martingales. If the deflated prices have continuous paths and at least one pricing measure
+exists, agreement on terminal events among pricing measures is equivalent to agreement among local
+pricing laws. Indeed it suffices to test equivalent changes with bounded density. Under those
+changes a true martingale that remains a local martingale remains a true martingale.
 
 Only the claims to be replicated need to be bounded. No deterministic or
 integrable envelope on the family of asset prices is required.

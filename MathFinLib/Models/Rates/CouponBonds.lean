@@ -13,7 +13,7 @@ public import MathFinLib.Models.Rates.ZCB
 Extensions of the deterministic-short-rate framework in `ZCB.lean`:
 
 * **Annuity closed form**: `A_n(c, r, Δt) = c · e^{-rΔt} · (1 − x^n) / (1 − x)`,
-  with `x = e^{-rΔt}`. Standard geometric-series identity.
+  with `x = e^{-rΔt} ≠ 1`. Standard geometric-series identity.
 * **Forward / spot rate consistency under a flat curve**:
   `f(t, T) = -∂_T log B(t, T) = r` when `B(t, T) = e^{-r(T - t)}`. Under a flat
   curve the instantaneous forward rate equals the spot rate at every horizon.

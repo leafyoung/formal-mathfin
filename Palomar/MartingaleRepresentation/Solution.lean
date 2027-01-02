@@ -110,6 +110,6 @@ theorem existsUnique_itoIntegral_representation (hB : IsPreBrownianReal B μ)
     ∃! φ, ⇑H =ᵐ[μ] fun ω ↦ (∫ ω', H ω' ∂μ) + I φ ω := by
   have := hB.isGaussianProcess.isProbabilityMeasure
   obtain rfl := eq_itoIntegralCLM hB hBmeas hI
-  exact MathFinLib.exists_itoIntegral_representation hB hBmeas hBcont T H hH
+  exact MathFinLib.exists_itoIntegral_representation ⟨hB, hBmeas⟩ hBcont T H hH
 
 end BrownianRepresentation

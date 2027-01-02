@@ -22,7 +22,8 @@ Brownian family, with its first and second derivative `Y x` and `Z x` in the sta
   one Lipschitz constant. For the first derivative the first derivatives of the limit coefficients
   in the state have to be continuous, for the second derivative also the second ones.
 * **The second derivative of a mean.** The derivative of `x ↦ E g(X x T)` is
-  `E g'(X x T) ∘ Y x T` (`IsTangentFlow.hasFDerivAt_integral_comp`). For `g` with bounded
+  `E g'(X x T) ∘ Y x T` for a Lipschitz `g` almost surely differentiable at `X x T`
+  (`IsTangentFlow.hasFDerivAt_integral_comp`). For `g` with bounded
   derivatives of the orders one and two this mean is differentiated once more.
 
 The coefficients in the first part are not close to the limit coefficients, they are equal to them

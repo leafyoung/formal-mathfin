@@ -49,7 +49,8 @@ which the source proves, stays open.** The example has one asset and two dates.
 
 ## Main results
 
-* `prospectPart_id_eq_expectedUtility`: without distortion each side is an expected utility.
+* `prospectPart_id_eq_expectedUtility`: without distortion, on a finite state space, each side is an
+  expected utility.
 * `noArbitrage_of_hasUniformNoArbitrageStep`: the uniform condition in each period gives the no
   arbitrage of the fundamental theorem.
 * `exists_prospectPart_gain_eq_top_at_parameter_boundary`: a market and preferences with

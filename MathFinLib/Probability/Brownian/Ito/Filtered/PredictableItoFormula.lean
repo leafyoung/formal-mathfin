@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Yang Ye
 -/
 module
 
@@ -52,6 +52,8 @@ verification theorem use: dominated convergence, the martingale case, stopping, 
   square integrable martingales.
 * `exists_continuous_adapted_approx`: a bounded predictable process is, at almost all times, the
   limit of continuous adapted processes with the same bound.
+* `ae_tendsto_average_past_of_integrable`, `ae_tendsto_average_past`: averages over the past of an
+  integrable, or of a bounded measurable, function of time converge at almost every time.
 * `exists_subseq_tendstoUniformlyOn_localItoMod`: dominated convergence for the local integral.
 * `integrable_localItoMod`, `integral_localItoMod_eq_zero`: for an integrand in `L²(dt ⊗ P)` the
   local integral is integrable with mean zero. `integrable_sum_localItoMod` and
@@ -135,46 +137,63 @@ theorem ae_timeMeasure_of_ae_volume {p : ℝ → Prop} (h : ∀ᵐ x, p x) :
   rw [timeMeasure, measurableEmbedding_nnrealCoe.map_comap]
   exact ae_restrict_of_ae h
 
-/-- **Lebesgue's differentiation theorem for averages over the past.** For a bounded measurable
-function `g` of time, `(n + 1) ∫ g` over `(t - 1/(n + 1), t]` tends to `g t` for almost every
-`t`. -/
-theorem ae_tendsto_average_past {g : ℝ≥0 → ℝ} (hg : Measurable g) (hC : ∀ t, |g t| ≤ C) :
-    ∀ᵐ t ∂timeMeasure, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) *
+/-- **Lebesgue's differentiation theorem for averages over the past.** For a function `g` integrable
+on `(0, T]`, `(n + 1) ∫ g` over `(t - 1/(n + 1), t]` tends to `g t` for almost every `t ≤ T`. -/
+theorem ae_tendsto_average_past_of_integrable {T : ℝ≥0} {g : ℝ≥0 → ℝ}
+    (hg : Integrable g (timeMeasureT T)) :
+    ∀ᵐ t ∂timeMeasureT T, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) *
       (∫ r in Ioc 0 t, g r ∂timeMeasure - ∫ r in Ioc 0 (t - 1 / ((n : ℝ≥0) + 1)), g r ∂timeMeasure))
       atTop (𝓝 (g t)) := by
-  let G : ℝ → ℝ := fun x ↦ g x.toNNReal
-  have hG : LocallyIntegrable G := by
-    refine (locallyIntegrable_const C).mono (hg.comp measurable_real_toNNReal).aestronglyMeasurable
-      (ae_of_all _ fun x ↦ ?_)
-    exact (hC _).trans (le_abs_self C)
-  have hP (t : ℝ≥0) : ∫ r in Ioc 0 t, g r ∂timeMeasure = ∫ x in (0 : ℝ)..t, G x :=
-    ItoIntegralL2.timeMeasure_Ioc_eq_interval t
-  have h0 : ∀ᵐ t ∂timeMeasure, t ≠ 0 := by
-    rw [ae_iff]
-    simpa only [not_not, ofPred_eq_eq_singleton] using timeMeasure_singleton 0
-  filter_upwards [ae_timeMeasure_of_ae_volume
-    (LocallyIntegrable.ae_hasDerivAt_integral hG), h0] with t ht ht0
-  have h1 := (ht 0).tendsto_slope
+  let G : ℝ → ℝ := fun x ↦ (Ioc 0 T).indicator g x.toNNReal
+  have hG : Integrable G := by
+    refine (integrableOn_iff_integrable_of_support_subset
+      (s := range ((↑) : ℝ≥0 → ℝ)) fun x hx ↦ ?_).1 ?_
+    · by_contra h
+      refine hx (indicator_of_notMem (fun h' ↦ h ⟨x.toNNReal, ?_⟩) _)
+      exact Real.coe_toNNReal _ (Real.toNNReal_pos.1 h'.1).le
+    · rw [IntegrableOn, ← measurableEmbedding_nnrealCoe.map_comap,
+        measurableEmbedding_nnrealCoe.integrable_map_iff]
+      refine ((integrable_indicator_iff measurableSet_Ioc).2 hg).congr (ae_of_all _ fun t ↦ ?_)
+      simp only [G, Function.comp_apply, Real.toNNReal_coe]
+  have hP (t : ℝ≥0) (ht : t ≤ T) :
+      ∫ r in Ioc 0 t, g r ∂timeMeasure = ∫ x in (0 : ℝ)..t, G x := by
+    rw [← ItoIntegralL2.timeMeasure_Ioc_eq_interval t]
+    exact setIntegral_congr_fun measurableSet_Ioc fun s hs ↦
+      (indicator_of_mem (⟨hs.1, hs.2.trans ht⟩ : s ∈ Ioc 0 T) g).symm
+  filter_upwards [ae_restrict_of_ae (ae_timeMeasure_of_ae_volume
+      (LocallyIntegrable.ae_hasDerivAt_integral hG.locallyIntegrable)),
+    ae_restrict_mem measurableSet_Ioc] with t ht htT
   have h2 : Tendsto (fun n : ℕ ↦ (t : ℝ) - 1 / ((n : ℝ) + 1)) atTop (𝓝[≠] (t : ℝ)) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, Eventually.of_forall fun n ↦ ?_⟩
     · simpa using (tendsto_const_nhds (x := (t : ℝ))).sub tendsto_one_div_add_atTop_nhds_zero_nat
     · have : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
       exact ne_of_lt (by linarith)
-  have h3 := h1.comp h2
-  simp only [G, Real.toNNReal_coe] at h3
+  have h3 := (ht 0).tendsto_slope.comp h2
+  simp only [G, Real.toNNReal_coe, indicator_of_mem htT] at h3
   refine h3.congr' ?_
-  have h4 : ∀ᶠ n : ℕ in atTop, 1 / ((n : ℝ) + 1) < t :=
-    tendsto_one_div_add_atTop_nhds_zero_nat.eventually_lt_const (NNReal.coe_pos.2 (pos_of_ne_zero
-      ht0))
-  filter_upwards [h4] with n hn
+  filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually_lt_const
+    (NNReal.coe_pos.2 htT.1)] with n hn
   have h5 : ((t - 1 / ((n : ℝ≥0) + 1) : ℝ≥0) : ℝ) = t - 1 / ((n : ℝ) + 1) := by
     rw [NNReal.coe_sub (by rw [← NNReal.coe_le_coe]; push_cast; exact hn.le)]
     push_cast
     rfl
-  have h6 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  rw [hP, hP, h5, Function.comp_apply, slope_def_field]
+  rw [hP _ htT.2, hP _ (tsub_le_self.trans htT.2), h5, Function.comp_apply, slope_def_field]
   field_simp
   ring
+
+/-- Averages over the past converge at almost every time, for a bounded measurable function. -/
+theorem ae_tendsto_average_past {g : ℝ≥0 → ℝ} (hg : Measurable g) (hC : ∀ t, |g t| ≤ C) :
+    ∀ᵐ t ∂timeMeasure, Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) *
+      (∫ r in Ioc 0 t, g r ∂timeMeasure - ∫ r in Ioc 0 (t - 1 / ((n : ℝ≥0) + 1)), g r ∂timeMeasure))
+      atTop (𝓝 (g t)) := by
+  have h (T : ℕ) := (ae_restrict_iff' measurableSet_Ioc).1 (ae_tendsto_average_past_of_integrable
+    (.of_bound hg.aestronglyMeasurable C (ae_of_all _ hC) : Integrable g (timeMeasureT T)))
+  have h0 : ∀ᵐ t ∂timeMeasure, t ≠ 0 := by
+    rw [ae_iff]
+    simpa only [not_not, ofPred_eq_eq_singleton] using timeMeasure_singleton 0
+  filter_upwards [ae_all_iff.2 h, h0] with t ht ht0
+  obtain ⟨T, hT⟩ := exists_nat_ge t
+  exact ht T ⟨pos_of_ne_zero ht0, hT⟩
 
 /-- **Continuous adapted approximation** of a bounded predictable process `ξ`: the averages of
 `ξ` over the past `(t - 1/(n + 1), t]`, with the bound of `ξ`. On each path they converge to `ξ` at

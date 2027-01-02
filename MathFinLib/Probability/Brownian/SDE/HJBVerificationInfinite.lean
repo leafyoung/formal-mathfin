@@ -40,8 +40,9 @@ the path of this control only, so they give the value of a control that is not o
 (`ControlProblem.IsPerpetualControl.expectedReward_eq`).
 
 `IsTransversal` is a hypothesis that has to be checked in an application. The library does this for
-a function that is bounded and tends to `0` in time, and nowhere for an unbounded one, apart from
-the negative part of a nonnegative value.
+a function that is bounded and tends to `0` in time, under an integrable bound with a decaying mean
+(`isTransversal_of_dominated`), and from moment bounds for a discounted unbounded value
+(`HJBVerificationDiscounted`).
 
 ## Main definitions
 

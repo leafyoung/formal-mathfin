@@ -38,10 +38,10 @@ bounded martingale the convergence is in `L²` (`IsBracket.tendsto_sqSum`).
   that both are bounded.
 * `IsBracket.tendsto_sqSum`: for a bounded martingale the dyadic sums of squared increments converge
   to the bracket, uniformly on `[0, T]` in `L²`.
-* `martingale_mul_stopped_sub`: if `X Y − A` is a local martingale, then
-  `X^τ Y^τ' − A^(min τ τ')` is a martingale, when both stopped factors are bounded. After
-  `min τ τ'` one of the two factors is constant, so the bracket of two local martingales can be read
-  from versions that are localised at different times.
+* `martingale_mul_stopped_sub`: if `X Y − A` is a local martingale, then `X^τ Y^τ' − A^(min τ τ')`
+  is a martingale, when both stopped factors are bounded martingales. After `min τ τ'` one of the
+  two factors is constant, so the bracket of two local martingales can be read from versions that
+  are localised at different times.
 * `isLocalizingSequence_natCast`: the constant times `n` localise.
 
 ## References

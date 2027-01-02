@@ -56,12 +56,12 @@ example {Ωs : Type*} [MeasurableSpace Ωs] {μ : Measure Ωs} [IsProbabilityMea
 
 -- The normal sampler is constructed on the existing infinite product probability space.
 example {μ : Measure Ω} [IsProbabilityMeasure μ] {W : ℝ≥0 → Ω → ℝ}
-    (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+    (hW : IsMeasurablePathPreBrownian W μ)
     {S₀ m r σ K : ℝ} {T H : ℝ≥0} (hS₀ : 0 < S₀) (hK : 0 < K)
     (hσ : 0 < σ) (hT : 0 < (T : ℝ)) (hTH : T ≤ H) :
     ∀ᵐ ω ∂MonteCarlo.canonicalEnsemble,
       Tendsto (fun n ↦ MonteCarlo.mcCallMean S₀ K r σ T (fun i ω ↦ ω i) n ω) atTop
-        (𝓝 ((BlackScholes.market μ hWmeas S₀ m r σ).price
-          (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall K T))) :=
-  (BlackScholes.monteCarlo_call_price hW hWmeas MonteCarlo.hasLaw_canonical
+        (𝓝 ((BlackScholes.market μ hW.measurable S₀ m r σ).price
+          (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (europeanCall K T))) :=
+  (BlackScholes.monteCarlo_call_price hW MonteCarlo.hasLaw_canonical
     MonteCarlo.iIndepFun_canonical hS₀ hK hσ hT hTH).1

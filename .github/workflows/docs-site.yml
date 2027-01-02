@@ -1,80 +1,83 @@
 name: docs site
 
-# The documentation site (docs/specs/2026-11-05-library-practices-design.md §7), generated from
-# the `decl-index` artifact that `build` uploads, so it shows exactly the library main built:
-# the areas of the library, their module pages (every public declaration's statement with
-# linked names, docstring, source and used-by), the worked applications, the blueprint, the program tree (the
-# blueprint with the corpus as its leaves and the issues as its buds), the corpus by status, the
-# subjects, the bibliography and a search. The generator is pure stdlib
-# (tools/verify/docs_site.py and tools/verify/docsite/, assets in tools/verify/site_assets/); no Lean here.
-#
-# Requires GitHub Pages with source "GitHub Actions" (repository settings → Pages).
-
 on:
   workflow_run:
     workflows: [build]
     types: [completed]
     branches: [main]
   workflow_dispatch:
+  # Regenerate from verified evidence and live issues even without a push. A
+  # redeploy also repairs missing or modified pages beyond the manifest itself.
+  schedule:
+    - cron: '17 4 * * *'
 
-permissions:
-  contents: read
-  issues: read
-  actions: read
-  pages: write
-  id-token: write
+permissions: {}
+concurrency:
+  group: docs-site-${{ github.event.workflow_run.event || 'push' }}-${{ github.event.workflow_run.conclusion || 'success' }}
+  cancel-in-progress: false
 
 jobs:
   site:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
-    concurrency:
-      group: docs-site
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: read
+      actions: read
+    outputs:
+      revision: ${{ steps.verified.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: verified
+        uses: ./.github/actions/verified-main
+      - name: Read the issues and pull requests for the program tree
+        if: steps.verified.outputs.revision != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" \
+            --jq '.[] | {number, title, state, body, labels: [.labels[].name], is_pr: (.pull_request != null)}' \
+            > "$RUNNER_TEMP/issues.jsonl"
+      - name: Generate from the authenticated indexes
+        if: steps.verified.outputs.revision != ''
+        env:
+          EVIDENCE: ${{ steps.verified.outputs.evidence }}
+        run: |
+          site="$RUNNER_TEMP/site"
+          python3 -m tools.verify.docs_site "$EVIDENCE/decl-index.json" --out "$site" \
+            --issues "$RUNNER_TEMP/issues.jsonl" --frontier "$EVIDENCE/frontier-index.json" \
+            --examples "$EVIDENCE/examples-index.json" --require-landmarks --revision "$GITHUB_SHA"
+          cp "$EVIDENCE/verification.json" "$site/"
+          tar --directory "$site" --hard-dereference -cf "$RUNNER_TEMP/artifact.tar" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.verified.outputs.revision != ''
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: site
+    if: needs.site.outputs.revision == github.sha
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          persist-credentials: false
-
-      - id: verified
-        uses: ./.github/actions/verified-main
-
-      - name: The declaration index of that build
-        if: steps.verified.outputs.revision != ''
+      - name: Refuse a superseded deployment
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ steps.verified.outputs.run_id }}
-        run: gh run download "$RUN_ID" --name decl-index --dir .
-
-      - name: The issues and pull requests (the tree's buds and delivery records)
-        if: steps.verified.outputs.revision != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api --paginate "repos/${{ github.repository }}/issues?state=all&per_page=100" \
-            --jq '.[] | {number, title, state, body, labels: [.labels[].name], is_pr: (.pull_request != null)}' \
-            > issues.jsonl
-
-      - name: Generate
-        if: steps.verified.outputs.revision != ''
-        run: |
-          python3 -m tools.verify.docs_site decl-index.json --out site --issues issues.jsonl \
-            --frontier frontier-index.json --examples examples-index.json \
-            --require-landmarks --revision "$(git rev-parse HEAD)"
-
-      - uses: actions/configure-pages@v5
-        if: steps.verified.outputs.revision != ''
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.verified.outputs.revision != ''
-        with:
-          path: site
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
       - id: deploy
-        if: steps.verified.outputs.revision != ''
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

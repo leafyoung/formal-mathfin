@@ -68,19 +68,19 @@ spot `S₀ > 0` and maturity `T ≤ H`, the American price of the put in `BlackS
 the Girsanov measure of the drift `m`, is `K` times that surface at log-moneyness `log(S₀/K)` and
 normalized time `σ²T/2`. -/
 theorem americanPrice_market_dividendPutSolution {Ω : Type*} [MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ}
-    {μ : Measure Ω} [IsProbabilityMeasure μ] (hWmeas : ∀ t, Measurable (W t))
-    (hW : IsPreBrownianReal W μ) (hpaths : ∀ ω, Continuous fun t ↦ W t ω) {m r σ K : ℝ} {H : ℝ≥0}
+    {μ : Measure Ω} [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
+    (hpaths : ∀ ω, Continuous fun t ↦ W t ω) {m r σ K : ℝ} {H : ℝ≥0}
     (hr : 0 < r) (hσ : 0 < σ) (hK : 0 < K) :
     DividendPutSolution (normalizedRate r σ) 0 (canonicalSurface (normalizedRate r σ) 0)
         (canonicalLogBoundary (normalizedRate r σ) 0) ∧
       ∀ S₀ : ℝ, 0 < S₀ → ∀ T ≤ H,
-        (market μ hWmeas S₀ m r σ).americanPrice (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+        (market μ hW.measurable S₀ m r σ).americanPrice (constGirsanovMeasure hW ((m - r) / σ) H)
             (europeanPutPayoff K) T =
           K * canonicalSurface (normalizedRate r σ) 0 (Real.log (S₀ / K)) (σ ^ 2 / 2 * T) := by
   have hk := normalizedRate_pos hr hσ
   refine ⟨canonicalPrice_dividendPutSolution hk le_rfl hk.le, fun S₀ hS T hT ↦ ?_⟩
-  have h := (americanPrice_market_europeanPutPayoff_eq_canonicalPrice (m := m) hWmeas hW hpaths hσ
-    hT hK hr.le hS).2
+  have h := (americanPrice_market_europeanPutPayoff_eq_canonicalPrice (m := m) hW
+    hpaths hσ hT hK hr.le hS).2
   rwa [show normalizedRate 0 σ = 0 by simp [normalizedRate]] at h
 
 end

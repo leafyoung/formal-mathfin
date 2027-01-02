@@ -8,8 +8,10 @@ it has not tried. Name one yourself with `gh workflow run solver.yml -f issue=60
 2. **Work.** The same session proves it and finishes the change, over the library main has already compiled. Before it stops
    it runs `gates` itself (`preview.py`), which applies the rules of the next step.
 3. **Gates.** `gates.py` holds the change to CI's rules and this package's own, and names every fault at once.
-4. **Draft.** The pull request goes up. Its own build judges it on another machine, under a workflow the agent cannot
-   change, while the reader compares the result with the issue. What either finds goes back to the session.
+4. **Draft.** The reader compares the proposed result with the issue before publication. A clean runner
+   validates the Git tree without executing the proposal and opens a draft. Its own build judges the result.
+   One failed build can start a fresh repair session with the patch, CI feedback and the remaining budget.
+   The session transcript never crosses runners.
 
 Each draft links to the workflow run with its outcome, estimated cost and elapsed time. The default budget
 is 10 USD across the author and readers. Each call receives the remaining allowance for its work.
@@ -20,8 +22,15 @@ Only the maintainer merges a draft. [CLI budget and resume behavior](https://cod
 python3 -m tools.solver.pick        # the issues it could take now, best first
 ```
 
-It takes only issues the maintainer opened, because anybody can open one and its text goes to an agent. It posts one comment
-when it starts, and passes over an issue that carries that comment already. Name such an issue yourself to try it again.
+The solver takes ordinary `type:proof` issues only. The [cátedra](../../docs/issue-labels.md#who-takes-an-issue)
+owns catalogue issues, research and explicit `chair:` assignments, even when they also carry `type:proof`.
+The solver takes only open, unassigned issues the maintainer opened, because anybody can open one and its text
+goes to an agent. It skips tracking, blocked and in-progress issues. The issue must name frontier nodes that
+do not depend on other unfinished nodes outside the issue. An open pull request closing the issue or naming
+any of its nodes takes it out of the queue.
+
+The solver posts one comment when it starts. The schedule passes over an issue that carries that comment
+already. Naming an issue lets you retry it, without bypassing any of the other checks.
 
 | Ending | What it means |
 | --- | --- |

@@ -6,7 +6,7 @@ run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml --branch main
   --jq '.[0] | select(.conclusion == "success") | .databaseId')
 if [[ -z "$run" ]]; then
   echo "Waiting for a successful main build of $revision."
-  if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+  if [[ "$GITHUB_EVENT_NAME" != workflow_run ]]; then
     exit 1
   fi
   exit 0

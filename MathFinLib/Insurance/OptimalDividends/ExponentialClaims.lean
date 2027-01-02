@@ -14,7 +14,8 @@ public import Mathlib.Analysis.Complex.ExponentialBounds
 
 Let every claim cost company 1 a fixed amount `m` and company 2 an exponential amount of rate `d`.
 Then the gain from surviving the next claim is explicit, and the criterion of `IsWaitingArc` becomes
-three inequalities between numbers. For each such model there is a piece of the free boundary of
+three inequalities between numbers. For each such model that satisfies them
+there is a piece of the free boundary of
 company 2 at which every optimal strategy pays nothing for a positive time
 (`HasExponentialClaims.exists_isWaitingBoundaryPoint`).
 

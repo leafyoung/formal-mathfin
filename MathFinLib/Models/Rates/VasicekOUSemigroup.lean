@@ -22,7 +22,8 @@ layer: `ouVar` is `vasicekSDEVariance`, and the centred Vasicek short rate `r_T 
 ## Main results
 
 * `MathFinLib.OUSemigroup.ouVar_eq_vasicekSDEVariance`: `ouVar σ κ t = vasicekSDEVariance σ κ t`.
-* `MathFinLib.OUSemigroup.integral_vasicekShortRate_eq_ouSemigroup`: for continuous `f`,
+* `MathFinLib.OUSemigroup.integral_vasicekShortRate_eq_ouSemigroup`: for continuous `f`, as Lean
+  integrals (both are `0` when `f` is not integrable for the law),
   `𝔼[f(r_T − θ)] = ouSemigroup f σ κ T (r₀ − θ)`.
 
 ## References
@@ -69,6 +70,6 @@ theorem integral_vasicekShortRate_eq_ouSemigroup (hB : IsPreBrownianReal B μ) (
     unfold vasicekSDEMean
     ring
   rw [hmean, ← ouVar_eq_vasicekSDEVariance] at h
-  exact ouSemigroup_eq_expectation_of_hasLaw hfc hσ hκ hT h
+  exact ouSemigroup_eq_expectation_of_hasLaw hfc.aestronglyMeasurable hσ hκ hT h
 
 end MathFinLib.OUSemigroup

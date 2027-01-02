@@ -35,8 +35,9 @@ the market-maker reading of a price as a conditional expectation of the value: h
 location of `v` and of the price: no coefficient depends on its value. Uniqueness of the
 equilibrium among all Borel demands and pricing rules is `kyleEquilibrium_unique`
 (`Markets/Microstructure/KyleUniqueness.lean`). The model with several auctions is
-`Markets/Microstructure/KyleSequential.lean`; with one auction its equilibria are, almost surely,
-those of this model (`KyleSequential.isKyleSequentialEquilibrium_one_iff_exists`).
+`Markets/Microstructure/KyleSequential.lean`; with one auction its equilibria with a price affine
+in the order flow are, almost surely, those of this model
+(`KyleSequential.isKyleSequentialEquilibrium_one_iff_exists`).
 
 ## Main definitions
 

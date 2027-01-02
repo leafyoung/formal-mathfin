@@ -152,8 +152,8 @@ pinned theorem comes to depend on anything beyond `propext`, `Classical.choice` 
 
 ### ledger
 [`verification_ledger.json`](../verification_ledger.json): for each entry, a hash of the inputs it
-was last checked under (its snippet, the modules it imports, the toolchain pins). CI fails when
-the inputs change without a re-check.
+was last checked under (snippet, imported modules, pins and verifier). Strict receipts also
+record the compiled inputs, checker and axiom audit. Historical hashes alone do not satisfy CI.
 
 ### declaration index
 A JSON record of every declaration of the library, with its statement, docstring and uses, built

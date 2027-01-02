@@ -30,8 +30,9 @@ criterion holds.
   near-zero condition and the line-interval property together give convexity of `b` on
   `(0, ∞)`.
 
-* `convexOn_of_low_intercepts`: a floor and one value below the intercept cap give an explicit
-  sufficient deadline for convexity.
+* `convexOn_of_low_intercepts`: for antitone `b` with the line-interval property below an
+  intercept cap, a floor and one value below the cap give an explicit sufficient deadline for
+  convexity.
 
 ## References
 

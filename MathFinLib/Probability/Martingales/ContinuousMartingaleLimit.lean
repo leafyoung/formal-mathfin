@@ -29,7 +29,7 @@ uniformly by the maximal inequality. In mean square the martingale is `E[Z | ğ“
 ## Main results
 
 * `exists_continuous_martingale_of_tendsto_eLpNorm`: a martingale whose value at `T` is a limit in
-  mean of values of continuous martingales has a continuous version.
+  mean of values of continuous martingales has a continuous version up to `T`.
 * `exists_martingale_limit`: the limit martingale in mean square.
 
 ## References

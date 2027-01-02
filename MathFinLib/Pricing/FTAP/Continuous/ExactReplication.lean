@@ -13,8 +13,8 @@ import Mathlib.Tactic.Linarith
 /-!
 # Exact replication and the second fundamental theorem
 
-A bounded claim whose upper price is attained under an equivalent local
-martingale law has an exact hedge with a uniform wealth bound. Under NFLVR,
+For continuous adapted prices, a bounded claim whose upper price is attained under an equivalent
+local martingale law has an exact hedge with a uniform wealth bound. Under NFLVR,
 a bounded claim admits bounded replication at a given cost iff all equivalent valuations
 agree with that cost. The second theorem follows by applying this to indicators.
 
@@ -135,9 +135,9 @@ theorem trim_eq_of_boundedReplication {R : Measure Ω}
   obtain ⟨a, he⟩ := hr _ (measurable_const.indicator hA) hi
   exact ⟨a, _, he, ae_of_all _ fun _ ↦ (add_sub_cancel _ _).symm⟩
 
-/-- **Second FTAP on an information set.** Uniqueness of the law on the chosen
-σ-algebra is equivalent to NFLVR and replication of all its bounded claims.
-In particular the σ-algebra can be the information at the last trading date. -/
+/-- **Second FTAP on an information set.** For adapted prices with continuous paths, existence and
+uniqueness of the law on the chosen σ-algebra is equivalent to NFLVR and replication of all its
+bounded claims. In particular the σ-algebra can be the information at the last trading date. -/
 theorem existsUnique_trim_localMartingaleLaw_iff_boundedReplication
     (ha : ∀ j, StronglyAdapted 𝓕 (S j)) (hc : ∀ j ω, Continuous (fun t ↦ S j t ω))
     {m' : MeasurableSpace Ω} (hm : m' ≤ m) :

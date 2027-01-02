@@ -15,7 +15,8 @@ public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 # Uniqueness for the Zakai equation with a singular control
 
 Let `ν` be an adapted right-continuous control with paths of finite variation. Its jump times are
-not restricted and may accumulate. If the initial law has a square integrable density, then the
+not restricted and may accumulate. If `b` and `σ` are bounded and Lipschitz in space, `g` is
+bounded and the initial law has a square integrable density, then the
 Zakai equation has at most one solution with values in the finite measures, and at each time the
 solution has almost surely a square integrable density.
 

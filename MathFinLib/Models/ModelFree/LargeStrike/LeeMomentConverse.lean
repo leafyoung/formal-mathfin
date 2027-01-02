@@ -11,7 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 /-!
 # Lee's moment formula, the converse: a capped implied variance forces moments
 
-If the implied total variance of a market's calls is eventually at most `β log(K/S₀)` with
+If the implied total variance of a market's calls is eventually at most `β (log(K/S₀) − rT)` with
 `0 < β < 2`, then the call prices are `O(K^{−q})` with `q = (2 − β)²/(8β)`: the Black–Scholes call
 at total variance `βx` is at most `S exp(−x(2 − β)²/(8β))`, the Chernoff bound at the sharp
 exponent. A call price `O(K^{−q})` makes the moments `𝔼[S_T^{1+p}]`, `p < q`, finite: by the layer
@@ -27,7 +27,7 @@ formula `limsup I(K)² T/ log(K/F) = ψ(p̃)`
 * `integrable_rpow_of_tail`: a call price `O(K^{−q})` makes `Y^{1+p}` integrable for `p < q`.
 * `leeSlope_le_iff`: for `β < 2`, `ψ(p) ≤ β` iff `(2 − β)² ≤ 8pβ`.
 * `Market.IsPricingMeasure.integrable_rpow_of_eventually_impliedVol_sq_le`: if the implied
-  variance is eventually at most `β log(K/S₀)`, `0 < β < 2`, then `𝔼[S_T^{1+p}] < ∞` for
+  variance is eventually at most `β (log(K/S₀) − rT)`, `0 < β < 2`, then `𝔼[S_T^{1+p}] < ∞` for
   `0 < p < (2 − β)²/(8β)`.
 * `Market.IsPricingMeasure.leeSlope_sSup_le_of_eventually_impliedVol_sq_le`: `ψ(p̃) ≤ β`.
 

@@ -55,6 +55,7 @@ def test_comparator_key_sees_every_input(tmp_path: Path) -> None:
     seen = {key()}
     for name, old, new in [
             ("MathFinLib/Base.lean", "trivial", "by trivial"),  # reached through Main
+            ("MathFinLib/Main.lean", "Main.", "Another docstring."),
             ("Catedra/X/Challenge.lean", "True", "1 = 1"),
             ("Catedra/X/Solution.lean", ":= t", ":= (t)"),
             ("comparator/X.json", "{", '{"permitted_axioms": [], '),
@@ -67,14 +68,14 @@ def test_comparator_key_sees_every_input(tmp_path: Path) -> None:
         seen.add(key())
 
 
-def test_comparator_key_ignores_what_no_kernel_reads(tmp_path: Path) -> None:
+def test_comparator_ignores_unrelated_modules_but_requires_transitive_imports(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     before = ci_inputs.comparator_entries(root)
-    for name, old, new in [("MathFinLib/Other.lean", "trivial", "by trivial"),
-                           ("MathFinLib/Main.lean", "Main.", "Another docstring.")]:
-        path = root / name
-        path.write_text(path.read_text().replace(old, new, 1))
+    (root / "MathFinLib/Other.lean").unlink()
     assert ci_inputs.comparator_entries(root) == before
+    (root / "MathFinLib/Base.lean").unlink()
+    with pytest.raises(FileNotFoundError, match="MathFinLib.Base"):
+        ci_inputs.comparator_entries(root)
 
 
 def test_tree_key_leaves_out_only_the_ledger() -> None:
@@ -117,3 +118,15 @@ def test_publication_requires_the_exact_main_push_build(tmp_path, monkeypatch, e
     else:
         assert result.returncode == (1 if event == "workflow_dispatch" else 0)
         assert not outputs.read_text()
+
+
+def test_a_job_after_reconcile_states_its_own_status_condition() -> None:
+    """GitHub skips a job when any ancestor was skipped, unless its `if` calls a status function;
+    `reconcile` accepts a skipped sweep or replay."""
+    text = (Path(__file__).parents[1] / ".github/workflows/build.yml").read_text()
+    jobs = re.split(r"(?m)^  (?=[a-z]+:$)", text.split("\njobs:\n")[1])
+    after = [job for job in jobs if re.search(r"(?m)^    needs: .*\breconcile\b", job)]
+    assert {job.split(":")[0] for job in after} == {"ledger", "verification"}
+    for job in after:
+        condition = re.search(r"(?m)^    if:(.*\n(?:      .*\n)*)", job)
+        assert condition and re.search(r"always\(\)|!cancelled\(\)", condition[1]), job.split(":")[0]

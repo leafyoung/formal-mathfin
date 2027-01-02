@@ -236,16 +236,17 @@ omit [IsProbabilityMeasure Q] in
 every earlier forward. Only volatility accumulated before observation remains.
 The natural filtration of `B` is the case of `forwardLibor_wiener_filtered`. -/
 theorem forwardLibor_wiener {P : Measure Ω} [IsProbabilityMeasure P]
-    {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B P) (hm : ∀ s, Measurable (B s))
-    (h𝓕 : 𝓕 = Filtration.natural B (fun s ↦ (hm s).stronglyMeasurable))
+    {B : ℝ≥0 → Ω → ℝ} (hB : IsMeasurablePathPreBrownian B P)
+    (h𝓕 : 𝓕 = Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable))
     (hL : Martingale (forwardLibor Q 𝓕 D S T δ) 𝓕 P)
     (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) S))) (F : ℝ)
     (hl : forwardLibor Q 𝓕 D S T δ S =ᵐ[P] fun ω ↦ F * Real.exp
-      (wienerIntegralLp B hB S f ω - ‖f‖ ^ 2 / 2)) {t : ℝ≥0} (ht : t ≤ S) :
+      (wienerIntegralLp B hB.toIsPreBrownianReal S f ω - ‖f‖ ^ 2 / 2)) {t : ℝ≥0} (ht : t ≤ S) :
     forwardLibor Q 𝓕 D S T δ t =ᵐ[P] fun ω ↦ F * Real.exp
-      (wienerIntegralLp B hB t (kernelRestrict ht f) ω - ‖kernelRestrict ht f‖ ^ 2 / 2) := by
+      (wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict ht f) ω - ‖kernelRestrict ht f‖ ^
+      2 / 2) := by
   subst 𝓕
-  exact forwardLibor_wiener_filtered (hB.isFilteredPreBrownian hm) hL f F hl ht
+  exact forwardLibor_wiener_filtered hB.isFilteredPreBrownian_natural hL f F hl ht
 
 /-- Single-tenor consistency. An exponential Wiener fixing in the payment
 measure determines the whole stopped forward before fixing and the price of
@@ -297,19 +298,20 @@ theorem BondModel.libor_consistency {ι : Type*} {X : ι → ℝ≥0 → Ω → 
     (hs : StronglyMeasurable[𝓕 S] (D S))
     (hp : ∀ t, t ≤ S → ∀ᵐ ω ∂Q, 0 < (Q[D T | 𝓕 t]) ω)
     (hx : ∀ t, Integrable (fun ω ↦ D T ω * forwardLibor Q 𝓕 D S T δ t ω) Q)
-    {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B P) (hb : ∀ s, Measurable (B s))
-    (h𝓕 : 𝓕 = Filtration.natural B (fun s ↦ (hb s).stronglyMeasurable))
+    {B : ℝ≥0 → Ω → ℝ} (hB : IsMeasurablePathPreBrownian B P)
+    (h𝓕 : 𝓕 = Filtration.natural B (fun s ↦ (hB.measurable s).stronglyMeasurable))
     (f : Lp ℝ 2 (volume.restrict (Set.Ioc (0 : ℝ) S))) (hf : 0 < ‖f‖)
     {F K : ℝ} (hF : 0 < F) (hK : 0 < K)
     (hl : X ℓ S =ᵐ[P] fun ω ↦ F * Real.exp
-      (wienerIntegralLp B hB S f ω - ‖f‖ ^ 2 / 2)) :
+      (wienerIntegralLp B hB.toIsPreBrownianReal S f ω - ‖f‖ ^ 2 / 2)) :
     Martingale (forwardLibor Q 𝓕 D S T δ) 𝓕 P ∧
     (∀ t (ht : t ≤ S), forwardLibor Q 𝓕 D S T δ t =ᵐ[P] fun ω ↦ F * Real.exp
-      (wienerIntegralLp B hB t (kernelRestrict ht f) ω - ‖kernelRestrict ht f‖ ^ 2 / 2)) ∧
+      (wienerIntegralLp B hB.toIsPreBrownianReal t (kernelRestrict ht f) ω - ‖kernelRestrict ht f‖ ^
+      2 / 2)) ∧
     (caplet ℓ S T δ K).value Q D X = zeroCurve Q D T *
       blackCaplet (fraForwardRate (zeroCurve Q D S) (zeroCurve Q D T) δ) K ‖f‖ 1 δ := by
   subst 𝓕
-  exact h.libor_consistency_filtered hP hD hd hm hi hs hp hx (hB.isFilteredPreBrownian hb) f hf
+  exact h.libor_consistency_filtered hP hD hd hm hi hs hp hx hB.isFilteredPreBrownian_natural f hf
     hF hK hl
 
 /-- Change between consecutive payment measures. For any payoff known by the

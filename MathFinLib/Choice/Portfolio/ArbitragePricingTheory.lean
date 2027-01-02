@@ -56,17 +56,17 @@ loading columns.
 * `lam0_eq_of_zeroLoadingAsset`: the intercept `lam₀` of any unit-price premia decomposition
   is the payoff of an asset with zero loadings on the set, the risk-free return of the
   market.
-* `factorPremium_eq_marketPremium`: the one-factor case prices exactly as the CAPM
-  equilibrium. With the loading equal to the CAPM beta (`MathFinLib.beta`) and the market
-  portfolio tangent (`CAPM_from_market_equilibrium`), every premia decomposition is
-  determined: any pair `lam₀, lam` reproducing the excess returns on `s` has `lam₀ = 0` and
-  `lam` the market's expected excess return, so the decomposition takes the security
-  market line's form. Existence is the exact-factor condition's job
+* `factorPremium_eq_marketPremium`: the one-factor case prices exactly as the CAPM equilibrium. With
+  the loading equal to the CAPM beta (`MathFinLib.beta`) and the market portfolio tangent
+  (`CAPM_from_market_equilibrium`), if one asset has zero beta and another a nonzero beta, every
+  premia decomposition is determined: any pair `lam₀, lam` reproducing the excess returns on all
+  assets has `lam₀ = 0` and `lam` the market's expected excess return, so the decomposition takes
+  the security market line's form. Existence is the exact-factor condition's job
   (`exists_premia_of_exactFactorNoArbitrage`). The bridge from the gross payoff `a` of the
   decomposition to the excess return `μ_excess` is not formalised: the statement takes the
   excess-return decomposition as its hypothesis (the link runs through
-  `lam0_eq_of_zeroLoadingAsset`). This does not derive the CAPM: the
-  equilibrium hypothesis is assumed, exactly as in `Choice.Portfolio.CAPMEquilibrium`.
+  `lam0_eq_of_zeroLoadingAsset`). This does not derive the CAPM: the equilibrium hypothesis is
+  assumed, exactly as in `Choice.Portfolio.CAPMEquilibrium`.
 
 ## References
 

@@ -63,7 +63,8 @@ recovers the factor named by `bootstrap_solve`.
   of the strip at par, and a curve that does so is that curve.
 * `parBootstrap_succ_of_coupon_eq`: a coupon repeated in the next year gives
   `B (n + 1) = B n / (1 + c n)`.
-* `eq_stripDiscount_iff`: a triangular strip of bond equations has exactly one solution.
+* `eq_stripDiscount_iff`: a triangular strip of bond equations with nonzero diagonal
+  has exactly one solution.
 * `existsUnique_discount_of_couponBonds`: for bonds maturing at the dates `1, …, n`, with
   `c k + F k ≠ 0`, exactly one vector of discount factors reprices any quoted prices.
 * `value_fixedFlows_succ_eq_iff`, `value_fixedFlows_strip_iff`: in a discount model, bond values

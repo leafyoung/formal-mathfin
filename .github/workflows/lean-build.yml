@@ -20,16 +20,21 @@ on:
         required: false
         default: false
 
+permissions:
+  contents: read
+
 concurrency:
   group: lean-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Lean, Mathlib and the compiled library
         uses: ./.github/actions/lean-setup
@@ -39,10 +44,8 @@ jobs:
           TARGETS: ${{ inputs.targets }}
         run: |
           set -o pipefail
-          lake build $TARGETS 2>&1 | tee build.log
-      - name: Save the compiled library
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/library-cache-save
+          read -ra targets <<< "$TARGETS"
+          lake build "${targets[@]}" 2>&1 | tee build.log
       - name: Errors
         if: always()
         run: grep -nE '^error|error:' build.log | head -200 || true
@@ -56,7 +59,8 @@ jobs:
 
       - name: Upload blueprint nodes
         if: ${{ inputs.blueprint }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blueprint-nodes
           path: blueprint_nodes.json
+          if-no-files-found: error

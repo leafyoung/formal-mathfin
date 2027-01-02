@@ -19,7 +19,8 @@ discounted gains at every date before `u`, and its ex-dividend price is the DCF 
 
 The martingale property of the discounted gains is a hypothesis: pricing the traded assets does
 not by itself make a given DCF value process a price. The market information is required to be
-the DCF information at the dates before `u`.
+the DCF information at the dates before `u`, and the market deflator the DCF discount factor
+through `u`.
 
 ## Main results
 

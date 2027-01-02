@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -55,7 +55,11 @@ open MeasureTheory ProbabilityTheory ItoIsometryAdapted Filter
 open scoped NNReal ENNReal Topology
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-  {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B μ)
+  {B : ℝ≥0 → Ω → ℝ}
+
+section Increments
+
+variable (hB : IsPreBrownianReal B μ)
 
 include hB
 
@@ -151,6 +155,8 @@ theorem memLp_increment_sq_centered_two (t₀ t₁ : ℝ≥0) (r : ℝ) :
     simpa only [← pow_two] using hmul
   exact hsq.sub (memLp_const r)
 
+end Increments
+
 /-- **Quadratic variation of Brownian motion, L² form** (Saporito Theorem 6.1.1, the strong
 form). Along any monotone partition `0 = s₀ ≤ s₁ ≤ ⋯` of `[0, sₙ]`, the squared-increment sum
 converges to `sₙ` in mean square, with the *exact* rate
@@ -163,14 +169,15 @@ mean-square error is the sum of their individual variances `E[Yₖ²] = 2(Δsₖ
 (`integral_increment_sq_centered`, the Gaussian kurtosis). For the uniform partition
 `sₖ = kt/n` the right side is `2t²/n → 0` — the precise reason `(dB)² = dt` and Itô's lemma
 carries a second-order term. -/
-theorem sum_increment_sq_sub_sq_integral (hBmeas : ∀ t, Measurable (B t))
+theorem sum_increment_sq_sub_sq_integral (hB : IsMeasurablePathPreBrownian B μ)
     {s : ℕ → ℝ≥0} (hmono : Monotone s) (hs0 : s 0 = 0) (n : ℕ) :
     ∫ ω, (∑ k ∈ Finset.range n, (B (s (k + 1)) ω - B (s k) ω) ^ 2 - (s n : ℝ)) ^ 2 ∂μ
       = ∑ k ∈ Finset.range n, 2 * ((s (k + 1) : ℝ) - s k) ^ 2 := by
   have : IsProbabilityMeasure μ := hB.isGaussianProcess.isProbabilityMeasure
   set Y : ℕ → Ω → ℝ :=
     fun k ω ↦ (B (s (k + 1)) ω - B (s k) ω) ^ 2 - ((s (k + 1) : ℝ) - s k) with hY
-  have hYL2 : ∀ k, MemLp (Y k) 2 μ := fun k ↦ memLp_increment_sq_centered_two hB _ _ _
+  have hYL2 : ∀ k, MemLp (Y k) 2 μ := fun k ↦
+    memLp_increment_sq_centered_two hB.toIsPreBrownianReal _ _ _
   have hint : ∀ k l, Integrable (fun ω ↦ Y k ω * Y l ω) μ :=
     fun k l ↦ (hYL2 k).integrable_mul (hYL2 l)
   -- Telescoping: `∑ Δsₖ = sₙ − s₀ = sₙ`, so `∑ (ΔBₖ)² − sₙ = ∑ Yₖ`.
@@ -186,10 +193,10 @@ theorem sum_increment_sq_sub_sq_integral (hBmeas : ∀ t, Measurable (B t))
     rcases lt_or_gt_of_ne hlk with hlt | hgt
     · -- l < k
       rw [show (fun ω ↦ Y k ω * Y l ω) = fun ω ↦ Y l ω * Y k ω from funext fun ω ↦ mul_comm _ _]
-      exact integral_increment_sq_centered_cross (hB.isFilteredPreBrownian hBmeas)
+      exact integral_increment_sq_centered_cross hB.isFilteredPreBrownian_natural
         (hmono (Nat.le_succ l)) (hmono (Nat.succ_le_of_lt hlt)) (hmono (Nat.le_succ k))
     · -- k < l
-      exact integral_increment_sq_centered_cross (hB.isFilteredPreBrownian hBmeas)
+      exact integral_increment_sq_centered_cross hB.isFilteredPreBrownian_natural
         (hmono (Nat.le_succ k)) (hmono (Nat.succ_le_of_lt hgt)) (hmono (Nat.le_succ l))
   calc ∫ ω, (∑ k ∈ Finset.range n, (B (s (k + 1)) ω - B (s k) ω) ^ 2 - (s n : ℝ)) ^ 2 ∂μ
       = ∫ ω, (∑ k ∈ Finset.range n, Y k ω) ^ 2 ∂μ := by
@@ -213,18 +220,18 @@ theorem sum_increment_sq_sub_sq_integral (hBmeas : ∀ t, Measurable (B t))
         rw [show (fun ω ↦ Y k ω * Y k ω)
               = fun ω ↦ ((B (s (k + 1)) ω - B (s k) ω) ^ 2 - ((s (k + 1) : ℝ) - s k)) ^ 2
             from funext fun ω ↦ by rw [hY]; ring]
-        exact integral_increment_sq_centered hB (hmono (Nat.le_succ k))
+        exact integral_increment_sq_centered hB.toIsPreBrownianReal (hmono (Nat.le_succ k))
 
 /-- **Quadratic variation converges as the mesh shrinks.** If every gap `sₖ₊₁ − sₖ ≤ δ`, the
 mean-square error of the squared-increment sum is at most `2δ·sₙ`. Hence along any sequence of
 partitions of `[0, T]` with mesh `→ 0`, `∑ₖ (B_{sₖ₊₁} − B_{sₖ})² → T` in `L²` — Brownian
 motion has quadratic variation `T`. (From the exact identity `∑ 2(Δsₖ)² ≤ 2δ·∑ Δsₖ = 2δ·sₙ`.) -/
-theorem sum_increment_sq_sub_sq_le (hBmeas : ∀ t, Measurable (B t))
+theorem sum_increment_sq_sub_sq_le (hB : IsMeasurablePathPreBrownian B μ)
     {s : ℕ → ℝ≥0} (hmono : Monotone s) (hs0 : s 0 = 0) (n : ℕ) {δ : ℝ}
     (hδ : ∀ k ∈ Finset.range n, (s (k + 1) : ℝ) - s k ≤ δ) :
     ∫ ω, (∑ k ∈ Finset.range n, (B (s (k + 1)) ω - B (s k) ω) ^ 2 - (s n : ℝ)) ^ 2 ∂μ
       ≤ 2 * δ * (s n : ℝ) := by
-  rw [sum_increment_sq_sub_sq_integral hB hBmeas hmono hs0 n]
+  rw [sum_increment_sq_sub_sq_integral hB hmono hs0 n]
   have htel : ∑ k ∈ Finset.range n, ((s (k + 1) : ℝ) - s k) = (s n : ℝ) := by
     rw [Finset.sum_range_sub (fun k ↦ (s k : ℝ))]; simp [hs0]
   calc ∑ k ∈ Finset.range n, 2 * ((s (k + 1) : ℝ) - s k) ^ 2
@@ -239,7 +246,7 @@ theorem sum_increment_sq_sub_sq_le (hBmeas : ∀ t, Measurable (B t))
 partition of `[0, T]` into `n` pieces, the sum of squared increments converges to `T` in mean
 square: `E[(∑_{k<n} (B_{(k+1)T/n} − B_{kT/n})² − T)²] → 0`. Immediate from the mesh bound
 (`sum_increment_sq_sub_sq_le`, here mesh `= T/n`) with explicit rate `2T²/n`, squeezed to `0`. -/
-theorem tendsto_qv (hBmeas : ∀ t, Measurable (B t)) (T : ℝ≥0) :
+theorem tendsto_qv (hB : IsMeasurablePathPreBrownian B μ) (T : ℝ≥0) :
     Tendsto (fun n : ℕ ↦ ∫ ω, (∑ k ∈ Finset.range n,
         (B (unifPart T n (k + 1)) ω - B (unifPart T n k) ω) ^ 2 - (T : ℝ)) ^ 2 ∂μ)
       atTop (𝓝 0) := by
@@ -250,7 +257,7 @@ theorem tendsto_qv (hBmeas : ∀ t, Measurable (B t)) (T : ℝ≥0) :
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hgap : ∀ k ∈ Finset.range n, (unifPart T n (k + 1) : ℝ) - unifPart T n k ≤ (T : ℝ) / n :=
     fun k _ ↦ (unifPart_succ_sub T n k).le
-  have hbound := sum_increment_sq_sub_sq_le hB hBmeas (unifPart_mono T n) (unifPart_zero T n) n
+  have hbound := sum_increment_sq_sub_sq_le hB (unifPart_mono T n) (unifPart_zero T n) n
     hgap
   rw [unifPart_self T hn.ne'] at hbound
   rw [show (2 : ℝ) * (T : ℝ) ^ 2 / (n : ℝ) = 2 * ((T : ℝ) / n) * T from by ring]
@@ -261,7 +268,7 @@ theorem tendsto_qv (hBmeas : ∀ t, Measurable (B t)) (T : ℝ≥0) :
 consequence of the L² convergence `tendsto_qv` (through `tendstoInMeasure_of_tendsto_eLpNorm`) —
 not of the marginal mean alone (which gives only `E[∑(ΔBₖ)²] = T`). It is the L² headline
 result's first real consumer. -/
-theorem tendstoInMeasure_qv (hBmeas : ∀ t, Measurable (B t)) (T : ℝ≥0) :
+theorem tendstoInMeasure_qv (hB : IsMeasurablePathPreBrownian B μ) (T : ℝ≥0) :
     TendstoInMeasure μ
       (fun n ω ↦ ∑ k ∈ Finset.range n,
         (B (unifPart T n (k + 1)) ω - B (unifPart T n k) ω) ^ 2)
@@ -275,7 +282,8 @@ theorem tendstoInMeasure_qv (hBmeas : ∀ t, Measurable (B t)) (T : ℝ≥0) :
         (B (unifPart T n (k + 1)) ω - B (unifPart T n k) ω) ^ 2) 2 μ := by
       apply memLp_finsetSum
       intro k _
-      simpa using memLp_increment_sq_centered_two hB (unifPart T n k) (unifPart T n (k + 1)) 0
+      simpa using memLp_increment_sq_centered_two hB.toIsPreBrownianReal (unifPart T n k)
+        (unifPart T n (k + 1)) 0
     exact hsum.sub (memLp_const (T : ℝ))
   refine tendstoInMeasure_of_tendsto_eLpNorm (by norm_num : (2 : ℝ≥0∞) ≠ 0) ?_
   -- `eLpNorm (Sₙ − T) 2 = ofReal √(∫ (Sₙ − T)²) → 0`, the L² convergence `tendsto_qv`
@@ -298,7 +306,7 @@ theorem tendstoInMeasure_qv (hBmeas : ∀ t, Measurable (B t)) (T : ℝ≥0) :
       atTop (𝓝 0) := by
     rw [show (0 : ℝ≥0∞) = ENNReal.ofReal (Real.sqrt 0) from by simp]
     exact (ENNReal.continuous_ofReal.tendsto _).comp
-      ((Real.continuous_sqrt.tendsto _).comp (tendsto_qv hB hBmeas T))
+      ((Real.continuous_sqrt.tendsto _).comp (tendsto_qv hB T))
   exact Tendsto.congr (fun n ↦ (hconv n).symm) hlim
 
 end QuadraticVariationL2

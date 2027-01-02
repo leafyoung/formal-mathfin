@@ -30,8 +30,8 @@ variance has slope `b(1 + ρ)`, and
 
 The left wing gets no atom of its own: the bounds and the limit at strike `0` hold for any
 positive variance, and whatever convexity asks of the left wing is already in the strike-convexity
-formula. What is not here is the last step of Roper's theorem, the construction of the random
-variable from such a function.
+formula. The last step of Roper's theorem, the construction of the law from such a
+function, is `IsNormalizedCallPrice.exists_measure` (`RoperConverse.lean`).
 
 ## Main definitions
 

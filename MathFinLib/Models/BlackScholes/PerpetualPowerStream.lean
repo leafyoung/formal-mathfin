@@ -55,8 +55,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilit
 `κ = p m + p (p - 1) σ² / 2`, the growth rate of `E[X_t ^ p]`. Then `e^{-δt} X_t ^ p` is integrable
 in time and outcome, and its expected integral over all times is `x ^ p / (δ - κ)`. The continuity
 of the paths is what makes `(t, ω) ↦ B t ω` jointly measurable: the laws of `B` do not. -/
-theorem integral_discounted_rpow_geometricBrownian (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ t, Measurable (B t)) (hBc : ∀ ω, Continuous fun t ↦ B t ω) {x m σ p δ : ℝ}
+theorem integral_discounted_rpow_geometricBrownian (hB : IsMeasurablePathPreBrownian B μ)
+    (hBc : ∀ ω, Continuous fun t ↦ B t ω) {x m σ p δ : ℝ}
     (hx : 0 < x) (hκ : p * m + p * (p - 1) * σ ^ 2 / 2 < δ) :
     Integrable (fun q : ℝ≥0 × Ω ↦ Real.exp (-(δ * q.1)) * gbmValue x m σ q.1 (B q.1 q.2) ^ p)
         ((timeMeasure.restrict (Ioi 0)).prod μ) ∧
@@ -69,7 +69,8 @@ theorem integral_discounted_rpow_geometricBrownian (hB : IsPreBrownianReal B μ)
   -- the mean at each date
   have hE (t : ℝ≥0) : ∫ ω, F (t, ω) ∂μ = x ^ p * Real.exp (-c * t) := by
     simp only [hF]
-    rw [integral_const_mul, integral_rpow_gbmValue hB hx, mul_left_comm, ← Real.exp_add, hc]
+    rw [integral_const_mul, integral_rpow_gbmValue hB.toIsPreBrownianReal hx, mul_left_comm, ←
+      Real.exp_add, hc]
     congr 2
     ring
   -- the integrals of the exponential over all times
@@ -90,7 +91,7 @@ theorem integral_discounted_rpow_geometricBrownian (hB : IsPreBrownianReal B μ)
   -- Tonelli for integrability, Fubini for the value
   have hBj : Measurable fun q : ℝ≥0 × Ω ↦ B q.1 q.2 :=
     (stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable hBc
-      fun t ↦ (hBm t).stronglyMeasurable).measurable
+      fun t ↦ (hB.measurable t).stronglyMeasurable).measurable
   have hFm : Measurable F := by
     simp only [hF, gbmValue]
     fun_prop
@@ -100,7 +101,7 @@ theorem integral_discounted_rpow_geometricBrownian (hB : IsPreBrownianReal B μ)
     refine (integrable_prod_iff hFm.aestronglyMeasurable).2
       ⟨ae_of_all _ fun t ↦ ?_, ?_⟩
     · simp only [hF]
-      exact (integrable_rpow_gbmValue hB hx m σ p t).const_mul _
+      exact (integrable_rpow_gbmValue hB.toIsPreBrownianReal hx m σ p t).const_mul _
     · simp only [Real.norm_of_nonneg (hF0 _), hE]
       exact hexp.const_mul _
   refine ⟨hFi, (integral_prod_symm F hFi).symm.trans ((integral_prod F hFi).trans ?_)⟩

@@ -7,66 +7,53 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import asyncio
 import json
 import logging
+import math
 import sys
 from pathlib import Path
 
 from .config import load_config
 from .lean_backend import LeanBackend
-from .models import TheoremStatement, VerificationStatus
-from .orchestrator import Orchestrator
-from .router import Router
+from .models import TheoremStatement, VerificationResult, VerificationStatus
+
+_STATUS_ICON = {
+    VerificationStatus.SUCCESS: "[OK]",
+    VerificationStatus.PARTIAL: "[~~]",
+    VerificationStatus.FAILED: "[FAIL]",
+    VerificationStatus.TIMEOUT: "[TIME]",
+    VerificationStatus.UNAVAILABLE: "[N/A]",
+    VerificationStatus.NOT_ATTEMPTED: "[SKIP]",
+}
 
 
 def load_theorems(path: str | Path) -> list[TheoremStatement]:
     """Load theorems from a JSON file."""
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
 
-    if isinstance(data, list):
-        return [TheoremStatement.from_dict(t) for t in data]
-
-    # Support {"theorems": [...]} wrapper
-    if "theorems" in data:
-        return [TheoremStatement.from_dict(t) for t in data["theorems"]]
-
-    raise ValueError(f"Unexpected JSON structure in {path}")
+    rows = data.get("theorems") if isinstance(data, dict) else data
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("Expected a nonempty list of theorems")
+    return [TheoremStatement.from_dict(row) for row in rows]
 
 
-def format_result(vr) -> str:
-    """Format a VerificationResult for display."""
+def format_result(theorem: TheoremStatement, result: VerificationResult) -> str:
+    confidence = result.confidence
     lines = [
         f"\n{'='*60}",
-        f"Theorem: {vr.theorem.name}",
-        f"  ID: {vr.theorem.id}",
-        f"  Domain: {vr.theorem.domain.value}",
-        f"  Overall confidence: {vr.overall_confidence.name} ({vr.overall_confidence.value}/5)",
-        f"  Verified: {vr.is_verified}",
+        f"Theorem: {theorem.name}",
+        f"  ID: {theorem.id}",
+        f"  Domain: {theorem.domain.value}",
+        f"  Overall confidence: L{confidence} ({confidence}/5)",
+        f"  Verified: {result.is_verified}",
+        f"  {_STATUS_ICON[result.status]} lean: {result.status.value} "
+        f"(confidence=L{confidence}, elapsed={result.elapsed_seconds:.2f}s)",
     ]
-
-    for backend, result in vr.results.items():
-        status_icon = {
-            VerificationStatus.SUCCESS: "[OK]",
-            VerificationStatus.PARTIAL: "[~~]",
-            VerificationStatus.FAILED: "[FAIL]",
-            VerificationStatus.TIMEOUT: "[TIME]",
-            VerificationStatus.UNAVAILABLE: "[N/A]",
-            VerificationStatus.NOT_ATTEMPTED: "[SKIP]",
-        }.get(result.status, "[??]")
-
-        lines.append(
-            f"  {status_icon} {backend.value}: "
-            f"{result.status.value} "
-            f"(confidence={result.confidence.name}, "
-            f"elapsed={result.elapsed_seconds:.2f}s)"
-        )
-        if result.error_message:
-            lines.append(f"       Error: {result.error_message}")
-        if result.sorry_count > 0:
-            lines.append(f"       Sorries: {result.sorry_count}")
-
+    if result.error_message:
+        lines.append(f"       Error: {result.error_message}")
+    if result.sorry_count:
+        lines.append(f"       Sorries: {result.sorry_count}")
     return "\n".join(lines)
 
 
@@ -90,17 +77,13 @@ def main(argv: list[str] | None = None) -> int:
         "--timeout",
         type=float,
         default=None,
-        help="Per-theorem timeout in seconds",
+        help="Per-theorem elaboration timeout in seconds, excluding initial project setup "
+             "(each REPL call also respects LEAN_ELAB_TIMEOUT)",
     )
     parser.add_argument(
         "-v", "--verbose",
         action="store_true",
         help="Enable verbose logging",
-    )
-    parser.add_argument(
-        "--parallel",
-        action="store_true",
-        help="Verify all theorems in parallel",
     )
 
     args = parser.parse_args(argv)
@@ -112,63 +95,43 @@ def main(argv: list[str] | None = None) -> int:
         format="%(asctime)s %(name)s %(levelname)s %(message)s",
     )
 
-    # Load config
-    config = load_config(args.config)
-    timeout = args.timeout or config.orchestrator.default_timeout
+    try:
+        config = load_config(args.config)
+    except (OSError, ValueError) as e:
+        parser.error(f"Error loading configuration: {e}")
+    timeout = config.default_timeout if args.timeout is None else args.timeout
+    if type(timeout) not in (int, float) or not math.isfinite(timeout) or timeout <= 0:
+        parser.error("timeout must be a finite positive number of seconds")
 
     # Load theorems
     theorem_path = Path(args.theorems)
-    if not theorem_path.exists():
-        print(f"Error: theorem file not found: {theorem_path}", file=sys.stderr)
+    try:
+        theorems = load_theorems(theorem_path)
+    except (OSError, ValueError, KeyError) as e:
+        print(f"Error loading {theorem_path}: {e}", file=sys.stderr)
         return 1
-
-    theorems = load_theorems(theorem_path)
     print(f"Loaded {len(theorems)} theorems from {theorem_path}")
 
-    # Lean is the sole verification backend.
-    lean = LeanBackend(local_project=config.lean.local_project)
-
-    # Create orchestrator
-    orchestrator = Orchestrator(
-        router=Router(),
-        lean=lean,
-        default_timeout=timeout,
-    )
-
-    # Run verification
+    lean = LeanBackend(local_project=config.local_project)
+    successes = partials = 0
     try:
-        if args.parallel:
-            results = asyncio.run(
-                orchestrator.verify_batch_parallel(theorems, timeout)
-            )
-        else:
-            results = asyncio.run(
-                orchestrator.verify_batch(theorems, timeout)
-            )
+        for theorem in theorems:
+            logging.info("Verifying %s", theorem.name)
+            result = lean.verify(theorem.lean, timeout)
+            print(format_result(theorem, result))
+            if result.is_verified:
+                successes += 1
+            elif result.status == VerificationStatus.PARTIAL:
+                partials += 1
     finally:
-        orchestrator.shutdown()
+        lean.shutdown()
 
-    # Print results
-    successes = 0
-    partials = 0
-    failures = 0
-
-    for vr in results:
-        print(format_result(vr))
-        if vr.is_verified:
-            successes += 1
-        elif any(
-            r.status == VerificationStatus.PARTIAL for r in vr.results.values()
-        ):
-            partials += 1
-        else:
-            failures += 1
-
+    failures = len(theorems) - successes - partials
     print(f"\n{'='*60}")
     print(f"Summary: {successes} verified, {partials} partial, {failures} failed")
-    print(f"Total theorems: {len(results)}")
+    print(f"Total theorems: {len(theorems)}")
 
-    return 0 if failures == 0 else 1
+    return 0 if successes == len(theorems) else 1
 
 
 if __name__ == "__main__":

@@ -90,8 +90,9 @@ encodings are proved equivalent to it, and the continuous-time notion restricts 
 * `forall_potential_le_iff_isCentringMeasure`: for an integrable `Y`, `θ` minimises the potential
   iff the normalised logistic weight at `θ` is the density of an equivalent martingale measure.
 * `isEMM_one_iff_isCentringMeasure`: the one-period notion is the discrete-time one at horizon `1`.
-* `isOptimalPortfolio_iff_isEMM`: a portfolio is optimal iff marginal utility at its wealth,
-  normalised, is the density of an equivalent martingale measure of the one-step market.
+* `isOptimalPortfolio_iff_isEMM`: for a concave, strictly increasing, differentiable utility
+  with finite expected utility near `θ`, the portfolio `θ` is optimal iff marginal utility at its
+  wealth, normalised, is the density of an equivalent martingale measure of the one-step market.
 
 ## References
 

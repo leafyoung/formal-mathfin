@@ -88,16 +88,13 @@ lemma setOf_lt_inf'_eq_iInter_preimage (hn : 0 < n) (t : ℝ) :
 
 variable {m0 : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-- Appendix B.2: minimum of independent exponentials.
-
-For a finite family of jointly independent `Exp(rates i)` random variables `τ : Fin n → Ω → ℝ`,
-the survival function of the pointwise minimum is `exp(-(∑ rates) · t)` for `t ≥ 0` —
-i.e. the minimum has law `Exp(∑ rates)` (at the survival-function / CDF level). -/
-theorem minimum_survival
+/-- The minimum of a nonempty finite family of independent exponential clocks survives at
+the sum of their rates. Almost-everywhere measurability of each clock is enough. -/
+theorem minimum_survival_of_aemeasurable
     (hrates_pos : ∀ i, 0 < rates i)
     (hexp_law : ∀ i, Measure.map (τ i) μ = expMeasure (rates i))
     (hindep : iIndepFun τ μ)
-    (hmeas : ∀ i, Measurable (τ i))
+    (hmeas : ∀ i, AEMeasurable (τ i) μ)
     (hn : 0 < n) {t : ℝ} (ht : 0 ≤ t) :
     μ {ω | t < Finset.univ.inf' ⟨⟨0, hn⟩, Finset.mem_univ _⟩
       (fun i : Fin n ↦ τ i ω)} =
@@ -106,8 +103,7 @@ theorem minimum_survival
   rw [hindep.meas_iInter (fun _ ↦ ⟨Set.Ioi t, measurableSet_Ioi, rfl⟩)]
   have step_each : ∀ i, μ ((τ i) ⁻¹' Set.Ioi t)
       = ENNReal.ofReal (Real.exp (-(rates i * t))) := fun i ↦ by
-    rw [show μ ((τ i) ⁻¹' Set.Ioi t) = (Measure.map (τ i) μ) (Set.Ioi t) from
-      (Measure.map_apply (hmeas i) measurableSet_Ioi).symm,
+    rw [← Measure.map_apply_of_aemeasurable (hmeas i) measurableSet_Ioi,
       hexp_law i, expMeasure_Ioi (rates i) (hrates_pos i) ht]
   simp_rw [step_each]
   rw [← ENNReal.ofReal_prod_of_nonneg (fun i _ ↦ (Real.exp_pos _).le)]
@@ -116,5 +112,19 @@ theorem minimum_survival
   congr 1
   rw [Finset.sum_neg_distrib]
   simp [Finset.sum_mul]
+
+/-- The survival function of the minimum of independent measurable exponential clocks
+is exponential at the sum of their rates. -/
+theorem minimum_survival
+    (hrates_pos : ∀ i, 0 < rates i)
+    (hexp_law : ∀ i, Measure.map (τ i) μ = expMeasure (rates i))
+    (hindep : iIndepFun τ μ)
+    (hmeas : ∀ i, Measurable (τ i))
+    (hn : 0 < n) {t : ℝ} (ht : 0 ≤ t) :
+    μ {ω | t < Finset.univ.inf' ⟨⟨0, hn⟩, Finset.mem_univ _⟩
+      (fun i : Fin n ↦ τ i ω)} =
+        ENNReal.ofReal (Real.exp (-((∑ i, rates i) * t))) :=
+  minimum_survival_of_aemeasurable hrates_pos hexp_law hindep
+    (fun i ↦ (hmeas i).aemeasurable) hn ht
 
 end MathFinLib

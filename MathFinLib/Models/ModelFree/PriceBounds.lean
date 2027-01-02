@@ -31,7 +31,7 @@ around three elementary facts:
 
 * **`bsCallFormula_nonneg`**: `0 ≤ bsCallFormula` (integrand `(S_T − K)⁺ ≥ 0`).
 * **`bsPutFormula_nonneg`**: `0 ≤ bsPutFormula` (integrand `(K − S_T)⁺ ≥ 0`).
-* **`bsPutFormula_eq_bsCallFormula`**: the parity identity (already proved in `PutGreeks.lean`).
+* **`bsPutFormula_eq_bsCallFormula`**: the parity identity (already proved in `Formula.lean`).
 
 Plus the trivial Phi-bounds `0 ≤ Φ ≤ 1`. Every other static price-bound
 theorem reduces to a one-liner.
@@ -47,8 +47,8 @@ theorem reduces to a one-liner.
 | `bsCallFormula_strict_gt_immediate_exercise` | forward lb + `exp(-rT) < 1` for `rT>0` |
 | `box_spread_identity`              | subtract two parities                  |
 
-The last is Merton (1973) — the strict bound that proves American = European
-for a non-dividend call (early exercise is never optimal).
+The strict bound `bsCallFormula_strict_gt_immediate_exercise` is Merton (1973) — the strict bound
+that proves American = European for a non-dividend call (early exercise is never optimal).
 
 ## Why this unification is the right one
 

@@ -524,8 +524,6 @@ theorem hasLaw_of_solvesSDE_ou (hσ : σ ≠ 0) (hκ : 0 < κ) (hW : IsFilteredP
     simp only [hg, ouKernel]
     refine (((hasDerivAt_id' s).const_sub (t : ℝ)).const_mul κ).fun_neg.exp.congr_deriv ?_
     ring
-  have hWm (s : ℝ≥0) : Measurable (W s) :=
-    (hW.stronglyAdapted s).measurable.mono (ℱ.le s) le_rfl
   -- the noise, as a functional of the path of increments
   let V : Ω → C(ℝ≥0, ℝ) := fun ω ↦ ⟨fun u ↦ W u ω - W 0 ω, (hWc ω).sub continuous_const⟩
   let F : C(ℝ≥0, ℝ) → ℝ := fun v ↦ v t - ∫ s in (0 : ℝ)..(t : ℝ), κ * g s * v s.toNNReal
@@ -556,8 +554,8 @@ theorem hasLaw_of_solvesSDE_ou (hσ : σ ≠ 0) (hκ : 0 < κ) (hW : IsFilteredP
   -- the noise is the Wiener integral of the kernel
   have hpre : IsPreBrownianReal W P := hW.toIsPreBrownianReal
   have hFW : (fun ω ↦ F (V ω)) =ᵐ[P] fun ω ↦ wienerIntegralLp W hpre t (kernelLp hgc t) ω := by
-    filter_upwards [wienerIntegralLp_kernelLp_ae_eq hpre hWm hWc hgc hgd (hgc.const_mul κ) t,
-      hpre.eval_zero_ae_eq_zero] with ω h h00
+    filter_upwards [wienerIntegralLp_kernelLp_ae_eq hW.toIsMeasurablePathPreBrownian hWc hgc hgd
+      (hgc.const_mul κ) t, hpre.eval_zero_ae_eq_zero] with ω h h00
     have hg1 : g t = 1 := by simp [hg, ouKernel]
     rw [h, hg1, one_mul]
     simp only [F, V, ContinuousMap.coe_mk, h00, sub_zero]

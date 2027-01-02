@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Raphael Coelho
 -/
 module
 
 public import MathFinLib.Init
 public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -26,13 +27,17 @@ moment of `f` by that of `g`.
 ## Main results
 
 * `two_mul_mul_le_sq_add_sq`: `2 a b ≤ a² + b²` in `ℝ≥0∞`.
+* `pow_le_one_add_rpow`, `rpow_four_add_le`: a power is at most one plus a higher one, and the
+  fourth power of a sum.
 * `pi_enorm_pow_le_sum`, `pi_norm_sq_le_sum`: a power of the maximum norm is at most the sum of the
   powers of the entries.
 * `prod_enorm_pow_le_add`: the same for a pair.
-* `lintegral_rpow_le_measure_univ_add`, `lintegral_rpow_le_one_add`: a moment is at most the mass
-  of the space (one for a probability) plus any higher moment.
+* `lintegral_rpow_le_measure_univ_add`, `lintegral_rpow_le_one_add`, `lintegral_pow_le_one_add`: a
+  moment is at most the mass of the space (one for a probability) plus any higher moment.
 * `lintegral_iSup_rpow`: the moments of an increasing limit.
 * `lintegral_rpow_le_of_good_lambda`: a good-`λ` inequality bounds moments.
+* `integral_sq_sum_le_of_lag`: the second moment of a sum whose terms are orthogonal at lag `k`.
+* `memLp_two_sq_of_memLp_four`: the square of a variable with a fourth moment is square-integrable.
 
 ## Tags
 
@@ -55,6 +60,20 @@ theorem two_mul_mul_le_sq_add_sq (a b : ℝ≥0∞) : 2 * (a * b) ≤ a ^ 2 + b 
   obtain ⟨c, rfl⟩ := exists_add_of_le h
   calc 2 * (a * (a + c)) ≤ 2 * (a * (a + c)) + c ^ 2 := le_self_add
     _ = a ^ 2 + (a + c) ^ 2 := by ring
+
+/-- A power is at most one plus any higher real power, in `ℝ≥0∞`. -/
+theorem pow_le_one_add_rpow {m : ℕ} {q : ℝ} (h : m ≤ q) (a : ℝ≥0∞) : a ^ m ≤ 1 + a ^ q := by
+  rcases le_total a 1 with h1 | h1
+  · exact (pow_le_one' h1 m).trans le_self_add
+  · rw [← ENNReal.rpow_natCast]
+    exact (ENNReal.rpow_le_rpow_of_exponent_le h1 h).trans le_add_self
+
+/-- `(a + b)⁴ ≤ 8 (a⁴ + b⁴)` in `ℝ≥0∞`, written with the real exponent of a fourth moment. -/
+theorem rpow_four_add_le (a b : ℝ≥0∞) :
+    (a + b) ^ (4 : ℝ) ≤ 8 * (a ^ (4 : ℝ) + b ^ (4 : ℝ)) := by
+  refine (ENNReal.rpow_add_le_mul_rpow_add_rpow a b (p := 4) (by norm_num)).trans_eq ?_
+  rw [show (4 : ℝ) - 1 = ((3 : ℕ) : ℝ) by norm_num, ENNReal.rpow_natCast]
+  norm_num
 
 /-- A power of the maximum norm of a finite vector is at most the sum of the powers of the norms of
 its entries. -/
@@ -101,6 +120,13 @@ theorem lintegral_rpow_le_one_add {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : 
     [IsProbabilityMeasure μ] (f : Ω → ℝ≥0∞) {p q : ℝ} (hp : 0 ≤ p) (hpq : p ≤ q) :
     ∫⁻ ω, f ω ^ p ∂μ ≤ 1 + ∫⁻ ω, f ω ^ q ∂μ :=
   (lintegral_rpow_le_measure_univ_add μ f hp hpq).trans_eq (by rw [measure_univ])
+
+/-- On a probability space an integer moment is at most one plus any bound of a higher moment. -/
+theorem lintegral_pow_le_one_add {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {f : Ω → ℝ≥0∞} {C : ℝ≥0∞} {m : ℕ} {q : ℝ} (hq : m ≤ q)
+    (h : ∫⁻ ω, f ω ^ q ∂μ ≤ C) : ∫⁻ ω, f ω ^ m ∂μ ≤ 1 + C := by
+  simpa only [ENNReal.rpow_natCast] using
+    (lintegral_rpow_le_one_add μ f m.cast_nonneg hq).trans (add_le_add le_rfl h)
 
 /-- **The moment of an increasing limit**: if `f t` increases with `t`, a moment of `sup_t f t` is
 the supremum of those of `f n` over the integers `n`. -/
@@ -259,5 +285,63 @@ theorem lintegral_rpow_le_of_good_lambda {Ω : Type*} {mΩ : MeasurableSpace Ω}
     rw [min_eq_left le_top] at h1
     exact (ENNReal.continuous_rpow_const.tendsto _).comp h1
   exact le_of_tendsto' hlim hcut
+
+/-! ### Square-integrable variables -/
+
+section Square
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+
+/-- **A sum whose terms are orthogonal at lag `k`.** If `E[Zᵢ²] ≤ M` and `E[ZᵢZⱼ] = 0` whenever
+`j ≥ i + k`, then `E[(∑ᵢ Zᵢ)²] ≤ (2k − 1) M` times the number of terms. For `k = 1` the terms are
+pairwise orthogonal. -/
+theorem integral_sq_sum_le_of_lag {Z : ℕ → Ω → ℝ} {s : Finset ℕ} {k : ℕ} {M : ℝ}
+    (hL : ∀ i, MemLp (Z i) 2 P) (hM : ∀ i, ∫ ω, Z i ω ^ 2 ∂P ≤ M)
+    (h0 : ∀ i j, i + k ≤ j → ∫ ω, Z i ω * Z j ω ∂P = 0) :
+    ∫ ω, (∑ i ∈ s, Z i ω) ^ 2 ∂P ≤ s.card * ((2 * k - 1 : ℕ) * M) := by
+  have hint : ∀ i j, Integrable (fun ω ↦ Z i ω * Z j ω) P := fun i j ↦
+    (hL i).integrable_mul (hL j)
+  have hM0 : 0 ≤ M := (integral_nonneg fun ω ↦ sq_nonneg _).trans (hM 0)
+  have hle (i j : ℕ) :
+      ∫ ω, Z i ω * Z j ω ∂P ≤ if j ∈ Finset.Ico (i + 1 - k) (i + k) then M else 0 := by
+    split_ifs with hij
+    · calc ∫ ω, Z i ω * Z j ω ∂P ≤ ∫ ω, (Z i ω ^ 2 + Z j ω ^ 2) / 2 ∂P :=
+            integral_mono (hint i j) (((hL i).integrable_sq.add (hL j).integrable_sq).div_const 2)
+              fun ω ↦ by
+                change Z i ω * Z j ω ≤ (Z i ω ^ 2 + Z j ω ^ 2) / 2
+                linarith [two_mul_le_add_sq (Z i ω) (Z j ω)]
+        _ ≤ M := by
+            rw [integral_div, integral_add (hL i).integrable_sq (hL j).integrable_sq]
+            linarith [hM i, hM j]
+    · rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hij
+      rcases hij with h | h
+      · simp_rw [mul_comm (Z i _)]
+        exact (h0 j i (by omega)).le
+      · exact (h0 i j h).le
+  calc ∫ ω, (∑ i ∈ s, Z i ω) ^ 2 ∂P
+      = ∑ i ∈ s, ∑ j ∈ s, ∫ ω, Z i ω * Z j ω ∂P := by
+        simp_rw [sq, Finset.sum_mul_sum]
+        rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint i j]
+        exact Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ hint i j
+    _ ≤ ∑ _i ∈ s, (2 * k - 1 : ℕ) * M := by
+        refine Finset.sum_le_sum fun i _ ↦ (Finset.sum_le_sum fun j _ ↦ hle i j).trans ?_
+        rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+        gcongr
+        calc {j ∈ s | j ∈ Finset.Ico (i + 1 - k) (i + k)}.card
+            ≤ (Finset.Ico (i + 1 - k) (i + k)).card :=
+              Finset.card_le_card fun j hj ↦ (Finset.mem_filter.1 hj).2
+          _ ≤ 2 * k - 1 := by rw [Nat.card_Ico]; omega
+    _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+
+/-- The square of a variable with a fourth moment is square-integrable. -/
+lemma memLp_two_sq_of_memLp_four {f : Ω → ℝ} (hf : MemLp f 4 P) :
+    MemLp (fun ω ↦ f ω ^ 2) 2 P := by
+  have : ENNReal.HolderTriple 4 4 2 := ⟨by
+    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
+      ← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]⟩
+  have hsq : MemLp (f ^ 2) 2 P := by simpa only [sq] using hf.mul hf
+  exact hsq
+
+end Square
 
 end MathFinLib

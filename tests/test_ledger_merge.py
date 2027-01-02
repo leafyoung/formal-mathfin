@@ -12,7 +12,7 @@ every hash from the tree, so the entry reports MISSING and re-verifies. Picking 
 side would assert a verification the merged tree never had.
 """
 
-from tools.verify.ledger_merge import merge_entries
+from tools.verify.ledger_merge import main, merge_entries
 
 
 def row(h: str) -> dict:
@@ -46,6 +46,21 @@ def test_conflicting_hashes_drop_the_row_rather_than_guess() -> None:
     merged, dropped = merge_entries(base, ours, theirs)
     assert "a" not in merged, "a contested row must not survive with either hash"
     assert dropped == ["a"]
+
+
+def test_mixed_schema_cannot_be_merged_by_hash_alone():
+    merged, dropped = merge_entries({}, {"x": row("h")}, {"x": {**row("h"), "schema": 2}})
+    assert merged == {} and dropped == ["x"]
+
+
+def test_duplicate_key_leaves_ours_untouched(tmp_path):
+    base, ours, theirs = (tmp_path / name for name in ("base", "ours", "theirs"))
+    base.touch()
+    original = '{"entries":{"x":{"input_hash":"a"}}}'
+    ours.write_text(original)
+    theirs.write_text('{"entries":{"x":{"input_hash":"b","input_hash":"a"}}}')
+    assert main(["driver", str(base), str(ours), str(theirs)]) == 1
+    assert ours.read_text() == original
 
 
 def test_deletion_on_one_side_is_respected() -> None:

@@ -35,7 +35,7 @@ halved. The law is derived in `Models/Rates/VasicekSDEGaussian.lean`
 
 ## Main results
 
-* `vasicekSDE_variance_pos`: positivity of variance for `κ ≠ 0`, `σ ≠ 0`.
+* `vasicekSDE_variance_pos`: positivity of variance for `κ ≠ 0`, `σ ≠ 0`, `t > 0`.
 * `vasicekSDE_mean_at_zero`: `r_t = r_0` at `t = 0`.
 * `hasDerivAt_vasicekSDEMean`: the mean solves `m' = κ (θ − m)`.
 * `tendsto_vasicekSDEMean_atTop`: for `κ > 0` the mean tends to `θ`.

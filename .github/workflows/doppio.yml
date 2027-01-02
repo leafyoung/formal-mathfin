@@ -1,0 +1,63 @@
+name: Doppio certification
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Proof closure (library is a bounded feasibility run)
+        type: choice
+        options: [pilot, landmarks, library]
+        default: landmarks
+  workflow_call:
+    inputs:
+      scope:
+        type: string
+        default: landmarks
+      prebuilt:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  certify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: inputs.prebuilt
+        uses: ./.github/actions/restore-build
+      - if: ${{ !inputs.prebuilt }}
+        uses: ./.github/actions/lean-setup
+      - if: ${{ !inputs.prebuilt }}
+        run: lake build MathFinLib
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Export and check the shared proof closure
+        id: doppio
+        timeout-minutes: 85
+        env:
+          SCOPE: ${{ inputs.scope }}
+        run: |
+          set -euo pipefail
+          # Limit resident memory, not address space: Doppio reserves sparse tables.
+          group=/sys/fs/cgroup/doppio
+          sudo mkdir "$group"
+          echo 12G | sudo tee "$group/memory.high" >/dev/null
+          echo 13G | sudo tee "$group/memory.max" >/dev/null
+          echo $$ | sudo tee "$group/cgroup.procs" >/dev/null
+          python3 -m tools.verify.doppio --scope "$SCOPE" --revision "$GITHUB_SHA" \
+            --output "$RUNNER_TEMP/doppio-certificates"
+      - name: Upload certificate and replay input
+        if: ${{ !cancelled() && steps.doppio.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: doppio-certificates
+          path: ${{ runner.temp }}/doppio-certificates/
+          compression-level: 0
+          if-no-files-found: error

@@ -1,10 +1,9 @@
 # The methods
 
-[`organization.md`](organization.md) states the library's structure: one object, a price system
-(positions in a market and the pricing measures that price them), three questions about it
-(valuation, risk, choice), met by three dualities, and the model families as a second axis. The
-source tree follows the layers of [`architecture.md`](architecture.md). This page is about a
-different question: what the proofs are made of.
+[`organization.md`](organization.md) explains how valuation, risk and choice use dated payoffs
+and trading gains, with different dual domains and the model families as a second axis. The
+source tree follows the layers of [`architecture.md`](architecture.md). This page explains what
+the proofs are made of.
 
 Four methods recur across the questions and the families. Each is a piece of mathematics with a
 root in the library, and each does its work in several [cells](glossary.md#cell). A new result
@@ -24,8 +23,9 @@ The fundamental theorem of asset pricing is a separating-hyperplane theorem. The
 attainable gains meets the positive orthant only at zero exactly when a strictly positive
 functional vanishes on the cone, and that functional, normalised, is an equivalent martingale
 measure. The same separation proves the robust representation of a coherent risk measure as a
-supremum of expectations over a set of measures, and bounds the superhedging price by the pricing
-measures.
+supremum of expectations over loss scenarios. Those scenarios need not be equivalent to the
+reference law or assign zero mean to trading gains. The superhedging dual instead imposes the
+market's trading restrictions; a further argument is needed to connect the two.
 
 * Root: `exists_pos_separating_of_cone_disjoint_simplex` and its companion
   `exists_separating_of_not_mem_cone` (`Pricing/Duality/ConvexDuality.lean`).
@@ -37,9 +37,9 @@ measures.
   Superhedging: `emm_le_superReplication` and `exists_pos_price_le_superReplication`
   (`Pricing/SuperhedgingDuality.lean`).
 * Risk: `coherentRisk_isLUB` (`Risk/AcceptanceSet.lean`).
-* Joint of valuation and risk: `superhedgingPrice_isLUB` (`Risk/Superhedging.lean`), the
-  superhedging price of a one-period finite-state market as the supremum of prices over its
-  martingale probability vectors.
+* Joint of valuation and risk: `hedgedRisk_isLUB` (`Risk/HedgedRisk.lean`) restricts the
+  loss-scenario family to laws that annihilate the gain subspace. Its worst-case specialization
+  is finite-state superhedging over martingale probability vectors.
 
 The finite-horizon Dalang–Morton–Willinger theorem
 `noArbitrage_iff_exists_isEMM` covers finite-dimensional prices on a general probability
@@ -62,16 +62,20 @@ For bounded claims attaining the maximum forces price agreement and permits boun
 replication. The application to `Market` uses `price` for discounted payments and `priceAt`
 for their conditional value.
 
-The dual of choice is marginal utility as a state-price density: a portfolio is optimal exactly
-when the measure weighted by marginal utility is an equivalent martingale measure
+One bridge from choice to valuation is the marginal-utility density: in one period with
+trivial initial information and expected utility finite near the candidate, optimality is
+equivalent to the normalized marginal utility defining an equivalent martingale measure
 (`OnePeriodVector.isOptimalPortfolio_iff_isEMM`, `Pricing/FTAP/FTAPOnePeriodVector.lean`).
+The whole-clock utility result uses a different dual domain: deflators and their closed solid
+hull, without assuming an equivalent local pricing law.
 
 ## II. Itô calculus
 
-Every continuous-time model is a process `dX = b dt + σ dB`, and the stochastic integral with
-Itô's formula makes functionals of `X` computable. Girsanov's theorem turns a drift into a change
-of measure, and martingale representation says every square-integrable claim on the Brownian
-filtration is an Itô integral, which is completeness.
+For diffusion models `dX = b dt + σ dB`, the stochastic integral and Itô's formula make
+functionals of `X` computable. This is not the form of every continuous-time model: jumps
+have their own gain terms, and a fractional Volterra state depends on the past through a kernel.
+Girsanov's theorem changes the Brownian drift by changing the measure. Brownian martingale
+representation gives completeness when the tradable volatility can span the hedge integrand.
 
 * The integral: `itoIntegralCLM` (`Probability/Brownian/Ito/Filtered/ItoIntegral.lean`), a
   continuous linear map out of `L²` of the predictable integrands with the Itô isometry, for a

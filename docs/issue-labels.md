@@ -23,6 +23,20 @@ Colors are consistent per dimension so an issue's labels read at a glance:
 hue, `type:*` another, while `difficulty:*` and `status:*`
 use a semantic scale (green → amber → red).
 
+## Who takes an issue
+
+- The **cátedra** works a [catalogue](research-problems/README.md) issue through its record ID, even if
+  someone changes the issue labels. It also owns `open-problem`, `type:research`, `status:research`
+  and any `chair:<name>` assignment. For an issue outside the catalogue, use `status:ready` and one
+  chair label, for example `chair:formalizer`, to request that chair. A missing or misspelled chair
+  does not hand research work to the solver.
+- The [**issue solver**](../tools/solver/README.md) takes ordinary `type:proof` issues, never a
+  catalogue, research, chair or tracking issue. A `frontier` label alone does not assign work.
+  Naming a number for a retry does not override ownership.
+
+For example, give a concrete Lean task its own `type:proof` issue, linked to the research question.
+Add `chair:builder` to the task if it needs the cátedra's Builder instead of the solver.
+
 ## Area and family labels
 
 The library has one organization, stated once in [`docs/taxonomy.toml`](taxonomy.toml) and
@@ -91,8 +105,8 @@ Three labels are not mathematics and stay hand-set:
 
 The `formal-foundry` pipeline used to write `status:ready`, `status:in-progress` and
 `status:review`. Its schedules have been disabled since 2026-12-10, so a person sets every status
-now, and a label the pipeline left behind may be stale. The cátedra reads `status:ready` to pick
-library issues ([design](specs/2026-12-09-research-program-design.md)).
+now, and a label the pipeline left behind may be stale. `status:ready` alone does not assign an
+issue to the cátedra.
 
 ## Triage examples
 

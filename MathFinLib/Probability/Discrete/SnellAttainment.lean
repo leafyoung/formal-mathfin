@@ -27,8 +27,8 @@ expectation. Here the bound is attained conditionally, and the optimal times are
   for the martingale `M`.
 * **The largest optimal time.** `snellLargestTime`, the first index at which the compensator
   decreases, is a stopping time that attains the value `𝔼[U_0]`, and every stopping time `τ ≤ N`
-  attaining it is almost surely at most `snellLargestTime`. The first contact time is the
-  smallest optimal time and this is the largest.
+  attaining it is almost surely at most `snellLargestTime`. The first contact time is optimal
+  too; this one is the largest.
 
 ## Main definitions
 

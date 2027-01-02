@@ -106,8 +106,8 @@ theorem existsUnique_trim_localMartingaleLaw_of_bounded_changes
   exact hmf.stronglyMeasurable.integral_eq_of_trim_eq (hu R hR hb)
 
 omit hQ in
-/-- The convex set of equivalent local martingale laws contains an extreme
-point exactly when it is a singleton. -/
+/-- For adapted prices with continuous paths, the convex set of equivalent local martingale laws
+contains an extreme point exactly when it is a singleton. -/
 theorem existsUnique_localMartingaleLaw_iff_exists_extreme :
     (∃! Q, Q ∈ localMartingaleLaws 𝓕 P S) ↔
     (Set.extremePoints ℝ≥0∞ (localMartingaleLaws 𝓕 P S)).Nonempty := by

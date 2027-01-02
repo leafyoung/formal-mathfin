@@ -20,7 +20,8 @@ sum `t ↦ ∑_{0 < s ≤ t} w s` is a càdlàg path of locally bounded variatio
 jumps `w s`. The product `V t = ∏_{0 < s ≤ t} (1 + w s)` is the only càdlàg path with
 `V t = 1 + ∑_{0 < s ≤ t} V_{s-} w s`: the linear equation driven by a path of pure jumps.
 
-For a process `X` with jumps `ΔX` and a function `g` with `g x = O(x²)` at `0` the sums
+For a finite measure, an adapted càdlàg process `X` which is an integrator, with jumps `ΔX`, and a
+function `g` with `g x = O(x²)` at `0` the sums
 `∑_{0 < s ≤ t} g (ΔX_s)` converge absolutely, because `∑ (ΔX_s)²` does. Let `g` be measurable and
 the filtration complete. Then the sums form an adapted càdlàg process of finite variation: the sums
 over the positive and over the negative parts of `g (ΔX)` are integrals against the increasing

@@ -72,8 +72,8 @@ open ItoIntegralL2 StochasticFubini WienerIntegralL2
 namespace HJMModel
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBmeas : ∀ t, Measurable (B t)} {H : ℝ≥0}
-  (M : HJMModel μ hB hBmeas H)
+  {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ} {H : ℝ≥0}
+  (M : HJMModel μ hB H)
 
 /-- **The expected discount factor is the initial bond price** (deterministic integrated
 volatility). Let `t ≤ H`, `P(0,t) = P` deterministic, and suppose the integrated drift condition
@@ -86,7 +86,7 @@ theorem integral_discount_eq {t : ℝ≥0} (htH : t ≤ H) {P : ℝ} (hP : ∀ �
       (Ioc 0 t ×ˢ Ioc 0 t) (timeMeasure.prod timeMeasure))
     (hφ : Integrable (fun w ↦ M.volTrunc w) (timeMeasure.restrict (Ioc 0 t)))
     (hψ : JointIntegrable M.truncVol (timeMeasure.restrict (Ioc 0 t))
-      (trimMeasureT (μ := μ) H (natFiltration hBmeas)))
+      (trimMeasureT (μ := μ) H (natFiltration hB.measurable)))
     (hX : JointIntegrable (fun w ω ↦ M.stochTerm (min w t) w ω)
       (timeMeasure.restrict (Ioc 0 t)) μ)
     {F : ℝ → ℝ} (hF : MemLp F 2 (volume.restrict (Ioc (0 : ℝ) H)))
@@ -98,22 +98,24 @@ theorem integral_discount_eq {t : ℝ≥0} (htH : t ≤ H) {P : ℝ} (hP : ∀ �
     have := M.bond_pos 0 t ω₀
     rwa [hP ω₀] at this
   obtain ⟨f, hf⟩ : ∃ f : Lp ℝ 2 (volume.restrict (Ioc (0 : ℝ) H)), f = hF.toLp F := ⟨_, rfl⟩
-  obtain ⟨g, hgdef⟩ : ∃ g, g = WienerIntegralIto.detEmbed (μ := μ) H hBmeas f := ⟨_, rfl⟩
+  obtain ⟨g, hgdef⟩ : ∃ g, g = WienerIntegralIto.detEmbed (μ := μ) H hB.measurable f := ⟨_, rfl⟩
   have hfF : ⇑f =ᵐ[volume.restrict (Ioc (0 : ℝ) H)] F := by
     rw [hf]
     exact hF.coeFn_toLp
-  have hgF : ⇑g =ᵐ[trimMeasureT (μ := μ) H (natFiltration hBmeas)] fun p ↦ F (p.1 : ℝ) := by
+  have hgF : ⇑g =ᵐ[trimMeasureT (μ := μ) H (natFiltration hB.measurable)] fun p ↦ F (p.1 : ℝ) := by
     rw [hgdef, hf]
-    exact WienerIntegralIto.coeFn_detEmbed (μ := μ) H hBmeas hF.coeFn_toLp
-  have hg : ⇑g =ᵐ[trimMeasureT (μ := μ) H (natFiltration hBmeas)]
+    exact WienerIntegralIto.coeFn_detEmbed (μ := μ) H hB.measurable hF.coeFn_toLp
+  have hg : ⇑g =ᵐ[trimMeasureT (μ := μ) H (natFiltration hB.measurable)]
       fun p ↦ M.starVol p.1 t p.2 :=
     hgF.mono fun p h ↦ h.trans (hdet p.1 p.2).symm
-  have hvan : ∀ᵐ p ∂(trimMeasureT (μ := μ) H (natFiltration hBmeas)), t < p.1 → g p = 0 :=
+  have hvan : ∀ᵐ p ∂(trimMeasureT (μ := μ) H (natFiltration hB.measurable)), t < p.1 → g p = 0 :=
     hg.mono fun p h hp ↦ by rw [h]; exact M.starVol_of_ge hp.le _
-  have hI : itoProcessCLM (hB.isFilteredPreBrownian hBmeas) H t g = wienerIntegralLp B hB H f := by
-    rw [← itoIntegralCLM_eq_itoProcessCLM_of_vanishes_after (hB.isFilteredPreBrownian hBmeas) H t
+  have hI : itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H t g = wienerIntegralLp B
+      hB.toIsPreBrownianReal H f := by
+    rw [← itoIntegralCLM_eq_itoProcessCLM_of_vanishes_after (hB.isFilteredPreBrownian
+        hB.measurable) H t
         htH g hvan, hgdef]
-    exact (DFunLike.congr_fun (WienerIntegralIto.wienerIntegralLp_eq_itoIntegralCLM hB H hBmeas)
+    exact (DFunLike.congr_fun (WienerIntegralIto.wienerIntegralLp_eq_itoIntegralCLM hB H)
       f).symm
   have hdyn := M.log_bond_dynamics (T := t) le_rfl htH hα hφ hψ hX g hg
   rw [hI] at hdyn
@@ -142,7 +144,7 @@ theorem integral_discount_eq {t : ℝ≥0} (htH : t ≤ H) {P : ℝ} (hP : ∀ �
       (fun x ↦ F x ^ 2)).symm
   -- the discount factor is a.s. `exp (-(m + W))`
   have key : ∀ᵐ ω ∂μ, M.discount t ω = Real.exp (-((∫ s in Ioc 0 t, F s ^ 2 ∂timeMeasure) / 2
-      - Real.log P + 1 * wienerIntegralLp B hB H f ω)) := by
+      - Real.log P + 1 * wienerIntegralLp B hB.toIsPreBrownianReal H f ω)) := by
     filter_upwards [hdyn, hcond] with ω h1 h2
     have hr : IntegrableOn (fun s ↦ M.shortRate s ω) (Ioc 0 t) timeMeasure :=
       (M.shortRate_integrable ω).mono_set (Ioc_subset_Ioc_right htH)
@@ -158,7 +160,8 @@ theorem integral_discount_eq {t : ℝ≥0} (htH : t ≤ H) {P : ℝ} (hP : ∀ �
     congr 1
     unfold HJMModel.integratedRate
     linarith
-  rw [integral_congr_ae key, integral_exp_neg_add_mul_wienerIntegralLp hB H _ 1 f, hQ]
+  rw [integral_congr_ae key, integral_exp_neg_add_mul_wienerIntegralLp hB.toIsPreBrownianReal H _ 1
+      f, hQ]
   refine (congrArg Real.exp (?_ : _ = Real.log P)).trans (Real.exp_log hPpos)
   ring
 
@@ -171,8 +174,7 @@ namespace Contracts
 open HJM ItoIntegralL2
 
 variable {ι : Type*} {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-  [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ}
-  {hBmeas : ∀ t, Measurable (B t)} {H : ℝ≥0}
+  [IsProbabilityMeasure μ] {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ} {H : ℝ≥0}
 
 /-- **Fixed cash flows in an HJM model with deterministic integrated volatilities: no pricing
 hypothesis.** `value_fixedFlows_hjm` without `hprice`: at each payment date `tᵢ ≤ H` suppose the
@@ -180,7 +182,7 @@ hypotheses of `HJMModel.integral_discount_eq` (the initial bond price `P(tᵢ)` 
 integrated drift condition on `(0,tᵢ]`, the integrated volatility `σ*(·,tᵢ) = Fᵢ` deterministic
 with `Fᵢ ∈ L²`, for every `s`, and the integrability hypotheses of the fixed-time log-bond
 dynamics). Then the schedule is worth `∑ P(tᵢ) cᵢ`. -/
-theorem value_fixedFlows_hjm_of_driftCondition (M : HJMModel μ hB hBmeas H)
+theorem value_fixedFlows_hjm_of_driftCondition (M : HJMModel μ hB H)
     (X : ι → ℝ≥0 → Ω → ℝ) (t : ℕ → ℝ≥0) (c : ℕ → ℝ) (n : ℕ) {P : ℝ≥0 → ℝ}
     (htH : ∀ i < n, t i ≤ H) (hP : ∀ i < n, ∀ ω, M.bond 0 (t i) ω = P (t i))
     (hα : ∀ i < n, ∀ᵐ ω ∂μ, IntegrableOn (fun p : ℝ≥0 × ℝ≥0 ↦ M.drift p.1 p.2 ω)
@@ -188,7 +190,7 @@ theorem value_fixedFlows_hjm_of_driftCondition (M : HJMModel μ hB hBmeas H)
     (hφ : ∀ i < n, Integrable (fun w ↦ M.volTrunc w) (timeMeasure.restrict (Ioc 0 (t i))))
     (hψ : ∀ i < n, StochasticFubini.JointIntegrable M.truncVol
       (timeMeasure.restrict (Ioc 0 (t i)))
-      (trimMeasureT (μ := μ) H (natFiltration hBmeas)))
+      (trimMeasureT (μ := μ) H (natFiltration hB.measurable)))
     (hX : ∀ i < n, StochasticFubini.JointIntegrable (fun w ω ↦ M.stochTerm (min w (t i)) w ω)
       (timeMeasure.restrict (Ioc 0 (t i))) μ)
     {F : ℕ → ℝ → ℝ} (hF : ∀ i < n, MemLp (F i) 2 (volume.restrict (Ioc (0 : ℝ) H)))

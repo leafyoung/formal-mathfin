@@ -15,7 +15,7 @@ expectations of a claim are exactly the cash amounts covering it after completio
 by lower-bounded limits. This statement does not require attainment of the
 largest expectation.
 
-For an asset available at arbitrary dates, insert the net payoff of a static
+For bounded adapted asset prices at arbitrary dates, insert the net payoff of a static
 claim into the span of elementary gains. Absence of a nonzero positive payoff
 after completion tests whether a candidate quote is realized by an equivalent
 martingale law. There is a unique such quote precisely for claims approximable in

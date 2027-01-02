@@ -73,7 +73,8 @@ integrability lemma (`Models/Binomial/Binomial.lean`).
 * `Contract.exists_bound_pathPV` — on a bounded model and a deterministic discount factor, the
   deflated present value of a fixed-dated contract is bounded.
 * `Contract.integrable_pathPV_of_bounded` — against a finite measure and a measurable, bounded
-  model, the discounted payoff of every fixed-date contract is integrable.
+  model with a deterministic discount factor, the discounted payoff of every fixed-date contract
+  is integrable.
 
 ## Source
 

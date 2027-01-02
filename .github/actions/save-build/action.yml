@@ -1,0 +1,21 @@
+name: Save this run's compiled library
+description: Share project products, not the Mathlib cache or any credentials
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        mkdir -p "$RUNNER_TEMP/products"
+        tar -cf - .lake/build .lake/packages/{BrownianMotion,LeanArchitect}/.lake/build | zstd -T2 -3 -o "$RUNNER_TEMP/products/library.tar.zst"
+        cd "$RUNNER_TEMP/products"
+        echo "$GITHUB_SHA" > revision
+        sha256sum library.tar.zst > SHA256SUMS
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: compiled-library
+        path: ${{ runner.temp }}/products
+        compression-level: 0
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 3

@@ -17,8 +17,9 @@ with `Z ~ N(0, 1)`), the log-return `log(S_T/S₀)` is the affine function
 
   `log(S_T/S₀) ~ N((r − σ²/2)T, σ²T)`,
 
-by Mathlib's affine maps of `gaussianReal` (`gaussianReal_const_mul`,
-`gaussianReal_const_add`). Its mean `(r − σ²/2)T` and variance `σ²T` are read off the law.
+by the affine image of a standard normal
+(`hasLaw_const_add_mul_of_stdNormal`). Its mean `(r − σ²/2)T` and variance `σ²T` are read off
+the law.
 
 The mean is `T` times the drift `r − σ²/2` that Itô's formula gives `log S` for GBM with drift `r`
 (`BlackScholes.hasItoDifferential_log_pathAssets`, `Models/BlackScholes/BlackScholesSDE.lean`).
@@ -77,15 +78,14 @@ standard normal `Z`. -/
 theorem bsLogReturn_hasLaw (h : BSCallHyp Q S_0 K r σ T Z) :
     HasLaw (fun ω ↦ bsLogReturn r σ T (Z ω))
       (gaussianReal ((r - σ ^ 2 / 2) * T) (σ ^ 2 * T).toNNReal) Q := by
-  have hL := gaussianReal_const_add (gaussianReal_const_mul h.Z_law (σ * Real.sqrt T))
-    ((r - σ ^ 2 / 2) * T)
-  have hv : (.mk ((σ * Real.sqrt T) ^ 2) (sq_nonneg _) : ℝ≥0) * 1 = (σ ^ 2 * T).toNNReal := by
-    refine NNReal.coe_injective ?_
-    rw [NNReal.coe_mul, NNReal.coe_one, mul_one, NNReal.coe_mk,
-      Real.coe_toNNReal _ (mul_nonneg (sq_nonneg σ) h.T_pos.le), mul_pow,
-      Real.sq_sqrt h.T_pos.le]
-  rw [mul_zero, zero_add, hv] at hL
-  exact hL
+  unfold bsLogReturn
+  convert hasLaw_const_add_mul_of_stdNormal h.Z_law ((r - σ ^ 2 / 2) * T) (σ * Real.sqrt T)
+    using 2
+  congr 1
+  refine NNReal.eq ?_
+  change ((σ ^ 2 * T).toNNReal : ℝ) = (σ * Real.sqrt T) ^ 2
+  rw [Real.coe_toNNReal _ (mul_nonneg (sq_nonneg σ) h.T_pos.le), mul_pow,
+    Real.sq_sqrt h.T_pos.le]
 
 /-- **Mean of the BS log-return under `Q`**: `E_Q[bsLogReturn r σ T Z] = (r − σ²/2)·T`, the
 mean of the law `bsLogReturn_hasLaw`. -/

@@ -1,17 +1,48 @@
 name: Check the main revision for publication
-description: Return the checked-out main revision once its own push build succeeds
+description: Require current main's successful push build and validate its verification evidence
 outputs:
   revision:
     description: Verified commit to publish
     value: ${{ steps.build.outputs.revision }}
   run_id:
-    description: Successful main push build that produced the declaration index
+    description: Successful main push build that produced the evidence
     value: ${{ steps.build.outputs.run_id }}
+  evidence:
+    description: Directory of the validated manifest and reports
+    value: ${{ steps.evidence.outputs.path }}
 runs:
   using: composite
   steps:
+    - id: current
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        test "$GITHUB_REF" = refs/heads/main
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+        if [[ "$main" == "$GITHUB_SHA" ]]; then
+          echo "current=true" >> "$GITHUB_OUTPUT"
+        elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+          echo "::error::main moved; dispatch again at its new tip."
+          exit 1
+        else
+          echo "Superseded by $main."
+        fi
     - id: build
+      if: steps.current.outputs.current == 'true'
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
       run: bash "$GITHUB_ACTION_PATH/check.sh"
+    - id: evidence
+      if: steps.build.outputs.revision != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUN_ID: ${{ steps.build.outputs.run_id }}
+      run: |
+        path="$RUNNER_TEMP/verification-evidence"
+        gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name verification-evidence --dir "$path"
+        python3 -m tools.verify.ci_evidence validate "$path" verification "$GITHUB_SHA"
+        echo "path=$path" >> "$GITHUB_OUTPUT"

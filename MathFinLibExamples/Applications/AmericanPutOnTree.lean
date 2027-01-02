@@ -68,12 +68,11 @@ theorem treePremium_pos_and_lt (hS₀ : 0 < S₀) (hσ : 0 < σ) (hT : 0 < T) (h
     {c : ℝ} (hc : K * (1 - Real.exp (-r * T)) < c) (P : Measure (ℕ → Bool)) :
     ∀ᶠ n in atTop, ∀ Q, (Binomial.crrMarket P S₀ r σ T n).IsPricingMeasure T Q →
       0 < treePremium P Q S₀ r σ K T n ∧ treePremium P Q S₀ r σ K T n < c := by
-  have hW := isBrownianReal_brownian.toIsPreBrownianReal
-  have hWm (t : ℝ≥0) : Measurable (brownian t) := measurable_brownian t
-  have hpos := sub_pos.mpr ((BlackScholes.price_europeanPut_lt_americanPrice_iff (m := r) hWm hW
+  have hW := isMeasurablePathPreBrownian_brownian
+  have hpos := sub_pos.mpr ((BlackScholes.price_europeanPut_lt_americanPrice_iff (m := r) hW
     continuous_brownian hσ le_rfl hK hr.le hS₀ hT).mpr hr)
   have hle := (sub_le_iff_le_add'.mpr (BlackScholes.americanPrice_le_price_europeanPut_add_interest
-    (m := r) hWm hW continuous_brownian hσ le_rfl hK hr.le hS₀ hT)).trans_lt hc
+    (m := r) hW continuous_brownian hσ le_rfl hK hr.le hS₀ hT)).trans_lt hc
   -- at each `n` take a tree on which the claim fails, if there is one, and any priced tree if not
   obtain ⟨PQ, hPQ⟩ := Filter.skolem.mp <| (eventually_ge_atTop ⌈crrFourierCutoff r σ T⌉₊).mono
     fun n hn ↦ show ∃ PQ : Measure (ℕ → Bool) × Measure (ℕ → Bool),
@@ -88,9 +87,9 @@ theorem treePremium_pos_and_lt (hS₀ : 0 < S₀) (hσ : 0 < σ) (hT : 0 < T) (h
       · obtain ⟨Q, hQ⟩ := Binomial.exists_isPricingMeasure_crrMarket (p := 1 / 2) (by norm_num)
           (NNReal.half_lt_self one_ne_zero) hσ hT (Nat.ceil_le.mp hn) S₀
         exact ⟨(_, Q), hQ, fun _ Q' hQ' ↦ by_contra fun h ↦ hbad ⟨Q', hQ', h⟩⟩
-  have hlim := tendsto_americanPrice_sub_price_crrMarket_put (m := r) hW hWm continuous_brownian
+  have hlim := tendsto_americanPrice_sub_price_crrMarket_put (m := r) hW continuous_brownian
     hS₀ hσ hT hK (hPQ.mono fun _ h ↦ h.1)
-    (BlackScholes.isPricingMeasure_constGirsanovMeasure hW hWm hσ.ne' le_rfl)
+    (BlackScholes.isPricingMeasure_constGirsanovMeasure hW hσ.ne' le_rfl)
   filter_upwards [hPQ, hlim.eventually (lt_mem_nhds hpos), hlim.eventually (gt_mem_nhds hle)]
     with n h h₁ h₂ using h.2 ⟨h₁, h₂⟩
 

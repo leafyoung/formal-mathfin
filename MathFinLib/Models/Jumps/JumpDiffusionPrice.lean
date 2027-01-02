@@ -247,20 +247,20 @@ be independent. Then they drive a jump-diffusion, for the filtration which they 
 
 The data of the period `(s, t]` are those of the canonical model read at the random index `N_s`,
 which the past knows (`hasLaw_and_indep_of_random_index`). -/
-theorem of_indepFun [IsProbabilityMeasure P] (hW : IsPreBrownianReal W P)
-    (hWm : ∀ t, Measurable (W t)) (hWc : ∀ ω, Continuous (W · ω)) (hN : IsPoissonProcess N Λ P)
+theorem of_indepFun [IsProbabilityMeasure P] (hW : IsMeasurablePathPreBrownian W P)
+    (hWc : ∀ ω, Continuous (W · ω)) (hN : IsPoissonProcess N Λ P)
     (hJm : ∀ i, Measurable (J i)) (hJ : iIndepFun J P) (hν : ∀ i, HasLaw (J i) ν P)
     (hWNJ : IndepFun (fun ω t ↦ W t ω) (fun ω ↦ (fun t ↦ N t ω, fun i ↦ J i ω)) P)
     (hNJ : IndepFun (fun ω t ↦ N t ω) (fun ω i ↦ J i ω) P) :
     JumpDiffusionDrivers P (Filtration.natural (jumpDiffusionPast W N J) fun t ↦
-        (measurable_jumpDiffusionPast (hWm t) (hN.measurable t) hJm).stronglyMeasurable)
+        (measurable_jumpDiffusionPast (hW.measurable t) (hN.measurable t) hJm).stronglyMeasurable)
       W N J Λ ν := by
   have hRm (t : ℝ≥0) : StronglyMeasurable (jumpDiffusionPast W N J t) :=
-    (measurable_jumpDiffusionPast (hWm t) (hN.measurable t) hJm).stronglyMeasurable
+    (measurable_jumpDiffusionPast (hW.measurable t) (hN.measurable t) hJm).stronglyMeasurable
   set 𝓖 := Filtration.natural (jumpDiffusionPast W N J) hRm
   have had (t : ℝ≥0) : Measurable[𝓖 t] (jumpDiffusionPast W N J t) :=
     (Filtration.stronglyAdapted_natural hRm t).measurable
-  have hW' := hW.isFilteredPreBrownian hWm
+  have hW' := hW.isFilteredPreBrownian_natural
   have key {s t : ℝ≥0} (hst : s < t) :
       HasLaw (jumpDiffusionPeriod W N J s t) (jumpDiffusionMeasure (Λ * (t - s)) ν) P ∧
         Indep (MeasurableSpace.comap (jumpDiffusionPeriod W N J s t) inferInstance) (𝓖 s) P := by
@@ -268,14 +268,14 @@ theorem of_indepFun [IsProbabilityMeasure P] (hW : IsPreBrownianReal W P)
     set Y : ℕ → Ω → ℝ × ℕ × (ℕ → ℝ) := fun n ω ↦
       ((W t ω - W s ω) / √(t - s : ℝ≥0), N t ω - N s ω, fun i ↦ J (n + i) ω)
     have hYm (n : ℕ) : Measurable (Y n) :=
-      (((hWm t).sub (hWm s)).div_const _).prodMk (((hN.measurable t).sub (hN.measurable s)).prodMk
-        (Measurable.of_eval fun i ↦ hJm (n + i)))
+      (((hW.measurable t).sub (hW.measurable s)).div_const _).prodMk
+        (((hN.measurable t).sub (hN.measurable s)).prodMk (Measurable.of_eval fun i ↦ hJm (n + i)))
     -- the past, when it has `n` jumps
     set ℋ : ℕ → MeasurableSpace Ω := fun n ↦
-      Filtration.natural W (fun t ↦ (hWm t).stronglyMeasurable) s ⊔
+      Filtration.natural W (fun t ↦ (hW.measurable t).stronglyMeasurable) s ⊔
         (hN.filtration s ⊔ ⨆ i ∈ Iio n, MeasurableSpace.comap (J i) inferInstance)
-    have hWle (n : ℕ) : Filtration.natural W (fun t ↦ (hWm t).stronglyMeasurable) s ≤ ℋ n :=
-      le_sup_left
+    have hWle (n : ℕ) :
+        Filtration.natural W (fun t ↦ (hW.measurable t).stronglyMeasurable) s ≤ ℋ n := le_sup_left
     have hNle (n : ℕ) : hN.filtration s ≤ ℋ n := le_sup_left.trans le_sup_right
     have hJle (n : ℕ) : ⨆ i ∈ Iio n, MeasurableSpace.comap (J i) inferInstance ≤ ℋ n :=
       le_sup_right.trans le_sup_right
@@ -318,7 +318,8 @@ theorem of_indepFun [IsProbabilityMeasure P] (hW : IsPreBrownianReal W P)
         (((hN.measurable_filtration le_rfl).mono (hNle n) le_rfl) (measurableSet_singleton n))
     · -- the law
       have h1 : HasLaw (fun ω ↦ (W t ω - W s ω) / √(t - s : ℝ≥0)) (gaussianReal 0 1) P := by
-        have h := gaussianReal_div_const (hasLaw_increment hW hst.le) √(t - s : ℝ≥0)
+        have h := gaussianReal_div_const (hasLaw_increment hW.toIsPreBrownianReal hst.le)
+          √(t - s : ℝ≥0)
         convert h using 1
         rw [zero_div]
         congr 1
@@ -356,7 +357,7 @@ theorem of_indepFun [IsProbabilityMeasure P] (hW : IsPreBrownianReal W P)
         (measurable_pi_apply r).comp (comap_measurable fun ω t ↦ W t ω)
       have hNs : hN.filtration s ≤ MeasurableSpace.comap (fun ω t ↦ N t ω) inferInstance :=
         iSup₂_le fun r _ ↦ ((measurable_of_countable (Nat.cast : ℕ → ℝ)).comp (hNp r)).comap_le
-      have hWs : Filtration.natural W (fun t ↦ (hWm t).stronglyMeasurable) s
+      have hWs : Filtration.natural W (fun t ↦ (hW.measurable t).stronglyMeasurable) s
           ≤ MeasurableSpace.comap (fun ω t ↦ W t ω) inferInstance :=
         iSup₂_le fun r _ ↦ (hWp r).comap_le
       have h1 : Indep (aN ⊔ aJ)
@@ -368,7 +369,7 @@ theorem of_indepFun [IsProbabilityMeasure P] (hW : IsPreBrownianReal W P)
           (iSup₂_le fun i _ ↦ hJp i) (iSup₂_le fun i _ ↦ hJp i))) (sup_le
           ((hNp t).sub (hNp s)).comap_le hNs)
       have h2 : Indep (aW ⊔ (aN ⊔ aJ)) (ℋ n) P := by
-        refine indep_sup_sup_of_indep ((hWm t).sub (hWm s)).comap_le
+        refine indep_sup_sup_of_indep ((hW.measurable t).sub (hW.measurable s)).comap_le
           (sup_le ((hN.measurable t).sub (hN.measurable s)).comap_le
             (iSup₂_le fun i _ ↦ (hJm i).comap_le)) (Filtration.le _ s)
           (sup_le (hN.filtration.le s) (iSup₂_le fun i _ ↦ (hJm i).comap_le))
@@ -393,8 +394,8 @@ theorem of_indepFun [IsProbabilityMeasure P] (hW : IsPreBrownianReal W P)
           (comap_measurable (J (n + i))).mono ?_ le_rfl))
       exact le_trans (le_iSup₂_of_le (n + i) (Nat.le_add_right n i) le_rfl)
         (le_sup_right.trans le_sup_right)
-  refine ⟨⟨hW, fun t ↦ ?_, fun s t hst ↦ ?_⟩, hWc, hN, had, fun s t hst ↦ (key hst).2,
-    fun s t hst ↦ (key hst).1⟩
+  refine ⟨⟨hW.toIsPreBrownianReal, fun t ↦ ?_, fun s t hst ↦ ?_⟩, hWc, hN, had, fun s t hst ↦
+    (key hst).2, fun s t hst ↦ (key hst).1⟩
   · exact (measurable_fst.comp (had t)).stronglyMeasurable
   · obtain rfl | hst := hst.eq_or_lt
     · rw [sub_self]
@@ -431,7 +432,7 @@ theorem exists_jumpDiffusionDrivers (Λ : ℝ≥0) (ν : Measure ℝ) [IsProbabi
   have hJm (i : ℕ) : Measurable fun ω ↦ (ξ ω).2 i := (measurable_pi_apply i).comp hξ2.measurable
   have h := JumpDiffusionDrivers.of_indepFun (P := P) (ν := ν) (W := W)
     (N := fun t ω ↦ N₀ t (ξ ω).1) (J := fun i ω ↦ (ξ ω).2 i)
-    hW hWm hWc (hN₀.comp_measurePreserving hξ1) hJm ?_ hJ ?_ ?_
+    ⟨hW, hWm⟩ hWc (hN₀.comp_measurePreserving hξ1) hJm ?_ hJ ?_ ?_
   · exact ⟨Ω, mΩ, P, _, _, _, _, hP, ItoLocalMartingale.isComplete_nullAugmentation _,
       h.nullAugmentation⟩
   · rw [iIndepFun_iff_map_fun_eq_infinitePi_map hJm]
@@ -462,8 +463,8 @@ theorem IsPoissonProcess.jumpDiffusionProcess_compoundSum [IsProbabilityMeasure 
   have h2 : MeasurePreserving Prod.snd Q gaussianLimit := measurePreserving_snd
   have hd := JumpDiffusionDrivers.of_indepFun (P := Q) (ν := ν) (W := fun t p ↦ brownian t p.2)
     (N := fun t p ↦ N t p.1) (J := fun i p ↦ J i p.1)
-    ⟨fun I ↦ (isBrownianReal_brownian.hasLaw I).comp h2.hasLaw⟩
-    (fun t ↦ (measurable_brownian t).comp h2.measurable) (fun ω ↦ continuous_brownian _)
+    ⟨⟨fun I ↦ (isBrownianReal_brownian.hasLaw I).comp h2.hasLaw⟩,
+      fun t ↦ (measurable_brownian t).comp h2.measurable⟩ (fun ω ↦ continuous_brownian _)
     (hN.comp_measurePreserving h1) (fun i ↦ (hJm i).comp h1.measurable) ?_
     (fun i ↦ (hν i).comp h1.hasLaw) ?_ ?_
   · have h := hd.jumpDiffusionProcess 0 0

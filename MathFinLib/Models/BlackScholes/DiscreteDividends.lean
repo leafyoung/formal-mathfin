@@ -167,7 +167,7 @@ theorem price_cumDividendCall (M : Market Unit Ω) (Q : Measure Ω) (C K : ℝ) 
   Market.price_eq_of_equiv M Q (cumDividendCall_equiv C K T)
 
 variable {μ : Measure Ω} [IsProbabilityMeasure μ] {W : ℝ≥0 → Ω → ℝ}
-  (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t)) {S₀ m r σ : ℝ}
+  (hW : IsMeasurablePathPreBrownian W μ) {S₀ m r σ : ℝ}
 
 /-- **The strike map, evaluated**: in the Black–Scholes market with the cum-dividend wealth
 as its asset (with reinvestment at `r`), under the Girsanov pricing
@@ -182,13 +182,13 @@ formula's hypotheses. -/
 theorem price_cumDividendCall_eq_bsShiftedStrike
     {K C : ℝ} {T H : ℝ≥0} (hTH : T ≤ H) (hS₀ : 0 < S₀) (hK : 0 < K + C) (hσ : 0 < σ)
     (hT : 0 < (T : ℝ)) :
-    (BlackScholes.market μ hWmeas S₀ m r σ).price
-        (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+    (BlackScholes.market μ hW.measurable S₀ m r σ).price
+        (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H)
         (cumDividendCall C K T)
       = S₀ * Phi (bsd1 S₀ (K + C) r σ T)
         - (K + C) * Real.exp (-r * T) * Phi (bsd2 S₀ (K + C) r σ T) := by
   rw [price_cumDividendCall,
-    BlackScholes.price_europeanCall_constGirsanovMeasure hW hWmeas hTH hS₀ hK hσ hT]
+    BlackScholes.price_europeanCall_constGirsanovMeasure hW hTH hS₀ hK hσ hT]
 
 /-! ### The dividend schedule's present value as a market price -/
 

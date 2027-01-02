@@ -25,8 +25,8 @@ the same bound on losses, independently of the original hedge.
 ## Main results
 
 * `IsStableProcessSpace.no_low_tail` bounds the risk of falling below a terminal floor.
-* `IsStableProcessSpace.candidate_of_covered` transfers that floor to approximating gains
-  with arbitrarily small slack.
+* `IsStableProcessSpace.candidate_of_covered` gives approximating gains bounded below by any
+  `-a < b - 1` with `0 < a`, with arbitrarily small terminal shortfall.
 
 ## References
 

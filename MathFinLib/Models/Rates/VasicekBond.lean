@@ -11,7 +11,7 @@ public import MathFinLib.Models.Rates.HullWhiteBond
 /-!
 # Bond prices at `t > 0` in the Vasicek model
 
-`bondPrice Q 𝓕 D t T = 𝔼_Q[D T | 𝓕 t] / D t` (`Models/Rates/Caplet.lean`) is the price at `t`
+`bondPrice Q 𝓕 D t T = 𝔼_Q[D T | 𝓕 t] / D t` (`Pricing/BondPrice.lean`) is the price at `t`
 of one unit paid at `T`, for any stochastic discount factor `D`. For the Vasicek discount factor
 `D t = exp(−∫₀ᵗ r)` and the natural filtration of the driving Brownian motion it is the affine
 form of the time-`0` price at the remaining maturity (`bondPrice_vasicek`):
@@ -53,19 +53,20 @@ rate and `𝓕` the natural filtration of the driving Brownian motion, the price
 paid at `T` is the time-`0` price function at the remaining maturity and the current short rate,
 `P(t, T) = A(T − t)·exp(−B(T − t)·r_t)` (`vasicekBondFormula`), almost surely. Here `r_t` is the
 short rate in its Wiener representation. The measure is read as the pricing measure. -/
-theorem bondPrice_vasicek (hB : IsPreBrownianReal B μ) (hBm : ∀ s, Measurable (B s))
+theorem bondPrice_vasicek (hB : IsMeasurablePathPreBrownian B μ)
     (r₀ θ σ : ℝ) {κ : ℝ} (hκ : 0 < κ) {t T : ℝ≥0} (htT : t ≤ T) :
-    bondPrice μ (Filtration.natural B fun s ↦ (hBm s).stronglyMeasurable)
-        (shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)) t T
+    bondPrice μ (Filtration.natural B fun s ↦ (hB.measurable s).stronglyMeasurable)
+        (shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)) t T
       =ᵐ[μ] fun ω ↦ vasicekBondFormula θ σ κ ((T - t : ℝ≥0) : ℝ)
-        (vasicekSDEMean r₀ θ κ t + vasicekDiffusionTerm hB κ σ t ω) := by
-  have hD : shortRateDiscount (vasicekIntegratedRate hB r₀ θ σ hκ)
-      = shortRateDiscount (HullWhite.integratedRate hB (fun _ ↦ κ * θ) κ σ r₀ hκ) := by
+        (vasicekSDEMean r₀ θ κ t + vasicekDiffusionTerm hB.toIsPreBrownianReal κ σ t ω) := by
+  have hD : shortRateDiscount (vasicekIntegratedRate hB.toIsPreBrownianReal r₀ θ σ hκ)
+      = shortRateDiscount (HullWhite.integratedRate hB.toIsPreBrownianReal (fun _ ↦ κ * θ) κ σ r₀
+      hκ) := by
     funext T ω
     simp only [shortRateDiscount, HullWhite.integratedRate_const]
   rw [hD]
-  filter_upwards [bondPrice_hullWhite hB hBm continuous_const κ σ r₀ hκ htT] with ω h
-  rw [h, HullWhite.bondA_const θ σ hκ.ne', HullWhite.shortRate_const hB r₀ θ σ hκ.ne',
-    vasicekBondFormula]
+  filter_upwards [bondPrice_hullWhite hB continuous_const κ σ r₀ hκ htT] with ω h
+  rw [h, HullWhite.bondA_const θ σ hκ.ne', HullWhite.shortRate_const hB.toIsPreBrownianReal r₀ θ σ
+    hκ.ne', vasicekBondFormula]
 
 end MathFinLib.Contracts

@@ -13,20 +13,16 @@ def test_the_atlas_holds_against_the_library():
     assert not problems, "\n".join(problems)
 
 
-def test_atlas_classes_and_extension_of_original_hundred():
-    atlas = ca.load()
-    rows = atlas["contracts"]
-    assert len(rows) == 112
+def test_atlas_retains_original_catalog_and_first_extensions():
+    rows = ca.load()["contracts"]
+    # Numbers are permanent; an appended row may belong to any existing class.
     assert rows[99]["id"] == "event-contract"
-    assert [r["id"] for r in rows[100:]] == [
+    assert {
         "lp-divergence-insurance", "vault-principal-and-yield", "pool-reserve-income",
         "utilization-rate-collar", "fixed-funding-swap", "swap-token-delivery",
         "routed-fill-rebate", "liquidator-position", "treasury-lp-fee-claim", "participation-note",
         "reverse-convertible", "buffered-participation-note",
-    ]
-    keys = [c["key"] for c in atlas["classes"]]
-    assert [r["class"] for r in atlas["contracts"]] == sorted(
-        (r["class"] for r in atlas["contracts"]), key=keys.index), "rows run class by class"
+    } <= {r["id"] for r in rows[100:]}
 
 
 def _defs(tmp_path, src: str) -> dict[str, str]:
@@ -46,11 +42,15 @@ noncomputable def price (c : Contract Unit) : ℝ := 0
 private noncomputable def hidden : Contract Unit := .zero
 noncomputable def legs (n : ℕ)
     (t : ℕ → ℝ≥0) : Contract Unit := .zero
+noncomputable def shortLog (T : ℝ≥0) : MathFinLib.Contracts.TerminalClaim Unit :=
+  TerminalClaim.onAsset () T (fun x ↦ -Real.log x) Real.measurable_log.neg
+def logMaturity (c : TerminalClaim Unit) : ℝ≥0 := c.maturity
 end MathFinLib.Contracts
 """
     assert set(_defs(tmp_path, src)) == {"MathFinLib.Contracts.europeanCall",
                                          "MathFinLib.Contracts.Payoff.obsMax",
-                                         "MathFinLib.Contracts.legs"}
+                                         "MathFinLib.Contracts.legs",
+                                         "MathFinLib.Contracts.shortLog"}
 
 
 def test_check_reports_an_unlisted_contract_and_a_stale_name():
@@ -68,24 +68,68 @@ def test_check_reports_an_unlisted_contract_and_a_stale_name():
 
 
 def test_the_matrix_places_a_price_by_the_family_of_its_module(tmp_path):
-    def rec(name, module, typ, uses):
+    def rec(name, module, typ, uses, subjects=()):
         return {"name": name, "kind": "theorem", "module": module, "line": 1, "type": typ,
-                "type_hash": name, "uses": uses}
+                "type_hash": name, "uses": uses, "price_subjects": subjects}
     decls = [
         rec("MathFinLib.Contracts.BlackScholes.price_call", "MathFinLib.Models.BlackScholes.Market",
             "∀ M Q, M.price Q (MathFinLib.Contracts.europeanCall K T) = 0",
-            ["MathFinLib.Market.price", "MathFinLib.Contracts.europeanCall"]),
+            ["MathFinLib.Market.price", "MathFinLib.Contracts.europeanCall"],
+            ["MathFinLib.Contracts.europeanCall"]),
         rec("MathFinLib.value_call_of_martingale", "MathFinLib.Pricing.Parity",
             "MathFinLib.Contracts.Contract.value Q D X (MathFinLib.Contracts.europeanCall K T) = 0",
-            ["MathFinLib.Contracts.Contract.value", "MathFinLib.Contracts.europeanCall"]),
+            ["MathFinLib.Contracts.Contract.value", "MathFinLib.Contracts.europeanCall"],
+            ["MathFinLib.Contracts.europeanCall"]),
         rec("MathFinLib.tenor", "MathFinLib.Models.Rates.Tenor",
             "g.price (MathFinLib.Contracts.europeanCall K T) = 0",
             ["MathFinLib.TenorGrid.price", "MathFinLib.Contracts.europeanCall"]),
+        rec("MathFinLib.Market.conditional_call_mark", "MathFinLib.Pricing.ExerciseCashflows",
+            "M.cumDividendPriceAt Q t (MathFinLib.Contracts.europeanCall K T) = p",
+            ["MathFinLib.Market.cumDividendPriceAt", "MathFinLib.Contracts.europeanCall"],
+            ["MathFinLib.Contracts.europeanCall"]),
+        rec("MathFinLib.call_price_only_in_premise", "MathFinLib.Pricing.Parity",
+            "M.price Q (MathFinLib.Contracts.europeanCall K T) = p → p = p",
+            ["MathFinLib.Market.price", "MathFinLib.Contracts.europeanCall"]),
+        rec("MathFinLib.Market.isGreatest_swingCashflows", "MathFinLib.Pricing.RefractionCashflows",
+            "IsGreatest {p | ∃ D, HasCashflows.valueOf Q M.deflator M.asset "
+            "(fun ω ↦ MathFinLib.Contracts.swingCashflows t a N (D ω)) = p} v",
+            ["MathFinLib.Contracts.HasCashflows.valueOf", "MathFinLib.Contracts.swingCashflows"],
+            ["MathFinLib.Contracts.swingCashflows"]),
+        rec("MathFinLib.Market.other", "MathFinLib.Pricing.RefractionCashflows",
+            "Model.valueOf (MathFinLib.Contracts.swingCashflows t a N D) = p",
+            ["MathFinLib.Model.valueOf", "MathFinLib.Contracts.swingCashflows"]),
     ]
     path = tmp_path / "idx.json"
     path.write_text(json.dumps({"toolchain": "t", "decls": decls}), encoding="utf-8")
     atlas = dict(classes=[], helpers=[], contracts=[
-        dict(n=12, name="European call", lean=["MathFinLib.Contracts.europeanCall"])])
-    cells = ca.matrix(DeclIndex.load(path), atlas)[12]
-    assert cells == {"diffusions": ["MathFinLib.Contracts.BlackScholes.price_call"],
-                     ca.GENERAL: ["MathFinLib.value_call_of_martingale"]}
+        dict(n=12, name="European call", lean=["MathFinLib.Contracts.europeanCall"]),
+        dict(n=57, name="Swing option", lean=["MathFinLib.Contracts.swingCashflows"])])
+    matrix = ca.matrix(DeclIndex.load(path), atlas)
+    assert matrix[12] == {"diffusions": ["MathFinLib.Contracts.BlackScholes.price_call"],
+                          ca.GENERAL: ["MathFinLib.Market.conditional_call_mark",
+                                       "MathFinLib.value_call_of_martingale"]}
+    assert matrix[57] == {ca.GENERAL: ["MathFinLib.Market.isGreatest_swingCashflows"]}
+
+
+def test_cashflow_claim_is_not_credited_with_prices_of_other_contracts(tmp_path):
+    typ = "MathFinLib.Contracts.CreditLinkedNote"
+    instance = typ + ".instHasCashflows"
+    price = "MathFinLib.Market.price"
+    decls = [
+        dict(name="actual", kind="theorem", module="MathFinLib.Pricing.CreditLinkedDebt",
+             type=f"∀ (c : {typ}), M.price Q c = p", type_hash="actual",
+             uses=[price, instance], type_uses=[price, instance],
+             price_subjects=[instance]),
+        dict(name="deferred", kind="theorem", module="MathFinLib.Pricing.CreditLinkedDebt",
+             type=f"∀ (c : {typ}), M.price Q (c.maturityRecoveryNote) = p",
+             type_hash="deferred", uses=[price, instance], type_uses=[price]),
+        dict(name="mixed_premise", kind="theorem", module="MathFinLib.Pricing.CreditLinkedDebt",
+             type=f"∀ (c : {typ}), Integrable (M.cashflowPV c) Q → "
+                  "M.price Q (c.maturityRecoveryNote) = p",
+             type_hash="mixed", uses=[price, instance], type_uses=[price, instance],
+             price_subjects=["MathFinLib.Contracts.instHasCashflowsContract"]),
+    ]
+    path = tmp_path / "idx.json"
+    path.write_text(json.dumps({"toolchain": "t", "decls": decls}), encoding="utf-8")
+    atlas = dict(contracts=[dict(n=78, cashflow={"type": typ, "instance": instance})])
+    assert ca.matrix(DeclIndex.load(path), atlas) == {78: {ca.GENERAL: ["actual"]}}

@@ -3,8 +3,8 @@ name: import shake
 # Narrow the library's imports on a runner (docs/specs/2026-11-05-library-practices-design.md
 # §6c). `lake shake` reads the built `.olean`s, finds which modules each file actually needs, and
 # rewrites its import list. It needs the whole library built, which is runner work under the
-# memory doctrine (CLAUDE.md), so it runs here and commits the result to the branch it was
-# dispatched on.
+# memory doctrine (CLAUDE.md). Any branch can produce a patch. To also commit it, dispatch
+# the trusted workflow on main with `branch` naming the non-main branch to narrow.
 #
 # The shake is `lake exe mathfinlib_shake` (MathFinLibTools/Shake.lean): `lake shake` except that an
 # upstream module's extra reverse use is not preserved downstream. Mathlib marks every module that
@@ -29,43 +29,54 @@ name: import shake
 on:
   workflow_dispatch:
     inputs:
+      branch:
+        description: "From main only: narrow and update this non-main branch (blank: patch only)"
+        default: ""
       trace_module:
         description: "diagnose instead: elaborate this module (e.g. MathFinLib.Choice.Performance.Ratios) with trace.extraModUses and print what it records, and why"
         required: false
         default: ""
 
 concurrency:
-  group: import-shake-${{ github.ref }}
+  group: import-shake-${{ inputs.branch || github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   shake:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 240
+    outputs:
+      base: ${{ steps.checkout.outputs.commit }}
+      changed: ${{ steps.patch.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Require a non-main destination and a trusted dispatch
+        if: inputs.branch != ''
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/main && "$BRANCH" != main ]]
+          git check-ref-format "refs/heads/$BRANCH"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
-          ref: ${{ github.ref_name }}
-          token: ${{ secrets.GITHUB_TOKEN }}
+          ref: ${{ inputs.branch && format('refs/heads/{0}', inputs.branch) || github.sha }}
+          persist-credentials: false
 
       - name: Lean, Mathlib and the compiled library
         uses: ./.github/actions/lean-setup
 
       - name: Build
-        uses: leanprover/lean-action@v1
-        with:
-          lint: "false"
-          use-mathlib-cache: "false"
-          use-github-cache: "false"
+        run: lake build
 
       - name: Trace a module's recorded elaboration uses
         if: inputs.trace_module != ''
         env:
           MOD: ${{ inputs.trace_module }}
         run: |
+          [[ "$MOD" =~ ^MathFinLib(\.[[:alnum:]_]+)+$ ]]
           echo "== mathfinlib_shake --explain $MOD"
           lake exe mathfinlib_shake --explain --trace --add-public --keep-implied "$MOD" 2>&1 | head -300 || true
           f="$(echo "$MOD" | sed 's|\.|/|g').lean"
@@ -108,16 +119,55 @@ jobs:
           python3 -m tools.verify.ratchet update
           python3 -m tools.verify.ratchet show | grep whole_mathlib_imports
 
-      - name: Commit
+      - name: Export the rebuilt change
+        id: patch
         if: inputs.trace_module == ''
         run: |
-          if git diff --quiet -- MathFinLib ratchet.json; then
-            echo "imports already minimal — nothing to commit"; exit 0
+          git diff --no-ext-diff --no-textconv --no-renames --full-index HEAD -- MathFinLib ratchet.json > "$RUNNER_TEMP/imports.patch"
+          if [[ -s "$RUNNER_TEMP/imports.patch" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "imports already minimal"
           fi
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A MathFinLib ratchet.json
-          git commit \
-            -m "chore(imports): narrow the library's imports with mathfinlib_shake" \
-            -m "import-shake.yml: 'lake exe mathfinlib_shake --fix --add-public --keep-implied' over every library module, then a full 'lake build' of the result. The ratchet's whole_mathlib_imports is lowered to match."
-          git push
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.patch.outputs.changed == 'true'
+        with:
+          name: imports-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/imports.patch
+          if-no-files-found: error
+
+  deliver:
+    needs: shake
+    if: >-
+      github.ref == 'refs/heads/main' && inputs.branch != '' && inputs.branch != 'main' &&
+      inputs.trace_module == '' && needs.shake.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: imports-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/proposal
+      - name: Commit only the imports and ratchet, on the exact branch head built
+        env:
+          BRANCH: ${{ inputs.branch }}
+          BASE: ${{ needs.shake.outputs.base }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ref="refs/heads/$BRANCH"
+          [[ "$ref" != refs/heads/main ]]
+          git check-ref-format "$ref"
+          git config credential.helper '!gh auth git-credential'
+          git fetch -q --no-tags origin "$ref"
+          [[ $(git rev-parse FETCH_HEAD) == "$BASE" ]] || { echo "::error::branch moved"; exit 1; }
+          tree=$(python3 -B -m tools.verify.automation shake "$RUNNER_TEMP/proposal/imports.patch" "$BASE")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit=$(git commit-tree "$tree" -p "$BASE" -m "chore(imports): narrow the library's imports with mathfinlib_shake")
+          git push --force-with-lease="$ref:$BASE" origin "$commit:$ref"

@@ -11,7 +11,7 @@ The ledger is *derived state*, not content, so the right merge is semantic
 rather than textual:
 
 * an id on only one side          -> take it
-* an id on both, same input_hash  -> take it (pick the earlier verification)
+* an id on both, same schema and input_hash -> take ours (a complete row, not a splice)
 * an id on both, DIFFERENT hashes -> **drop it**
 * an id deleted on one side       -> respect the deletion
 
@@ -43,9 +43,27 @@ import sys
 from pathlib import Path
 
 
+def unique_object(pairs: list[tuple[str, object]]) -> dict:
+    """Never let JSON's default last-key-wins hide contradictory evidence."""
+    value = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError(f"duplicate JSON key: {key}")
+        value[key] = item
+    return value
+
+
 def _load(path: str) -> dict:
     text = Path(path).read_text(encoding="utf-8")
-    return json.loads(text) if text.strip() else {"_meta": {}, "entries": {}}
+    if not text.strip():
+        return {"_meta": {}, "entries": {}}
+    ledger = json.loads(text, object_pairs_hook=unique_object)
+    if not isinstance(ledger, dict) or not isinstance(ledger.get("entries"), dict):
+        raise ValueError(f"invalid ledger structure in {path}")
+    for key, row in ledger["entries"].items():
+        if not isinstance(row, dict) or not isinstance(row.get("input_hash"), str):
+            raise ValueError(f"invalid row for {key}")
+    return ledger
 
 
 def merge_entries(base: dict, ours: dict, theirs: dict) -> tuple[dict, list[str]]:
@@ -55,7 +73,8 @@ def merge_entries(base: dict, ours: dict, theirs: dict) -> tuple[dict, list[str]
     for key in sorted(set(ours) | set(theirs)):
         in_ours, in_theirs = key in ours, key in theirs
         if in_ours and in_theirs:
-            if ours[key].get("input_hash") == theirs[key].get("input_hash"):
+            if (ours[key].get("schema") == theirs[key].get("schema")
+                    and ours[key].get("input_hash") == theirs[key].get("input_hash")):
                 merged[key] = ours[key]
             else:
                 # both sides verified this entry under different inputs; neither
@@ -78,7 +97,7 @@ def main(argv: list[str]) -> int:
     base_path, ours_path, theirs_path = argv[1], argv[2], argv[3]
     try:
         base, ours, theirs = _load(base_path), _load(ours_path), _load(theirs_path)
-    except json.JSONDecodeError as exc:
+    except ValueError as exc:
         # a malformed side means we cannot reason semantically; let git conflict
         print(f"ledger_merge: cannot parse a side ({exc}) — falling back to conflict",
               file=sys.stderr)

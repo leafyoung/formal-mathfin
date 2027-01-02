@@ -11,7 +11,8 @@ public import MathFinLib.Probability.Brownian.Ito.Filtered.IntegralCovariationL2
 /-!
 # Itô's formula on the common filtration
 
-For an `ι`-indexed continuous Itô process driven by a finite Brownian family `B : J → …` on a
+For an `ι`-indexed Itô process with continuous drift and diffusion coefficients, driven by a finite
+Brownian family `B : J → …` on a
 common filtration `ℱ` (`IsBrownianFamily`),
 
   `Yⁱ_t = yⁱ(ω) + ∫₀ᵗ aⁱ ds + ∑ⱼ ∫₀ᵗ bⁱʲ dBⱼ`,

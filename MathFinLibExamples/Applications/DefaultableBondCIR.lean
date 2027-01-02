@@ -51,16 +51,16 @@ noncomputable def bondValue (μ : Measure Ω) (r : ℝ) (V : ℝ≥0 → Ω → 
 /-- **The corporate bond with a CIR intensity.** For `κθ, v₀ ≥ 0` and `ξ ≠ 0` there is a CIR
 intensity, one process for all maturities, under which the bond of every maturity `T` is worth
 `e^{−rT} exp(A(T) − B(T) v₀)`. -/
-theorem exists_bondValue_eq (hB : IsPreBrownianReal B μ) (hBm : ∀ t, Measurable (B t))
+theorem exists_bondValue_eq (hB : IsMeasurablePathPreBrownian B μ)
     (hBc : ∀ ω, Continuous fun t ↦ B t ω) {κ θ ξ v₀ : ℝ} (hκθ : 0 ≤ κ * θ) (hξ : ξ ≠ 0)
     (hv₀ : 0 ≤ v₀) (r : ℝ) :
     ∃ V : ℝ≥0 → Ω → ℝ,
-      (∀ T, IsSquareRootDiffusion (isBrownianFamily_natFiltration hB hBm).nullAugmentation κ θ
+      (∀ T, IsSquareRootDiffusion (isBrownianFamily_natFiltration hB).nullAugmentation κ θ
         (fun _ ↦ ξ) T (fun _ ↦ v₀) V) ∧
       ∀ T, bondValue μ r V T = Real.exp (-(r * T)) * cirBondFormula κ θ ξ v₀ T := by
   have hBc' : ∀ (_ : Unit) ω, Continuous fun t ↦ B t ω := fun _ ↦ hBc
   obtain ⟨V, hV⟩ := exists_isSquareRootDiffusion le_sup_right
-    (isBrownianFamily_natFiltration hB hBm).nullAugmentation hBc' κ θ (fun _ ↦ ξ)
+    (isBrownianFamily_natFiltration hB).nullAugmentation hBc' κ θ (fun _ ↦ ξ)
     (y := fun _ ↦ v₀) measurable_const
   refine ⟨V, hV, fun T ↦ ?_⟩
   have : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
@@ -75,10 +75,10 @@ theorem exists_bondValue_eq (hB : IsPreBrownianReal B μ) (hBm : ∀ t, Measurab
 
 /-- **The survival probability of the issuer** up to `T` is `exp(A(T) − B(T) v₀)`. With
 `exists_bondValue_eq` the value of the bond is `e^{−rT}` times this probability. -/
-theorem survival_eq (hB : IsPreBrownianReal B μ) (hBm : ∀ t, Measurable (B t))
+theorem survival_eq (hB : IsMeasurablePathPreBrownian B μ)
     (hBc : ∀ ω, Continuous fun t ↦ B t ω) {κ θ ξ v₀ : ℝ} (hκθ : 0 ≤ κ * θ) (hξ : ξ ≠ 0)
     (hv₀ : 0 ≤ v₀) {V : ℝ≥0 → Ω → ℝ}
-    (hV : ∀ T, IsSquareRootDiffusion (isBrownianFamily_natFiltration hB hBm).nullAugmentation κ θ
+    (hV : ∀ T, IsSquareRootDiffusion (isBrownianFamily_natFiltration hB).nullAugmentation κ θ
       (fun _ ↦ ξ) T (fun _ ↦ v₀) V) (T : ℝ≥0) :
     (μ.prod (expMeasure 1))
         {q | (T : WithTop ℝ≥0) < defaultTime (fun t q ↦ driftPath V t q.1) Prod.snd q}

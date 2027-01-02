@@ -130,40 +130,41 @@ theorem not_memLp_two_payoff (hW : IsPreBrownianReal W μ) (hT : T ≠ 0) (hS₀
 /-- **The claim is hedged.** There are holdings `θ none` in cash and `θ (some ())` in the stock,
 self-financing up to `T`, whose value is `√2` at time zero, the conditional mean of the claim at
 every `t ≤ T`, and the claim at `T`, almost surely. -/
-theorem exists_hedge_payoff [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ)
-    (hWm : ∀ t, Measurable (W t)) (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hT : T ≠ 0)
+theorem exists_hedge_payoff [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
+    (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hT : T ≠ 0)
     (hS₀ : S₀ ≠ 0) (hσ : σ ≠ 0) :
     ∃ θ : Option Unit → ℝ≥0 → Ω → ℝ,
-      IsSelfFinancingPortfolio (isBrownianFamily_natFiltration hW hWm).nullAugmentation T
+      IsSelfFinancingPortfolio (isBrownianFamily_natFiltration hW).nullAugmentation T
         (fun i ↦ i.elim (fun _ _ ↦ 1) (pathAssets S₀ 0 σ W)) θ ∧
       ((fun ω ↦ θ none 0 ω + θ (some ()) 0 ω * pathAssets S₀ 0 σ W () 0 ω) =ᵐ[μ] fun _ ↦ √2) ∧
       (∀ t ≤ T, (fun ω ↦ θ none t ω + θ (some ()) t ω * pathAssets S₀ 0 σ W () t ω)
-        =ᵐ[μ] μ[fun ω ↦ payoff S₀ σ T (pathAssets S₀ 0 σ W () T ω) | natFiltration hWm t]) ∧
+        =ᵐ[μ] μ[fun ω ↦ payoff S₀ σ T (pathAssets S₀ 0 σ W () T ω) |
+          natFiltration hW.measurable t]) ∧
       (fun ω ↦ θ none T ω + θ (some ()) T ω * pathAssets S₀ 0 σ W () T ω)
         =ᵐ[μ] fun ω ↦ payoff S₀ σ T (pathAssets S₀ 0 σ W () T ω) := by
-  have hB := isBrownianFamily_natFiltration hW hWm
+  have hB := isBrownianFamily_natFiltration hW
   have hc (_ : Unit) := hWc
-  have hWa : StronglyAdapted (natFiltration hWm) W := (hB.filtered ()).stronglyAdapted
-  have hSp : IsStronglyPredictable (natFiltration hWm) (pathAssets S₀ 0 σ W ()) :=
+  have hWa : StronglyAdapted (natFiltration hW.measurable) W := (hB.filtered ()).stronglyAdapted
+  have hSp : IsStronglyPredictable (natFiltration hW.measurable) (pathAssets S₀ 0 σ W ()) :=
     isStronglyPredictable_pathAssets hWa hWc S₀ 0 σ
   have hS : HasItoDifferential hB.nullAugmentation T (pathAssets S₀ 0 σ W ()) (fun _ _ ↦ 0)
       fun _ s ω ↦ σ * pathAssets S₀ 0 σ W () s ω := by
     simpa only [zero_mul] using
       (hasItoDifferential_pathAssets (hB.filtered ()) hWc T S₀ 0 σ).nullAugmentation hc
-  have hF := integrable_payoff hW hT hS₀ hσ
+  have hF := integrable_payoff hW.toIsPreBrownianReal hT hS₀ hσ
   have hpay : Measurable (payoff S₀ σ T) := by unfold payoff; fun_prop
   obtain ⟨θ, hθ, hθT, hθt⟩ := exists_isSelfFinancingPortfolio_of_integrable
-    (hasPredictableRepresentation_natFiltration hW hWm hWc T) hc
+    (hasPredictableRepresentation_natFiltration hW hWc T) hc
     (Λ := fun _ _ s ω ↦ σ * pathAssets S₀ 0 σ W () s ω) (fun _ _ ↦ hSp.const_mul σ)
     (ae_of_all _ fun ω ↦ ae_of_all _ fun s ↦ by
       simpa [pathAssets, hσ] using hS₀)
     (S := pathAssets S₀ 0 σ W) (fun _ ↦ hSp.mono (FilteredIto.predictable_le fun _ ↦ le_sup_left))
     (fun _ ↦ hS) hF
-    (hpay.comp (measurable_pathAssets_natFiltration hWm S₀ 0 σ () T)).aestronglyMeasurable
+    (hpay.comp (measurable_pathAssets_natFiltration hW.measurable S₀ 0 σ () T)).aestronglyMeasurable
   simp only [Finset.univ_unique, Finset.sum_singleton, PUnit.default_eq_unit] at hθT hθt
   refine ⟨θ, hθ, (hθt 0 zero_le).trans ?_, hθt, hθT⟩
-  have h0 := condExp_jointNatFiltration_zero (hBm := fun _ : Unit ↦ hWm) hB
+  have h0 := condExp_jointNatFiltration_zero (hBm := fun _ : Unit ↦ hW.measurable) hB
     fun ω ↦ payoff S₀ σ T (pathAssets S₀ 0 σ W () T ω)
-  rwa [jointNatFiltration_of_unique, integral_payoff hW hT hS₀ hσ] at h0
+  rwa [jointNatFiltration_of_unique, integral_payoff hW.toIsPreBrownianReal hT hS₀ hσ] at h0
 
 end MathFinLib.Examples.ClaimWithoutVariance

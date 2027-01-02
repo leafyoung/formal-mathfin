@@ -90,11 +90,11 @@ theorem hasMalliavinDeriv_gbmValue (h : IsBrownianFamily (fun _ : Unit ↦ B) �
 
 /-- **Integration by parts for a payoff**: `σ T 𝔼[φ'(S_T) S_T] = 𝔼[φ(S_T) B_T]` for every Lipschitz
 function `φ`. The derivative of the payoff is on the left side only. -/
-theorem integral_deriv_mul_pathAssets (hB : IsPreBrownianReal B Q) (hBm : ∀ t, Measurable (B t))
+theorem integral_deriv_mul_pathAssets (hB : IsMeasurablePathPreBrownian B Q)
     (hφ : LipschitzWith c φ) (S r σ : ℝ) (T : ℝ≥0) :
     σ * T * ∫ ω, deriv φ (pathAssets S r σ B () T ω) * pathAssets S r σ B () T ω ∂Q
       = ∫ ω, φ (pathAssets S r σ B () T ω) * B T ω ∂Q := by
-  have h := isBrownianFamily_natFiltration hB hBm
+  have h := isBrownianFamily_natFiltration hB
   have hW := isIsonormal_wienerIsometry h T
   have h1 := ((hasMalliavinDeriv_gbmValue h S r σ le_rfl).comp_lipschitz hW hφ).integral_inner_eq hW
     (PiLp.single 2 () (timeIndicator T 0 T))
@@ -108,10 +108,10 @@ theorem integral_deriv_mul_pathAssets (hB : IsPreBrownianReal B Q) (hBm : ∀ t,
 
 /-- **The law of the terminal price has a density**, because its Malliavin derivative does not
 vanish. -/
-theorem map_pathAssets_absolutelyContinuous (hB : IsPreBrownianReal B Q)
-    (hBm : ∀ t, Measurable (B t)) (hS : S ≠ 0) (hσ : σ ≠ 0) (hT : 0 < T) :
+theorem map_pathAssets_absolutelyContinuous (hB : IsMeasurablePathPreBrownian B Q)
+    (hS : S ≠ 0) (hσ : σ ≠ 0) (hT : 0 < T) :
     Q.map (pathAssets S r σ B () T) ≪ volume := by
-  have h := isBrownianFamily_natFiltration hB hBm
+  have h := isBrownianFamily_natFiltration hB
   refine (hasMalliavinDeriv_gbmValue h S r σ le_rfl).map_absolutelyContinuous
     (isIsonormal_wienerIsometry h T) (ae_of_all _ fun ω ↦ smul_ne_zero ?_ fun h0 ↦ ?_)
   · exact mul_ne_zero hσ (mul_ne_zero hS (Real.exp_pos _).ne')
@@ -122,18 +122,18 @@ theorem map_pathAssets_absolutelyContinuous (hB : IsPreBrownianReal B Q)
 /-- **The delta of a Lipschitz payoff without its derivative.** The price `𝔼[e^{−rT} φ(S_T)]` of a
 Lipschitz payoff `φ` is differentiable in the spot `S`, and the delta is
 `𝔼[e^{−rT} φ(S_T) B_T / (S σ T)]`. The weight `B_T / (S σ T)` is the same for every `φ`. -/
-theorem hasDerivAt_integral_discounted_pathAssets (hB : IsPreBrownianReal B Q)
-    (hBm : ∀ t, Measurable (B t)) (hS : S ≠ 0) (hσ : σ ≠ 0) (hT : 0 < T) (hφ : LipschitzWith c φ) :
+theorem hasDerivAt_integral_discounted_pathAssets (hB : IsMeasurablePathPreBrownian B Q)
+    (hS : S ≠ 0) (hσ : σ ≠ 0) (hT : 0 < T) (hφ : LipschitzWith c φ) :
     HasDerivAt (fun s ↦ ∫ ω, Real.exp (-r * T) * φ (pathAssets s r σ B () T ω) ∂Q)
       (∫ ω, Real.exp (-r * T) * φ (pathAssets S r σ B () T ω) * (B T ω / (S * σ * T)) ∂Q) S := by
   -- the final price for the spot `1`
   let A (ω : Ω) : ℝ := pathAssets 1 r σ B () T ω
   have hA (s : ℝ) (ω : Ω) : pathAssets s r σ B () T ω = s * A ω := by simp [A, pathAssets]
   have hAm : Measurable A := by
-    have := hBm T
+    have := hB.measurable T
     unfold A pathAssets
     fun_prop
-  have h := isBrownianFamily_natFiltration hB hBm
+  have h := isBrownianFamily_natFiltration hB
   have hAi : Integrable A Q :=
     (hasMalliavinDeriv_gbmValue h 1 r σ (le_refl T)).memLp.integrable one_le_two
   have hi (s : ℝ) : Integrable (fun ω ↦ φ (s * A ω)) Q := by
@@ -142,7 +142,7 @@ theorem hasDerivAt_integral_discounted_pathAssets (hB : IsPreBrownianReal B Q)
         (isIsonormal_wienerIsometry h T) hφ).memLp.integrable one_le_two
     simpa only [hA] using h1
   have hd : ∀ᵐ ω ∂Q, DifferentiableAt ℝ φ (S * A ω) := by
-    have h1 := (map_pathAssets_absolutelyContinuous (r := r) hB hBm hS hσ hT).ae_le
+    have h1 := (map_pathAssets_absolutelyContinuous (r := r) hB hS hσ hT).ae_le
       hφ.ae_differentiableAt_real
     have h2 := ae_of_ae_map (by simp only [funext (hA S)]; exact (hAm.const_mul S).aemeasurable) h1
     simpa only [hA] using h2
@@ -155,7 +155,7 @@ theorem hasDerivAt_integral_discounted_pathAssets (hB : IsPreBrownianReal B Q)
   · have h3 := key.const_mul (Real.exp (-r * T))
     simp only [hA, integral_const_mul, mul_assoc] at h3 ⊢
     refine h3.congr_deriv ?_
-    have h4 := integral_deriv_mul_pathAssets hB hBm hφ S r σ T
+    have h4 := integral_deriv_mul_pathAssets hB hφ S r σ T
     simp only [hA] at h4
     have h5 : ∫ ω, deriv φ (S * A ω) * (S * A ω) ∂Q = S * ∫ ω, deriv φ (S * A ω) * A ω ∂Q := by
       rw [← integral_const_mul]
@@ -196,7 +196,7 @@ theorem hasDerivAt_discounted_integral_bsTerminal_S (hφ : LipschitzWith c φ) (
     pathAssets_eq_bsTerminal brownian hτ s r σ ω
   have hm (s : ℝ) : Measurable fun z ↦ φ (bsTerminal s r σ T z) :=
     hφ.continuous.measurable.comp (by unfold bsTerminal; fun_prop)
-  refine ((hasDerivAt_integral_discounted_pathAssets (r := r) hB measurable_brownian hS hσ hT
+  refine ((hasDerivAt_integral_discounted_pathAssets (r := r) ⟨hB, measurable_brownian⟩ hS hσ hT
     hφ).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)).congr_deriv ?_
   · rw [← hI _ (hm s), ← integral_const_mul]
     simp only [hP]

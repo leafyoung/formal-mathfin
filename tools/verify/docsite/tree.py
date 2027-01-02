@@ -8,10 +8,10 @@ from pathlib import Path
 from .. import chain_reach, taxonomy
 from ..program_tree import tree_data
 from .model import Site, decl_url
-from .shell import KATEX, REPO_URL, legend, page
+from .shell import REPO_URL, legend, page
 from .text import esc, first_sentence
 
-TREE_SCRIPTS = ("https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js", "assets/tree.js")
+TREE_SCRIPTS = ("assets/graph.js",)
 
 
 TREE_KINDS = (("rests-on-node", "rests on a node", "--tr-leaf-2"),
@@ -55,25 +55,49 @@ def build_tree(site: Site, out: Path, nodes_json: list[dict], frontier: list[dic
         segs = "".join(f'<span title="{label}: {c[k]}" style="width:{100 * c[k] / t:.2f}%;'
                        f'background:var({var})"></span>'
                        for k, label, var in TREE_KINDS if c.get(k))
-        bars.append(f'<div class="t-bar"><span>{esc(names.get(a, a))}</span><div class="t-track">{segs}</div>'
-                    f'<span class="ink2">{t - c.get("off-map", 0)} / {t}</span></div>')
+        bars.append(f'<div class="t-bar"><span>{esc(names.get(a, a))}</span>'
+                    f'<div class="t-track" aria-hidden="true">{segs}</div>'
+                    f'<span class="ink2">{c.get("rests-on-node", 0) + c.get("feeds-node", 0)} / {t}</span></div>')
+    files = {entry["id"]: Path(path).stem for path, entry in site.all_entries}
+
+    def entry_link(key: str, name: str = "") -> str:
+        label = f"{key} · {name}" if name else key
+        if key not in files:
+            return esc(label)
+        return f'<a href="corpus/{esc(files[key])}.html#{esc(key)}">{esc(label)}</a>'
+
     plots = "".join(
-        f'<div class="t-plot"><p><b>{esc(names.get(a, a))}</b> <span class="ink2">{len(es)} not on the tree</span></p>'
-        f'<div class="t-seeds">' + "".join(f'<i title="{esc(e)} — {esc(nm)}"></i>' for e, nm in es)
-        + "</div></div>"
-        for a, es in sorted(data["off"].items(), key=lambda kv: -len(kv[1])))
-    partial = [n for n in data["nodes"] if n.get("core")]
+        f'<details class="t-plot"><summary>{esc(names.get(a, a))} ({len(es)})</summary><ul>'
+        + "".join(f"<li>{entry_link(key, name)}</li>" for key, name in es)
+        + "</ul></details>"
+        for a, es in sorted(data["off"].items(), key=lambda kv: (-len(kv[1]), kv[0])))
     partial_rows = "".join(
-        f'<tr><td>{esc(n["t"])}</td><td>{", ".join(f"<code>{esc(c)}</code>" for c in n["core"])}'
-        f"</td></tr>" for n in partial)
+        f'<tr><td><a href="blueprint.html#bp-{esc(n["l"])}">{esc(n["t"])}</a></td>'
+        f'<td>{", ".join(entry_link(c) for c in n["core"])}</td></tr>'
+        for n in data["nodes"] if n.get("core"))
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     literature = literature_section(data.get("literature"), names)
     public = sum(1 for d in site.idx.decls.values() if d.kind == "theorem" and not d.private)
-    proved = sum(1 for n in nodes_json if n.get("leanOk", True))
-    body = f"""<h1>The program tree</h1>
-<p class="lede ink2">Probability at the roots, markets and prices in the trunk, and one limb each for
-valuation, choice and risk. Each dark dot is a result proved in Lean, and the wood beneath it is what
-its proof uses. Click one.</p>
+    proved = sum(n["s"] == "proved" for n in data["nodes"])
+    upstream = sum(n.get("upstream-only", 0) for n in areas.values())
+    body = f"""<h1>Program tree</h1>
+<p class="lede ink2">Follow a result from its foundations to the work that uses it.
+Solid lines connect checked nodes. Dashed lines show planned dependencies.</p>
+<nav class="actions" aria-label="Research views"><a href="blueprint.html">Blueprint list</a>
+<a href="frontier.html">Research frontier</a><a href="tree-numbers.html">Coverage and literature</a>
+<a href="#whole-tree" class="js">Full tree</a></nav>
+<div class="js" id="explorer">
+<form id="node-form" role="search" aria-label="Program tree"><label for="node-search">Find a node</label>
+<input id="node-search" class="filter" type="search" placeholder="Itô, Heston, market…" autocomplete="off">
+<select id="node-status" aria-label="Filter tree by status"><option value="">All statuses</option>
+<option value="proved">Checked in MathFinLib</option><option value="frontier">Unproved frontier</option>
+<option value="upstream">Upstream</option></select>
+<button type="reset">Reset</button></form>
+<div id="node-results"></div><div id="connections"></div></div>
+<details id="whole-tree" class="js"><summary>Full tree and data layers</summary>
+<p class="ink2">Probability at the roots, markets in the trunk and one limb each for
+choice, valuation and risk. Select a point for its dependencies. Use the
+<a href="blueprint.html">blueprint</a> for a text view.</p>
 <div class="t-box" id="tree-box"><div class="t-tools">
 <input id="t-q" type="search" placeholder="Find a result: Itô, VaR, Heston…" aria-label="Find a result" autocomplete="off">
 <button type="button" data-layer="future" aria-pressed="false" title="results stated and not yet proved, each carried by an open issue">Not yet proved</button>
@@ -86,36 +110,35 @@ its proof uses. Click one.</p>
 <span class="t-zoom"><button type="button" id="t-zin" aria-label="Zoom in">+</button><button type="button" id="t-zout" aria-label="Zoom out">−</button></span>
 <button type="button" id="t-reset">Reset view</button></div>
 <div class="t-stage"><svg id="tree" role="group" aria-label="The MathFinLib results as a tree. The same results are listed on the blueprint page."></svg>
-<aside class="t-panel" id="tree-panel" aria-live="polite"></aside></div>
+<aside tabindex="-1" class="t-panel" id="tree-panel" aria-live="polite"></aside></div>
 <div id="tree-tip" hidden></div></div>
-<p class="ink2">{proved} results on the tree, {public:,} public theorems in the library, {total:,}
-corpus entries. <a href="tree-numbers.html">The tree in numbers</a>.</p>
+</details>
+<p class="muted">{proved} checked library nodes and {len(frontier)} unproved targets.
+The <a href="corpus.html">corpus</a> has {total:,} entries.</p>
 <script type="application/json" id="tree-data">{payload}</script>"""
     (out / "tree.html").write_text(page("Program tree — MathFinLib", body, "", "tree.html",
                                         "The MathFinLib blueprint as a tree, with the corpus as "
-                                        "its leaves.", scripts=(KATEX + "katex.min.js", *TREE_SCRIPTS)),
+                                        "its leaves.", scripts=TREE_SCRIPTS),
                                    encoding="utf-8")
     numbers = f"""<h1>The tree in numbers</h1>
-<p class="lede ink2">Counts for the <a href="tree.html">program tree</a>. The project's checks
-do not let them get worse.</p>
-<p class="ink2">The library proves {public:,} public theorems. {m["theorems"]:,} of them are
-finance theorems on the limbs; the rest are probability tools in the roots, statements about the
-market itself, and lemmas. The tree draws {proved} of them: landmarks, the theorems that join two
-parts, and the shared definitions they rest on. The corpus is {total:,} benchmark entries, each a
-statement of its own proved by citing the library.</p>
+<p class="lede ink2">The <a href="tree.html">program tree</a> selects {proved} checked library
+nodes, including shared definitions. The full library contains {public:,} public theorems.
+The metrics below measure connections between their statements.</p>
 {strip}
 <h2>Where the corpus sits</h2>
-<p class="ink2">{on} of the {total} corpus entries rest on a result of the tree, or a result of the
-tree uses what they cite. The other {off} are proved, but the tree does not show how they connect.</p>
-<div class="t-bars">{"".join(bars)}</div>
+<p class="lede ink2">Of {total:,} entries, {on:,} cite results that depend on a tree node or
+help prove one. Another {upstream} use only upstream results. For {off} the tree finds no connection.
+Each row counts connected entries out of the total in that area.</p>
 {legend([(v, label, "") for _, label, v in TREE_KINDS])}
-<h2>Not on the tree, by area</h2><p class="ink2">One dot per entry; hover for its id.</p>
+<div class="t-bars">{"".join(bars)}</div>
+<h2>Entries without a connection</h2>
+<p class="ink2">Open an area to inspect each entry’s scope and Lean proof.</p>
 <div class="t-bed">{plots}</div>
 {literature}
 <h2>Next results with a proved core</h2>
 <p class="ink2">Stated results that corpus entries already prove in part. They stay stated until
 the whole statement is proved.</p>
-<div class="scroll-x"><table class="t-table"><tbody>{partial_rows}</tbody></table></div>"""
+<div class="scroll-x" tabindex="0"><table class="t-table"><thead><tr><th>Unproved target</th><th>Proved core</th></tr></thead><tbody>{partial_rows}</tbody></table></div>"""
     (out / "tree-numbers.html").write_text(page("The tree in numbers — MathFinLib", numbers, "",
                                                 "tree-numbers.html",
                                                 "The program tree's counts: corpus placement, "
@@ -154,17 +177,19 @@ def literature_section(lit: dict | None, names: dict) -> str:
                          + "".join(_founding(f) for f in c["founding"]) + "</ol></details>")
     h = clf["heldout"]
     return f"""<h2 id="literature">The field beside the library</h2>
-<p class="ink2">A second view, from the literature. {corpus["papers"]:,} papers ({esc(corpus["sources"])})
-were placed in the library's areas by a classifier trained on agent labels; {corpus["outside_every_cell"]:,}
-fall outside every area. Checked against {h["papers"]} held-out papers that two independent
-labellers placed, its first area is theirs for {100 * h["top1"]:.0f}% of them and one of its first
-two for {100 * h["top2"]:.0f}%. An area's <b>field</b> share is its share of the placed papers; its
-<b>library</b> share is its share of the corpus entries; the <b>gap</b> is the difference, in
-points. A large gap marks a roadmap candidate, not a verdict: some areas are dense with empirical
-work the library does not set out to formalise. <b>Agreement</b> is how often the classifier finds
-the area's labelled papers; an area under 70% is marked. Growth is papers a year over the last five
-years against the five before. Generated {esc(lit["generated"])}; {"; ".join(esc(x) for x in lit["limits"])}.</p>
-<div class="scroll-x"><table class="t-table"><thead><tr><th>Area</th><th>Papers</th><th>Growth</th><th>Field</th>
+<p class="lede ink2">The table compares each area’s share of the classified papers with its share of
+corpus entries. The gap is the difference in percentage points. A large gap can suggest a
+research direction. Some areas contain empirical work outside the library’s scope.</p>
+<details class="method"><summary>How the literature sample was classified</summary>
+<p>A classifier trained on agent labels assigned {corpus["papers"]:,} papers
+({esc(corpus["sources"])}) to areas. {corpus["outside_every_cell"]:,} fell outside every area.
+On {h["papers"]} held-out papers, its first choice matched the independent labels
+{100 * h["top1"]:.0f}% of the time. One of its top two matched {100 * h["top2"]:.0f}% of the time.</p>
+<p>Agreement measures how often the classifier finds the papers labelled for each area.
+Values below 70% carry a warning. Growth compares papers per year in the last five years
+of the sample with the preceding five. Sample generated {esc(lit["generated"])}.</p>
+<ul>{"".join(f"<li>{esc(x)}</li>" for x in lit["limits"])}</ul></details>
+<div class="scroll-x" tabindex="0"><table class="t-table"><thead><tr><th>Area</th><th>Papers</th><th>Growth</th><th>Field</th>
 <th>Library</th><th>Gap</th><th>Proved nodes</th><th>Entries</th><th>Agreement</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
 <h3>What each area rests on</h3>
@@ -243,7 +268,7 @@ every model of the family: the list under each family says which.</p>
 <h2>Named links between limbs</h2>
 <p class="ink2">From <code>docs/taxonomy.toml</code>: the results meant to join two limbs. Some are stated
 and not yet proved.</p>
-<div class="scroll-x"><table class="data"><thead><tr><th>limbs</th><th>result</th><th>declaration</th></tr></thead>
+<div class="scroll-x" tabindex="0"><table class="data"><thead><tr><th>limbs</th><th>result</th><th>declaration</th></tr></thead>
 <tbody>{"".join(declared)}</tbody></table></div>
 <h2>Theorems that join two limbs</h2>
 <p class="ink2">Every public theorem whose statement mentions objects of two limbs (the

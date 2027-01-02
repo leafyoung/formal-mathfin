@@ -45,8 +45,9 @@ a locally bounded process has a version that both integrals accept.
   version that is square integrable in time on every path, for a complete filtration.
 * `exists_isLocalMartingale_localItoMod_ae_eq`: one local martingale on the half-line is the Itô
   integral of all such versions on every horizon.
-* `tendsto_measure_leftSum_localItoMod`: the left-point sums over any sequence of grids whose steps
-  tend to `0` converge to the Itô integral, uniformly on `[0, T]` in probability.
+* `tendsto_measure_leftSum_localItoMod`: for a left-continuous, adapted, locally bounded integrand,
+  the left-point sums over any sequence of grids whose steps tend to `0` converge to the Itô
+  integral, uniformly on `[0, T]` in probability.
 * `IsIntegralOperator.martingale_of_lintegral_sq_ne_top`: the integral `∫ H dB` is a martingale if
   `E ∫₀ᵗ H² ds` is finite for all `t`.
 

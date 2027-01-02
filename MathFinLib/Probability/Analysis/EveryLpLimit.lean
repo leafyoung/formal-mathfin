@@ -11,9 +11,9 @@ public import MathFinLib.Probability.Analysis.EveryLp
 # Sums, products and compositions of families that converge in every `Lᵖ`
 
 Convergence in every `Lᵖ` (`TendstoInEveryLp`) is kept by sums, by products with a random linear map
-and by continuous functions of polynomial growth. A bounded function may depend on the parameter of
-the family and on the outcome; it is enough that its values converge along the points where the
-family itself converges.
+and, on a finite measure space, by continuous functions of polynomial growth. A bounded function may
+depend on the parameter of the family and on the outcome; it is enough that its values converge
+along the points where the family itself converges.
 
 ## Main results
 

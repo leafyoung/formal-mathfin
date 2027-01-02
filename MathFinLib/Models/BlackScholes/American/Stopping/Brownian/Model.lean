@@ -14,8 +14,8 @@ public import BrownianMotion.Gaussian.BrownianMotion
 The dependency constructs a continuous Brownian motion on its Gaussian
 probability space. We use its natural filtration, prove the filtered Brownian
 property, and instantiate the finite-horizon American value. No existence of
-a PDE solution is assumed or proved here. Equality with a value defined using
-the usual augmented filtration is a separate verification obligation.
+a PDE solution is assumed or proved here. Equality with the value defined using
+the usual augmented filtration, at positive spot, is proved in `Bermudan/UsualGridMarkov.lean`.
 
 ## Main definitions
 

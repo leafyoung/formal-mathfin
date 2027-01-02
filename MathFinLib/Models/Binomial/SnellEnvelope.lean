@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -15,17 +15,16 @@ public meta import Lean.Meta.Tactic.NormCast
 In the discrete-time binomial tree, the price with early exercise on a step set `E`
 (`bermudanPrice E`; `E = univ` is the American price) is the **Snell envelope** of the
 payoff `g`: the *smallest* process satisfying intrinsic dominance at the exercise dates and
-the one-step supermartingale property. This file proves the characterization at **two
-levels**.
+the one-step supermartingale property. This file defines the envelope on coin-flip paths and
+identifies it with the price. The characterization has **two levels**.
 
 **Scalar (Markov) level.** The smallest function `V : ℕ → ℝ → ℝ` with
 
 1. **Intrinsic dominance**: `V n S ≥ g S` at maturity and at every exercise date `n ∈ E`;
 2. **One-step supermartingale**: `V (n+1) S ≥ e^{-r}·(q·V n (uS) + (1−q)·V n (dS))`
 
-is `bermudanPrice E` (`bermudanPrice_is_snell_envelope`, with minimality from
-`bermudanPrice_le_of_supermartingale_dominating`, which is derived below from the path-space
-minimality).
+is `bermudanPrice E` under `BinomialNoArb` (`bermudanPrice_is_snell_envelope`, in
+`Models/Binomial/PathMeasure.lean`, where the minimality follows from the path-space one).
 
 **Path-space level.** On coin-flip paths `ω : ℕ → Bool` — the same pathwise
 language as `Models/Binomial/FlipPaths.lean`, where the conditional
@@ -33,12 +32,14 @@ expectation w.r.t. the binomial filtration is the explicit node average
 `E[X_{k+1} | ℱ_k](ω) = q·X_{k+1}(up child) + (1−q)·X_{k+1}(down child)` —
 the envelope `snellAux E q Z j k` of a payoff *process* `Z` is defined by the
 backward Bellman recursion (the max with the payoff taken exactly when the number of
-steps to go lies in the exercise set `E`), and the four clauses of the Snell theorem are
-each proved: payoff dominance (`snellAux_ge_payoff`), the supermartingale
-property (`snellAux_supermartingale`), adaptedness — the filtration content
-(`pathAdaptedAt_snellAux`) — and **minimality over arbitrary path-processes**
-(`snellAux_le_of_supermartingale_of_ge`), a strictly larger competitor class
-than the scalar form's Markov candidates.
+steps to go lies in the exercise set `E`). This file proves payoff dominance
+(`snellAux_ge_payoff`), adaptedness for an adapted payoff (`pathAdaptedAt_snellAux`) and the
+one-step supermartingale property. **Minimality** is stated for Mathlib supermartingales, which
+takes a measure on paths, and is in `Models/Binomial/PathMeasure.lean`: for `0 < q < 1` and an
+adapted payoff, the envelope lies, up to the horizon, below every Mathlib `Supermartingale` of
+`flipFiltration` under `coinFlipMeasure q` that dominates the payoff almost surely at the exercise
+times and at the horizon
+(`snell_le_of_supermartingale`), an instance of the general `snellEnvelope_le_supermartingale`.
 
 The **identification theorem** (`snellAux_eq_discounted_bermudanPrice`)
 closes the loop: for the discounted intrinsic payoff
@@ -51,7 +52,8 @@ The scalar Bellman recursion is thereby the Markov instance of the genuine
 path-space Snell envelope, and the supermartingale / intrinsic-dominance
 statements about the price become clauses of the characterization
 (`discounted_bermudanPrice_supermartingale`,
-`discounted_intrinsic_le_bermudanPrice`, `bermudanPrice_snell_minimal`).
+`discounted_intrinsic_le_bermudanPrice`, and `bermudanPrice_snell_minimal` in
+`Models/Binomial/PathMeasure.lean`).
 
 Monotonicity in the exercise set (`bermudanPrice_mono`, `Models/Binomial/Bermudan.lean`) and
 Merton's no-early-exercise theorem for the tree call (`bermudanCallPrice_eq_binomialPrice`,
@@ -70,16 +72,11 @@ E^Q[e^{−rτ} g(S_τ)]`, is in `Models/Binomial/AmericanMarket.lean`.
 
 ## Main results
 
-* `bermudanPrice_le_of_supermartingale_dominating`, `bermudanPrice_is_snell_envelope`:
-  the scalar characterization, under `BinomialNoArb`.
-* `snellAux_ge_payoff` / `snellAux_supermartingale` / `pathAdaptedAt_snellAux` /
-  `snellAux_le_of_supermartingale_of_ge`: the four Snell clauses on paths (minimality for
-  `q ∈ [0, 1]`).
+* `snellAux_ge_payoff`, `pathAdaptedAt_snellAux`: payoff dominance and adaptedness on paths.
 * `crrUpProb_average_discounted`: the discounted node average, the one-period price at a node.
 * `snellAux_eq_discounted_bermudanPrice`: the identification theorem.
-* `discounted_bermudanPrice_supermartingale`, `discounted_intrinsic_le_bermudanPrice`,
-  `bermudanPrice_snell_minimal`: the price corollaries on paths (minimality under
-  `BinomialNoArb`).
+* `discounted_bermudanPrice_supermartingale`, `discounted_intrinsic_le_bermudanPrice`: the price
+  corollaries on paths.
 
 ## References
 
@@ -103,7 +100,7 @@ Coin-flip paths `ω : ℕ → Bool`, payoff *processes* `Z : ℕ → (ℕ → Bo
 and the node-average conditional expectation, as in
 `Models/Binomial/FlipPaths.lean`. -/
 
-variable {E : Set ℕ} {q : ℝ} {Z U : ℕ → (ℕ → Bool) → ℝ}
+variable {E : Set ℕ} {q : ℝ} {Z : ℕ → (ℕ → Bool) → ℝ}
 
 /-- The **spot path**: `S_k(ω) = S₀ · ∏_{i<k} (u if ωᵢ else d)`. -/
 noncomputable def spotPath (S₀ u d : ℝ) (k : ℕ) (ω : ℕ → Bool) : ℝ :=
@@ -191,7 +188,7 @@ theorem snellAux_ge_payoff {j : ℕ} (hj : j = 0 ∨ j ∈ E) (q : ℝ) (Z : ℕ
 
 /-- **Supermartingale clause**: the node-average of the next-step envelope is
 at most the current envelope — `E[V_{k+1} | ℱ_k] ≤ V_k` in node-average form. -/
-theorem snellAux_supermartingale (E : Set ℕ) (q : ℝ) (Z : ℕ → (ℕ → Bool) → ℝ) (j k : ℕ)
+private theorem snellAux_supermartingale (E : Set ℕ) (q : ℝ) (Z : ℕ → (ℕ → Bool) → ℝ) (j k : ℕ)
     (ω : ℕ → Bool) :
     q * snellAux E q Z j (k + 1) (Function.update ω k true)
       + (1 - q) * snellAux E q Z j (k + 1) (Function.update ω k false)
@@ -223,39 +220,6 @@ theorem pathAdaptedAt_snellAux (hZ : ∀ n, PathAdaptedAt n (Z n)) :
     · rw [snellAux_succ_of_mem hj, snellAux_succ_of_mem hj, hZ k ω ω' hω, h_child true,
         h_child false]
     · rw [snellAux_succ_of_notMem hj, snellAux_succ_of_notMem hj, h_child true, h_child false]
-
-/-- **Minimality clause (Snell)**: any pathwise supermartingale `U` dominating
-the payoff at the exercise dates dominates the envelope — over *arbitrary*
-path-processes, a strictly larger competitor class than the scalar (Markov) form.
-Backward induction from the horizon `H`: at the horizon the envelope is the payoff; at a
-step, the continuation is squeezed by the inductive hypothesis averaged through the node
-(convexity: `q ∈ [0,1]`) plus `U`'s own supermartingale property, and at an exercise
-date the Bellman max is squeezed because `U` also beats the payoff directly. Only the
-supermartingale steps `k < H` before the horizon are used, and the exercise dates are the
-times `k` with `H - k` steps to go in `E`.
-(Adaptedness of `U` is not needed for the bound — only for reading the node
-average as a conditional expectation.) -/
-theorem snellAux_le_of_supermartingale_of_ge {H : ℕ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
-    (hU_super : ∀ k < H, ∀ ω, q * U (k + 1) (Function.update ω k true)
-        + (1 - q) * U (k + 1) (Function.update ω k false) ≤ U k ω)
-    (hU_ge : ∀ k ≤ H, (H - k = 0 ∨ H - k ∈ E) → ∀ ω, Z k ω ≤ U k ω) :
-    ∀ j k ω, k + j = H → snellAux E q Z j k ω ≤ U k ω := by
-  intro j
-  induction j with
-  | zero => exact fun k ω hk ↦ hU_ge k (by omega) (Or.inl (by omega)) ω
-  | succ j ih =>
-    intro k ω hkj
-    have hcont : q * snellAux E q Z j (k + 1) (Function.update ω k true)
-          + (1 - q) * snellAux E q Z j (k + 1) (Function.update ω k false) ≤ U k ω :=
-      calc _ ≤ q * U (k + 1) (Function.update ω k true)
-            + (1 - q) * U (k + 1) (Function.update ω k false) :=
-            add_le_add (mul_le_mul_of_nonneg_left (ih _ _ (by omega)) hq0)
-              (mul_le_mul_of_nonneg_left (ih _ _ (by omega)) (by linarith))
-        _ ≤ U k ω := hU_super k (by omega) ω
-    by_cases hj : j + 1 ∈ E
-    · rw [snellAux_succ_of_mem hj]
-      exact max_le (hU_ge k (by omega) (Or.inr (by rwa [show H - k = j + 1 by omega])) ω) hcont
-    · rwa [snellAux_succ_of_notMem hj]
 
 /-- **One node of the discounted tree**: discounting the two children at `e^{-r(k+1)}` and
 averaging with the risk-neutral weights is `e^{-rk}` times the one-period price. -/
@@ -310,63 +274,6 @@ theorem snellAux_eq_discounted_bermudanPrice (E : Set ℕ) (u d r : ℝ) (g : �
     · rw [snellAux_succ_of_notMem hj, bermudanPrice_succ_of_notMem hj]
       exact h_cont
 
-/-- **Snell envelope upper bound (Markov form)**: any function `V : ℕ → ℝ → ℝ` that dominates
-the payoff at maturity and at the exercise dates (`hV_g`) and satisfies the one-step
-supermartingale condition (`hV_super`) is bounded below by `bermudanPrice E` at every step
-and spot.
-
-Combined with `le_bermudanPrice` and `bermudanPrice_supermartingale` (which show
-`bermudanPrice E` itself satisfies both conditions), this gives the **Snell envelope
-characterization**: `bermudanPrice E` is the smallest such `V`. It is the pathwise minimality
-(`snellAux_le_of_supermartingale_of_ge`) for the discounted process
-`U_k(ω) = e^{−rk}·V_{n−k}(S_k(ω))` along the spot path from `S`, whose supermartingale step is
-`hV_super` at the node (`crrUpProb_average_discounted`), against the discounted intrinsic payoff;
-by the identification theorem its envelope at time `0` is `bermudanPrice E n S`. -/
-theorem bermudanPrice_le_of_supermartingale_dominating
-    {u d r : ℝ} (h : BinomialNoArb u d r) (E : Set ℕ) (g : ℝ → ℝ) (V : ℕ → ℝ → ℝ)
-    (hV_g : ∀ n, (n = 0 ∨ n ∈ E) → ∀ S, g S ≤ V n S)
-    (hV_super : ∀ n S,
-      binomialOptionPriceOnePeriod u d r (V n (S * u)) (V n (S * d)) ≤
-        V (n + 1) S) :
-    ∀ n S, bermudanPrice E u d r g n S ≤ V n S := by
-  intro n S
-  have key := snellAux_le_of_supermartingale_of_ge (E := E) (q := crrUpProb u d r) (H := n)
-    (Z := fun m ω ↦ Real.exp (-r * m) * g (spotPath S u d m ω))
-    (U := fun k ω ↦ Real.exp (-r * k) * V (n - k) (spotPath S u d k ω))
-    (crrUpProb_mem_Ioo h).1.le (crrUpProb_mem_Ioo h).2.le
-    (fun k hk ω ↦ by
-      rw [spotPath_update_succ_true, spotPath_update_succ_false, crrUpProb_average_discounted,
-        show n - k = (n - (k + 1)) + 1 by omega]
-      exact mul_le_mul_of_nonneg_left (hV_super _ _) (Real.exp_pos _).le)
-    (fun k _ hk ω ↦ mul_le_mul_of_nonneg_left (hV_g _ hk _) (Real.exp_pos _).le)
-    n 0 (fun _ ↦ true) (by omega)
-  rwa [snellAux_eq_discounted_bermudanPrice, Nat.cast_zero, mul_zero, Real.exp_zero, one_mul,
-    Nat.sub_zero, one_mul, spotPath, Finset.prod_range_zero, mul_one] at key
-
-/-- **Snell envelope theorem (packaged form)**: `bermudanPrice E u d r g` is
-the smallest function `V : ℕ → ℝ → ℝ` that simultaneously dominates the
-payoff at maturity and at the exercise dates and satisfies the one-step supermartingale
-property.
-
-The statement makes the universal characterization visible: for *any* V
-satisfying the two properties, `bermudanPrice E ≤ V`. -/
-theorem bermudanPrice_is_snell_envelope
-    {u d r : ℝ} (h : BinomialNoArb u d r) (E : Set ℕ) (g : ℝ → ℝ) :
-    (∀ n, (n = 0 ∨ n ∈ E) → ∀ S, g S ≤ bermudanPrice E u d r g n S) ∧
-    (∀ n S,
-      binomialOptionPriceOnePeriod u d r
-        (bermudanPrice E u d r g n (S * u)) (bermudanPrice E u d r g n (S * d)) ≤
-      bermudanPrice E u d r g (n + 1) S) ∧
-    (∀ (V : ℕ → ℝ → ℝ),
-      (∀ n, (n = 0 ∨ n ∈ E) → ∀ S, g S ≤ V n S) →
-      (∀ n S,
-        binomialOptionPriceOnePeriod u d r (V n (S * u)) (V n (S * d)) ≤
-          V (n + 1) S) →
-      ∀ n S, bermudanPrice E u d r g n S ≤ V n S) :=
-  ⟨fun _ hn S ↦ le_bermudanPrice hn u d r g S,
-   bermudanPrice_supermartingale E u d r g,
-   bermudanPrice_le_of_supermartingale_dominating h E g⟩
-
 /-- **The discounted price process is a supermartingale** along every
 path: for `k < N`, the risk-neutral node-average of the next-step discounted
 value is at most the current discounted value —
@@ -415,26 +322,6 @@ theorem discounted_intrinsic_le_bermudanPrice (E : Set ℕ) (u d r : ℝ) (g : �
   rw [← snellAux_eq_discounted_bermudanPrice]
   exact snellAux_ge_payoff hNk (crrUpProb u d r)
     (fun n ω ↦ Real.exp (-r * n) * g (spotPath S₀ u d n ω)) k ω
-
-/-- **Snell minimality at the price**: any pathwise supermartingale
-`U` (w.r.t. the risk-neutral node average, up to the horizon `N`) dominating the discounted
-intrinsic payoff at the exercise dates dominates the discounted price along every path.
-Together with `discounted_bermudanPrice_supermartingale` and
-`discounted_intrinsic_le_bermudanPrice`, this characterizes the value
-process as the **smallest supermartingale above the discounted payoff** — the
-Snell envelope — over arbitrary path-processes. -/
-theorem bermudanPrice_snell_minimal (E : Set ℕ) (u d r : ℝ) (g : ℝ → ℝ) (S₀ : ℝ)
-    (hna : BinomialNoArb u d r) {N : ℕ} {U : ℕ → (ℕ → Bool) → ℝ}
-    (hU_super : ∀ k < N, ∀ ω : ℕ → Bool,
-      crrUpProb u d r * U (k + 1) (Function.update ω k true)
-        + (1 - crrUpProb u d r) * U (k + 1) (Function.update ω k false) ≤ U k ω)
-    (hU_ge : ∀ k ≤ N, (N - k = 0 ∨ N - k ∈ E) → ∀ ω : ℕ → Bool,
-      Real.exp (-r * k) * g (spotPath S₀ u d k ω) ≤ U k ω)
-    {k : ℕ} (hk : k ≤ N) (ω : ℕ → Bool) :
-    Real.exp (-r * k) * bermudanPrice E u d r g (N - k) (spotPath S₀ u d k ω) ≤ U k ω := by
-  rw [← snellAux_eq_discounted_bermudanPrice]
-  exact snellAux_le_of_supermartingale_of_ge (crrUpProb_mem_Ioo hna).1.le
-    (crrUpProb_mem_Ioo hna).2.le hU_super hU_ge _ k ω (by omega)
 
 /-- **Adaptedness of the discounted value process**: the discounted
 value at time `k` depends only on the first `k` flips — its

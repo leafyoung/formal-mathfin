@@ -16,8 +16,9 @@ public import Mathlib.Probability.Martingale.Convergence
 /-!
 # Lp continuous-martingale convergence (Theorem 4.3.10, Saporito)
 
-A continuous martingale `(M_t)` bounded in `L^p` (`p ≥ 1`) converges almost
-surely to an integrable `M_∞`; for `p > 1` it also converges in `L^p`.
+A martingale `(M_t)` bounded in `L^p` (`p ≥ 1`) converges almost surely along the natural times to
+an integrable `M_∞`. For `p > 1` it also converges in `L^p` along them, and, with right-continuous
+paths, in measure over the real times.
 
   Proof strategy:
     1. Sample at natural times: `N_k(ω) := M (k : ℝ) ω` is a discrete

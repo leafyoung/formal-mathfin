@@ -117,15 +117,9 @@ omit [IsProbabilityMeasure Q] in
 private lemma eulerGbmStep_hasLaw (hZ : HasLaw Z (gaussianReal 0 1) Q) :
     HasLaw (fun ω ↦ eulerGbmStep S r σ Δ (Z ω))
       (gaussianReal (S * (1 + r * Δ))
-        (NNReal.mk ((σ * S * Real.sqrt Δ) ^ 2) (sq_nonneg _) * 1)) Q := by
-  have hfun : (fun ω ↦ eulerGbmStep S r σ Δ (Z ω))
-      = (fun ω ↦ S * (1 + r * Δ) + (σ * S * Real.sqrt Δ) * Z ω) := by
-    funext ω; rw [eulerGbmStep_affine]
-  rw [hfun]
-  have hL := gaussianReal_const_add (gaussianReal_const_mul hZ (σ * S * Real.sqrt Δ))
-    (S * (1 + r * Δ))
-  rw [mul_zero, zero_add] at hL
-  exact hL
+        (NNReal.mk ((σ * S * Real.sqrt Δ) ^ 2) (sq_nonneg _))) Q := by
+  simp only [eulerGbmStep_affine]
+  exact hasLaw_const_add_mul_of_stdNormal hZ _ _
 
 omit [IsProbabilityMeasure Q] in
 /-- The Euler step's mean is the linearized drift `S₀(1 + rΔ)`. -/
@@ -143,7 +137,7 @@ lemma eulerGbmStep_variance_eq (hZ : HasLaw Z (gaussianReal 0 1) Q) (hΔ : 0 ≤
   have hsq : (σ * S * Real.sqrt Δ) ^ 2 = σ ^ 2 * S ^ 2 * Δ := by
     rw [mul_pow, mul_pow, Real.sq_sqrt hΔ]
   rw [integral_sq_of_hasLaw_gaussianReal (eulerGbmStep_hasLaw hZ), eulerGbmStep_mean_eq hZ,
-    NNReal.coe_mul, NNReal.coe_one, mul_one, NNReal.coe_mk, hsq]
+    NNReal.coe_mk, hsq]
   ring
 
 omit [IsProbabilityMeasure Q] in

@@ -95,6 +95,11 @@ lean_exe mathfinlib_index where
   root := `MathFinLibTools.Index
   supportInterpreter := true
 
+-- Audit compiled declarations, including private proofs, using Lean's axiom collector.
+lean_exe mathfinlib_proof_integrity where
+  root := `MathFinLibTools.ProofIntegrity
+  supportInterpreter := true
+
 -- `lake shake` without its indirect-use over-approximation (see MathFinLibTools/Shake.lean); the
 -- import-shake workflow runs it to narrow the library's imports.
 lean_exe mathfinlib_shake where

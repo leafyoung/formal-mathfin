@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Alfredo Garcia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Alfredo Garcia
+Authors: Alfredo Garcia, Yang Ye
 -/
 module
 
@@ -104,7 +104,7 @@ lemma exists_lintegral_abs_mul_gaussianPDFReal_le {φ : ℝ → ℝ} (hφ : Meas
       ≤ ENNReal.ofReal (|y| + C) * ∫⁻ v, ENNReal.ofReal (ρ (y - φ v)) ∂γ := by
   have hρ : Measurable ρ := measurable_gaussianPDFReal _ _
   have hanti {x y : ℝ} (h : |x| ≤ |y|) : ρ y ≤ ρ x := by
-    simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one]
+    simp only [gaussianPDFReal_zero_one_apply]
     exact mul_le_mul_of_nonneg_left
       (Real.exp_le_exp.2 (by linarith [sq_le_sq.2 h])) (by positivity)
   obtain ⟨R, hR⟩ : ∃ R : ℕ, 0 < γ {v | |φ v| ≤ R} := by

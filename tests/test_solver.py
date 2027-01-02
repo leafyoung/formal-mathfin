@@ -117,14 +117,21 @@ def test_ready_without_the_tag_or_without_an_entry_goes_back(root):
         solve.job(root, state(), files, set(), "ready")
 
 
-def test_an_issue_is_settled_when_it_is_closed_or_a_pull_request_will_close_it(monkeypatch):
-    """A merged pull request is no longer open, so the issue itself has to be asked too."""
-    pulls = [dict(number=924, body="Closes #873"), dict(number=930, body="Refs #891")]
-    monkeypatch.setattr(solve.subprocess, "check_output", lambda cmd, **k: json.dumps(
-        dict(state="CLOSED" if cmd[3] == "890" else "OPEN", assignees=[],
-             author=dict(login="other" if cmd[3] == "892" else pick.MAINTAINER)) if cmd[1] == "issue" else pulls))
-    assert [solve.settled(n) for n in (873, 890, 891)] == ["closed by #924", "the issue is closed", ""]
-    assert "opened by the maintainer" in solve.settled(892)
+def test_assignment_rechecks_ownership_on_the_proof_base_and_reads_the_same_blueprint(root, monkeypatch):
+    tree = root / "tools/original"
+    catalogue = tree / pick.rp.PROBLEMS_JSON
+    solve.write(catalogue, '{"problems":[]}')
+    issue = dict(title="A", body="**Blueprint:** `thm:a`, thm:b (then thm:a).", comments=[],
+                 labels=[dict(name="type:proof")], state="OPEN", assignees=[], author=dict(login=pick.MAINTAINER))
+    monkeypatch.setattr(solve.subprocess, "check_output", lambda *a, **k: json.dumps(issue))
+    assert solve.assignment(7, tree)[1] == ["thm:a", "thm:b"]
+    issue["labels"].append(dict(name="chair:referee"))
+    with pytest.raises(ValueError, match="cátedra"):
+        solve.assignment(7, tree)
+    issue["labels"].pop()
+    solve.write(catalogue, '{"problems":[{"issue_number":7}]}')
+    with pytest.raises(ValueError, match="cátedra"):
+        solve.assignment(7, tree)
 
 
 @pytest.mark.parametrize("pull, wrong", [("", "missing"), ("only a title", "missing"), ("t" * 101 + "\nbody", "at most 100"),
@@ -235,23 +242,31 @@ def test_the_picker_offers_open_unclaimed_issues_that_stand_on_proved_nodes():
                                   node("thm:b", uses=["thm:a"]), node("thm:c", uses=["thm:done"]))}
 
     def issue(number, label, *labels, pr=False, body=""):
-        return bi.Issue(number, "t", "open", frozenset(labels), f"{body}\nBlueprint: {label}\n", pr)
+        return bi.Issue(number, "t", "open", frozenset(("type:proof", *labels)), f"{body}\nBlueprint: {label}\n",
+                        pr, author=pick.MAINTAINER)
     issues = [issue(1, "thm:c", "difficulty:medium"), issue(2, "thm:a", "difficulty:medium"), issue(3, "thm:b"),
               issue(4, "thm:done"), issue(5, "thm:c", "status:blocked-upstream"), issue(6, "thm:c", "open-problem"),
               issue(7, "thm:c", "difficulty:hard"), issue(8, "thm:c")]
     assert [(i.number, n) for i, n in pick.ready(issues, nodes, {8})] == [(2, 1), (1, 0), (7, 0)]
     theirs = issue(9, "thm:a", pr=True, body="closes #1")
     assert [i.number for i, _ in pick.ready([*issues, theirs], nodes, {8})] == [7]
+    for number, reason in ((1, "closed by #9"), (2, "same node"), (3, "waiting"), (4, "frontier"),
+                           (5, "blocked"), (6, "cátedra"), (8, "cátedra"), (9, "not an open issue")):
+        with pytest.raises(SystemExit, match=reason):
+            pick.ready([*issues, theirs], nodes, {8}, number)
 
 
 def test_the_picker_never_takes_an_issue_a_stranger_opened(monkeypatch):
-    rows = [bi._issue(dict(number=n, title="x", state="open", author=author, assigned=assigned))
+    rows = [bi.Issue(n, "x", "open", frozenset({"type:proof"}), "Blueprint: thm:a", author=author, assigned=assigned)
             for n, author, assigned in ((1, pick.MAINTAINER, False), (2, "somebody", False),
                                         (501, pick.MAINTAINER, True), (502, "", False))]
-    monkeypatch.setattr(bi, "fetch_issues", lambda: rows)
-    monkeypatch.setattr(bi, "load_nodes", lambda: {})
-    monkeypatch.setattr(pick, "ready", lambda issues, nodes, away: away)
-    assert pick.free() == {2, 501, 502}
+    monkeypatch.setattr(bi, "fetch_issues", lambda **kw: rows)
+    monkeypatch.setattr(bi, "load_nodes", lambda: {"thm:a": bi.Node("thm:a", "A", "frontier")})
+    monkeypatch.setattr(pick.rp, "load", lambda: [])
+    assert [i.number for i, _ in pick.free()] == [1]
+    for number in (2, 501, 502):
+        with pytest.raises(SystemExit, match="opened by the maintainer"):
+            cloud.choose(number)
 
 
 def test_the_lab_shows_what_was_said_and_nothing_private(tmp_path):

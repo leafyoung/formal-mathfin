@@ -17,7 +17,8 @@ Snell envelope of the exercise set `E` meets the reward, a date being eligible w
 is the horizon. Before the first contact the envelope is strictly above the reward at every eligible
 date, so the maximum in its recursion is the conditional continuation. The envelope stopped at the
 contact is then a martingale, not only a supermartingale, and it ends at the reward: the expected
-reward at the contact is the initial value of the envelope, which no stopping time exceeds.
+reward at the contact is the initial value of the envelope, which no stopping time that stops at an
+eligible date or at the horizon exceeds.
 
 ## Main definitions
 

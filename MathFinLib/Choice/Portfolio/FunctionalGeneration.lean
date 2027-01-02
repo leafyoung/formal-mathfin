@@ -26,8 +26,9 @@ quadratic covariation correction.
 
 * `exists_selfFinancing_holdings`: the correction for the difference between gains and the
   marked value, with predictability and self-financing in the library's vector-integral sense.
-* `additive_master_equation`: gradient-generated holdings and the additive master equation
-  on an open set containing almost every weight path.
+* `additive_master_equation_of_initial`: gradient-generated holdings and the additive master
+  equation on an open set containing almost every weight path, from a capital known at time `0`.
+* `additive_master_equation`: the same from a constant capital.
 
 ## References
 
@@ -76,6 +77,40 @@ theorem IsVectorIntegral.add_common_holding [IsFiniteMeasure P] [𝓕.IsComplete
 
 /-- In a market of continuous weights, correct the preliminary holdings `H` with a common
 position. The returned predictable holdings have the same trading gain and mark to initial
+capital plus that gain. The initial capital `v` is known at the time `0`, and the marked
+preliminary value uses its predictable, locally bounded version `B`. -/
+theorem exists_selfFinancing_holdings_of_initial [IsFiniteMeasure P] [𝓕.IsComplete P]
+    {H : ι → ℝ≥0 × Ω → ℝ} {Y : ℝ≥0 → Ω → ℝ} (hY : IsVectorIntegral 𝓕 P μ H Y)
+    (hc : ∀ i ω, Continuous (μ i · ω)) (hs : ∀ᵐ ω ∂P, ∀ t, ∑ i, μ i t ω = 1)
+    {B : ℝ≥0 × Ω → ℝ} (hm : StronglyMeasurable[𝓕.predictable] B)
+    (hb : IsLocallyBounded 𝓕 P B) (he : ∀ z, B z = ∑ i, μ i z.1 z.2 * H i z) {v : Ω → ℝ}
+    (hv : StronglyMeasurable[𝓕 0] v) :
+    ∃ φ, IsVectorIntegral 𝓕 P μ φ Y ∧ ∀ᵐ ω ∂P, ∀ t,
+      (∀ i, φ i (t, ω) = H i (t, ω) + (v ω + Y t ω - B (t, ω))) ∧
+      ∑ i, μ i t ω * φ i (t, ω) = v ω + Y t ω := by
+  have hva : StronglyAdapted 𝓕 fun _ : ℝ≥0 ↦ v := fun t ↦ hv.mono (𝓕.mono zero_le)
+  have hvc (ω : Ω) : IsCadlag fun _ : ℝ≥0 ↦ v ω := continuous_const.isCadlag
+  have hlv (z : ℝ≥0 × Ω) : leftProcess (fun _ : ℝ≥0 ↦ v) z = v z.2 :=
+    congrFun (leftProcess_of_continuous (Z := fun _ : ℝ≥0 ↦ v) fun _ ↦ continuous_const) z
+  let k := fun z ↦ leftProcess (fun _ : ℝ≥0 ↦ v) z + leftProcess Y z - B z
+  have hm' : StronglyMeasurable[𝓕.predictable] k :=
+    ((stronglyMeasurable_leftProcess hva hvc).add
+      (stronglyMeasurable_leftProcess hY.adapted hY.cadlag)).sub hm
+  have hb' : IsLocallyBounded 𝓕 P k :=
+    ((isLocallyBounded_leftProcess hva hvc).add
+      (isLocallyBounded_leftProcess hY.adapted hY.cadlag)).sub hb
+  refine ⟨_, hY.add_common_holding hs hm' hb', ?_⟩
+  filter_upwards [hs, hY.ae_continuous fun i ↦ ae_of_all _ (hc i)] with ω hw hy t
+  have hl : leftProcess Y (t, ω) = Y t ω := hy.continuousAt.continuousWithinAt.leftLim_eq
+  constructor
+  · intro i
+    simp [k, hl, hlv]
+  · simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, hw, one_mul]
+    rw [← he (t, ω)]
+    simp [k, hl, hlv]
+
+/-- In a market of continuous weights, correct the preliminary holdings `H` with a common
+position. The returned predictable holdings have the same trading gain and mark to initial
 capital plus that gain. The marked preliminary value uses its predictable, locally bounded
 version `B`. -/
 theorem exists_selfFinancing_holdings [IsFiniteMeasure P] [𝓕.IsComplete P]
@@ -85,22 +120,8 @@ theorem exists_selfFinancing_holdings [IsFiniteMeasure P] [𝓕.IsComplete P]
     (hb : IsLocallyBounded 𝓕 P B) (he : ∀ z, B z = ∑ i, μ i z.1 z.2 * H i z) (v : ℝ) :
     ∃ φ, IsVectorIntegral 𝓕 P μ φ Y ∧ ∀ᵐ ω ∂P, ∀ t,
       (∀ i, φ i (t, ω) = H i (t, ω) + (v + Y t ω - B (t, ω))) ∧
-      ∑ i, μ i t ω * φ i (t, ω) = v + Y t ω := by
-  let k := fun z ↦ v + leftProcess Y z - B z
-  have hm' : StronglyMeasurable[𝓕.predictable] k :=
-    (stronglyMeasurable_const.add (stronglyMeasurable_leftProcess hY.adapted hY.cadlag)).sub hm
-  have hb' : IsLocallyBounded 𝓕 P k :=
-    ((isLocallyBounded_of_bounded (c := |v|) fun _ ↦ le_rfl).add
-      (isLocallyBounded_leftProcess hY.adapted hY.cadlag)).sub hb
-  refine ⟨_, hY.add_common_holding hs hm' hb', ?_⟩
-  filter_upwards [hs, hY.ae_continuous fun i ↦ ae_of_all _ (hc i)] with ω hw hy t
-  have hl : leftProcess Y (t, ω) = Y t ω := hy.continuousAt.continuousWithinAt.leftLim_eq
-  constructor
-  · intro i
-    simp [k, hl]
-  · simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, hw, one_mul]
-    rw [← he (t, ω)]
-    simp [k, hl]
+      ∑ i, μ i t ω * φ i (t, ω) = v + Y t ω :=
+  exists_selfFinancing_holdings_of_initial hY hc hs hm hb he stronglyMeasurable_const
 
 variable [DecidableEq ι]
 
@@ -111,20 +132,21 @@ noncomputable def generatedDrift (𝓕 : Filtration ℝ≥0 m) (P : Measure Ω)
     stochInt 𝓕 P (covariation (stochInt 𝓕 P (μ i)) (stochInt 𝓕 P (μ j)) (μ i) (μ j))
       (fun z ↦ pd2 G i j (μ · z.1 z.2)) t ω
 
-/-- For continuous semimartingale weights and a generator smooth on their open domain, there
-are self-financing holdings with marked wealth `G(μ_t) + Γ_t` and initial capital `v = G(μ₀)`.
+/-- **The additive master equation from a random start.** For continuous semimartingale weights
+and a generator smooth on their open domain, let `v` be known at the time `0` with `v = G(μ₀)`
+almost surely. There are self-financing holdings with marked wealth `v + gain = G(μ_t) + Γ_t`.
 The gain is the stochastic integral of the gradient, including when the correction is nonzero. -/
-theorem additive_master_equation [IsFiniteMeasure P] [𝓕.IsComplete P]
+theorem additive_master_equation_of_initial [IsFiniteMeasure P] [𝓕.IsComplete P]
     (hμ : ∀ i, IsSemimartingale 𝓕 P (μ i)) (hc : ∀ i ω, Continuous (μ i · ω))
     (hs : ∀ᵐ ω ∂P, ∀ t, ∑ i, μ i t ω = 1) {D : Set (ι → ℝ)} (hD : IsOpen D)
     (hd : ∀ᵐ ω ∂P, ∀ t, (μ · t ω) ∈ D) {G : (ι → ℝ) → ℝ} (hG : ContDiffOn ℝ 2 G D)
-    {v : ℝ} (h0 : ∀ᵐ ω ∂P, G (μ · 0 ω) = v) :
+    {v : Ω → ℝ} (hv : StronglyMeasurable[𝓕 0] v) (h0 : ∀ᵐ ω ∂P, G (μ · 0 ω) = v ω) :
     let H := fun i (z : ℝ≥0 × Ω) ↦ pd G i (μ · z.1 z.2)
     let Y := sumInt 𝓕 P μ H
     ∃ φ, IsVectorIntegral 𝓕 P μ φ Y ∧ ∀ᵐ ω ∂P, ∀ t,
-      ∑ i, μ i t ω * φ i (t, ω) = v + Y t ω ∧
-      v + Y t ω = G (μ · t ω) + generatedDrift 𝓕 P μ G t ω ∧
-      ∀ i, φ i (t, ω) = H i (t, ω) + (v + Y t ω - ∑ j, μ j t ω * H j (t, ω)) := by
+      ∑ i, μ i t ω * φ i (t, ω) = v ω + Y t ω ∧
+      v ω + Y t ω = G (μ · t ω) + generatedDrift 𝓕 P μ G t ω ∧
+      ∀ i, φ i (t, ω) = H i (t, ω) + (v ω + Y t ω - ∑ j, μ j t ω * H j (t, ω)) := by
   let H := fun i (z : ℝ≥0 × Ω) ↦ pd G i (μ · z.1 z.2)
   let u := fun x : ι → ℝ ↦ ∑ i, x i * pd G i x
   have ha := fun i ↦ (hμ i).isIntegrator.adapted
@@ -141,15 +163,31 @@ theorem additive_master_equation [IsFiniteMeasure P] [𝓕.IsComplete P]
   have hum : Measurable u := Finset.measurable_sum _ fun i _ ↦ (measurable_pi_apply i).mul (hpd i)
   have huc : ContinuousOn u D := continuousOn_finsetSum _ fun i _ ↦
     (continuous_apply i).continuousOn.mul (continuousOn_pd hD hG i)
-  obtain ⟨φ, hφ, hV⟩ := exists_selfFinancing_holdings hH hc hs
+  obtain ⟨φ, hφ, hV⟩ := exists_selfFinancing_holdings_of_initial hH hc hs
     (stronglyMeasurable_comp_leftVector ha hcad hum)
     (isLocallyBounded_comp_leftVector ha hcad hd' huc)
-    (fun z ↦ by simp [hl, u, H]) v
+    (fun z ↦ by simp [hl, u, H]) hv
   refine ⟨φ, hφ, ?_⟩
   filter_upwards [hV, h0, ito_formula_continuous_of_ae_mem hμ hc hD hG hd]
     with ω hv hz hi t
   refine ⟨(hv t).2, ?_, fun i ↦ by simpa only [hl, u, H] using (hv t).1 i⟩
   simp only [sumInt, Finset.sum_apply, generatedDrift, hi t, hz]
   ring
+
+/-- For continuous semimartingale weights and a generator smooth on their open domain, there
+are self-financing holdings with marked wealth `G(μ_t) + Γ_t` and initial capital `v = G(μ₀)`.
+The gain is the stochastic integral of the gradient, including when the correction is nonzero. -/
+theorem additive_master_equation [IsFiniteMeasure P] [𝓕.IsComplete P]
+    (hμ : ∀ i, IsSemimartingale 𝓕 P (μ i)) (hc : ∀ i ω, Continuous (μ i · ω))
+    (hs : ∀ᵐ ω ∂P, ∀ t, ∑ i, μ i t ω = 1) {D : Set (ι → ℝ)} (hD : IsOpen D)
+    (hd : ∀ᵐ ω ∂P, ∀ t, (μ · t ω) ∈ D) {G : (ι → ℝ) → ℝ} (hG : ContDiffOn ℝ 2 G D)
+    {v : ℝ} (h0 : ∀ᵐ ω ∂P, G (μ · 0 ω) = v) :
+    let H := fun i (z : ℝ≥0 × Ω) ↦ pd G i (μ · z.1 z.2)
+    let Y := sumInt 𝓕 P μ H
+    ∃ φ, IsVectorIntegral 𝓕 P μ φ Y ∧ ∀ᵐ ω ∂P, ∀ t,
+      ∑ i, μ i t ω * φ i (t, ω) = v + Y t ω ∧
+      v + Y t ω = G (μ · t ω) + generatedDrift 𝓕 P μ G t ω ∧
+      ∀ i, φ i (t, ω) = H i (t, ω) + (v + Y t ω - ∑ j, μ j t ω * H j (t, ω)) :=
+  additive_master_equation_of_initial hμ hc hs hD hd hG stronglyMeasurable_const h0
 
 end MathFinLib

@@ -57,9 +57,9 @@ filtration: if `𝓕` is not right-continuous, it is known in `𝓕₊ T`
 **Convexity.** The σ-martingale laws are a convex set (`convex_sigmaMartingaleLaws`). Two laws may
 need two different scalings of a price; the smaller scaling works for both.
 
-**Superhedging.** For a claim which is bounded below the capital `a` is enough for a superhedge if
-and only if the mean of the claim is at most `a` under every equivalent σ-martingale law. The
-locally bounded case is `exists_le_add_admissibleGain_iff`.
+**Superhedging.** If there is an equivalent σ-martingale law, then for a claim bounded below the
+capital `a` is enough for a superhedge if and only if the mean of the claim is at most `a` under
+every equivalent σ-martingale law. The locally bounded case is `exists_le_add_admissibleGain_iff`.
 
 ## Main definitions
 

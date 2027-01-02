@@ -65,7 +65,9 @@ function for all real frequencies, including zero by normalization.
 
 ## Main results
 
-* `hasDerivAt_hestonTrapD`, `hasDerivAt_hestonTrapC`: the two ODEs, under the hypotheses above.
+* `hasDerivAt_hestonTrapD_of_mem_slitPlane`, `hasDerivAt_hestonTrapC_of_mem_slitPlane`: the two
+  ODEs, under the hypotheses above. `hasDerivAt_hestonTrapD` and `hasDerivAt_hestonTrapC` take the
+  bound `‖g E(τ)‖ < 1`.
 * `hasDerivAt_hestonTrapD_of_nonneg`, `hasDerivAt_hestonTrapC_of_nonneg`: the same for `τ ≥ 0`
   under `Re d ≥ 0` and `0 < Re(b · conj d)`.
 * `hestonTrapD_zero`, `hestonTrapC_zero`: `D(0) = C(0) = 0`, unconditionally.

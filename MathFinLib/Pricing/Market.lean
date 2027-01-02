@@ -115,9 +115,10 @@ prices `q ω = (N 0 / N t)(ω) · Q {ω}` (`price_pay_eq_statePricePricing`), no
   its initial value is constant.
 * `Market.price_forward_eq_zero_iff`: a forward is worth zero exactly at the ratio of the prices of
   the delivered asset and the zero-coupon bond.
-* `Market.IsPricingMeasure.price_pay_obs_pos`: an asset that can be worth something has a positive
-  price; `Market.IsPricingMeasure.antitone_price_europeanCall`: under the money-market numéraire
-  a call struck lower is worth at least as much.
+* `Market.IsPricingMeasure.price_pay_obs_pos`: under the money-market numéraire a nonnegative asset
+  that can be worth something has a positive price;
+  `Market.IsPricingMeasure.antitone_price_europeanCall`: under the money-market numéraire a call
+  struck lower is worth at least as much.
 * `Market.price_eq_of_equiv`: statically equivalent contracts have one price, in every market.
 * `Market.priceₗ`: the price as a linear map on the classes of contracts up to static equivalence
   with integrable deflated present value.
@@ -275,6 +276,12 @@ theorem deflator_of_numeraire_exp {M : Market ι Ω} {r : ℝ}
     M.deflator t ω = Real.exp (-r * t) := by
   simp only [deflator_of_numeraire hN.numeraire_eq, NNReal.coe_zero, mul_zero, Real.exp_zero,
     one_div, neg_mul, Real.exp_neg]
+
+/-- With the numéraire `e^{rt}` the deflated asset is the asset discounted by `e^{−rt}`. -/
+theorem deflated_of_numeraire_exp {M : Market ι Ω} {r : ℝ}
+    (hN : M.IsMoneyMarket r) (i : ι) (t : ℝ≥0) (ω : Ω) :
+    M.deflated i t ω = Real.exp (-r * t) * M.asset i t ω := by
+  rw [deflated, hN.numeraire_eq, neg_mul, Real.exp_neg, div_eq_inv_mul]
 
 /-- **A deterministic numéraire prices by a deterministic deflator**: if `N t ω = f t`, the price
 of a contract is its value with the deflator `f 0 / f t`. The money-market, Bachelier,
@@ -769,7 +776,8 @@ variable [IsFiniteMeasure Q] (hN : ∀ t ω, 0 < N t ω) (hNa : StronglyAdapted 
   (hmart : Martingale (fun t ω ↦ N (min t T) ω / M.numeraire (min t T) ω) M.𝓕 Q)
 include hN hB₀ hN₀ hmart
 
-/-- On the information at `t ≤ T` the numéraire measures of the dates `t` and `T` agree. -/
+/-- If the new numéraire in units of the old one is a `Q`-martingale up to `T`, the numéraire
+measures of the dates `t ≤ T` and `T` agree on the information at `t`. -/
 theorem trim_numeraireMeasure (ht : t ≤ T) :
     (numeraireMeasure Q (M.numeraire T) (N T) b₀ n₀).trim (M.𝓕.le t) =
       (numeraireMeasure Q (M.numeraire t) (N t) b₀ n₀).trim (M.𝓕.le t) := by

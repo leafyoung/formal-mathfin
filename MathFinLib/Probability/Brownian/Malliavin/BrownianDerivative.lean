@@ -223,7 +223,7 @@ theorem wienerIsometry_eq_sum_wienerIntegralLp (h : IsBrownianFamily B ℱ μ)
         (.of_eq ?_)))
     ext t
     simp
-  rw [WienerIntegralIto.wienerIntegralLp_eq_itoIntegralCLM (h.law j) T hBm]
+  rw [WienerIntegralIto.wienerIntegralLp_eq_itoIntegralCLM ⟨(h.law j), hBm⟩ T]
   change _ = itoIntegralCLM ((h.law j).isFilteredPreBrownian hBm) T (timeEmbed T
     (natFiltration hBm) (Lp.compMeasurePreserving ((↑) : ℝ≥0 → ℝ) hcoe _))
   rw [h1, ← lpLift_timeEmbed (FilteredIto.natural_le (h.filtered j))]
@@ -522,15 +522,15 @@ theorem integral_mul_itoIntegral (hD : HasMalliavinDerivProcess h T F D) (j : J)
     (innerSL ℝ ((hD.memLp j).toLp (D j))).comp E
   have h1 (φ) : L₁ φ = ∫ ω, F ω * itoIntegralCLM (h.filtered j) T φ ω ∂μ := by
     change ⟪hD.memLp_fst.toLp F, itoIntegralCLM (h.filtered j) T φ⟫_ℝ = _
-    rw [L2.inner_def]
+    rw [inner_eq_integral_mul]
     refine integral_congr_ae (hD.memLp_fst.coeFn_toLp.mono fun ω hω ↦ ?_)
-    simp only [hω, RCLike.inner_apply, conj_trivial, mul_comm]
+    simp only [hω]
   have h2 (φ) : L₂ φ = ∫ z, D j z * φ z ∂ν := by
     change ⟪(hD.memLp j).toLp (D j), E φ⟫_ℝ = _
-    rw [L2.inner_def]
+    rw [inner_eq_integral_mul]
     refine integral_congr_ae ?_
     filter_upwards [(hD.memLp j).coeFn_toLp, hE φ] with z e1 e2
-    simp only [e1, e2, RCLike.inner_apply, conj_trivial, mul_comm]
+    simp only [e1, e2]
   suffices L₁ = L₂ by rw [← h1, this, h2]
   refine ext_rectangleIndicators ?_
   rintro _ ⟨a, b, hab, hbT, A, hA, rfl⟩

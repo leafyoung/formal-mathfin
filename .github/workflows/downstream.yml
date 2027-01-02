@@ -5,6 +5,7 @@ name: downstream
 # The weekly build checks resolution and caching. The ordinary build checks use of the API.
 
 on:
+  workflow_call:
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
@@ -14,7 +15,7 @@ on:
         required: false
 
 concurrency:
-  group: downstream
+  group: downstream-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -23,27 +24,23 @@ permissions:
 jobs:
   downstream:
     name: fresh project requiring mathfinlib
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
       - name: Check out the workflow tools
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.workflow_sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Check out the selected client revision
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.rev || github.sha }}
           path: _selected
           persist-credentials: false
 
-      - name: Install elan
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/elan
 
       - name: Create the downstream project
         run: |

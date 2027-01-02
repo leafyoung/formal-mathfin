@@ -33,6 +33,8 @@ checked by `norm_num`.
    first payoff plus the discounted value of the second call.
 7. The same stock with its drift equal to the rate `5%` is a stock-price model under its own law, so
    its calls have an implied volatility at all large strikes, and there it is the volatility `20%`.
+   So their price decays like `exp (−25 (log K)² / (2T))` in the strike, to leading order in the
+   exponent.
 
 ## What the library supplies
 
@@ -71,7 +73,7 @@ noncomputable def sampleMarket : Market Unit (ℝ≥0 → ℝ) :=
 
 /-- The Girsanov measure of the market price of risk `(8% − 5%)/20%` at a one-year horizon. -/
 noncomputable def sampleQ : Measure (ℝ≥0 → ℝ) :=
-  constGirsanovMeasure isBrownianReal_brownian.toIsPreBrownianReal measurable_brownian
+  constGirsanovMeasure isMeasurablePathPreBrownian_brownian
     ((0.08 - 0.05) / 0.2) 1
 
 /-- **The sample market, checked**: `sampleQ` is a pricing measure up to one year, and under it the
@@ -81,10 +83,8 @@ theorem sampleMarket_checked :
       sampleMarket.price sampleQ (europeanCall 100 1)
         = 100 * Phi (bsd1 100 100 0.05 0.2 (1 : ℝ≥0))
           - 100 * Real.exp (-0.05 * (1 : ℝ≥0)) * Phi (bsd2 100 100 0.05 0.2 (1 : ℝ≥0)) :=
-  ⟨isPricingMeasure_constGirsanovMeasure isBrownianReal_brownian.toIsPreBrownianReal
-      measurable_brownian (by norm_num) le_rfl,
-    price_europeanCall_constGirsanovMeasure isBrownianReal_brownian.toIsPreBrownianReal
-      measurable_brownian le_rfl (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩
+  ⟨isPricingMeasure_constGirsanovMeasure isMeasurablePathPreBrownian_brownian (by norm_num) le_rfl,
+    price_europeanCall_constGirsanovMeasure isMeasurablePathPreBrownian_brownian le_rfl (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩
 
 /-- Every pricing measure gives the sample one-year call the same value as the Girsanov law. -/
 theorem sampleMarket_call_price_agreement {Q : Measure (ℝ≥0 → ℝ)}
@@ -92,8 +92,7 @@ theorem sampleMarket_call_price_agreement {Q : Measure (ℝ≥0 → ℝ)}
     sampleMarket.price Q (europeanCall 100 1) =
       sampleMarket.price sampleQ (europeanCall 100 1) := by
   have h : sampleMarket.price Q (europeanCall 100 1) = bsCallFormula 100 0.05 0.2 100 1 :=
-    price_europeanCall_of_isPricingMeasure isBrownianReal_brownian.toIsPreBrownianReal
-      measurable_brownian continuous_brownian (by norm_num) (by norm_num) (by norm_num)
+    price_europeanCall_of_isPricingMeasure isMeasurablePathPreBrownian_brownian continuous_brownian (by norm_num) (by norm_num) (by norm_num)
       (by norm_num) hQ
   exact h.trans (by
     simpa only [bsCallFormula, NNReal.coe_one, neg_mul] using sampleMarket_checked.2.symm)
@@ -109,16 +108,15 @@ private theorem sampleMarket_continuous (T : ℝ≥0) (i : Unit) (ω : ℝ≥0 �
 /-- The sample parameters admit a local pricing law on every compact trading horizon. -/
 theorem sampleMarket_localPricingLaws_nonempty (T : ℝ≥0) :
     (sampleMarket.localPricingLaws T).Nonempty :=
-  ⟨constGirsanovMeasure isBrownianReal_brownian.toIsPreBrownianReal measurable_brownian
+  ⟨constGirsanovMeasure isMeasurablePathPreBrownian_brownian
     ((0.08 - 0.05) / 0.2) T, by
     have hQ : sampleMarket.IsPricingMeasure T
-        (constGirsanovMeasure isBrownianReal_brownian.toIsPreBrownianReal measurable_brownian
+        (constGirsanovMeasure isMeasurablePathPreBrownian_brownian
           ((0.08 - 0.05) / 0.2) T) :=
-      isPricingMeasure_constGirsanovMeasure isBrownianReal_brownian.toIsPreBrownianReal
-        measurable_brownian (by norm_num) le_rfl
+      isPricingMeasure_constGirsanovMeasure isMeasurablePathPreBrownian_brownian (by norm_num) le_rfl
     exact hQ.mem_localPricingLaws (sampleMarket_continuousOn T)
-      (isEquivProbMeasure_constGirsanovMeasure isBrownianReal_brownian.toIsPreBrownianReal
-        measurable_brownian ((0.08 - 0.05) / 0.2) T)⟩
+      (isEquivProbMeasure_constGirsanovMeasure
+      isMeasurablePathPreBrownian_brownian ((0.08 - 0.05) / 0.2) T)⟩
 
 /-- The one-year digital above strike 100 cannot be covered for free even by admissible
 limits of trading gains. It pays on at least half the paths under the physical law. -/
@@ -149,8 +147,7 @@ theorem sampleMarket_digital_requires_capital :
     ((sampleMarket.asset_adapted () 1).measurable measurableSet_Ioi)
   have hn : NoFreeLunchVanishingRisk (sampleMarket.intervalFiltration 1) gaussianLimit
       (sampleMarket.continuousGains 1) :=
-    BlackScholes.noFreeLunchVanishingRisk isBrownianReal_brownian.toIsPreBrownianReal
-      measurable_brownian continuous_brownian (by norm_num)
+    BlackScholes.noFreeLunchVanishingRisk isMeasurablePathPreBrownian_brownian continuous_brownian (by norm_num)
   rw [measureReal_def, hn.noCoveredEvent A ha h, ENNReal.toReal_zero] at hprob
   norm_num at hprob
 
@@ -161,8 +158,8 @@ theorem sampleMarket_noFreeLunch_checked :
         (sampleMarket.continuousGains 1) := by
   have hQ : sampleQ ∈ sampleMarket.localPricingLaws 1 :=
     sampleMarket_checked.1.mem_localPricingLaws (sampleMarket_continuousOn 1)
-      (isEquivProbMeasure_constGirsanovMeasure isBrownianReal_brownian.toIsPreBrownianReal
-        measurable_brownian ((0.08 - 0.05) / 0.2) 1)
+      (isEquivProbMeasure_constGirsanovMeasure
+      isMeasurablePathPreBrownian_brownian ((0.08 - 0.05) / 0.2) 1)
   exact ⟨hQ, (exists_equivalent_local_martingale_iff_noFreeLunchVanishingRisk
     (P := gaussianLimit) (sampleMarket.stronglyAdapted_interval 1)
     (sampleMarket_continuous 1)).1 ⟨sampleQ, hQ⟩⟩
@@ -182,8 +179,8 @@ theorem sampleMarket_digital_replication :
   have hf : MemLp f ∞ gaussianLimit := (memLp_top_const (1 : ℝ)).indicator hAm.nullMeasurableSet
   have huniq : ∃! ν, ∃ R ∈ sampleMarket.localPricingLaws 1,
       R.trim (sampleMarket.𝓕.le 1) = ν :=
-    existsUnique_localPricingLaw isBrownianReal_brownian.toIsPreBrownianReal
-      measurable_brownian continuous_brownian (by norm_num) (by norm_num)
+    existsUnique_localPricingLaw isMeasurablePathPreBrownian_brownian
+      continuous_brownian (by norm_num) (by norm_num)
   have ha := sampleMarket.stronglyAdapted_interval 1
   have hc := sampleMarket_continuous 1
   obtain ⟨hn, hrep⟩ := (existsUnique_trim_localMartingaleLaw_iff_boundedReplication
@@ -226,7 +223,7 @@ theorem sampleMarket_two_calls_funded :
   let date : ℕ → ℝ≥0 := fun i ↦ if i = 0 then 1 / 2 else 1
   have hhalf : (1 / 2 : ℝ≥0) ≤ 1 := by norm_num
   obtain ⟨X, hx, -, h⟩ := exists_admissibleGain_callStrip
-    isBrownianReal_brownian.toIsPreBrownianReal measurable_brownian continuous_brownian
+    isMeasurablePathPreBrownian_brownian continuous_brownian
     (S_0 := 100) (m := 0.08) (r := 0.05) (σ := 0.2) (T := 1) (by norm_num) (by norm_num)
     (fun _ ↦ 100) date 2 (fun _ _ ↦ by norm_num)
     (fun i _ ↦ by simp only [date]; split_ifs <;> norm_num)
@@ -273,15 +270,60 @@ theorem riskNeutralMarket_wing_flat {T : ℝ≥0} (hT : 0 < T) :
       gaussianLimit 0.05 T I) ∧
     ∀ I, (market gaussianLimit measurable_brownian 100 0.05 0.05 0.2).IsLargeStrikeImpliedVol
       gaussianLimit 0.05 T I → ∀ᶠ K in Filter.atTop, I K = 0.2 := by
-  have h := isStockPriceModel_market (r := 0.05) isBrownianReal_brownian.toIsPreBrownianReal
-    measurable_brownian (S_0 := 100) (σ := 0.2) (by norm_num) (by norm_num)
+  have h := isStockPriceModel_market (r := 0.05)
+    isMeasurablePathPreBrownian_brownian (S_0 := 100) (σ := 0.2)
+    (by norm_num) (by norm_num)
   refine ⟨h.exists_isLargeStrikeImpliedVol hT, fun I hI ↦
     hI.eventuallyEq hT (h.price_pay_obs_pos T) ?_⟩
   filter_upwards [Filter.eventually_gt_atTop 0] with K hK
   refine ⟨by norm_num, ?_⟩
   rw [h.price_pay_obs]
-  exact (price_europeanCall_of_isPricingMeasure isBrownianReal_brownian.toIsPreBrownianReal
-    measurable_brownian continuous_brownian (by norm_num) hK (by norm_num) hT
-    (h.isPricingMeasure T)).symm
+  exact (price_europeanCall_of_isPricingMeasure
+    isMeasurablePathPreBrownian_brownian continuous_brownian
+    (by norm_num) hK (by norm_num) hT (h.isPricingMeasure T)).symm
+
+/-- **The rate at which the sample calls lose value in the strike.** In the same market the call
+price `C K` of a maturity `T > 0` satisfies `√(log (1 / C K)) / log K → 5 / √(2T)`. It is the limit
+of the implied volatility against the call price (`Market.tendsto_impliedVol_mul_sqrt_log_price`),
+read at the flat volatility `20%`. The price is below every power of the strike by the bound
+`C K ≤ 100 · exp (−d₁² / 2)`. -/
+theorem riskNeutralMarket_wing_decay {T : ℝ≥0} (hT : 0 < T) :
+    Filter.Tendsto (fun K ↦ √(Real.log (1 / (market gaussianLimit measurable_brownian 100 0.05 0.05
+      0.2).price gaussianLimit (europeanCall K T))) / Real.log K) Filter.atTop
+      (nhds (5 / √(2 * T))) := by
+  have h := isStockPriceModel_market (r := 0.05)
+    isMeasurablePathPreBrownian_brownian (S_0 := 100) (σ := 0.2)
+    (by norm_num) (by norm_num)
+  obtain ⟨⟨I, hI⟩, hflat⟩ := riskNeutralMarket_wing_flat hT
+  -- `d₁ = (a − log K) / v`, so `log (1 / C K) / log K` is at least linear in `log K`
+  set v := 0.2 * √(T : ℝ)
+  set a := Real.log 100 + (0.05 + 0.2 ^ 2 / 2) * T
+  have hv : 0 < v := by positivity
+  have hlin := (Real.tendsto_log_atTop.const_mul_atTop (r := (2 * v ^ 2)⁻¹)
+    (by positivity)).atTop_add (tendsto_const_nhds (x := -(a / v ^ 2 + Real.log 100)))
+  refine ((Market.tendsto_impliedVol_mul_sqrt_log_price hT (h.price_pay_obs_pos T)
+    (Filter.tendsto_atTop_mono' _ ?_ hlin) hI).const_mul 5).congr' ?_ |>.trans_eq (by ring_nf)
+  · filter_upwards [Real.tendsto_log_atTop.eventually_ge_atTop 1,
+      Real.tendsto_log_atTop.eventually_ge_atTop a, Filter.eventually_gt_atTop 0] with K hL1 hLa hK
+    have hd : bsd1 100 K 0.05 0.2 T = (a - Real.log K) / v := by
+      rw [bsd1, Real.log_div (by norm_num) hK.ne']
+      ring
+    have hle := bsCallFormula_le_mul_exp_neg_bsd1_sq (S := 100) (by norm_num) hK.le
+      (hd.trans_le (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hLa) hv.le))
+    rw [← price_europeanCall_of_isPricingMeasure
+      isMeasurablePathPreBrownian_brownian continuous_brownian
+      (by norm_num) hK (by norm_num) hT (h.isPricingMeasure T), hd] at hle
+    have hlog := Real.log_le_log (h.price_europeanCall_pos T K hT) hle
+    rw [Real.log_mul (by norm_num) (Real.exp_ne_zero _), Real.log_exp] at hlog
+    rw [Real.log_div one_ne_zero (h.price_europeanCall_pos T K hT).ne', Real.log_one, zero_sub,
+      le_div_iff₀ (one_pos.trans_le hL1)]
+    have hsq : ((2 * v ^ 2)⁻¹ * Real.log K + -(a / v ^ 2 + Real.log 100)) * Real.log K
+        = ((a - Real.log K) / v) ^ 2 / 2 - (a / v) ^ 2 / 2 - Real.log 100 * Real.log K := by
+      field_simp
+      ring
+    nlinarith [sq_nonneg (a / v), Real.log_nonneg (show (1 : ℝ) ≤ 100 by norm_num)]
+  · filter_upwards [hflat I hI] with K hK
+    rw [hK]
+    ring
 
 end MathFinLib.Examples.BlackScholesMarket

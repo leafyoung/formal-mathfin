@@ -5,8 +5,8 @@
     gates     -> every fault at once, over the library the agent compiled
     draft     -> the pull request's build judges it on another machine, while the reader reads the result
 
-Each finding goes back to the one session. No transcript is printed or kept: the log is public, and the machine is
-thrown away. Merging is a person's act, and nothing here can do it.
+In CI the reader judges before publication. A clean runner opens the draft and a red build can go back to a
+fresh session, within the same budget. No transcript crosses that boundary. Only a person can merge.
 """
 from __future__ import annotations
 
@@ -16,11 +16,13 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import time
 
+from tools.verify import automation
 from tools.verify import blueprint_issues as bi
 from tools.verify.decl_index import DeclIndex
 from . import client, gates, land, pick, solve, verifier, workspace
@@ -102,11 +104,9 @@ def room(root: Path, state: dict) -> None:
 
 def choose(number: int | None) -> int:
     """The issue somebody named, or the best free one the solver has not tried before."""
-    if number:
-        if taken := solve.settled(number):
-            raise SystemExit(f"#{number} is not free: {taken}")
-        return number
-    for issue, _ in pick.free():
+    for issue, _ in pick.free(number):
+        if number is not None:
+            return issue.number
         said = json.loads(subprocess.check_output(
             ["gh", "issue", "view", str(issue.number), "--repo", bi.REPO, "--json", "comments"], timeout=120))["comments"]
         if not any(c["body"].strip() == CLAIM for c in said):
@@ -147,16 +147,20 @@ def follow(root: Path, state: dict) -> None:
 
 def draft(root: Path, state: dict) -> str:
     """Push the change as one commit, and open the draft or bring it up to date. The commit that GitHub now builds."""
-    title, body = land.words(root, state)
+    tree = root / "pull"
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tree, timeout=30).decode().strip()
+    return _push(root, state, tree, sha, *land.words(root, state))
+
+
+def _push(root: Path, state: dict, tree: Path, sha: str, title: str, body: str) -> str:
     if run_id := os.environ.get("GITHUB_RUN_ID"):
         body += f"\n\n[Solver run](https://github.com/{bi.REPO}/actions/runs/{run_id})"
-    tree, env = root / "pull", write_token()
+    env = write_token()
     ref = f"refs/heads/{state['branch']}"
-    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tree, timeout=30).decode().strip()
     # The first push creates the branch. Only replace a revision this run published itself.
     subprocess.run(["git", "-c", "credential.helper=!gh auth git-credential", "push", "--quiet",
                     f"--force-with-lease={ref}:{state.get('published_head', '')}",
-                    f"https://github.com/{bi.REPO}.git", f"HEAD:{ref}"], cwd=tree, check=True,
+                    f"https://github.com/{bi.REPO}.git", f"{sha}:{ref}"], cwd=tree, check=True,
                    timeout=600, env=env)
     solve.save(root, state, published_head=sha)
     if state.get("pull"):
@@ -168,6 +172,60 @@ def draft(root: Path, state: dict) -> str:
              title, "--body-file", "-"], input=body.encode(), timeout=300, env=env).decode().strip()
         solve.save(root, state, pull=url, note=f"draft {url}")
     return sha
+
+
+def _proposal(root: Path, state: dict) -> None:
+    """The only data to leave the agent runner. In particular, no checkout, session or commands."""
+    out = Path(state["prepare"])
+    out.mkdir()
+    title, body = land.words(root, state)
+    spent = state["usd"] + state["reader_usd"]
+    data = {key: state[key] for key in ("base", "issue", "phase", "readings", "checks")}
+    data.update(title=title, body=body, spent=spent, moves=state.get("moves", 0))
+    solve.write(out / "proposal.json", json.dumps(data))
+    for name in ("contribution.patch", *solve.LETTERS):
+        shutil.copyfile(root / name, out / name)
+
+
+def publish(out: Path, number: int, previous: str = "", pull: str = "") -> tuple[str, str]:
+    """Publish only on the trusted runner. Neither the ref nor a lease comes from the proposal."""
+    data = json.loads((out / "proposal.json").read_text())
+    if data["issue"] != number or data["phase"] not in ("ready", "partial"):
+        raise ValueError("wrong issue or unfinished proposal")
+    if bool(previous) != bool(pull) or (previous and not re.fullmatch("[0-9a-f]{40}", previous)):
+        raise ValueError("a repair needs the original draft and revision")
+    if pull and not re.fullmatch(rf"https://github\.com/{re.escape(bi.REPO)}/pull/[1-9]\d*", pull):
+        raise ValueError("invalid draft URL")
+    base = land.newest()
+    if data["base"] != base:
+        raise ValueError("the verified main revision moved; refusing a stale proposal")
+    title, body = data["title"], data["body"]
+    if (not title.strip() or len(title) > 100 or "\n" in title or not body.strip() or len(body) > 60000
+            or bi.closes(body) != ({number} if data["phase"] == "ready" else set())):
+        raise ValueError("invalid proposal text or issue reference")
+    tree = automation.tree("solver", out / "contribution.patch", base)
+    sha = subprocess.check_output(["git", "commit-tree", tree, "-p", base, "-m", f"solver: draft for #{number}"],
+                                  text=True, timeout=30).strip()
+    state = dict(branch=f"solver/{number}", phase=data["phase"], published_head=previous, pull=pull)
+    _push(out.parent, state, Path.cwd(), sha, title, body)
+    return sha, state["pull"]
+
+
+def _repair(root: Path, state: dict, out: Path) -> None:
+    """Start afresh from the first draft, charging its entire spend to the same allowance."""
+    data = json.loads((out / "proposal.json").read_text())
+    if state["issue"] != data["issue"] or state["base"] != data["base"]:
+        raise ValueError("repair does not match the issue and base")
+    spent = data["spent"]
+    if not math.isfinite(spent) or spent < 0:
+        raise ValueError("invalid prior spend")
+    # The new author session has its own cumulative receipt (initially zero).
+    state.update(reader_usd=spent, checks=data["checks"], readings=data["readings"], moves=data["moves"],
+                 phase="work", pending=state["pending"] + "\n\n" + BUILD + (out / "failure.txt").read_text())
+    subprocess.run(["git", "apply", "--whitespace=nowarn", "--", str(out / "contribution.patch")],
+                   cwd=root / "src", check=True, timeout=90)
+    for name in solve.LETTERS:
+        shutil.copyfile(out / name, root / "src" / name)
 
 
 def built(sha: str, minutes: int = 60) -> str:
@@ -227,14 +285,17 @@ def deliver(root: Path, state: dict, word: str) -> str:
     if state.get("moves", 0) < MOVES and timed(state, "main", clashes, root / "pull"):
         timed(state, "main", follow, root, state)  # it sets the phase, and what the agent is told
         return state["pending"]
-    sha = draft(root, state)
+    sha = None if state.get("prepare") else draft(root, state)
     verdict = timed(state, "reader", solve.reading, root, state)
     if verdict["overstated"] or not (verdict["delivers"] == "all" or word == "partial" and verdict["delivers"] == "part"):
         solve.save(root, state, phase="work", note="the reading goes back to the agent")
-        return ("The change passes the gates, and a draft is open. A reader who saw the issue and the statements, not your "
+        return ("The change passes the gates. A reader who saw the issue and the statements, not your "
                 "reasoning, found this. Test each point. Close a gap if you can. If you cannot, say so in REPORT.md and make "
                 "its first word partial. If the reader is wrong, leave the work as it is and say why in REPORT.md.\n\n"
                 + json.dumps(verdict, indent=2, ensure_ascii=False))
+    if sha is None:
+        _proposal(root, state)
+        return ""
     if failed := timed(state, "build", built, sha):
         solve.save(root, state, phase="work", note=f"GitHub's build failed: {failed.splitlines()[0]}")
         return BUILD + failed
@@ -245,7 +306,8 @@ def deliver(root: Path, state: dict, word: str) -> str:
 def work(root: Path, state: dict, minutes: float) -> str:
     """The whole way of one issue. It ends with a green draft, or with a report that says why not."""
     end, seen, idle = time.time() + 60 * minutes, set(), 0
-    state.update(phase="statement", pending=f"{state['pending']}\n{STATEMENT}\n")
+    if not state.get("repair"):
+        state.update(phase="statement", pending=f"{state['pending']}\n{STATEMENT}\n")
     while True:
         remaining = solve.remaining_usd(state)
         if remaining <= 0:
@@ -321,7 +383,9 @@ def summary(root: Path, state: dict, outcome: str) -> str:
     report = root / "src/REPORT.md"
     rows = "\n".join(f"| {k} | {v / 60:.0f} min |" for k, v in parts.items())
     refused = "".join(f"\n- {x}" for x in state.get("refused", [])) or " none"
-    return (f"## #{state['issue']}: {outcome}\n\n{state.get('pull', 'No draft was opened.')}\n\n"
+    if state.get("prepare") and outcome in ("ready", "partial"):
+        outcome = f"{outcome} proposal awaiting publication and CI"
+    return (f"## #{state['issue']}: {outcome}\n\n{state.get('pull', '')}\n\n"
             f"{(time.time() - state['started']) / 60:.0f} minutes, {state['usd'] + state['reader_usd']:.2f} USD on "
             f"{state['author']}, {state['turns']} turns, {state['checks']} passes of the gates, {state['readings']} readings.\n\n"
             f"| part | time |\n| --- | --- |\n{rows}\n\nRefusals:{refused}\n\n"
@@ -380,7 +444,7 @@ def replay(home: Path, commit: str) -> None:
     (root / "issues.json").write_bytes(workspace.tracker())
     old, new = (solve.frontier(git("show", f"{c}:{solve.FRONTIER}").decode()) for c in (base, commit))
     said = git("log", "-1", "--format=%b", commit).decode()
-    state = dict(issue=min(pick.closes(said), default=0), base=base, labels=sorted(old.keys() - new.keys()), checks=0,
+    state = dict(issue=min(bi.closes(said), default=0), base=base, labels=sorted(old.keys() - new.keys()), checks=0,
                  context=str(workspace.references(home / "refs", parent)))
     began = time.time()
     ok, log = solve.check(root, state, "ready")
@@ -398,20 +462,31 @@ def main() -> int:
     cli.add_argument("--usd", type=float, default=10.0)
     cli.add_argument("--minutes", type=float, default=100.0, help="when to stop proving and hand over")
     cli.add_argument("--replay", metavar="COMMIT", help="run the gates on a merged change instead, without a model")
+    cli.add_argument("--prepare", type=Path, help="write the reader-approved proposal here instead of posting it")
+    cli.add_argument("--repair", type=Path, help="resume from the published proposal and its build failure")
     args = cli.parse_args()
     if not math.isfinite(args.usd) or args.usd <= 0:
         cli.error("--usd must be a finite positive amount")
+    if args.repair and not args.prepare:
+        cli.error("--repair requires --prepare")
+    if args.prepare and (not args.issue or args.issue <= 0 or "PUSH_TOKEN" in os.environ):
+        cli.error("--prepare requires a claimed issue and no push credential")
     verifier.equipped()
     home = args.home.resolve()
     home.mkdir(parents=True, exist_ok=True)
     if args.replay:
         replay(home, args.replay)
         return 0
-    number, base = choose(args.issue), land.newest()
+    number, base = args.issue if args.repair else choose(args.issue), land.newest()
     say(f"#{number} on {base[:9]}")
     root = home / str(number)
     state = solve.start(root, number, base, dict(author=solve.MODEL, reader=solve.MODEL, limit_usd=args.usd))
-    claim(number)
+    if args.prepare:
+        state.update(prepare=str(args.prepare.resolve()), repair=bool(args.repair))
+        if args.repair:
+            _repair(root, state, args.repair.resolve())
+    else:
+        claim(number)
     outcome = "stopped"
     try:
         outcome = work(root, state, args.minutes)

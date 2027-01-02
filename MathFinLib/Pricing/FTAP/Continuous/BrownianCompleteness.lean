@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -65,69 +65,69 @@ open ItoIntegralAgainstMartingale
 open scoped NNReal ENNReal InnerProductSpace
 
 variable {Ω J : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-    {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B μ)
-    (hBmeas : ∀ t, Measurable (B t)) (hBc : ∀ ω, Continuous fun t ↦ B t ω)
+    {B : ℝ≥0 → Ω → ℝ} (hB : IsMeasurablePathPreBrownian B μ) (hBc : ∀ ω, Continuous fun t ↦ B t ω)
     {T : ℝ≥0} {X : J → ℝ≥0 → Ω → ℝ}
-    (hx : ∀ j, Martingale (X j) (natFiltration hBmeas) μ)
-    (σ : J → Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)))
-    (hs : ∀ j, (fun ω ↦ X j T ω - X j 0 ω) =ᵐ[μ] itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T
+    (hx : ∀ j, Martingale (X j) (natFiltration hB.measurable) μ)
+    (σ : J → Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hB.measurable)))
+    (hs : ∀ j, (fun ω ↦ X j T ω - X j 0 ω) =ᵐ[μ] itoIntegralCLM hB.isFilteredPreBrownian_natural T
     (σ j))
 
 include hBc hx hs
 
-/-- **Joint failure of uniqueness and replication.** One bounded claim
-has opposite valuations under two equivalent common martingale laws and
-cannot be hedged even by an unconditional `L²` sum at arbitrary initial cost. -/
+/-- **Joint failure of uniqueness and replication**, when no countable set of prices has a nonzero
+volatility almost everywhere. One bounded claim has opposite valuations under two equivalent common
+martingale laws and cannot be hedged even by an unconditional `L²` sum at arbitrary initial cost. -/
 theorem exists_unhedgeable_claim_of_not_covered
     (hmiss : ¬ (∃ C : Set J, C.Countable ∧
-      ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hBmeas), ∃ j ∈ C, σ j z ≠ 0)) :
-    ∃ H : Lp ℝ 2 μ, AEStronglyMeasurable[natFiltration hBmeas T] (⇑H) μ ∧
+      ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hB.measurable), ∃ j ∈ C, σ j z ≠ 0)) :
+    ∃ H : Lp ℝ 2 μ, AEStronglyMeasurable[natFiltration hB.measurable T] (⇑H) μ ∧
       (∃ c : ℝ, ∀ᵐ ω ∂μ, ‖H ω‖ ≤ c) ∧ (∫ ω, H ω ∂μ) = 0 ∧
       (∀ a : ℝ, ∀ θ : (j : J) → Lp ℝ 2 (bracketMeasure (μ := μ) T (σ j)),
-        ¬ HasSum (fun j ↦ itoIntegralAgainstCLM (hB.isFilteredPreBrownian hBmeas) T (σ j) (θ j))
+        ¬ HasSum (fun j ↦ itoIntegralAgainstCLM hB.isFilteredPreBrownian_natural T (σ j) (θ j))
           (H - Lp.const 2 μ a)) ∧
       ∃ R S : Measure Ω, IsEquivProbMeasure μ R ∧ IsEquivProbMeasure μ S ∧
         R + S = (2 : ℝ≥0∞) • μ ∧
-        (∀ j, Martingale (fun t ↦ X j (min t T)) (natFiltration hBmeas) R) ∧
-        (∀ j, Martingale (fun t ↦ X j (min t T)) (natFiltration hBmeas) S) ∧
+        (∀ j, Martingale (fun t ↦ X j (min t T)) (natFiltration hB.measurable) R) ∧
+        (∀ j, Martingale (fun t ↦ X j (min t T)) (natFiltration hB.measurable) S) ∧
         (∫ ω, H ω ∂S) < 0 ∧ 0 < ∫ ω, H ω ∂R := by
   obtain ⟨ψ, ho, hb, R, S, hR, hS, ha, hr, ht, hlo, hhi⟩ :=
-    exists_martingale_laws_of_not_covered (hB.isFilteredPreBrownian hBmeas) hx σ hs hBc hmiss
-  have hne : itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T ψ ≠ 0 := by
+    exists_martingale_laws_of_not_covered hB.isFilteredPreBrownian_natural hx σ hs hBc hmiss
+  have hne : itoIntegralCLM hB.isFilteredPreBrownian_natural T ψ ≠ 0 := by
     intro he
     have hz := hR.ac.ae_eq (Lp.eq_zero_iff_ae_eq_zero.mp he)
     exact hhi.ne' (integral_eq_zero_of_ae hz)
-  refine ⟨itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T ψ, ?_, hb, integral_itoIntegralCLM
-      (hB.isFilteredPreBrownian hBmeas) T ψ,
-    not_hasSum_of_ae_mul_eq_zero hB hBmeas σ ho hne, R, S, hR, hS, ha, hr, ht, hlo, hhi⟩
+  refine ⟨itoIntegralCLM hB.isFilteredPreBrownian_natural T ψ, ?_, hb, integral_itoIntegralCLM
+      hB.isFilteredPreBrownian_natural T ψ,
+    not_hasSum_of_ae_mul_eq_zero hB σ ho hne, R, S, hR, hS, ha, hr, ht, hlo, hhi⟩
   rw [← itoProcessCLM_terminal_eq]
-  exact itoProcessCLM_aeStronglyMeasurable (hB.isFilteredPreBrownian hBmeas) T T ψ
+  exact itoProcessCLM_aeStronglyMeasurable hB.isFilteredPreBrownian_natural T T ψ
 
 /-- **Volatility coverage criterion.** Uniqueness of the equivalent
 martingale law on `𝓕 T` is equivalent to coverage, up to a null set, by
 the volatilities of a countable subfamily. -/
 theorem existsUnique_trim_martingaleLaw_iff_countable_cover :
     (∃! ν, ∃ Q : Measure Ω, IsEquivProbMeasure μ Q ∧
-      (∀ j, Martingale (fun t ↦ X j (min t T)) (natFiltration hBmeas) Q) ∧
-      Q.trim ((natFiltration hBmeas).le T) = ν) ↔
+      (∀ j, Martingale (fun t ↦ X j (min t T)) (natFiltration hB.measurable) Q) ∧
+      Q.trim ((natFiltration hB.measurable).le T) = ν) ↔
     (∃ C : Set J, C.Countable ∧
-      ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hBmeas), ∃ j ∈ C, σ j z ≠ 0) := by
+      ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hB.measurable), ∃ j ∈ C, σ j z ≠ 0) := by
   have hμ : IsEquivProbMeasure μ μ := ⟨inferInstance, .rfl, .rfl⟩
   have ht (j) := martingale_min_of_martingale (hx j) T
   constructor
   · intro hu
     by_contra hmiss
     obtain ⟨ψ, _, _, R, _, hR, _, _, hr, _, _, hhi⟩ :=
-      exists_martingale_laws_of_not_covered (hB.isFilteredPreBrownian hBmeas) hx σ hs hBc hmiss
+      exists_martingale_laws_of_not_covered hB.isFilteredPreBrownian_natural hx σ hs hBc hmiss
     have := hR.isProb
-    have he : R.trim ((natFiltration hBmeas).le T) = μ.trim ((natFiltration hBmeas).le T) :=
+    have he : R.trim ((natFiltration hB.measurable).le T) =
+      μ.trim ((natFiltration hB.measurable).le T) :=
       hu.unique ⟨R, hR, hr, rfl⟩ ⟨μ, hμ, ht, rfl⟩
-    exact hhi.ne' (pricesGainsAtZero_of_trim_eq hB T hBmeas hR.ac he ψ).2
+    exact hhi.ne' (pricesGainsAtZero_of_trim_eq hB T hR.ac he ψ).2
   · intro hc
     refine ⟨_, ⟨μ, hμ, ht, rfl⟩, ?_⟩
     rintro _ ⟨Q, hQ, hm, rfl⟩
     have := hQ.isProb
-    exact trim_eq_of_martingales_of_orthogonal_eq_zero hB hBmeas hBc hx σ hs
+    exact trim_eq_of_martingales_of_orthogonal_eq_zero hB hBc hx σ hs
       ((LpMulIsometry.countable_cover_iff σ).mp hc) hQ.ac hm
 
 /-- **Second FTAP in the Brownian prices.** The left side is uniqueness
@@ -135,21 +135,21 @@ of the terminal law. On the right, the terminal gains of the price holdings
 sum in `L²` to the centered claim. The claim can be unbounded. -/
 theorem existsUnique_trim_martingaleLaw_iff_replicating_portfolios :
     (∃! ν, ∃ Q : Measure Ω, IsEquivProbMeasure μ Q ∧
-      (∀ j, Martingale (fun t ↦ X j (min t T)) (natFiltration hBmeas) Q) ∧
-      Q.trim ((natFiltration hBmeas).le T) = ν) ↔
-    ∀ H : Lp ℝ 2 μ, AEStronglyMeasurable[natFiltration hBmeas T] (⇑H) μ →
+      (∀ j, Martingale (fun t ↦ X j (min t T)) (natFiltration hB.measurable) Q) ∧
+      Q.trim ((natFiltration hB.measurable).le T) = ν) ↔
+    ∀ H : Lp ℝ 2 μ, AEStronglyMeasurable[natFiltration hB.measurable T] (⇑H) μ →
       ∃ θ : (j : J) → Lp ℝ 2 (bracketMeasure (μ := μ) T (σ j)),
-        HasSum (fun j ↦ itoIntegralAgainstCLM (hB.isFilteredPreBrownian hBmeas) T (σ j) (θ j))
+        HasSum (fun j ↦ itoIntegralAgainstCLM hB.isFilteredPreBrownian_natural T (σ j) (θ j))
           (H - Lp.const 2 μ (∫ ω, H ω ∂μ)) := by
-  rw [existsUnique_trim_martingaleLaw_iff_countable_cover hB hBmeas hBc hx σ hs]
+  rw [existsUnique_trim_martingaleLaw_iff_countable_cover hB hBc hx σ hs]
   constructor
   · rintro ⟨C, hC, hc⟩ H hH
-    obtain ⟨θ, _, he⟩ := exists_replicating_portfolio hB hBmeas σ hBc hC hc hH
+    obtain ⟨θ, _, he⟩ := exists_replicating_portfolio hB σ hBc hC hc hH
     exact ⟨θ, he⟩
   · intro h
     by_contra hmiss
     obtain ⟨H, hm, _, _, hh, _⟩ :=
-      exists_unhedgeable_claim_of_not_covered hB hBmeas hBc hx σ hs hmiss
+      exists_unhedgeable_claim_of_not_covered hB hBc hx σ hs hmiss
     obtain ⟨θ, he⟩ := h H hm
     exact hh _ θ he
 
@@ -157,18 +157,18 @@ section SinglePrice
 
 omit hx hs
 
-variable (v : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hBmeas)))
+variable (v : Lp ℝ 2 (trimMeasureT (μ := μ) T (natFiltration hB.measurable)))
 
 /-- **One price.** The stopped price determines the terminal law exactly
 when its volatility is nonzero almost everywhere in the predictable space. -/
 theorem existsUnique_trim_martingaleLaw_iff_nonzero_volatility
-    {S : ℝ≥0 → Ω → ℝ} (hS : Martingale S (natFiltration hBmeas) μ)
-    (hv : (fun ω ↦ S T ω - S 0 ω) =ᵐ[μ] itoIntegralCLM (hB.isFilteredPreBrownian hBmeas) T v) :
+    {S : ℝ≥0 → Ω → ℝ} (hS : Martingale S (natFiltration hB.measurable) μ)
+    (hv : (fun ω ↦ S T ω - S 0 ω) =ᵐ[μ] itoIntegralCLM hB.isFilteredPreBrownian_natural T v) :
     (∃! ν, ∃ Q : Measure Ω, IsEquivProbMeasure μ Q ∧
-      Martingale (fun t ↦ S (min t T)) (natFiltration hBmeas) Q ∧
-      Q.trim ((natFiltration hBmeas).le T) = ν) ↔
-    ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hBmeas), v z ≠ 0 := by
-  have hu := existsUnique_trim_martingaleLaw_iff_countable_cover hB hBmeas hBc
+      Martingale (fun t ↦ S (min t T)) (natFiltration hB.measurable) Q ∧
+      Q.trim ((natFiltration hB.measurable).le T) = ν) ↔
+    ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hB.measurable), v z ≠ 0 := by
+  have hu := existsUnique_trim_martingaleLaw_iff_countable_cover hB hBc
     (X := fun _ : Unit ↦ S) (fun _ ↦ hS) (fun _ ↦ v) (fun _ ↦ hv)
   simp only [forall_const] at hu
   rw [hu]
@@ -186,27 +186,27 @@ open MarketCompletenessInPrice
 claim is replicated by a unique bracket-square-integrable holding exactly
 when the price's volatility is almost everywhere nonzero. -/
 theorem MarketCompletenessInPrice.exists_replicating_strategy_in_price_iff :
-    (∀ H : Lp ℝ 2 μ, AEStronglyMeasurable[natFiltration hBmeas T] (⇑H) μ →
+    (∀ H : Lp ℝ 2 μ, AEStronglyMeasurable[natFiltration hB.measurable T] (⇑H) μ →
       ∃! θ : Lp ℝ 2 (bracketMeasure (μ := μ) T v),
         (⇑H) =ᵐ[μ] fun ω ↦ (∫ ω, H ω ∂μ) + itoIntegralAgainstCLM
-          (hB.isFilteredPreBrownian hBmeas) T v θ ω) ↔
-    ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hBmeas), v z ≠ 0 := by
-  refine ⟨?_, fun hv ↦ exists_replicating_strategy_in_price (hB := hB) hBmeas hBc T v hv⟩
+          hB.isFilteredPreBrownian_natural T v θ ω) ↔
+    ∀ᵐ z ∂trimMeasureT (μ := μ) T (natFiltration hB.measurable), v z ≠ 0 := by
+  refine ⟨?_, fun hv ↦ exists_replicating_strategy_in_price hB hBc T v hv⟩
   intro h
-  have hx := pricePathCondExp_isMartingale (hB.isFilteredPreBrownian hBmeas) T 0 v
-  have hs := pricePath_increment hB hBmeas v (S := pricePathCondExp
-      (hB.isFilteredPreBrownian hBmeas) T 0 v)
-    (S₀ := 0) (fun t _ ↦ pricePathCondExp_ae_eq (hB.isFilteredPreBrownian hBmeas) T 0 v t)
-  apply (existsUnique_trim_martingaleLaw_iff_nonzero_volatility hB hBmeas hBc v hx hs).mp
-  have hu := existsUnique_trim_martingaleLaw_iff_replicating_portfolios hB hBmeas hBc
-    (X := fun _ : Unit ↦ pricePathCondExp (hB.isFilteredPreBrownian hBmeas) T 0 v)
+  have hx := pricePathCondExp_isMartingale hB.isFilteredPreBrownian_natural T 0 v
+  have hs := pricePath_increment hB v (S := pricePathCondExp
+      hB.isFilteredPreBrownian_natural T 0 v)
+    (S₀ := 0) (fun t _ ↦ pricePathCondExp_ae_eq hB.isFilteredPreBrownian_natural T 0 v t)
+  apply (existsUnique_trim_martingaleLaw_iff_nonzero_volatility hB hBc v hx hs).mp
+  have hu := existsUnique_trim_martingaleLaw_iff_replicating_portfolios hB hBc
+    (X := fun _ : Unit ↦ pricePathCondExp hB.isFilteredPreBrownian_natural T 0 v)
     (fun _ ↦ hx) (fun _ ↦ v) (fun _ ↦ hs)
   simp only [forall_const] at hu
   refine hu.mpr fun H hm ↦ ?_
   obtain ⟨θ, he, _⟩ := h H hm
   refine ⟨fun _ ↦ θ, ?_⟩
   have hrep : H - Lp.const 2 μ (∫ ω, H ω ∂μ) = itoIntegralAgainstCLM
-      (hB.isFilteredPreBrownian hBmeas) T v θ := by
+      hB.isFilteredPreBrownian_natural T v θ := by
     refine Lp.ext ((coeFn_sub_lpConst_integral H).trans ?_)
     filter_upwards [he] with ω hω
     exact sub_eq_of_eq_add' hω

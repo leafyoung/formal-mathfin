@@ -329,15 +329,11 @@ theorem itoSimpleProcessLp_l2_continuous
         show (memLp_itoSimpleProcess hB V t).toLp _ -
             (memLp_itoSimpleProcess hB V s).toLp _ = _
         rw [← MemLp.toLp_sub]
-      rw [hsub, ← real_inner_self_eq_norm_sq, L2.inner_def]
+      rw [hsub, lp_two_norm_sq]
       refine integral_congr_ae ?_
       filter_upwards [MemLp.coeFn_toLp ((memLp_itoSimpleProcess (μ := μ) hB V t).sub
         (memLp_itoSimpleProcess (μ := μ) hB V s))] with ω hω
       rw [hω]; simp only [Pi.sub_apply]
-      show (itoSimpleProcess B V t ω - itoSimpleProcess B V s ω)
-          * (itoSimpleProcess B V t ω - itoSimpleProcess B V s ω)
-          = (itoSimpleProcess B V t ω - itoSimpleProcess B V s ω) ^ 2
-      ring
     rw [← Real.sqrt_mul hC0, ← Real.sqrt_sq (norm_nonneg (F t - F s))]
     refine Real.sqrt_le_sqrt ?_
     rw [hnorm_sq]; exact hmod_sym t s

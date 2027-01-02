@@ -1,19 +1,8 @@
 name: solver
 
-# One issue a week, by one agent on one machine (tools/solver/cloud.py): a statement that a second reader compares with
-# the issue, its proof, and a draft pull request that build.yml judges like any other. Merging stays a person's act.
-#
-# By hand, name an issue: gh workflow run solver.yml -f issue=608
-#
-# The agent runs on Claude Sonnet, and a session that ran on anything else stops the work (tools/solver/client.py). It
-# has file tools on its own checkout and a shell in a container without network or credentials. Its transcript is
-# neither printed nor kept, because everything here is public.
-#
-# Secrets: CLAUDE_CODE_OAUTH_TOKEN runs the agent; MAIN_PR_TOKEN posts the claim, pushes the branch and opens the draft,
-# because a pull request opened with GITHUB_TOKEN starts no build.
-#
-# A pull request that changes the solver replays the gates on a change main already took. That uses no model and no secret.
-
+# One issue per week, or gh workflow run solver.yml -f issue=608. Only claim and
+# publication touch MAIN_PR_TOKEN. The agent sees read access, never the writer.
+# One failed PR build may go back to a fresh runner with the remaining budget.
 on:
   schedule:
     - cron: "17 9 * * 1"
@@ -23,12 +12,14 @@ on:
         description: "issue number (default: the best free one)"
         default: ""
       usd:
-        description: "spending limit in USD"
+        description: "spending limit in USD, including any repair"
         default: "10"
   pull_request:
     paths:
       - .github/workflows/solver.yml
       - tools/solver/**
+      - tools/verify/automation.py
+      - requirements/test.txt
 
 permissions:
   actions: read
@@ -41,57 +32,215 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  solve:
-    runs-on: ubuntu-latest
+  replay:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
     timeout-minutes: 240
-    env:
-      CLAUDE_CODE_VERSION: "2.1.358"
-      REPLAY: ${{ github.event_name == 'pull_request' }}
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-
-      # Validate credentials before the build. The first paid model call belongs to the tracked session.
-      - name: Secrets work
-        if: env.REPLAY != 'true'
-        env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          GH_TOKEN: ${{ secrets.MAIN_PR_TOKEN }}
-        run: |
-          [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .permissions.push)" = true ] ||
-            { echo "::error::MAIN_PR_TOKEN cannot push"; exit 1; }
-          npm install -g --silent "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
-          test -n "$CLAUDE_CODE_OAUTH_TOKEN" ||
-            { echo "::error::CLAUDE_CODE_OAUTH_TOKEN is missing"; exit 1; }
-
-      - name: Lean, Mathlib and the compiled library
+      - &lean
         uses: ./.github/actions/lean-setup
-
-      - name: The agent's container
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - &container
+        name: The agent's container
         run: |
-          pip install --quiet pytest
-          docker build --quiet --tag mathfin-box - <<'EOF'
+          python3 -m pip install --quiet --require-hashes -r requirements/test.txt
+          docker build --quiet --tag mathfin-box -f - requirements <<'EOF'
           FROM python:3.12-bookworm@sha256:1881c05f01b230414fa4b1fc23f0ac4890a34d1ebdfddbf8e06324dc0bf02ff3
-          RUN pip install --quiet --root-user-action=ignore pytest
+          COPY test.txt /tmp/test.txt
+          RUN pip install --quiet --root-user-action=ignore --require-hashes -r /tmp/test.txt
           EOF
-          git config --global user.name "Raphael Coelho"
+          git config --global user.name 'Raphael Coelho'
           git config --global user.email "$(git log -1 --author='Raphael Coelho' --format=%ae)"
-
       - name: Replay the gates on a merged change
-        if: env.REPLAY == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B -u -m tools.solver.cloud "$RUNNER_TEMP/solver" --replay 98c27d441
 
-      - name: Solve
-        if: env.REPLAY != 'true'
+  claim:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      number: ${{ steps.claim.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check the model credential is configured
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: test -n "$OAUTH"
+      - id: claim
+        env:
           GH_TOKEN: ${{ github.token }}
           PUSH_TOKEN: ${{ secrets.MAIN_PR_TOKEN }}
           ISSUE: ${{ inputs.issue }}
           USD: ${{ inputs.usd || '10' }}
-        run: python3 -B -u -m tools.solver.cloud "$RUNNER_TEMP/solver" --usd "$USD" ${ISSUE:+--issue "$ISSUE"}
+        run: |
+          test "$(GH_TOKEN="$PUSH_TOKEN" gh api "repos/$GITHUB_REPOSITORY" --jq .permissions.push)" = true
+          python3 -B - <<'PY'
+          import math, os
+          from tools.solver import cloud
+          usd = float(os.environ['USD'])
+          if not math.isfinite(usd) or usd <= 0:
+              raise SystemExit('usd must be finite and positive')
+          issue = os.environ['ISSUE']
+          if issue and (not issue.isdecimal() or int(issue) <= 0):
+              raise SystemExit('expected a positive issue number')
+          number = cloud.choose(int(issue) if issue else None)
+          cloud.claim(number)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print(f'number={number}', file=out)
+          PY
+
+  solve:
+    needs: claim
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      ISSUE: ${{ needs.claim.outputs.number }}
+      ROUND: first
+      PREVIOUS: ""
+    outputs:
+      prepared: ${{ steps.propose.outputs.prepared }}
+    steps: &generate
+      - *checkout
+      - *lean
+      - *python
+      - *container
+      - name: Install the client
+        run: npm install -g --silent @anthropic-ai/claude-code@2.1.358
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ROUND == 'repair'
+        with:
+          name: solver-first-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/first
+      - name: Retrieve the first build's feedback
+        if: env.ROUND == 'repair'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B - <<'PY'
+          import os
+          from pathlib import Path
+          from tools.solver import cloud
+          failure = cloud.built(os.environ['PREVIOUS'])
+          if not failure:
+              raise SystemExit('the first draft is now green; no paid repair needed')
+          (Path(os.environ['RUNNER_TEMP']) / 'first/failure.txt').write_text(failure)
+          PY
+      - name: Prepare a proposal without a write credential
+        id: propose
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          USD: ${{ inputs.usd || '10' }}
+        run: |
+          args=()
+          if [[ "$ROUND" == repair ]]; then args+=(--repair "$RUNNER_TEMP/first"); fi
+          python3 -B -u -m tools.solver.cloud "$RUNNER_TEMP/solver" --usd "$USD" --issue "$ISSUE" \
+            --prepare "$RUNNER_TEMP/proposal" "${args[@]}"
+          if [[ -d "$RUNNER_TEMP/proposal" ]]; then
+            echo 'prepared=true' >> "$GITHUB_OUTPUT"
+          elif [[ "$ROUND" == repair ]]; then
+            echo '::error::the draft build failed and the repair produced no proposal'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.propose.outputs.prepared == 'true'
+        with:
+          name: solver-${{ env.ROUND }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/proposal/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [claim, solve]
+    if: github.ref == 'refs/heads/main' && needs.solve.outputs.prepared == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      ISSUE: ${{ needs.claim.outputs.number }}
+      ROUND: first
+      PREVIOUS: ""
+      PULL: ""
+    outputs:
+      revision: ${{ steps.draft.outputs.revision }}
+      pull: ${{ steps.draft.outputs.pull }}
+      failed: ${{ steps.build.outputs.failed }}
+    steps: &publish
+      - *checkout
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: solver-${{ env.ROUND }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/proposal
+      - name: Validate and publish without checking out the proposal
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUSH_TOKEN: ${{ secrets.MAIN_PR_TOKEN }}
+        run: |
+          git config user.name 'Raphael Coelho'
+          git config user.email "$(git log -1 --author='Raphael Coelho' --format=%ae)"
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import os
+          from tools.solver import cloud
+          proposal = Path(os.environ['RUNNER_TEMP']) / 'proposal'
+          sha, pull = cloud.publish(proposal, int(os.environ['ISSUE']), os.environ['PREVIOUS'], os.environ['PULL'])
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print(f'revision={sha}\npull={pull}', file=out)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              print(f'Draft: {pull} at {sha}', file=out)
+          PY
+      - name: Await the draft's own checks
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ steps.draft.outputs.revision }}
+        run: |
+          python3 -B - <<'PY'
+          import os
+          from tools.solver import cloud
+          if cloud.built(os.environ['REVISION']):
+              if os.environ['ROUND'] == 'repair':
+                  raise SystemExit('the repaired draft did not pass CI')
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  print('failed=true', file=out)
+          PY
+
+  repair:
+    needs: [claim, publish]
+    if: needs.publish.outputs.failed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      ISSUE: ${{ needs.claim.outputs.number }}
+      ROUND: repair
+      PREVIOUS: ${{ needs.publish.outputs.revision }}
+    steps: *generate
+
+  republish:
+    needs: [claim, publish, repair]
+    if: github.ref == 'refs/heads/main' && needs.publish.outputs.failed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      ISSUE: ${{ needs.claim.outputs.number }}
+      ROUND: repair
+      PREVIOUS: ${{ needs.publish.outputs.revision }}
+      PULL: ${{ needs.publish.outputs.pull }}
+    steps: *publish

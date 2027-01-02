@@ -210,22 +210,22 @@ theorem lintegral_exposure (hσ : 0 ≤ σ) (ω : Ω) :
 `shares` in the discounted Black–Scholes stock, on credit. Its value has mean zero at every time up
 to `2` and its largest loss has a mean of at most `16 √2 σ`, but the maximum of its absolute value
 has no second moment. -/
-theorem exists_position [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ)
-    (hWm : ∀ t, Measurable (W t)) (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hS₀ : S₀ ≠ 0)
+theorem exists_position [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
+    (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hS₀ : S₀ ≠ 0)
     (hσ : 0 < σ) :
     ∃ V : ℝ≥0 → Ω → ℝ,
-      IsSelfFinancingPortfolio (isBrownianFamily_natFiltration hW hWm).nullAugmentation 2
+      IsSelfFinancingPortfolio (isBrownianFamily_natFiltration hW).nullAugmentation 2
         (fun k : Option Unit ↦ k.elim (fun _ _ ↦ 1) (pathAssets S₀ 0 σ W))
         (fun k ↦ k.elim (fun t ω ↦ V t ω - shares S₀ σ W t ω * pathAssets S₀ 0 σ W () t ω)
           fun _ ↦ shares S₀ σ W) ∧
       V 0 =ᵐ[μ] 0 ∧ (∀ t ≤ 2, Integrable (V t) μ ∧ ∫ ω, V t ω ∂μ = 0) ∧
       ∫⁻ ω, ⨆ t ≤ (2 : ℝ≥0), ENNReal.ofReal (-V t ω) ∂μ ≤ ENNReal.ofReal (16 * √2 * σ) ∧
       ∫⁻ ω, (⨆ t ≤ (2 : ℝ≥0), ‖V t ω‖ₑ) ^ 2 ∂μ = ∞ := by
-  have hB := isBrownianFamily_natFiltration hW hWm
+  have hB := isBrownianFamily_natFiltration hW
   have hBc (_ : Unit) := hWc
-  have hZ : Measurable[natFiltration hWm 1] (size W) := Real.measurable_exp.comp
+  have hZ : Measurable[natFiltration hW.measurable 1] (size W) := Real.measurable_exp.comp
     ((((hB.filtered ()).stronglyAdapted 1).measurable.pow_const 2).div_const 4)
-  have hZm : Measurable (size W) := hZ.mono ((natFiltration hWm).le 1) le_rfl
+  have hZm : Measurable (size W) := hZ.mono ((natFiltration hW.measurable).le 1) le_rfl
   have hσt : ENNReal.ofReal σ ≠ ∞ := ENNReal.ofReal_ne_top
   -- the mean of the root of the energy is finite, the mean of the energy is not
   have h1 : ∫⁻ ω, (∫⁻ s in Ioc 0 2, ∑ _j : Unit,
@@ -234,11 +234,12 @@ theorem exists_position [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ)
     simp only [lintegral_exposure hσ.le]
     simp only [← ENNReal.rpow_two, ← ENNReal.rpow_mul, mul_one_div_cancel (two_ne_zero' ℝ),
       ENNReal.rpow_one]
-    rw [lintegral_const_mul' _ _ hσt, lintegral_size hW, ← ENNReal.ofReal_mul hσ.le, mul_comm]
+    rw [lintegral_const_mul' _ _ hσt, lintegral_size hW.toIsPreBrownianReal, ← ENNReal.ofReal_mul
+      hσ.le, mul_comm]
   have h2 : ∫⁻ ω, (∫⁻ s in Ioc 0 2, ∑ _j : Unit,
       ‖(Ioi 1).indicator (fun _ ↦ size W ω * σ) s‖ₑ ^ 2 ∂timeMeasure) ^ (2 / 2 : ℝ) ∂μ = ∞ := by
     simp only [lintegral_exposure hσ.le, div_self (two_ne_zero' ℝ), ENNReal.rpow_one, mul_pow]
-    rw [lintegral_const_mul' _ _ (ENNReal.pow_ne_top hσt), lintegral_size_sq hW]
+    rw [lintegral_const_mul' _ _ (ENNReal.pow_ne_top hσt), lintegral_size_sq hW.toIsPreBrownianReal]
     exact ENNReal.mul_top (pow_ne_zero 2 (by simpa using hσ))
   -- the value of the position
   obtain ⟨V, hV, hVc, hV0, hVd, -⟩ := HasItoDifferential.exists_martingale_of_lintegral_rpow_ne_top
@@ -247,8 +248,8 @@ theorem exists_position [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ)
     (x := fun _ ↦ 0) measurable_const (integrable_zero _ _ _)
   have hWa := (hB.nullAugmentation.filtered ()).stronglyAdapted
   have hSp := isStronglyPredictable_pathAssets hWa hWc S₀ 0 σ
-  have hSh : IsStronglyPredictable (ItoLocalMartingale.nullAugmentation (natFiltration hWm) μ)
-      (shares S₀ σ W) :=
+  have hSh : IsStronglyPredictable (ItoLocalMartingale.nullAugmentation
+      (natFiltration hW.measurable) μ) (shares S₀ σ W) :=
     isStronglyPredictable_mul_indicator_Ioi (Measurable.stronglyMeasurable hSp.measurable.inv)
       (hZ.mono le_sup_left le_rfl)
   have hN : HasItoDifferential hB.nullAugmentation 2 (fun _ _ ↦ 1) (fun _ _ ↦ 0) fun _ _ _ ↦ 0 :=

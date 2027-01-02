@@ -10,6 +10,11 @@ Particular attention is given to the dependence of costs of capital on market va
 
 [Market prices](#1-market-values-and-risk-neutral-pricing) · [Cost of capital](#2-the-cost-of-capital) · [Growth](#3-martingale-like-cash-flows) · [Infinite life](#4-firms-with-an-infinite-life) · [Tax and debt](#5-corporate-income-tax-and-debt) · [Fernández](#6-the-tax-shield-and-the-fernández-identity) · [APV](#7-adjusted-present-value) · [FTE, TCF and WACC](#8-fte-tcf-and-wacc) · [Adjustments](#9-the-milesezzell-adjustment) · [Perpetual financing](#10-market-value-financing-over-an-infinite-horizon) · [References](#11-references) · [Lean guide](#12-guide-to-the-lean-source-files)
 
+For a finite lifetime with a common liquidation payment, see
+[WACC in continuous time](Continuous/README.md). Below, the date-$T$ value is
+after the final payment. The continuous model instead uses the value just
+before liquidation as the terminal payment, separate from the payout-rate integral.
+
 ## 1. Market values and risk-neutral pricing
 
 At each date, cash flows are paid immediately before the firm is traded. An investor who buys the firm at date $t$ for its market value $V_t$ therefore receives no payment at that date. At date $t+1$, the investor first receives the cash flow $C_{t+1}$ and can then sell the firm for its ex-payment market value $V_{t+1}$.
@@ -73,7 +78,7 @@ $$
 
 The same iteration under $Q$ uses the risk-free rates. At the end of life both sums give the same price. Equality of the sums does not imply equality of the summands as we will see.
 
-*Lean:* [`costOfCapital`](CostOfCapital.lean#L48) · [`DeterministicCostOfCapital`](CostOfCapital.lean#L54) · [`ValuationInputs`](CostOfCapital.lean#L60) · [`valuationWithContinuation`](ContinuationValue.lean#L61) · [`valuation_under_subjective_measure`](MarketValue.lean#L46) · [`subjective_valuation_eq_risk_neutral_valuation`](RiskNeutralValuation.lean#L82)
+*Lean:* [`costOfCapital`](CostOfCapital.lean#L48) · [`DeterministicCostOfCapital`](CostOfCapital.lean#L54) · [`ValuationInputs`](CostOfCapital.lean#L60) · [`valuationWithContinuation`](ContinuationValue.lean#L61) · [`valuation_under_subjective_measure`](MarketValue.lean#L46) · [`subjective_valuation_eq_risk_neutral_valuation`](RiskNeutralValuation.lean#L83)
 
 ## 3. Martingale-like cash flows
 
@@ -379,7 +384,7 @@ If $l_t$ is deterministic and $1-l_t\ne 0$, knowing any one of the three determi
 
 When all three valuation hypotheses hold, dividing the FTE value by $1-l_t$ gives the same levered firm value as TCF and WACC. This result neither identifies the three rates nor implies the deterministic debt schedule of Section 7.
 
-*Lean:* [`leveredEquityCashFlow_eq_netRepayment`](TaxedValuation.lean#L66) · [`leveredCostOfEquity`](TaxedValuation.lean#L81) · [`tcfCostOfCapital`](TaxedValuation.lean#L87) · [`waccCostOfCapital`](TaxedValuation.lean#L93) · [`valuation_under_subjective_measure`](MarketValue.lean#L46) · [`tcf_textbookFormula`](TaxedValuation.lean#L107) · [`tcf_eq_wacc_add_taxDebt`](TaxedValuation.lean#L153) · [`wacc_textbookFormula`](TaxedValuation.lean#L190) · [`debtRatio_of_distinct_rates`](TaxedValuation.lean#L223) · [`deterministicCapitalCosts_iff`](TaxedValuation.lean#L276) · [`valuationMethods_agree`](TaxedValuation.lean#L324)
+*Lean:* [`leveredEquityCashFlow_eq_netRepayment`](TaxedValuation.lean#L67) · [`leveredCostOfEquity`](TaxedValuation.lean#L82) · [`tcfCostOfCapital`](TaxedValuation.lean#L88) · [`waccCostOfCapital`](TaxedValuation.lean#L94) · [`valuation_under_subjective_measure`](MarketValue.lean#L46) · [`tcf_textbookFormula`](TaxedValuation.lean#L108) · [`tcf_eq_wacc_add_taxDebt`](TaxedValuation.lean#L154) · [`wacc_textbookFormula`](TaxedValuation.lean#L191) · [`debtRatio_of_distinct_rates`](TaxedValuation.lean#L224) · [`deterministicCapitalCosts_iff`](TaxedValuation.lean#L277) · [`valuationMethods_agree`](TaxedValuation.lean#L325)
 
 ## 9. The Miles–Ezzell adjustment
 
@@ -424,7 +429,7 @@ $$
 
 These substitutions use the stated identities, not an additional determinism assumption. Under the finite-life market-value financing assumptions, imposing the Modigliani–Miller adjustment $w_t=k_t^u(1-\tau l_t)$ leads to a contradiction if $\tau l_t(k_t^u-r_{f,t})\ne 0$ at any date (Theorem 2.14). This does not refute Modigliani–Miller under its own financing assumptions.
 
-*Lean:* [`MarketValueFinancingInputs`](AdjustmentFormulas.lean#L153) · [`marketValueFinancing_pricingStep`](AdjustmentFormulas.lean#L123) · [`milesEzzell_from_unlevered`](AdjustmentFormulas.lean#L197) · [`milesEzzell_from_wacc`](AdjustmentFormulas.lean#L218) · [`milesEzzell_equity_adjustment`](AdjustmentFormulas.lean#L232) · [`milesEzzell_tcf_adjustment`](AdjustmentFormulas.lean#L261) · [`modiglianiMiller_adjustment_inconsistent`](AdjustmentFormulas.lean#L306)
+*Lean:* [`MarketValueFinancingInputs`](AdjustmentFormulas.lean#L154) · [`marketValueFinancing_pricingStep`](AdjustmentFormulas.lean#L124) · [`milesEzzell_from_unlevered`](AdjustmentFormulas.lean#L198) · [`milesEzzell_from_wacc`](AdjustmentFormulas.lean#L219) · [`milesEzzell_equity_adjustment`](AdjustmentFormulas.lean#L233) · [`milesEzzell_tcf_adjustment`](AdjustmentFormulas.lean#L262) · [`modiglianiMiller_adjustment_inconsistent`](AdjustmentFormulas.lean#L307)
 
 ## 10. Market-value financing over an infinite horizon
 

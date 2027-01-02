@@ -45,11 +45,12 @@ identities:
 * **Proportional discrete dividends are a continuous yield for Europeans**: if
   `e^{−qT} = ∏ (1 − β i)`, the expected discounted payoff of the proportional model is the
   continuous-yield formula `bsDivCallFormula K r q σ S₀ T` exactly.
-* **The escrowed value and the ex-date implied-volatility jump** (Hull, ch. 15): the escrowed
-  value function is invariant under moving an ex-date dividend from the still-to-come
-  deduction to the already-paid spot, while the volatility that reproduces the same value at
-  the reduced spot strictly exceeds the pre-ex-date volatility whenever the value stays in
-  the no-arbitrage range there.
+* **The escrowed value and the ex-date implied-volatility jump**: the escrowed call value is
+  unchanged when an ex-date dividend moves from the still-to-come deduction to the
+  already-paid spot (Hull, ch. 15), the static form of White's continuity condition,
+  eq. (31). Separately, whenever the Black–Scholes call value `bsCallFormula K r σ S T` at the
+  cum-dividend spot `S` stays below `S − d`, the volatility reproducing it at `S − d` is
+  strictly larger than `σ`, and unique.
 
 The piecewise-lognormal discrete-dividend model has no closed-form vanilla price, and none is
 claimed here (Healy 2021); the escrowed value is Hull's substitution model, exact for the
@@ -89,15 +90,17 @@ forward and an approximation in general.
 * `MathFinLib.escrowedCallValue_eq_formula`: call value at the reduced spot on the positive domain.
 * `MathFinLib.escrowedCallValue_exDate_eq`: value continuity across an ex-date.
 * `MathFinLib.strictMonoOn_bsCallFormula_S`: the call price is strictly monotone in the spot.
-* `MathFinLib.impliedVol_exDate_gt`: the implied volatility marked on the same value at the
-  post-ex-date spot strictly exceeds the pre-ex-date volatility when the value stays in the
-  no-arbitrage range at the reduced spot.
+* `MathFinLib.impliedVol_exDate_gt`: for positive strike, time to maturity and pre-ex-date
+  volatility and a cash dividend strictly between zero and spot, the implied volatility
+  at the reduced spot is strictly higher if the unchanged call value is strictly below
+  that spot.
 
 ## References
 
 * [R. White, *Equity Variance Swap with Dividends*][White2012EquityVarianceSwaps], eqs. (18),
-  (20), (24), (26), (27) (the affine recursion, the ladder, the growth factor, the forward,
-  the floor; following Buehler 2010 and Bermúdez 2006).
+  (20), (23) to (27) (the affine recursion, the ladder, the carried cash, the growth factor,
+  the initial investment, the forward, the floor) and eq. (31) (the continuity condition
+  across an ex-date); following Buehler 2010 and Bermúdez 2006.
 * [J. C. Hull, *Options, Futures, and Other Derivatives*][Hull], ch. 11, eqs. (11.8) to
   (11.10) (the dividend lower bounds and parity); ch. 5, eq. (5.2) (known income); ch. 15,
   "Dividends" (the escrowed substitution).
@@ -340,7 +343,7 @@ theorem price_cumDividendPut (M : Market Unit Ω) (Q : Measure Ω) (C K : ℝ) (
     M.price Q (cumDividendPut C K T) = M.price Q (europeanPut (K + C) T) :=
   Market.price_eq_of_equiv M Q (cumDividendPut_equiv C K T)
 
-variable (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t)) {S₀ m r σ : ℝ}
+variable (hW : IsMeasurablePathPreBrownian W μ) {S₀ m r σ : ℝ}
 
 /-- **The strike map, evaluated, put side**: in the Black–Scholes market with the cum-dividend
 wealth as its asset, under the Girsanov pricing measure of `θ = (m − r)/σ`, the put on the
@@ -349,13 +352,13 @@ stock is worth the Black–Scholes put formula at the shifted strike `K + C`, by
 theorem price_cumDividendPut_eq_bsShiftedStrike
     {K C : ℝ} {T H : ℝ≥0} (hTH : T ≤ H) (hS₀ : 0 < S₀) (hK : 0 < K + C) (hσ : 0 < σ)
     (hT : 0 < (T : ℝ)) :
-    (BlackScholes.market μ hWmeas S₀ m r σ).price
-        (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+    (BlackScholes.market μ hW.measurable S₀ m r σ).price
+        (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H)
         (cumDividendPut C K T)
       = (K + C) * Real.exp (-(r * T)) * Phi (-(bsd2 S₀ (K + C) r σ T))
         - S₀ * Phi (-(bsd1 S₀ (K + C) r σ T)) := by
   rw [price_cumDividendPut,
-    BlackScholes.price_europeanPut_constGirsanovMeasure hW hWmeas hTH hS₀ hK hσ hT, neg_mul]
+    BlackScholes.price_europeanPut_constGirsanovMeasure hW hTH hS₀ hK hσ hT, neg_mul]
 
 /-! ### Parity and bounds with discrete dividends -/
 
@@ -364,8 +367,8 @@ omit [IsProbabilityMeasure μ] in
 constant payoffs `D i` at the deterministic dates `t i` is worth
 `∑ i D i · e^{−r · t i}` under every probability measure, by `pathPV_fixedFlows` — the
 Black–Scholes market's deflator is the discount `e^{−rt}` (`price_market`). -/
-theorem price_fixedFlows_blackScholes {Q : Measure Ω} [IsProbabilityMeasure Q]
-    (r : ℝ) (t : ℕ → ℝ≥0) (D : ℕ → ℝ) (n : ℕ) :
+theorem price_fixedFlows_blackScholes (hWmeas : ∀ t, Measurable (W t)) {Q : Measure Ω}
+    [IsProbabilityMeasure Q] (r : ℝ) (t : ℕ → ℝ≥0) (D : ℕ → ℝ) (n : ℕ) :
     (BlackScholes.market μ hWmeas S₀ m r σ).price Q (fixedFlows t D n)
       = ∑ i ∈ Finset.range n, D i * Real.exp (-(r * (t i : ℝ))) := by
   rw [BlackScholes.price_market, value_fixedFlows_deterministic]
@@ -378,21 +381,21 @@ the hypotheses of the model-free parity and its bounds. -/
 private theorem integrable_integral_discounted_constGirsanov {T H : ℝ≥0} (hTH : T ≤ H)
     (hσ : σ ≠ 0) :
     Integrable (fun ω ↦ Real.exp (-r * T) * BlackScholes.pathAssets S₀ m σ W () T ω)
-        (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) ∧
+        (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) ∧
       ∫ ω, Real.exp (-r * T) * BlackScholes.pathAssets S₀ m σ W () T ω
-        ∂BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H = S₀ :=
-  BlackScholes.integrable_integral_discounted_pathAssets hW hWmeas
-    (BlackScholes.isPricingMeasure_constGirsanovMeasure hW hWmeas (S_0 := S₀) (m := m)
+        ∂BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H = S₀ :=
+  BlackScholes.integrable_integral_discounted_pathAssets hW
+    (BlackScholes.isPricingMeasure_constGirsanovMeasure hW (S_0 := S₀) (m := m)
       (r := r) hσ hTH)
-    (BlackScholes.isEquivProbMeasure_constGirsanovMeasure hW hWmeas ((m - r) / σ) H).ac
+    (BlackScholes.isEquivProbMeasure_constGirsanovMeasure hW ((m - r) / σ) H).ac
 
 omit [IsProbabilityMeasure μ] in
 /-- **The terminal deduction's discount is the schedule's price**: `C · e^{−rT}` equals the
 Black–Scholes market's price of the dividend schedule `fixedFlows t D n` — the compounding
 of the deduction at `r` undoes the discount exactly (`price_fixedFlows_blackScholes` and
 `Real.exp_add`). -/
-private theorem cumDeduction_eq_pv {Q : Measure Ω} [IsProbabilityMeasure Q] {C : ℝ}
-    {T : ℝ≥0} (t : ℕ → ℝ≥0) (D : ℕ → ℝ) (n : ℕ)
+private theorem cumDeduction_eq_pv (hWmeas : ∀ t, Measurable (W t)) {Q : Measure Ω}
+    [IsProbabilityMeasure Q] {C : ℝ} {T : ℝ≥0} (t : ℕ → ℝ≥0) (D : ℕ → ℝ) (n : ℕ)
     (hC : C = ∑ i ∈ Finset.range n, D i * Real.exp (r * (T - (t i : ℝ)))) :
     C * Real.exp (-(r * T))
       = (BlackScholes.market μ hWmeas S₀ m r σ).price Q (fixedFlows t D n) := by
@@ -421,30 +424,30 @@ theorem price_cumDividendParity
     {K C : ℝ} {T H : ℝ≥0} (hTH : T ≤ H) (hσ : σ ≠ 0)
     (t : ℕ → ℝ≥0) (D : ℕ → ℝ) (n : ℕ)
     (hC : C = ∑ i ∈ Finset.range n, D i * Real.exp (r * (T - (t i : ℝ)))) :
-    (BlackScholes.market μ hWmeas S₀ m r σ).price
-        (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (cumDividendCall C K T)
-      + (BlackScholes.market μ hWmeas S₀ m r σ).price
-          (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (fixedFlows t D n)
+    (BlackScholes.market μ hW.measurable S₀ m r σ).price
+        (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (cumDividendCall C K T)
+      + (BlackScholes.market μ hW.measurable S₀ m r σ).price
+          (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (fixedFlows t D n)
       + K * Real.exp (-(r * T))
-      = (BlackScholes.market μ hWmeas S₀ m r σ).price
-          (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (cumDividendPut C K T)
+      = (BlackScholes.market μ hW.measurable S₀ m r σ).price
+          (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (cumDividendPut C K T)
         + S₀ := by
-  have hQ := BlackScholes.constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
-  obtain ⟨hint, hmean⟩ := integrable_integral_discounted_constGirsanov hW hWmeas (S₀ := S₀)
+  have hQ := BlackScholes.constGirsanovMeasure_isProbabilityMeasure hW ((m - r) / σ) H
+  obtain ⟨hint, hmean⟩ := integrable_integral_discounted_constGirsanov hW (S₀ := S₀)
     (m := m) (r := r) hTH hσ
   have hpar := Contracts.value_europeanCall_sub_put_of_integral
     (K := K + C) (T := T) (S₀ := S₀)
     (D := fun t ↦ Real.exp (-r * t)) (X := BlackScholes.pathAssets S₀ m σ W) hint hmean
-  rw [← BlackScholes.price_market μ hWmeas S₀ m r σ
-      (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall (K + C) T),
-    ← BlackScholes.price_market μ hWmeas S₀ m r σ
-      (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanPut (K + C) T)] at hpar
+  rw [← BlackScholes.price_market μ hW.measurable S₀ m r σ
+      (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (europeanCall (K + C) T),
+    ← BlackScholes.price_market μ hW.measurable S₀ m r σ
+      (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (europeanPut (K + C) T)] at hpar
   rw [price_cumDividendCall, price_cumDividendPut]
   rw [neg_mul] at hpar
   have hCI : C * Real.exp (-(r * T))
-      = (BlackScholes.market μ hWmeas S₀ m r σ).price
-          (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (fixedFlows t D n) :=
-    cumDeduction_eq_pv hWmeas t D n hC
+      = (BlackScholes.market μ hW.measurable S₀ m r σ).price
+          (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (fixedFlows t D n) :=
+    cumDeduction_eq_pv hW.measurable t D n hC
   have hKC : (K + C) * Real.exp (-(r * T))
       = K * Real.exp (-(r * T)) + C * Real.exp (-(r * T)) := by ring
   linarith
@@ -456,15 +459,15 @@ theorem price_cumDividendCall_ge
     {K C : ℝ} {T H : ℝ≥0} (hTH : T ≤ H) (hσ : σ ≠ 0)
     (t : ℕ → ℝ≥0) (D : ℕ → ℝ) (n : ℕ)
     (hC : C = ∑ i ∈ Finset.range n, D i * Real.exp (r * (T - (t i : ℝ)))) :
-    (BlackScholes.market μ hWmeas S₀ m r σ).price
-        (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (cumDividendCall C K T)
-      ≥ max (S₀ - (BlackScholes.market μ hWmeas S₀ m r σ).price
-          (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (fixedFlows t D n)
+    (BlackScholes.market μ hW.measurable S₀ m r σ).price
+        (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (cumDividendCall C K T)
+      ≥ max (S₀ - (BlackScholes.market μ hW.measurable S₀ m r σ).price
+          (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (fixedFlows t D n)
         - K * Real.exp (-(r * T))) 0 := by
-  have hQ := BlackScholes.constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
-  obtain ⟨hint, hmean⟩ := integrable_integral_discounted_constGirsanov hW hWmeas (S₀ := S₀)
+  have hQ := BlackScholes.constGirsanovMeasure_isProbabilityMeasure hW ((m - r) / σ) H
+  obtain ⟨hint, hmean⟩ := integrable_integral_discounted_constGirsanov hW (S₀ := S₀)
     (m := m) (r := r) hTH hσ
-  rw [price_cumDividendCall, ← cumDeduction_eq_pv hWmeas t D n hC, BlackScholes.price_market]
+  rw [price_cumDividendCall, ← cumDeduction_eq_pv hW.measurable t D n hC, BlackScholes.price_market]
   refine le_of_eq_of_le ?_ (Contracts.value_europeanCall_ge_of_integral (K := K + C)
     (D := fun t ↦ Real.exp (-r * t)) (Real.exp_nonneg _) hint hmean)
   rw [neg_mul]
@@ -476,15 +479,15 @@ theorem price_cumDividendPut_ge
     {K C : ℝ} {T H : ℝ≥0} (hTH : T ≤ H) (hσ : σ ≠ 0)
     (t : ℕ → ℝ≥0) (D : ℕ → ℝ) (n : ℕ)
     (hC : C = ∑ i ∈ Finset.range n, D i * Real.exp (r * (T - (t i : ℝ)))) :
-    (BlackScholes.market μ hWmeas S₀ m r σ).price
-        (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (cumDividendPut C K T)
-      ≥ max ((BlackScholes.market μ hWmeas S₀ m r σ).price
-          (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (fixedFlows t D n)
+    (BlackScholes.market μ hW.measurable S₀ m r σ).price
+        (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (cumDividendPut C K T)
+      ≥ max ((BlackScholes.market μ hW.measurable S₀ m r σ).price
+          (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (fixedFlows t D n)
         + K * Real.exp (-(r * T)) - S₀) 0 := by
-  have hQ := BlackScholes.constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
-  obtain ⟨hint, hmean⟩ := integrable_integral_discounted_constGirsanov hW hWmeas (S₀ := S₀)
+  have hQ := BlackScholes.constGirsanovMeasure_isProbabilityMeasure hW ((m - r) / σ) H
+  obtain ⟨hint, hmean⟩ := integrable_integral_discounted_constGirsanov hW (S₀ := S₀)
     (m := m) (r := r) hTH hσ
-  rw [price_cumDividendPut, ← cumDeduction_eq_pv hWmeas t D n hC, BlackScholes.price_market]
+  rw [price_cumDividendPut, ← cumDeduction_eq_pv hW.measurable t D n hC, BlackScholes.price_market]
   refine le_of_eq_of_le ?_ (Contracts.value_europeanPut_ge_of_integral (K := K + C)
     (D := fun t ↦ Real.exp (-r * t)) (Real.exp_nonneg _) hint hmean)
   rw [neg_mul]

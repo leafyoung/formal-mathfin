@@ -155,7 +155,7 @@ discontinuous at `ξ = 0`, which is the formal shape of the missing small-`ξ` b
 theorem hestonA_zero_volOfVol (r κ θ ρ u τ : ℝ) : hestonA r κ θ 0 ρ u τ = r * u * τ := by
   simp [hestonA]
 
-/-- **The `A`-flow as an integral of the `Bv`-flow** (`ξ ≠ 0`):
+/-- **The `A`-flow as an integral of the `Bv`-flow** (`ξ ≠ 0`, `0 < u < 1`):
 `â(τ) = ∫₀^τ (ru + κθ·b̂(s)) ds` — the fundamental theorem of calculus on
 `hasDerivAt_hestonA` with `â(0) = 0`. This form carries no `1/ξ²` and is the route to the
 `ξ → 0` limit. -/
@@ -365,35 +365,35 @@ market (physical drift `m`, rate `r`, volatility `σ > 0`) the Girsanov measure 
 `0 < u < 1`, variance started at `v = θ = σ²`) tends to the price, under `Q`, of the claim
 paying `S_T ^ u` at `T`. The limit is of the Riccati-level transform, not of a Heston process. -/
 theorem tendsto_hestonTransform_smallVolOfVol_marketPrice {Ω : Type*} [mΩ : MeasurableSpace Ω]
-    {W : ℝ≥0 → Ω → ℝ} {μ : Measure Ω} [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ)
-    (hWmeas : ∀ t, Measurable (W t)) {S_0 m r σ : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
+    {W : ℝ≥0 → Ω → ℝ} {μ : Measure Ω} [IsProbabilityMeasure μ]
+    (hW : IsMeasurablePathPreBrownian W μ) {S_0 m r σ : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
     (hS₀ : 0 < S_0) (hσ : 0 < σ) (hT : 0 < (T : ℝ)) {κ u : ℝ} (hκ : 0 < κ) (hu1 : 0 < u)
     (hu2 : u < 1) (ρ : ℝ) :
-    (Contracts.BlackScholes.market μ hWmeas S_0 m r σ).IsPricingMeasure T
-        (Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) ∧
+    (Contracts.BlackScholes.market μ hW.measurable S_0 m r σ).IsPricingMeasure T
+        (Contracts.BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) ∧
       Tendsto (fun ξ ↦ Real.exp (-r * T) *
           hestonTransform r κ (σ ^ 2) ξ ρ u T 0 (Real.log S_0) (σ ^ 2)) (𝓝[≠] 0)
-        (𝓝 ((Contracts.BlackScholes.market μ hWmeas S_0 m r σ).price
-          (Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+        (𝓝 ((Contracts.BlackScholes.market μ hW.measurable S_0 m r σ).price
+          (Contracts.BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H)
           (.pay T (.rpow (.obs () T) u.toNNReal)))) := by
-  refine ⟨Contracts.BlackScholes.isPricingMeasure_constGirsanovMeasure hW hWmeas
+  refine ⟨Contracts.BlackScholes.isPricingMeasure_constGirsanovMeasure hW
     (S_0 := S_0) (m := m) (r := r) hσ.ne' hTH, ?_⟩
-  have := Contracts.BlackScholes.constGirsanovMeasure_isProbabilityMeasure hW hWmeas ((m - r) / σ) H
-  have hB := Contracts.BlackScholes.isPreBrownianReal_girsanovDriver hW hWmeas ((m - r) / σ) H
-  have h : BSCallHyp (Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+  have := Contracts.BlackScholes.constGirsanovMeasure_isProbabilityMeasure hW ((m - r) / σ) H
+  have hB := Contracts.BlackScholes.isMeasurablePathPreBrownian_girsanovDriver hW ((m - r) / σ) H
+  have h : BSCallHyp (Contracts.BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H)
       S_0 S_0 r σ (T : ℝ) (fun ω ↦ Contracts.BlackScholes.girsanovDriver W
         ((m - r) / σ) H T ω / Real.sqrt T) := by
     simpa using BSCallHyp.of_isPreBrownian
-      (Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
-      (Contracts.BlackScholes.girsanovDriver W ((m - r) / σ) H) hB hS₀ hS₀ hσ hT
+      (Contracts.BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H)
+      (Contracts.BlackScholes.girsanovDriver W ((m - r) / σ) H) hB.toIsPreBrownianReal hS₀ hS₀ hσ hT
   have hlim := (tendsto_hestonTransform_smallVolOfVol_bsMoment h hκ hu1 hu2 ρ).const_mul
     (Real.exp (-r * T))
-  have hprice : (Contracts.BlackScholes.market μ hWmeas S_0 m r σ).price
-      (Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+  have hprice : (Contracts.BlackScholes.market μ hW.measurable S_0 m r σ).price
+      (Contracts.BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H)
       (.pay T (.rpow (.obs () T) u.toNNReal))
       = Real.exp (-r * T) * ∫ ω, bsTerminal S_0 r σ T (Contracts.BlackScholes.girsanovDriver
           W ((m - r) / σ) H T ω / Real.sqrt T) ^ u
-          ∂(Contracts.BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) := by
+          ∂(Contracts.BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) := by
     rw [Contracts.BlackScholes.price_market, Contracts.Contract.value_pay, ← integral_const_mul]
     refine integral_congr_ae ?_
     filter_upwards with ω

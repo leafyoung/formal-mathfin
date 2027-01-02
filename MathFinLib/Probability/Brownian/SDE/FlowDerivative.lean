@@ -65,7 +65,7 @@ exponent strictly between zero and one, are not Lipschitz.
 * `IsTangentFlow.hasLpFDerivAt`: the solution is differentiable in the start in every `Lᵖ`, and its
   derivative is the linearised flow.
 * `IsTangentFlow.hasFDerivAt_integral_comp`: the derivative of `x ↦ E g(X x T)` is
-  `E g'(X x T) ∘ Y x T`.
+  `E g'(X x T) ∘ Y x T`, for `g` Lipschitz and almost surely differentiable at `X x T`.
 * `IsHolderDifferentiableCoeff.exists_isSDEFlow_hasFDerivAt`: for a suitable version the solution is
   continuously differentiable in the start on every path, with the linearised flow as derivative.
 

@@ -36,7 +36,8 @@ lognormal marginals.
 **Scope.** The results are expectations of the spread payoff under a measure `Q` carrying
 the drivers (the zero-rate pricing-measure reading of `BachelierHyp`), not prices on a
 two-asset `Market`. The price of a spread or basket call in the sense of `Market.price`, for any
-number of assets and any interest rate, is `Market.HasCovarianceRate.price_basketCall`
+number of assets and any interest rate, when the covariance rate is constant and the initial prices
+are deterministic, is `Market.HasCovarianceRate.price_basketCall`
 (`Pricing/CovarianceMarket`); its variance `wᵀ C₀ w T` is the effective variance here for
 `w = (1, -1)` and `T = 1`.
 
@@ -52,7 +53,7 @@ number of assets and any interest rate, is `Market.HasCovarianceRate.price_baske
 ## Main results
 
 * `bachelierSpreadVariance_pos`: the effective variance is positive when the second
-  volatility is nonzero and the correlation is sub-unit.
+  volatility is positive and the correlation is sub-unit.
 * `hasLaw_sub_gaussianPair`: the difference reduction, `(f₁ + σ₁·U) − (f₂ + σ₂·V) ~
   N(f₁ − f₂, σ₁² + σ₂² − 2ρσ₁σ₂)`.
 * `bachelier_spread_call`: under `BachelierSpreadHyp`, the expected spread-call payoff
@@ -92,7 +93,7 @@ def bachelierSpreadVariance (σ₁ σ₂ ρ : ℝ) : ℝ :=
   σ₁ ^ 2 + σ₂ ^ 2 - 2 * ρ * σ₁ * σ₂
 
 /-- The effective variance of a Bachelier spread is positive when the second volatility
-is nonzero and the correlation is sub-unit, since
+is positive and the correlation is sub-unit, since
 `σ₁² + σ₂² − 2ρσ₁σ₂ = (σ₁ − ρσ₂)² + (1 − ρ²)σ₂² > 0`; no condition on `σ₁` is needed.
 Under `BachelierSpreadHyp` both volatilities are positive. -/
 theorem bachelierSpreadVariance_pos (σ₁ σ₂ ρ : ℝ)

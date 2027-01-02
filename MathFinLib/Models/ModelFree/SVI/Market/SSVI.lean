@@ -22,10 +22,11 @@ where `φ = φ(θ)` is the surface's skew-scale function evaluated at the slice.
 
   `a = θ(1 − ρ²)/2`, `b = θφ/2`, `ρ`, `m = −ρ/φ`, `σ = √(1 − ρ²)/φ`.
 
-So every result proved for raw SVI slices applies to an SSVI slice by instantiation; the tail
+So a result for raw SVI slices applies to an SSVI slice whenever these parameters meet its
+hypotheses; the tail
 condition is one example (`tendsto_bsSmile_ssviParams_zero_iff`). This file is the slice-wise
-statement: the surface (the dependence of `φ` on `θ`) and its calendar-spread conditions are not
-formalised.
+statement: the surface, with `φ` a function of `θ`, and its calendar-spread conditions are in
+`SVI/Market/SSVICalendar.lean`.
 
 ## Main definitions
 
@@ -34,6 +35,7 @@ formalised.
 
 ## Main results
 
+* `ssviVariance_zero`: the at-the-money total variance is `θ`.
 * `ssviVariance_eq_variance`: for `φ > 0` and `ρ² ≤ 1`, `variance (ssviParams θ φ ρ) k` is
   `ssviVariance θ φ ρ k`.
 * `ssviVariance_min`: the total variance of an SSVI slice is at least `θ(1 − ρ²)`.
@@ -63,6 +65,10 @@ open scoped NNReal
 correlation `ρ`, at log-moneyness `k`. -/
 noncomputable def ssviVariance (θ φ ρ k : ℝ) : ℝ :=
   θ / 2 * (1 + ρ * φ * k + Real.sqrt ((φ * k + ρ) ^ 2 + 1 - ρ ^ 2))
+
+/-- The at-the-money total variance of an SSVI slice is `θ`. -/
+@[simp] theorem ssviVariance_zero (θ φ ρ : ℝ) : ssviVariance θ φ ρ 0 = θ := by
+  simp [ssviVariance, one_add_one_eq_two]
 
 /-- The raw SVI parameters of an SSVI slice: `a = θ(1 − ρ²)/2`, `b = θφ/2`, `ρ`, `m = −ρ/φ`,
 `σ = √(1 − ρ²)/φ`. At `ρ² = 1` the scale `σ` is `0`: the slice is the degenerate raw SVI slice, the

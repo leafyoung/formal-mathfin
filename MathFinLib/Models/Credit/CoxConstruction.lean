@@ -262,6 +262,10 @@ structure IsHazardProcess (μ : Measure Ω) (𝓕 : Filtration ℝ≥0 mΩ) (Λ 
   /-- The hazard is right-continuous. -/
   rightCont : ∀ᵐ ω ∂μ, ∀ t, ContinuousWithinAt (fun s ↦ Λ s ω) (Ici t) t
 
+/-- The hazard up to a date is a random variable. -/
+lemma IsHazardProcess.measurable (hΛ : IsHazardProcess μ 𝓕 Λ) (t : ℝ≥0) : Measurable (Λ t) :=
+  ((hΛ.adapted t).mono (𝓕.le t)).measurable
+
 /-- `h` is a default **intensity**: progressive, and almost surely nonnegative with a finite
 integral up to every date. -/
 structure IsIntensity (μ : Measure Ω) (𝓕 : Filtration ℝ≥0 mΩ) (h : ℝ≥0 → Ω → ℝ) : Prop where
@@ -318,7 +322,7 @@ theorem aemeasurable_defaultTime (hΛ : IsHazardProcess μ 𝓕 Λ) (hξ : AEMea
     · exact .inr (funext fun t ↦ indicator_of_notMem (not_not.2 hω) _)
     · exact .inl ⟨funext fun t ↦ indicator_of_mem hω _, hω⟩
   refine ⟨defaultTime (fun t ↦ Nᶜ.indicator (Λ t)) (hξ.mk ξ), measurable_defaultTime
-    (fun t ↦ ((hΛ.adapted t).mono (𝓕.le t)).measurable.indicator hNm.compl) hξ.measurable_mk
+    (fun t ↦ (hΛ.measurable t).indicator hNm.compl) hξ.measurable_mk
     (fun ω ↦ ?_) (fun ω ↦ ?_), ?_⟩
   · rcases hpath ω with ⟨h, hω⟩ | h
     · exact h ▸ (hgood hω).1
@@ -383,8 +387,8 @@ theorem condExp_lt_defaultTime {t : ℝ≥0}
     (hi : Indep (MeasurableSpace.comap ξ inferInstance) (𝓕 t) μ) :
     μ⟦{ω | (t : WithTop ℝ≥0) < defaultTime Λ ξ ω} | 𝓕 t⟧ =ᵐ[μ] fun ω ↦ rexp (-Λ t ω) := by
   have hb : Integrable (fun ω ↦ rexp (-Λ t ω) * 1) μ := by
-    refine .of_bound (C := 1) (((hΛ.adapted t).mono (𝓕.le t)).measurable.neg.exp.mul_const
-      1).aestronglyMeasurable (hΛ.nonneg.mono fun ω h ↦ ?_)
+    refine .of_bound (C := 1) ((hΛ.measurable t).neg.exp.mul_const 1).aestronglyMeasurable
+      (hΛ.nonneg.mono fun ω h ↦ ?_)
     rw [mul_one, Real.norm_of_nonneg (exp_pos _).le]
     exact exp_le_one_iff.2 (neg_nonpos.2 (h t))
   simpa only [mul_one] using hΛ.condExp_survival hξ hi measurable_const hb

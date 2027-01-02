@@ -63,11 +63,11 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilit
 /-- **The two delta estimators of a call have the same mean**, the pathwise one and the one with
 the weight. The library computes both means (`pathwiseDeltaPayoff_mean`,
 `likelihoodRatioDeltaPayoff_mean`); here the equality follows from integration by parts. -/
-theorem integral_pathwiseDeltaPayoff_eq (hB : IsPreBrownianReal B μ) (hBm : ∀ t, Measurable (B t))
+theorem integral_pathwiseDeltaPayoff_eq (hB : IsMeasurablePathPreBrownian B μ)
     (hS : 0 < S) (hσ : 0 < σ) (hT : 0 < T) (hK : 0 < K) :
     ∫ ω, pathwiseDeltaPayoff S K r σ T (B T ω / √T) ∂μ
       = ∫ ω, likelihoodRatioDeltaPayoff S K r σ T (B T ω / √T) ∂μ := by
-  have h := isBrownianFamily_natFiltration hB hBm
+  have h := isBrownianFamily_natFiltration hB
   have hT' : (0 : ℝ) < T := by exact_mod_cast hT
   have hsq : √(T : ℝ) ≠ 0 := (Real.sqrt_pos.2 hT').ne'
   have hterm (ω : Ω) : bsTerminal S r σ T (B T ω / √T) = gbmValue S r σ T (B T ω) := by
@@ -77,7 +77,7 @@ theorem integral_pathwiseDeltaPayoff_eq (hB : IsPreBrownianReal B μ) (hBm : ∀
     (isIsonormal_wienerIsometry h T) K (PiLp.single 2 () (timeIndicator T 0 T))
   simp only [real_inner_smul_left, inner_single_timeIndicator_self _ le_rfl] at key
   have hm : MeasurableSet {ω | K < gbmValue S r σ T (B T ω)} := by
-    have := hBm T
+    have := hB.measurable T
     unfold gbmValue
     exact measurableSet_lt measurable_const (by fun_prop)
   rw [← integral_indicator hm] at key
@@ -113,11 +113,11 @@ theorem integral_pathwiseDeltaPayoff_eq (hB : IsPreBrownianReal B μ) (hBm : ∀
 
 /-- **The delta of a straddle**, a call and a put with the same strike: the mean of the discounted
 payoff `|S_T - K|` times the weight. -/
-theorem hasDerivAt_straddle (hB : IsPreBrownianReal B μ) (hBm : ∀ t, Measurable (B t))
+theorem hasDerivAt_straddle (hB : IsMeasurablePathPreBrownian B μ)
     (hS : S ≠ 0) (hσ : σ ≠ 0) (hT : 0 < T) (K : ℝ) :
     HasDerivAt (fun s ↦ ∫ ω, Real.exp (-r * T) * |pathAssets s r σ B () T ω - K| ∂μ)
       (∫ ω, Real.exp (-r * T) * |pathAssets S r σ B () T ω - K| * (B T ω / (S * σ * T)) ∂μ) S :=
-  hasDerivAt_integral_discounted_pathAssets (φ := fun x ↦ |x - K|) (c := 1) hB hBm hS hσ hT
+  hasDerivAt_integral_discounted_pathAssets (φ := fun x ↦ |x - K|) (c := 1) hB hS hσ hT
     (.of_dist_le_mul fun x y ↦ by
       rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq, ← sub_sub_sub_cancel_right x y K]
       exact abs_abs_sub_abs_le_abs_sub _ _)

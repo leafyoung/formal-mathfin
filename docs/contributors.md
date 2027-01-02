@@ -77,7 +77,11 @@ the [bibliography](references.bib) credits the mathematical sources.
   complete mixability of the uniform laws on a parallelotope and on a triangle, the closed form for
   the perpetual American put, the worst-case value-at-risk of a sum attained by complete mixability,
   the formalization of Strassen's theorem and of Liu's Kellerer theorem for the raw filtration in
-  finite dimension, the duality of martingale optimal transport with static hedges in calls, the L¹-L^∞ duality for the robust multi-period binomial model, the SABR model
+  finite dimension, the duality of martingale optimal transport with static hedges in calls,
+  weak optimal transport with its duality, monotone plans and the Brenier–Strassen theorem,
+  the stability of martingale optimal transport on the line,
+  the adapted Wasserstein distance with the stability of hedging errors, also for continuous
+  semimartingales, the Bass martingale, the L¹-L^∞ duality for the robust multi-period binomial model, the SABR model
   absorbed at zero with its right tail, optimal portfolios and no arbitrage in one period, the
   representation of convex risk measures with the least penalty, superhedging and the optional
   decomposition in discrete time on any probability space, the stochastic integral of
@@ -121,5 +125,15 @@ the [bibliography](references.bib) credits the mathematical sources.
   Lean proofs of uniqueness for the Zakai equation with a singular control, of one Snell envelope
   for a nondominated family of laws, and of Schrödinger potentials for the joint calibration to SPX
   and VIX (the first public written accounts of these three are Zhouding Liu's).
+- [Félix Alfonso Camacho Moya](https://github.com/SymmetricSymplectic) proved the predictable
+  Novikov density identity, its continuous version and applications to a binary payoff
+  and to a likelihood ratio watched in continuous time, with AI assistance.
+- [Amadeo Rodríguez Ribas](https://github.com/amadeorr5): the Sundt–Jewell characterization of the
+  `(a, b, 0)` class of claim counts.
+- [Aditya Viswanathan](https://github.com/adsv70) and [Graham Bertele](https://github.com/gjbertele):
+  the terminal information of a market with a unique pricing law as a finite partition into at most
+  `(d + 1) ^ T` atoms, with AI assistance.
+- [Hamada Samalous](https://github.com/hamadasamalous): the Lean statement of Stebegg's conjecture on
+  the robust price of Asian options (MF-OP-055), with AI assistance.
 
 Each module's header names its authors.

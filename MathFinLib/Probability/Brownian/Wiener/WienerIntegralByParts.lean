@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -204,29 +204,31 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilit
 /-- **The Wiener integral of a `C¹` kernel, by parts.** For a Brownian motion with continuous
 paths and a `C¹` function `g`, almost surely
 `∫₀ᵗ g dB = g(t) B_t - ∫₀ᵗ g'(s) B_s ds`, the integral on the right being pathwise. -/
-theorem wienerIntegralLp_kernelLp_ae_eq (hB : IsPreBrownianReal B μ)
-    (hBm : ∀ s, Measurable (B s)) (hBc : ∀ ω, Continuous fun s ↦ B s ω) {g g' : ℝ → ℝ}
-    (hgc : Continuous g) (hg : ∀ x, HasDerivAt g (g' x) x) (hg' : Continuous g') (t : ℝ≥0) :
-    wienerIntegralLp B hB t (kernelLp hgc t) =ᵐ[μ]
+theorem wienerIntegralLp_kernelLp_ae_eq (hB : IsMeasurablePathPreBrownian B μ)
+    (hBc : ∀ ω, Continuous fun s ↦ B s ω) {g g' : ℝ → ℝ} (hgc : Continuous g)
+    (hg : ∀ x, HasDerivAt g (g' x) x) (hg' : Continuous g') (t : ℝ≥0) :
+    wienerIntegralLp B hB.toIsPreBrownianReal t (kernelLp hgc t) =ᵐ[μ]
       fun ω ↦ g t * B t ω - ∫ s in (0 : ℝ)..(t : ℝ), g' s * B s.toNNReal ω := by
   let θ (s : ℝ≥0) (_ : Ω) : ℝ := g (min (s : ℝ) t)
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn
     (hgc.continuousOn : ContinuousOn g (Icc (0 : ℝ) t))
-  have hadap (s : ℝ≥0) : StronglyMeasurable[(natFiltration hBm s : MeasurableSpace Ω)] (θ s) :=
+  have hadap (s : ℝ≥0) :
+      StronglyMeasurable[(natFiltration hB.measurable s : MeasurableSpace Ω)] (θ s) :=
     stronglyMeasurable_const
   have hcont (ω : Ω) : Continuous (fun s : ℝ≥0 ↦ θ s ω) :=
     hgc.comp (NNReal.continuous_coe.min continuous_const)
   have hbdd (s : ℝ≥0) (ω : Ω) : |θ s ω| ≤ C := by
     have := hC (min (s : ℝ) t) ⟨le_min s.coe_nonneg t.coe_nonneg, min_le_right _ _⟩
     simpa only [Real.norm_eq_abs] using this
-  have hemb : detEmbed (μ := μ) t hBm (kernelLp hgc t) =
+  have hemb : detEmbed (μ := μ) t hB.measurable (kernelLp hgc t) =
       processToLp (μ := μ) t hadap hcont hbdd := by
-    refine Lp.ext ((coeFn_detEmbed (μ := μ) t hBm (memLp_kernel hgc t).coeFn_toLp).trans ?_)
+    refine Lp.ext
+      ((coeFn_detEmbed (μ := μ) t hB.measurable (memLp_kernel hgc t).coeFn_toLp).trans ?_)
     filter_upwards [processToLp_coeFn (μ := μ) t hadap hcont hbdd,
-      ae_fst_mem_Ioc_trimMeasureT (μ := μ) t (natFiltration hBm)] with z hz hzt
+      ae_fst_mem_Ioc_trimMeasureT (μ := μ) t (natFiltration hB.measurable)] with z hz hzt
     rw [hz]
     exact congrArg g (min_eq_left (show (z.1 : ℝ) ≤ (t : ℝ) from hzt.2)).symm
-  have hRS := tendstoInMeasure_riemannσ (hB.isFilteredPreBrownian hBm) hadap hcont hbdd t
+  have hRS := tendstoInMeasure_riemannσ hB.isFilteredPreBrownian_natural hadap hcont hbdd t
   have hpath : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ riemannσ (B := B) θ t n ω) atTop
       (𝓝 (g t * B t ω - g 0 * B 0 ω - ∫ s in (0 : ℝ)..(t : ℝ), g' s * B s.toNNReal ω)) := by
     refine ae_of_all _ fun ω ↦ ?_
@@ -239,13 +241,13 @@ theorem wienerIntegralLp_kernelLp_ae_eq (hB : IsPreBrownianReal B μ)
     simp only [θ, min_eq_left (show ((unifPart t n k : ℝ≥0) : ℝ) ≤ t from hkn)]
   have hmeas (n : ℕ) : AEStronglyMeasurable (riemannσ (B := B) θ t n) μ :=
     (Finset.measurable_sum _ fun k _ ↦
-      measurable_const.mul ((hBm _).sub (hBm _))).aestronglyMeasurable
+      measurable_const.mul ((hB.measurable _).sub (hB.measurable _))).aestronglyMeasurable
   have he := tendstoInMeasure_ae_unique hRS (tendstoInMeasure_of_tendsto_ae hmeas hpath)
-  rw [wienerIntegralLp_eq_itoIntegralCLM hB t hBm]
+  rw [wienerIntegralLp_eq_itoIntegralCLM hB t]
   filter_upwards [he, hB.eval_zero_ae_eq_zero] with ω hω h0
-  have hc : ((itoIntegralCLM (hB.isFilteredPreBrownian hBm) t).comp
-      (detEmbed (μ := μ) t hBm).toContinuousLinearMap) (kernelLp hgc t) =
-      itoIntegralCLM (hB.isFilteredPreBrownian hBm) t
+  have hc : ((itoIntegralCLM hB.isFilteredPreBrownian_natural t).comp
+      (detEmbed (μ := μ) t hB.measurable).toContinuousLinearMap) (kernelLp hgc t) =
+      itoIntegralCLM hB.isFilteredPreBrownian_natural t
           (processToLp (μ := μ) t hadap hcont hbdd) := by
     erw [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap, hemb]
   rw [hc]

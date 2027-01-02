@@ -13,7 +13,8 @@ public import MathFinLib.Models.BlackScholes.American.Boundary.Problem.Continuou
 `DividendPutSolution k h p b` is `ContinuousBoundaryPutSolution k h p b` together with
 smoothness of the boundary at positive times: the classical solution contract for the
 proposed theorem. No boundary monotonicity, curvature, zero-count invariant, or comparison
-principle is assumed. Existence remains an obligation; stochastic identification from this
+principle is assumed. For `0 < k` and `0 ≤ h ≤ k` the canonical stopping value satisfies it
+(`canonicalPrice_dividendPutSolution`); stochastic identification from this
 contract is proved in `Stopping/UsualFiltration/ClassicalSupermartingale` and
 `Stopping/UsualFiltration/UsualBrownianValue`.
 

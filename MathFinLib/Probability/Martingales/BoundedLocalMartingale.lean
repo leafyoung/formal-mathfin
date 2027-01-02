@@ -37,8 +37,9 @@ not silently treated as pointwise adaptation on exceptional null outcomes.
 * `exists_martingale_eqOn`: a continuous-path local martingale with `X 0 = 0` almost surely has a
   localising sequence `σ` such that each `N` has a continuous-path martingale `Y` agreeing almost
   surely with `X` at each time `t ≤ σ N`.
-* `Martingale.mul_of_stronglyMeasurable_bot`, `IsLocalMartingale.mul_of_measurable_bot`: a
-  factor known at the initial time keeps a martingale or a local martingale one.
+* `Martingale.mul_of_stronglyMeasurable_bot`, `IsLocalMartingale.mul_of_measurable_bot`: a factor
+  known at the initial time keeps a local martingale one, and a martingale too if the factor is
+  bounded.
 * `isLocalMartingale_min_const`: a continuous local martingale frozen at a fixed time.
 * `isLocalMartingale_of_forall_min`: the converse for all integer times: a continuous adapted
   process from `0` that is a local martingale when frozen at each `n` is a local martingale.

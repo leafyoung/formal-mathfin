@@ -15,12 +15,13 @@ public import MathFinLib.Probability.Brownian.Ito.Filtered.FiniteMeanEnergy
 # The drift condition of the Heath–Jarrow–Morton model
 
 For a regular Heath–Jarrow–Morton model with stochastic volatility, the discounted bond
-`Z(·,T) = P(·,T)/B` stopped at its maturity satisfies `dZ/Z = (½σ*² - α*) dt - σ* dB`. It is a
-local martingale under the model's measure exactly when its drift vanishes, that is, when the
-integrated drift condition `α*(s,T) = ½σ*(s,T)²` holds. Asked of every maturity at once, this is
-the Heath–Jarrow–Morton condition `α(s,u) = σ(s,u) σ*(s,u)`, outside one null set for all dates
-and maturities. When moreover the integrated volatility is bounded, the discounted bond is a true
-martingale, and the initial forward curve prices fixed cash flows.
+`Z(·,T) = P(·,T)/B` stopped at its maturity satisfies `dZ/Z = (½σ*² - α*) dt - σ* dB`. It is a local
+martingale under the model's measure exactly when its drift vanishes, that is, when the integrated
+drift condition `α*(s,T) = ½σ*(s,T)²` holds. Asked of every maturity at once, with drift and
+volatility continuous in the maturity, this is the Heath–Jarrow–Morton condition
+`α(s,u) = σ(s,u) σ*(s,u)`, outside one null set for all dates and maturities. When moreover the
+integrated volatility is bounded, the discounted bond is a true martingale, and the initial forward
+curve prices fixed cash flows.
 
 The measure is taken as given: no change from a physical to a pricing measure is made, and a
 single Brownian motion drives the curve.
@@ -61,8 +62,8 @@ open scoped NNReal
 namespace MathFinLib.HJM.HJMModel.IsRegular
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBm : ∀ t, Measurable (B t)} {H : ℝ≥0}
-  {M : HJMModel μ hB hBm H} (h : M.IsRegular) {T : ℝ≥0}
+  {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ} {H : ℝ≥0}
+  {M : HJMModel μ hB H} (h : M.IsRegular) {T : ℝ≥0}
 
 include h
 
@@ -71,7 +72,7 @@ holds**: `Z(· ∧ T, T) - Z(0,T)` is a local martingale if and only if, almost 
 `α*(s,T) = ½σ*(s,T)²` for every `s ≤ T`. -/
 theorem isLocalMartingale_discountedBond_iff (hT : T ≤ H) :
     IsLocalMartingale (fun t ω ↦ M.discountedBond (min t T) T ω - M.discountedBond 0 T ω)
-        (nullAugmentation (natFiltration hBm) μ) μ ↔
+        (nullAugmentation (natFiltration hB.measurable) μ) μ ↔
       ∀ᵐ ω ∂μ, ∀ s ≤ T, M.starDrift s T ω = M.starVol s T ω ^ 2 / 2 := by
   have hiff := (h.hasItoDifferential_discountedBond hT).isLocalMartingale_iff le_sup_right
     (fun _ ↦ h.continuous_path) (fun t ↦ (h.adapted_discountedBond t T).mono le_sup_left)
@@ -106,7 +107,7 @@ theorem forall_isLocalMartingale_discountedBond_iff
     (hσ : ∀ s ω, ContinuousOn (fun u ↦ M.vol s u ω) (Ici s)) :
     (∀ T ≤ H, IsLocalMartingale
         (fun t ω ↦ M.discountedBond (min t T) T ω - M.discountedBond 0 T ω)
-        (nullAugmentation (natFiltration hBm) μ) μ) ↔
+        (nullAugmentation (natFiltration hB.measurable) μ) μ) ↔
       ∀ᵐ ω ∂μ, ∀ s T, s ≤ T → T ≤ H → M.starDrift s T ω = M.starVol s T ω ^ 2 / 2 := by
   refine ⟨fun hm ↦ ?_, fun hc T hT ↦ (h.isLocalMartingale_discountedBond_iff hT).2
     (hc.mono fun ω hω s hs ↦ hω s T hs hT)⟩
@@ -142,7 +143,7 @@ theorem forall_isLocalMartingale_discountedBond_iff_drift_eq
     (hσ : ∀ s ω, ContinuousOn (fun u ↦ M.vol s u ω) (Ici s)) :
     (∀ T ≤ H, IsLocalMartingale
         (fun t ω ↦ M.discountedBond (min t T) T ω - M.discountedBond 0 T ω)
-        (nullAugmentation (natFiltration hBm) μ) μ) ↔
+        (nullAugmentation (natFiltration hB.measurable) μ) μ) ↔
       ∀ᵐ ω ∂μ, ∀ s u, s < H → s ≤ u → u ≤ H → M.drift s u ω = M.vol s u ω * M.starVol s u ω := by
   rw [h.forall_isLocalMartingale_discountedBond_iff hα hσ]
   refine Filter.eventually_congr (ae_of_all _ fun ω ↦ ⟨fun hc s u hs hsu hu ↦ ?_,
@@ -165,11 +166,11 @@ theorem integral_sq_discountedBond_le (hT : T ≤ H)
   have hθ := h.isStronglyPredictable_starVol hT
   have hH := h.memLp_starVol T hT
   have hs2 : MemLp (Function.uncurry fun u ω ↦ M.starVol u T ω) 2
-      (trimMeasureT (μ := μ) s (natFiltration hBm)) :=
+      (trimMeasureT (μ := μ) s (natFiltration hB.measurable)) :=
     .of_bound hθ.aestronglyMeasurable C (ae_of_all _ fun p ↦ hC p.1 p.2)
   -- the integral at `s` does not depend on the horizon
-  have hI : itoProcessCLM (hB.isFilteredPreBrownian hBm) H s (hH.toLp _)
-      = itoIntegralCLM (hB.isFilteredPreBrownian hBm) s (hs2.toLp _) := by
+  have hI : itoProcessCLM (hB.isFilteredPreBrownian hB.measurable) H s (hH.toLp _)
+      = itoIntegralCLM (hB.isFilteredPreBrownian hB.measurable) s (hs2.toLp _) := by
     have hsH := hs.trans hT
     have e : restrictKernel hsH (hH.toLp _) = hs2.toLp _ :=
       Lp.ext <| (coeFn_restrictKernel hsH _).trans <|
@@ -177,26 +178,26 @@ theorem integral_sq_discountedBond_le (hT : T ≤ H)
     exact (itoIntegralCLM_restrictKernel _ hsH _).symm.trans (congrArg _ e)
   -- the exponential martingale of `2 σ*`
   set η : ℝ≥0 → Ω → ℝ := fun u ω ↦ 2 * M.starVol u T ω with hη
-  have hηp : IsStronglyPredictable (natFiltration hBm) η := hθ.const_mul 2
+  have hηp : IsStronglyPredictable (natFiltration hB.measurable) η := hθ.const_mul 2
   have hηb (u : ℝ≥0) (ω : Ω) : |η u ω| ≤ 2 * C := by
     show |2 * M.starVol u T ω| ≤ 2 * C
     rw [abs_mul, abs_two]
     exact mul_le_mul_of_nonneg_left (hC u ω) zero_le_two
-  have hψ : ((2 : ℝ) • hs2.toLp _ :) =ᵐ[trimMeasureT (μ := μ) s (natFiltration hBm)]
+  have hψ : ((2 : ℝ) • hs2.toLp _ :) =ᵐ[trimMeasureT (μ := μ) s (natFiltration hB.measurable)]
       Function.uncurry η := by
     filter_upwards [Lp.coeFn_smul (2 : ℝ) (hs2.toLp _), hs2.coeFn_toLp] with p h1 h2
     rw [h1, Pi.smul_apply, h2, smul_eq_mul]
     rfl
-  set D := contDoleansExp (⇑(itoIntegralCLM (hB.isFilteredPreBrownian hBm) s 
+  set D := contDoleansExp (⇑(itoIntegralCLM (hB.isFilteredPreBrownian hB.measurable) s 
       ((2 : ℝ) • hs2.toLp _))) η s with hD
   have hD1 : ∫ ω, D ω ∂μ = 1 :=
-    integral_contDoleansExp_eq_one_of_novikov (hB.isFilteredPreBrownian hBm) s hηp _ hψ
+    integral_contDoleansExp_eq_one_of_novikov (hB.isFilteredPreBrownian hB.measurable) s hηp _ hψ
       (lintegral_exp_sq_ne_top_of_bdd hηb s)
   have hDi : Integrable D μ := integrable_of_integral_eq_one hD1
   have hsq : ∀ᵐ ω ∂μ, M.discountedBond s T ω ^ 2 = M.bond 0 T ω₀ ^ 2 * D ω
       * Real.exp (∫ u in Ioc 0 s, M.starVol u T ω ^ 2 ∂timeMeasure) := by
     filter_upwards [h.discountedBond_ae_eq_exp hT hs, hcond, Lp.coeFn_smul (2 : ℝ)
-      (itoIntegralCLM (hB.isFilteredPreBrownian hBm) s (hs2.toLp _))] with ω h1 h2 h3
+      (itoIntegralCLM (hB.isFilteredPreBrownian hB.measurable) s (hs2.toLp _))] with ω h1 h2 h3
     have hd : ∫ u in Ioc 0 s, M.starDrift u T ω ∂timeMeasure
         = (∫ u in Ioc 0 s, M.starVol u T ω ^ 2 ∂timeMeasure) / 2 := by
       rw [← integral_div]
@@ -230,7 +231,8 @@ theorem integral_sq_discountedBond_le (hT : T ≤ H)
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hbound ω) (sq_nonneg _))
       (contDoleansExp_pos _ _ _ ω).le
   have hm : AEStronglyMeasurable (fun ω ↦ M.discountedBond s T ω ^ 2) μ :=
-    (((h.adapted_discountedBond s T).mono ((natFiltration hBm).le s)).pow 2).aestronglyMeasurable
+    (((h.adapted_discountedBond s T).mono ((natFiltration hB.measurable).le s)).pow
+      2).aestronglyMeasurable
   have hi : Integrable (fun ω ↦ M.discountedBond s T ω ^ 2) μ :=
     (hDi.const_mul _).mono' hm (hle.mono fun ω e ↦ by
       rwa [Real.norm_of_nonneg (sq_nonneg _)])
@@ -243,11 +245,11 @@ square-integrable integrand. -/
 theorem martingale_discountedBond (hT : T ≤ H)
     (hcond : ∀ᵐ ω ∂μ, ∀ s ≤ T, M.starDrift s T ω = M.starVol s T ω ^ 2 / 2) {C : ℝ}
     (hC : ∀ s ω, |M.starVol s T ω| ≤ C) :
-    Martingale (fun t ↦ M.discountedBond (min t T) T) (natFiltration hBm) μ := by
+    Martingale (fun t ↦ M.discountedBond (min t T) T) (natFiltration hB.measurable) μ := by
   obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure μ
   have hv := h.isStronglyPredictable_discountedBondVol hT
   have hL : MemLp (Function.uncurry fun t ω ↦ -M.starVol t T ω * M.discountedBond t T ω) 2
-      (trimMeasureT (μ := μ) T (natFiltration hBm)) := by
+      (trimMeasureT (μ := μ) T (natFiltration hB.measurable)) := by
     refine memLp_trimMeasureT_of_integral_sq_le hv
       (C := C ^ 2 * (M.bond 0 T ω₀ ^ 2 * Real.exp (C ^ 2 * T))) fun s hs ↦ ?_
     obtain ⟨hi, hb⟩ := h.integral_sq_discountedBond_le hT hcond hC ω₀ hs.2
@@ -257,7 +259,8 @@ theorem martingale_discountedBond (hT : T ≤ H)
       exact mul_le_mul_of_nonneg_right
         (sq_le_sq' (abs_le.1 (hC s ω)).1 (abs_le.1 (hC s ω)).2) (sq_nonneg _)
     have hi' : Integrable (fun ω ↦ (-M.starVol s T ω * M.discountedBond s T ω) ^ 2) μ :=
-      (hi.const_mul _).mono' (((hv.mono (natFiltration hBm).predictable_le_prod).comp_measurable
+      (hi.const_mul _).mono'
+        (((hv.mono (natFiltration hB.measurable).predictable_le_prod).comp_measurable
         measurable_prodMk_left).pow 2).aestronglyMeasurable (ae_of_all _ fun ω ↦ by
           rw [Real.norm_of_nonneg (sq_nonneg _)]
           exact hle ω)
@@ -267,19 +270,21 @@ theorem martingale_discountedBond (hT : T ≤ H)
     exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
       (mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.2 hs.2) (sq_nonneg _))) (sq_nonneg _)
   set φ := hL.toLp _
-  have hmart := (martingale_const (natFiltration hBm) μ (M.discountedBond 0 T ω₀)).add
-    (martingale_min_of_martingale (itoProcess_martingale (hB.isFilteredPreBrownian hBm) T φ) T)
+  have hmart := (martingale_const (natFiltration hB.measurable) μ (M.discountedBond 0 T ω₀)).add
+    (martingale_min_of_martingale (itoProcess_martingale (hB.isFilteredPreBrownian hB.measurable) T
+      φ) T)
   refine hmart.congr (fun t ↦ (h.adapted_discountedBond _ T).mono
-    ((natFiltration hBm).mono (min_le_left t T))) fun t ↦ ?_
+    ((natFiltration hB.measurable).mono (min_le_left t T))) fun t ↦ ?_
   -- the drift vanishes, so the bond is its initial value plus the integral
   have hrep := (h.hasItoDifferential_discountedBond hT).congr (b := fun _ _ ↦ 0)
     (τ := fun _ s ω ↦ -M.starVol s T ω * M.discountedBond s T ω) (ae_of_all _ fun _ _ _ ↦ rfl)
     (hcond.mono fun ω h1 ↦ (ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦ by
       rw [h1 s hs.2, sub_self, zero_mul])
     fun _ ↦ ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl
-  filter_upwards [hrep.ae_eq_add_itoProcessCLM (hB.isFilteredPreBrownian hBm) h.continuous_path
+  filter_upwards [hrep.ae_eq_add_itoProcessCLM (hB.isFilteredPreBrownian hB.measurable)
+      h.continuous_path
       (h.adapted_discountedBond 0 T).measurable hL (min_le_right t T),
-    itoProcess_ae_eq (hB.isFilteredPreBrownian hBm) T φ (min t T)] with ω h1 h2
+    itoProcess_ae_eq (hB.isFilteredPreBrownian hB.measurable) T φ (min t T)] with ω h1 h2
   rw [Pi.add_apply, Pi.add_apply, h2]
   refine (congrArg (· + _) ?_).trans h1.symm
   show M.discountedBond 0 T ω₀ = M.discountedBond 0 T ω
@@ -293,12 +298,12 @@ namespace MathFinLib.Contracts
 open HJM
 
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBm : ∀ t, Measurable (B t)} {H : ℝ≥0}
+  {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ} {H : ℝ≥0}
 
 /-- **Fixed cash flows in a regular HJM model with stochastic volatility.** If at each payment
 date `tᵢ ≤ H` the integrated drift condition holds and the integrated volatility is bounded, a
 schedule paying `cᵢ` at `tᵢ` is worth `∑ P(0,tᵢ) cᵢ`. -/
-theorem value_fixedFlows_hjm_of_boundedVol (M : HJMModel μ hB hBm H) (h : M.IsRegular)
+theorem value_fixedFlows_hjm_of_boundedVol (M : HJMModel μ hB H) (h : M.IsRegular)
     (X : ι → ℝ≥0 → Ω → ℝ) (t : ℕ → ℝ≥0) (c : ℕ → ℝ) (n : ℕ) (ω₀ : Ω)
     (htH : ∀ i < n, t i ≤ H)
     (hcond : ∀ i < n, ∀ᵐ ω ∂μ, ∀ s ≤ t i,
@@ -308,7 +313,7 @@ theorem value_fixedFlows_hjm_of_boundedVol (M : HJMModel μ hB hBm H) (h : M.IsR
       = ∑ i ∈ Finset.range n, M.bond 0 (t i) ω₀ * c i :=
   value_fixedFlows_hjm_of_martingale M X t c n (P := fun s ↦ M.bond 0 s ω₀)
     (fun i _ ω ↦ h.bond_zero_const (t i) ω ω₀)
-    (𝓕 := ItoIntegralL2.natFiltration hBm) fun i hi ↦
+    (𝓕 := ItoIntegralL2.natFiltration hB.measurable) fun i hi ↦
       ⟨htH i hi, h.martingale_discountedBond (htH i hi) (hcond i hi) (hC i hi)⟩
 
 end MathFinLib.Contracts

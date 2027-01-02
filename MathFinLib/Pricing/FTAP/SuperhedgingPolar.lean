@@ -38,7 +38,7 @@ the laws to form a convex set. Both hold in the markets of the library.
   last date, for example `[0, T]`. The gains are the terminal values of admissible gains.
 * **Prices with jumps.** Finitely many integrators and a complete filtration. The laws are the
   equivalent local martingale laws if the prices are locally bounded, and the separating laws in
-  general.
+  general. In both cases there must be at least one such law.
 
 In each market the set `C` contains the constant one, and it is bounded in probability.
 

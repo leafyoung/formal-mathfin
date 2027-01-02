@@ -55,8 +55,8 @@ as the mesh goes to zero (`Models/Credit/DefaultTimeMesh.lean`).
 * `value_cdsBuyer_coxDefaultTime`, `cdsLossesGrid_one_eq_cdsLosses`.
 * `hitTime_defaultIndicator`, `pathPV_cdsProtectionAtDefault`, `value_cdsProtectionAtDefault`,
   `value_cdsProtectionAtDefault_coxDefaultTime` — the protection leg paid at the default time.
-* `value_scale_cdsProtectionAtDefault_sub_pay` — recovery paid at default vs at maturity: the
-  difference is `ρ·𝔼[(D(τ) − D(T))·1{τ ≤ T}]`.
+* `value_scale_cdsProtectionAtDefault_sub_pay` — recovery paid at default vs at maturity: for an
+  integrable discounted payment at default, the difference is `ρ·𝔼[(D(τ) − D(T))·1{τ ≤ T}]`.
 
 ## References
 

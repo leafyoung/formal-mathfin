@@ -25,7 +25,7 @@ main:has(#mfb) { max-width: 1680px; }
 @media (min-width: 1200px) { #mfb .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
 /* palette */
-#mfb .palette { position: sticky; top: 66px; max-height: calc(100vh - 80px); overflow-y: auto;
+#mfb .palette { position: sticky; top: 90px; max-height: calc(100vh - 110px); overflow-y: auto;
   background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 #mfb .palette .groups { display: none; }
 #mfb .palette h3 { font: 600 0.72rem var(--sans); letter-spacing: 0.1em; text-transform: uppercase;
@@ -54,7 +54,7 @@ main:has(#mfb) { max-width: 1680px; }
 #mfb .blk.fixed .head { cursor: default; }
 #mfb .tools { display: inline-flex; gap: 4px; }
 #mfb .tools button, #mfb .mini { font: 0.75rem var(--sans); border: 1px solid var(--line); background: var(--surface);
-  color: var(--ink-2); border-radius: 5px; padding: 0 7px; min-height: 22px; cursor: pointer; }
+  color: var(--ink-2); border-radius: 5px; padding: 0 7px; min-height: 34px; cursor: pointer; }
 #mfb .blk .body { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 3px; }
 #mfb .arg { display: grid; gap: 1px; justify-items: start; max-width: 100%; }
 #mfb .lbl { font-size: 0.72rem; color: var(--muted); margin-right: 4px; }
@@ -146,4 +146,16 @@ main:has(#mfb) { max-width: 1680px; }
   #mfb .panel { padding: 12px; }
   #mfb .chip-blk { padding: 7px 12px; }
   #mfb .tools button { min-height: 28px; padding: 0 10px; }
+}
+
+#mfb .toolbar { margin: 26px 0 16px; }
+#mfb :is(.toolbar button,.groups button,.btn,select) { min-height: 44px; border-color: var(--axis); }
+#mfb .toolbar select { background: var(--plane); color: var(--ink); min-width: 0; max-width: 100%; }
+#mfb .panel { border: 1px solid var(--line); }
+#mfb .chip-blk:not(.demo) { min-height: 36px; }
+#mfb .tabs button[aria-selected=true] { background: var(--accent); color: var(--plane); }
+@media (max-width: 800px) {
+  #mfb input[type=text], #mfb input[type=number], #mfb select { min-height: 40px; font-size: 1rem; }
+  #mfb .toolbar select { flex-basis: 100%; }
+  #mfb .groups button, #mfb .btn { padding: 5px 8px; }
 }

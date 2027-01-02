@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -23,11 +23,18 @@ face of the bond. The drift of the model is the one the drift condition asks for
 discounted bonds of all maturities up to a year are local martingales. The driver is the library's
 canonical Brownian motion and expectations are under the model's measure.
 
+The continuously compounded rate for the second half of the year, fixed at the half-year date, has
+a mean a quarter of a basis point above today's forward rate at the same volatility: the
+futures–forward convexity adjustment, when the mean is read as the futures rate.
+
 ## Main results
 
 * `bankAccount_one_year`, `oneYearBondLoan_repaid`: zero volatility.
 * `oneYearBondLoan_stochastic`: volatility `0.01`.
 * `discountedBonds_isLocalMartingale`: every maturity up to a year, by the drift condition.
+* `halfYearRate_convexity`: the excess of the mean continuously compounded six-month rate six
+  months ahead over today's forward rate.
+* `integral_shortRate`: the mean short rate exceeds today's forward rate by `σ² t² / 2`.
 
 ## References
 
@@ -70,31 +77,32 @@ theorem integral_initialCurve :
     intervalIntegral.integral_const, intervalIntegral.integral_const_mul, integral_id]
   norm_num
 
-local notation "hBrownian" => isBrownianReal_brownian.toIsPreBrownianReal
+local notation "hBrownian" => (isMeasurablePathPreBrownian_brownian :
+  IsMeasurablePathPreBrownian brownian gaussianLimit)
 
 /-- The Brownian motion that drives the curve, with the null events added to its information. -/
 theorem driver : IsBrownianFamily (fun _ : Unit ↦ brownian)
     (ItoLocalMartingale.nullAugmentation (natFiltration measurable_brownian) gaussianLimit)
     gaussianLimit :=
-  (isBrownianFamily_natFiltration hBrownian measurable_brownian).nullAugmentation
+  (isBrownianFamily_natFiltration hBrownian).nullAugmentation
 
 /-- The Ho–Lee model on the sample curve, over one year, with volatility `σ`. -/
 noncomputable abbrev model (σ : ℝ) :=
-  hoLee hBrownian measurable_brownian continuous_brownian 1 σ initialCurve
+  hoLee hBrownian continuous_brownian 1 σ initialCurve
     continuous_initialCurve
 
 /-- **Without volatility the bank account grows by `exp 0.035` in a year**: the integral of the
 model's short rate. -/
 theorem bankAccount_one_year (ω : ℝ≥0 → ℝ) : (model 0).bankAccount 1 ω = Real.exp 0.035 := by
   have h (s : ℝ≥0) : (model 0).shortRate s ω = initialCurve s := by
-    simp [HJMModel.shortRate, hoLee, hoLeeFwd]
+    simp [HJMModel.shortRate, hoLee, HJMModel.copy, hoLeeFwd]
   simp only [HJMModel.bankAccount, HJMModel.integratedRate, h, integral_initialCurve]
 
 /-- **The zero-volatility loan is repaid by the bond.** Buying the one-year bond with
 `exp (-0.035)` borrowed from the account is self-financing, its discounted value has no variance,
 and at maturity the unit redemption equals the debt. -/
 theorem oneYearBondLoan_repaid :
-    let h := hoLee_isRegular hBrownian measurable_brownian continuous_brownian 1 0 initialCurve
+    let h := hoLee_isRegular hBrownian continuous_brownian 1 0 initialCurve
       continuous_initialCurve
     let M := h.bondMarket 1
     let p := Real.exp (-0.035)
@@ -103,7 +111,7 @@ theorem oneYearBondLoan_repaid :
       / M.numeraire t ω; gaussianLimit] = 0) ∧
     ∀ ω, p * (model 0).bankAccount 1 ω = (model 0).bond 1 1 ω := by
   intro h M p
-  obtain ⟨hF, hm⟩ := hoLee_bond_financed hBrownian measurable_brownian continuous_brownian 1 0
+  obtain ⟨hF, hm⟩ := hoLee_bond_financed hBrownian continuous_brownian 1 0
     initialCurve continuous_initialCurve le_rfl
   rw [integral_initialCurve] at hF hm
   refine ⟨hF, fun t ht ↦ (hm t ht).2.trans ?_, fun ω ↦ ?_⟩
@@ -115,7 +123,7 @@ self-financing, and its discounted value at the one-year date has mean zero and 
 `exp (-0.035) * sqrt (exp (0.01² / 3) - 1)`, between 0.55% and 0.56% of face. The model's measure
 prices the bond market. -/
 theorem oneYearBondLoan_stochastic :
-    let h := hoLee_isRegular hBrownian measurable_brownian continuous_brownian 1 0.01
+    let h := hoLee_isRegular hBrownian continuous_brownian 1 0.01
       initialCurve continuous_initialCurve
     let M := h.bondMarket 1
     let p := Real.exp (-0.035)
@@ -126,11 +134,11 @@ theorem oneYearBondLoan_stochastic :
     Real.sqrt Var[G; gaussianLimit] = p * Real.sqrt (Real.exp (0.01 ^ 2 / 3) - 1) ∧
     Real.sqrt Var[G; gaussianLimit] ∈ Ioo 0.0055 0.0056 := by
   intro h M p G
-  obtain ⟨hF, hm⟩ := hoLee_bond_financed hBrownian measurable_brownian continuous_brownian 1 0.01
+  obtain ⟨hF, hm⟩ := hoLee_bond_financed hBrownian continuous_brownian 1 0.01
     initialCurve continuous_initialCurve le_rfl
   rw [integral_initialCurve] at hF hm
   obtain ⟨h0, hV⟩ := hm 1 le_rfl
-  refine ⟨hoLee_isPricingMeasure hBrownian measurable_brownian continuous_brownian 1 0.01
+  refine ⟨hoLee_isPricingMeasure hBrownian continuous_brownian 1 0.01
     initialCurve continuous_initialCurve le_rfl, hF, h0, ?_⟩
   -- the two factors of the standard deviation
   have hp : p ∈ Icc (0.965 : ℝ) 0.9662 := by
@@ -167,14 +175,42 @@ theorem discountedBonds_isLocalMartingale :
     ∀ T ≤ (1 : ℝ≥0), IsLocalMartingale
       (fun t ω ↦ (model 0.01).discountedBond (min t T) T ω - (model 0.01).discountedBond 0 T ω)
       (nullAugmentation (natFiltration measurable_brownian) gaussianLimit) gaussianLimit := by
-  have h := hoLee_isRegular hBrownian measurable_brownian continuous_brownian 1 0.01 initialCurve
+  have h := hoLee_isRegular hBrownian continuous_brownian 1 0.01 initialCurve
     continuous_initialCurve
   refine (h.forall_isLocalMartingale_discountedBond_iff_drift_eq (fun s _ ↦ ?_)
     (fun _ _ ↦ continuousOn_const)).2 (ae_of_all _ fun ω s u _ hsu _ ↦ ?_)
   · exact (by fun_prop : Continuous fun u : ℝ≥0 ↦ (0.01 : ℝ) ^ 2 * ((u : ℝ) - s)).continuousOn
-  · rw [hoLee_starVol hBrownian measurable_brownian continuous_brownian 1 0.01 initialCurve
+  · rw [hoLee_starVol hBrownian continuous_brownian 1 0.01 initialCurve
       continuous_initialCurve hsu]
     change (0.01 : ℝ) ^ 2 * ((u : ℝ) - s) = 0.01 * (0.01 * ((u : ℝ) - s))
     ring
+
+/-- **The continuously compounded six-month rate six months ahead has mean a quarter of a basis
+point above today's forward rate** at volatility `0.01`: `½ · 0.01² · ½ · 1 = 0.000025`. -/
+theorem halfYearRate_convexity (ω₀ : ℝ≥0 → ℝ) :
+    let P := (model 0.01).bond
+    ∫ ω, -Real.log (P (1 / 2) 1 ω) / ((1 : ℝ≥0) - (1 / 2 : ℝ≥0) : ℝ) ∂gaussianLimit
+        - Real.log (P 0 (1 / 2) ω₀ / P 0 1 ω₀) / ((1 : ℝ≥0) - (1 / 2 : ℝ≥0) : ℝ)
+      = 0.000025 := by
+  refine (hoLee_integral_termRate_sub_forward hBrownian continuous_brownian 1
+    0.01 initialCurve continuous_initialCurve one_half_lt_one ω₀).trans ?_
+  norm_num
+
+/-- **The mean short rate exceeds today's forward rate by `σ² t² / 2`**, at every date `t` and
+volatility `σ`, under the model's measure: on every path the short rate is
+`f₀(t) + σ² t² / 2 + σ (B_t - B_0)`. This says nothing about the mean under any other measure. -/
+theorem integral_shortRate (σ : ℝ) (t : ℝ≥0) :
+    ∫ ω, (model σ).shortRate t ω ∂gaussianLimit = initialCurve t + σ ^ 2 * (t : ℝ) ^ 2 / 2 := by
+  have hr (ω : ℝ≥0 → ℝ) : (model σ).shortRate t ω
+      = initialCurve t + σ ^ 2 * (t : ℝ) ^ 2 / 2 + σ * (brownian t ω - brownian 0 ω) := by
+    change initialCurve t + σ ^ 2 * (t : ℝ) * ((t : ℝ) - t / 2)
+      + σ * (brownian t ω - brownian 0 ω) = _
+    ring
+  have hB (s : ℝ≥0) : Integrable (brownian s) gaussianLimit := (hBrownian).integrable_eval s
+  have hd : Integrable (fun ω ↦ brownian t ω - brownian 0 ω) gaussianLimit := (hB t).sub (hB 0)
+  simp only [hr]
+  rw [integral_add (integrable_const _) (hd.const_mul σ), integral_const_mul,
+    integral_sub (hB t) (hB 0), (hBrownian).integral_eval, (hBrownian).integral_eval,
+    integral_const, probReal_univ, one_smul, sub_self, mul_zero, add_zero]
 
 end MathFinLib.Examples.HJMBondFinancing

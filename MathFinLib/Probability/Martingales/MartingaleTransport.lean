@@ -70,9 +70,15 @@ continuous function of the prices up to `j`, with values in the dual space. -/
 abbrev Strategy (n : ℕ) (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :=
   (j : Fin n) → (Iic j.castSucc → E) →ᵇ StrongDual ℝ E
 
-/-- The gain `∑ⱼ Δⱼ(s₀, …, sⱼ)(sⱼ₊₁ - sⱼ)` of a strategy along the path `s`. -/
-noncomputable def gain (Δ : Strategy n E) (s : Fin (n + 1) → E) : ℝ :=
+/-- The gain `∑ⱼ Δⱼ(s₀, …, sⱼ)(sⱼ₊₁ - sⱼ)` along the path `s` of holdings `Δⱼ` that depend on the
+prices up to `j`. -/
+noncomputable abbrev holdingsGain (Δ : (j : Fin n) → (Iic j.castSucc → E) → StrongDual ℝ E)
+    (s : Fin (n + 1) → E) : ℝ :=
   ∑ j : Fin n, Δ j (fun i ↦ s i) (s j.succ - s j.castSucc)
+
+/-- The gain of a strategy along the path `s`. -/
+noncomputable def gain (Δ : Strategy n E) (s : Fin (n + 1) → E) : ℝ :=
+  holdingsGain (Δ ·) s
 
 variable [MeasurableSpace E]
 
@@ -193,7 +199,9 @@ theorem integrable_and_integral_gain (hμ : ∀ t, Integrable id (μ t : Measure
 /-- The test functions `s ↦ ∑ᵢ uᵢ(sᵢ) + gain Δ s`, linear in the claims and the strategy. -/
 private noncomputable def testMap (S : Submodule ℝ (linGrowth E)) :
     (Fin (n + 1) → S) × Strategy n E →ₗ[ℝ] linGrowth (Fin (n + 1) → E) where
-  toFun a := ⟨⟨fun s ↦ ∑ i, (a.1 i).1.1 (s i) + gain a.2 s, by unfold gain; fun_prop⟩, by
+  toFun a := ⟨⟨fun s ↦ ∑ i, (a.1 i).1.1 (s i) + gain a.2 s, by
+    unfold gain holdingsGain
+    fun_prop⟩, by
     choose C hC using fun i ↦ (a.1 i).1.2
     refine ⟨∑ i, |C i| + ∑ j, 2 * ‖a.2 j‖, fun s ↦ ?_⟩
     rw [add_mul, Finset.sum_mul, Finset.sum_mul]
@@ -210,11 +218,11 @@ private noncomputable def testMap (S : Submodule ℝ (linGrowth E)) :
       linarith⟩
   map_add' a b := by
     ext s
-    simp [gain, Finset.sum_add_distrib]
+    simp [gain, holdingsGain, Finset.sum_add_distrib]
     ring
   map_smul' c a := by
     ext s
-    simp [gain, Finset.mul_sum, mul_add, mul_sub, Finset.sum_sub_distrib]
+    simp [gain, holdingsGain, Finset.mul_sum, mul_add, mul_sub, Finset.sum_sub_distrib]
 
 /-- The price `∑ᵢ ∫ uᵢ dμᵢ` of the static claims. -/
 private noncomputable def price (S : Submodule ℝ (linGrowth E))
@@ -282,7 +290,7 @@ private lemma subhedgePrices_nonempty (hS : IsHedgingClass S μ) {C : ℝ}
   obtain ⟨d, hd, hd'⟩ := hS.dominates
   refine ⟨_, fun _ ↦ -(|C| • d), 0, fun _ ↦ S.neg_mem (S.smul_mem _ hd), fun s ↦ ?_, rfl⟩
   refine le_trans (EReal.coe_le_coe_iff.2 ?_) (hC s)
-  simpa [gain] using mul_one_add_norm_le_sum hd' C s
+  simpa [gain, holdingsGain] using mul_one_add_norm_le_sum hd' C s
 
 /-- The telescoping sum of the increments between two dates. -/
 lemma sum_ite_succ_sub (f : Fin (n + 1) → ℝ) {s t : Fin (n + 1)} (hst : s ≤ t) :
@@ -326,6 +334,7 @@ private lemma exists_gain_eq_prod_mul (F : Finset (Fin (n + 1))) {s t : Fin (n +
   refine ⟨Δ, fun x ↦ ?_⟩
   rw [← mul_sub, ← sum_ite_succ_sub (fun i ↦ l (x i)) hst, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
+  change Δ j (fun i ↦ x i) (x j.succ - x j.castSucc) = _
   rw [hΔ j x]
   split_ifs <;> simp [mul_sub]
 
@@ -405,7 +414,7 @@ private lemma exists_functional (hμ : IsPeacock μ) (hS : IsHedgingClass S μ)
     have h1 := mul_one_add_norm_le_sum hd' C' s
     have h2 := (abs_le.1 (hC' s)).1
     have h3 : (T ((fun _ ↦ |C'| • ⟨d, hd⟩, 0), 0) + G).1 s = ∑ i, |C'| * d.1 (s i) + G.1 s := by
-      simp [T, testMap, gain]
+      simp [T, testMap, gain, holdingsGain]
     rw [h3]
     linarith
   refine ⟨L, hL, fun a ↦ ?_, ?_⟩
@@ -418,7 +427,7 @@ private lemma testMap_single (i : Fin (n + 1)) (f : S) (s : Fin (n + 1) → E) :
     (testMap S (Pi.single i f, 0)).1 s = f.1.1 (s i) := by
   change ∑ j, ((Pi.single i f : Fin (n + 1) → S) j).1.1 (s j) + gain 0 s = _
   rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
-  simp [gain]
+  simp [gain, holdingsGain]
 
 omit [FiniteDimensional ℝ E] in
 private lemma price_single (hμ : ∀ t, Integrable id (μ t : Measure E)) (i : Fin (n + 1)) (f : S) :
@@ -477,7 +486,8 @@ theorem exists_integral_eq_sSup_subhedgePrices (hμ : IsPeacock μ) (hS : IsHedg
       (norm_le_pi_norm s i)
     have h1 : (linGrowth.tail (Fin (n + 1) → E) k).1 s = (linGrowth.tail E k).1 (s i) := by
       simp [linGrowth.tail, cut, hs]
-    have h2 : (testMap S (a k)).1 s = ∑ j, (u j k).1 (s j) := by simp [testMap, gain, a]
+    have h2 : (testMap S (a k)).1 s = ∑ j, (u j k).1 (s j) := by
+      simp [testMap, gain, holdingsGain, a]
     rw [h1, h2]
     exact ((hu i k).2 _).trans (Finset.single_le_sum (f := fun j ↦ (u j k).1 (s j))
       (fun j _ ↦ (tail_nonneg k (s j)).trans ((hu j k).2 _)) (Finset.mem_univ i))
@@ -633,7 +643,7 @@ omit [FiniteDimensional ℝ E] [BorelSpace E] in
 theorem mem_superhedgePrices_iff {p : ℝ} :
     p ∈ superhedgePrices S μ Φ ↔ -p ∈ subhedgePrices S μ fun s ↦ -Φ s := by
   have hneg (Δ : Strategy n E) (s : Fin (n + 1) → E) : gain (-Δ) s = -gain Δ s := by
-    simp [gain]
+    simp [gain, holdingsGain]
   have key {q : ℝ} {Ψ : (Fin (n + 1) → E) → EReal} {u : Fin (n + 1) → linGrowth E}
       {Δ : Strategy n E} (hu : ∀ i, u i ∈ S)
       (hq : q = ∑ i, ∫ x, (u i).1 x ∂(μ i : Measure E)) :

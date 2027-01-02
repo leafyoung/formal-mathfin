@@ -36,6 +36,10 @@ The invariants, checked by ``check``:
    closes is skipped: delivering a frontier node can move its cell, and main relabels the issue
    from the merged tree.
 
+Anyone can open an issue, so a pull request's build (``--branch --pr N --base REV``) fails only on
+what its own tree did: a fault in somebody's issue is a note there, unless the tree dropped a node
+that the issue names. Main's sync still fails on it and comments on the issue.
+
     python3 -m tools.verify.blueprint_issues check            # all issues, via `gh api`
     python3 -m tools.verify.blueprint_issues check --issues issues.json
     python3 -m tools.verify.blueprint_issues comment 412      # bot comment on one issue
@@ -54,6 +58,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -118,6 +123,31 @@ class Issue:
     def must_name_node(self) -> bool:
         return (not self.is_pr and self.state == "open" and bool(self.labels & MATH_LABELS)
                 and not self.labels & EXEMPT_LABELS)
+
+
+def issue_labels(labels: Iterable[str | dict]) -> frozenset[str]:
+    """Read both `gh issue` label objects and the names in a tracker snapshot."""
+    return frozenset(x["name"] if isinstance(x, dict) else x for x in labels)
+
+
+def catalogue_issues(records: list[dict]) -> set[int]:
+    """A parked or solved record still owns its issue."""
+    return {r["issue_number"] for r in records if r.get("issue_number") is not None}
+
+
+def issue_owner(number: int, labels: frozenset[str], catalogue: set[int]) -> str | None:
+    """Who owns the work, not whether it is runnable. Even a mistyped chair reserves it."""
+    if (number in catalogue or "open-problem" in labels or "type:research" in labels
+            or "status:research" in labels or any(x.startswith("chair:") for x in labels)):
+        return "catedra"
+    if "type:proof" in labels and labels.isdisjoint(EXEMPT_LABELS):
+        return "solver"
+    return None
+
+
+def closes(body: str) -> set[int]:
+    """The issues that merging a pull request with this text closes."""
+    return {int(n) for n in _CLOSES.findall(body)}
 
 
 def named_nodes(body: str | None) -> list[str]:
@@ -275,9 +305,10 @@ def retired_problems(retired: dict[str, Retired], nodes: dict[str, Node]) -> lis
 
 # ------------------------------------------------------------------ issues
 
-def fetch_issues(repo: str = REPO) -> list[Issue]:
-    """Every issue and pull request, open and closed (the REST issues endpoint lists both)."""
-    return _fetch("--paginate", f"repos/{repo}/issues?state=all&per_page=100",
+def fetch_issues(repo: str = REPO, *, open_only: bool = False) -> list[Issue]:
+    """Issues and pull requests, including closed ones unless only the live queue is needed."""
+    state = "open" if open_only else "all"
+    return _fetch("--paginate", f"repos/{repo}/issues?state={state}&per_page=100",
                   "--jq", f".[] | {_FIELDS}")
 
 
@@ -299,7 +330,7 @@ def _fetch(*args: str) -> list[Issue]:
 
 def _issue(r: dict) -> Issue:
     return Issue(number=r["number"], title=r["title"], state=r["state"],
-                 labels=frozenset(r.get("labels", ())), body=r.get("body") or "",
+                 labels=issue_labels(r.get("labels", ())), body=r.get("body") or "",
                  is_pr=r.get("is_pr", False), author=r.get("author") or "", assigned=r.get("assigned", False))
 
 
@@ -390,8 +421,7 @@ def check(issues: list[Issue], nodes: dict[str, Node],
     any_named: dict[str, list[int]] = {}
     # an issue an open pull request closes takes its labels from that branch's tree once it
     # merges (blueprint-sync relabels it from main), so its drift here is the branch's, not a fault
-    closing = {int(k) for i in issues if i.is_pr and i.state == "open"
-               for k in _CLOSES.findall(i.body)}
+    closing = {k for i in issues if i.is_pr and i.state == "open" for k in closes(i.body)}
     for i in issues:
         for label in i.nodes:
             if label in retired and label not in nodes:
@@ -437,6 +467,16 @@ def check(issues: list[Issue], nodes: dict[str, Node],
                 f"proved node `{n.label}` is named by no issue or pull request "
                 "(add `Blueprint: {0}` to the issue that delivered it)".format(n.label)))
     return problems
+
+
+def issue_fault(problem: Problem, issues: list[Issue], nodes: dict[str, Node],
+                base: set[str], own_pr: int | None) -> bool:
+    """Whether the problem lies in an issue, and not in the tree of the pull request being built.
+    It lies in the tree when that dropped a node the issue names (``base``: the labels before)."""
+    if problem.issue is None or problem.issue == own_pr:
+        return False
+    named = {label for i in issues if i.number == problem.issue for label in i.nodes}
+    return not any(label in base and label not in nodes for label in named)
 
 
 def issues_url(label: str, repo: str = REPO) -> str:
@@ -491,6 +531,14 @@ def planned_in_open_prs(repo: str) -> set[str]:
                 raise
             print(f"No comparable blueprint files on the PR at {head}.", file=sys.stderr)
     return added
+
+
+def labels_before(revision: str) -> set[str]:
+    """The node labels in the files of a local revision."""
+    def raw(path: Path) -> str:
+        return subprocess.run(["git", "show", f"{revision}:{path.as_posix()}"], check=True,
+                              capture_output=True, text=True).stdout
+    return {n["label"] for n in json.loads(raw(NODES_JSON))} | frontier_labels(raw(FRONTIER_TOML))
 
 
 def frontier_labels(text: str) -> set[str]:
@@ -576,6 +624,9 @@ def main(argv: list[str] | None = None) -> int:
                          "(labels follow main's tree; blueprint-sync relabels at merge)")
     ap.add_argument("--pr", type=int,
                     help="check: the open pull request this tree belongs to; its names must be nodes")
+    ap.add_argument("--base",
+                    help="check --branch: the revision before the pull request; a fault in an issue "
+                         "is then a note, unless this tree dropped a node the issue names")
     args = ap.parse_args(argv)
 
     nodes = load_nodes()
@@ -620,6 +671,12 @@ def main(argv: list[str] | None = None) -> int:
         for p in (p for p in problems if p.drift):
             print(f"note (relabelled from main at merge): {p.message}")
         problems = [p for p in problems if not p.drift]
+        if args.base:
+            before = labels_before(args.base)
+            notes = [p for p in problems if issue_fault(p, issues, nodes, before, args.pr)]
+            for p in notes:
+                print(f"note (for the issue, not this pull request): {p.message}")
+            problems = [p for p in problems if p not in notes]
     for p in problems:
         print(p.message)
     n_frontier = sum(n.status == "frontier" for n in nodes.values())
