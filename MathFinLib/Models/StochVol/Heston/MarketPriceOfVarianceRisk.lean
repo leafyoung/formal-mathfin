@@ -36,7 +36,7 @@ alone, which adds `-ρ λ V` to that drift. So `Q` is not claimed to be a pricin
 asset `e^X`.
 
 Throughout, `κ θ ≥ 0`, `v₀ ≥ 0` and the paths of the Brownian motions are continuous. The equation
-of `V` under `Q` and the two results on its mean are for `T > 0`.
+of `V` under `Q` and the two results on its mean are for `T > 0` and `κ^Q ≠ 0`.
 
 ## Main definitions
 
@@ -53,7 +53,7 @@ of `V` under `Q` and the two results on its mean are for `T > 0`.
 * `isFilteredPreBrownian_varianceGirsanovMeasure`: under Novikov's condition, `B⁰ + λ ∫ √V ds` is a
   Brownian motion of the filtration under `Q`.
 * `isSquareRootDiffusion_riskAdjusted`: the equation of `V` under `Q`.
-* `integral_driftPath_div_riskAdjusted`: the fair variance, for `κ^Q ≠ 0`.
+* `integral_driftPath_div_riskAdjusted`: the fair variance.
 * `integral_driftPath_lt_riskAdjusted`: the variance premium is positive for `λ ξ < 0` and
   `v₀ > 0`.
 
