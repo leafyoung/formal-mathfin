@@ -1028,10 +1028,11 @@ decreases in `n` (`bandUpperPrice_lt_of_lt`). Adjacent bands share an edge
 (`bandUpperPrice_succ_eq_bandLowerPrice`), so at one oracle price the current up price of a band is
 the current down price of the next (`currentUp_eq_currentDown_succ`). For `p_up ≠ 0` the virtual
 balances multiply to `p_o·A·(A−1)·y₀²` (`virtualF_mul_virtualG`), and at the band top (`x = 0`,
-`y = y₀`, `p_o = p_up`) the invariant is `p_o·A²·y₀²` (`llammaInvariant_at_top`). With the invariant
-at that value and `p_o`, `p_up`, `y₀` nonzero, the pool's price is `p_o³/p_up²` at `x = 0` for
-`A ≠ 0` (`internalPrice_all_collateral`), and `p_o³/p_down²` at `y = 0` for `A > 1` and
-`p_down/p_up = (A−1)/A` (`internalPrice_all_stablecoin`).
+`y = y₀`, `p_o = p_up`) the invariant is `p_o·A²·y₀²` (`llammaInvariant_at_top`). With the
+invariant of band `n` at that value, `A > 1`, `p_base > 0` and `p_o`, `y₀` nonzero, the pool's price
+is `p_o³/p↑(n)²` at `x = 0` (`spotPrice_all_collateral`, stated for any `p_up ≠ 0` and `A ≠ 0`) and
+`p_o³/p↓(n)²` at `y = 0` (`spotPrice_all_stablecoin`). So the pool's price in band `n` holding only
+stablecoin is that of band `n + 1` holding only collateral (`spotPrice_no_gap`).
 
 With the oracle price fixed, the band is reduced to the constant-product pool at the shifted reserves
 `(x + f, y + g)`: for positive shifted reserves the invariant is the squared two-token equal-weight
@@ -1041,8 +1042,8 @@ constant-product one (`bandSwapOut_eq`) and the swap preserves the invariant
 band can settle a swap only when the out-amount is at most the collateral `y` it holds; the
 identities do not assume this.
 
-Not proved: the quadratic that determines `y₀` (eq. (6) and (7)), so the theorems on eq. (8) take
-the value of the invariant as a hypothesis; the adiabatic end states (eq. (9) and (10)), closed forms
+Not proved: the quadratic that determines `y₀` (eq. (6) and (7)), so the theorems on eq. (8), (12)
+and (13) take the value of the invariant as a hypothesis; the adiabatic end states (eq. (9) and (10)), closed forms
 the whitepaper supports by numeric computation; fees; trades across several bands; and the
 liquidation dynamic.
 

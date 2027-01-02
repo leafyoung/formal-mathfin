@@ -6233,13 +6233,17 @@ over the second-maturity forward `fxForward S₁ r δ (T − t₁)`. -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.DeFi.llammaInvariant_at_top
 
-/-- info: 'MathFinLib.DeFi.internalPrice_all_collateral' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathFinLib.DeFi.spotPrice_all_collateral' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.DeFi.internalPrice_all_collateral
+#print axioms MathFinLib.DeFi.spotPrice_all_collateral
 
-/-- info: 'MathFinLib.DeFi.internalPrice_all_stablecoin' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathFinLib.DeFi.spotPrice_all_stablecoin' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathFinLib.DeFi.internalPrice_all_stablecoin
+#print axioms MathFinLib.DeFi.spotPrice_all_stablecoin
+
+/-- info: 'MathFinLib.DeFi.spotPrice_no_gap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.DeFi.spotPrice_no_gap
 
 /-- info: 'MathFinLib.DeFi.bandInvariantSq_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
