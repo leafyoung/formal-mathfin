@@ -755,10 +755,10 @@ agrees with the Girsanov measure on the information at `T` (`trim_eq_of_isPricin
 condition on its density. So every pricing measure gives one value to a fixed-dated contract
 observed and paid by `T` (`price_eq_of_isPricingMeasure`) and, for `S₀, K, v(T) > 0`, the
 Black–Scholes formula of the total variance to the European call
-(`price_europeanCall_of_isPricingMeasure`). The step back to Brownian
-time is `Martingale.of_indexComap_min` (`MathFinLib/Probability/Martingales/TimeChange.lean`).
-Corpus 1729 → 1730, full 1693 → 1694. Not proved: anything for a clock that jumps, a general
-`σ(t, S)`, or a price of risk that is not constant in the clock.
+(`price_europeanCall_of_isPricingMeasure`). The step back to Brownian time is
+`Martingale.of_indexComap_min` (`MathFinLib/Probability/Martingales/TimeChange.lean`). Corpus
+1729 → 1730, full 1693 → 1694. Not proved: uniqueness for a clock that jumps, and anything for a
+general `σ(t, S)` or a price of risk that is not constant in the clock.
 
 ### The price of a jump diffusion has a density (2026-12-31)
 
