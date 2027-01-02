@@ -42,7 +42,8 @@ band holds only collateral and `p_o³/p_down²` when it holds only stablecoin, w
 
 The per-band reduction: at a fixed oracle price the band trades on the curve of the
 library's constant-product pool of `ConstantProductAMM.lean` at the **shifted reserves**
-`(x + f, y + g)`. The amplified invariant `llammaInvariant x y f g = (x + f) · (y + g)` is
+`(x + f, y + g)`. For positive shifted reserves and a deposit `Δ > 0` of stablecoin, the
+amplified invariant `llammaInvariant x y f g = (x + f) · (y + g)` is
 the squared two-token constant-mean invariant at those reserves (`bandInvariantSq_eq`), the
 equal-weight constant-mean out-amount there is the constant-product one
 (`bandSwapOut_eq`), a swap with that out-amount preserves the invariant
@@ -93,7 +94,7 @@ and the liquidation dynamic.
   `p_cu` (eq. (8)).
 * `bandInvariantSq_eq`, `bandSwapOut_eq`, `bandSwap_preserves_invariant`,
   `bandSpotPrice_eq`: the per-band reduction to the constant-product pool
-  at shifted reserves `(x + f, y + g)`.
+  at positive shifted reserves `(x + f, y + g)`, with a deposit `Δ > 0` for the swaps.
 
 ## References
 

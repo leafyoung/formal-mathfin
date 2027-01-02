@@ -1035,9 +1035,9 @@ at that value and `p_o`, `p_up`, `y₀` nonzero, the pool's price is `p_o³/p_up
 
 With the oracle price fixed, the band is reduced to the constant-product pool at the shifted reserves
 `(x + f, y + g)`: for positive shifted reserves the invariant is the squared two-token equal-weight
-constant-mean invariant (`bandInvariantSq_eq`), the out-amount is the constant-product one
-(`bandSwapOut_eq`), a swap preserves the invariant (`bandSwap_preserves_invariant`), and the spot
-price is the pool's internal price (`bandSpotPrice_eq`), the reciprocal of the printed eq. (5). The
+constant-mean invariant (`bandInvariantSq_eq`), for a deposit `Δ > 0` the out-amount is the
+constant-product one (`bandSwapOut_eq`) and the swap preserves the invariant
+(`bandSwap_preserves_invariant`), and the spot price is the pool's internal price (`bandSpotPrice_eq`), the reciprocal of the printed eq. (5). The
 band can settle a swap only when the out-amount is at most the collateral `y` it holds; the
 identities do not assume this.
 
