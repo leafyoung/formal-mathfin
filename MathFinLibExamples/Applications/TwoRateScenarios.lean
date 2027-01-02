@@ -59,7 +59,8 @@ private lemma ouSemigroup_sin {t : ℝ} (ht : 0 < t) (x : ℝ) :
     rw [ouVar, ouHeatTime, ← Real.exp_nat_mul]
     push_cast
     ring_nf
-  rw [← ouSemigroup_eq_expectation_of_hasLaw Real.continuous_sin hσ one_pos ht HasLaw.id]
+  rw [← ouSemigroup_eq_expectation_of_hasLaw Real.continuous_sin.aestronglyMeasurable hσ one_pos ht
+    HasLaw.id]
   set m := Real.exp (-(1 * t)) * x with hm
   have hi : Integrable (fun y : ℝ ↦ Complex.exp (y * Complex.I))
       (gaussianReal m (ouVar (-2) 1 t).toNNReal) :=

@@ -45,8 +45,8 @@ in `ConditionalOnePeriod.lean` (`exists_isOnePeriodDensity`) and assembled in
 * `exists_measure_fair_increments`: backward induction on the horizon.
 * `exists_isEMM_of_fair_measure`: normalising once, a measure making all increments fair is an
   equivalent martingale measure.
-* `exists_isEMM_of_onePeriodDensities`: one-period densities in every period, under every
-  intermediate measure, give an equivalent martingale measure.
+* `exists_isEMM_of_onePeriodDensities`: for a price integrable under `P`, one-period densities
+  in every period, under every intermediate measure, give an equivalent martingale measure.
 
 ## References
 

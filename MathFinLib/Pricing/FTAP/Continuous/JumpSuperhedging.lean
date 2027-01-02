@@ -13,9 +13,9 @@ public import MathFinLib.Pricing.FTAP.Continuous.TerminalDuality
 
 A claim can be superhedged from the capital `a` if `a` plus the final gain of an admissible strategy
 is at least the claim. For a claim `f` which is bounded below, this module proves that `a` is enough
-if and only if `f` has a mean of at most `a` under every equivalent local martingale law. The prices
-are locally bounded integrators, possibly with jumps, and the strategies are predictable vectors
-integrable against them.
+if and only if `f` has a mean of at most `a` under every equivalent local martingale law, when there
+is at least one such law. The prices are locally bounded integrators, possibly with jumps, and the
+strategies are predictable vectors integrable against them.
 
 * **Bounded claims.** Without a free lunch with vanishing risk the superhedgeable claims are Fatou
   closed, so the bounded ones are closed for `σ(L∞, L¹)`. A bounded claim outside them is separated

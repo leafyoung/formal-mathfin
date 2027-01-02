@@ -1,13 +1,13 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Raphael Coelho
 -/
 module
 
 public import MathFinLib.Init
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
-public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
@@ -30,6 +30,8 @@ other direction a bound of the density gives a bound of the entropy.
   other than `Q'` as a difference of two entropies.
 * **Density.** If `dQ/dP ≤ D`, then `H(Q | P)` is at most the mean of `log⁺ D` under `Q`. If
   `dQ/dQ'` is bounded and `H(Q' | R)` is finite, then `H(Q | R)` is finite.
+* **Invariance.** A measurable function of an observation does not increase the entropy, and one
+  that can be undone by a measurable function does not change it.
 
 ## Main results
 
@@ -46,6 +48,7 @@ other direction a bound of the density gives a bound of the entropy.
   `H(Q | Q')` are finite, `log (dQ'/dR)` is `Q`-integrable with expectation `H(Q | R) - H(Q | Q')`.
 * `klDiv_le_lintegral_posLog`: the bound of the entropy by a bound of the density.
 * `klDiv_ne_top_of_le_smul`: a law with a bounded density relative to a law of finite entropy.
+* `klDiv_map_of_leftInverse`: the entropy is the same after a map with a measurable left inverse.
 
 ## References
 
@@ -397,5 +400,16 @@ theorem klDiv_ne_top_of_le_smul [IsFiniteMeasure Q] [IsFiniteMeasure Q'] [SigmaF
   obtain ⟨hQ, hi'⟩ := klDiv_ne_top_iff.1 h₁
   exact klDiv_ne_top (hQ.trans hac) ((hi'.add ((hi.smul_measure ENNReal.ofReal_ne_top).mono_measure
     h)).congr (llr_add_llr hQ hac))
+
+/-! ### Invariance -/
+
+/-- **Relative entropy does not depend on how the observation is coded**: it is unchanged by a
+measurable map that has a measurable left inverse. -/
+theorem klDiv_map_of_leftInverse {E F : Type*} [MeasurableSpace E] [MeasurableSpace F]
+    (μ ν : Measure E) [IsFiniteMeasure μ] [IsFiniteMeasure ν] {g : E → F} {f : F → E}
+    (hg : Measurable g) (hf : Measurable f) (hfg : Function.LeftInverse f g) :
+    klDiv (μ.map g) (ν.map g) = klDiv μ ν := by
+  refine (klDiv_map_le μ ν hg).antisymm ?_
+  simpa [Measure.map_map hf hg, hfg.comp_eq_id] using klDiv_map_le (μ.map g) (ν.map g) hf
 
 end MathFinLib

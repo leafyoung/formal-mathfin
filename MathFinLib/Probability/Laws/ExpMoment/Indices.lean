@@ -40,7 +40,8 @@ integrals at every `0 ≤ q < p` finite (`lintegral_tail_lt_top_of_integral_call
 `p > p̂_w` the call price is at least `exp (−p · w K)` at arbitrarily large strikes
 (`frequently_exp_le_integral_call`).
 
-The first index is at most the second, and the two need not agree. For points `x n` along which
+For a finite measure and a scale that is nondecreasing on `(0, ∞)` and dominates the logarithm,
+the first index is at most the second, and the two need not agree. For points `x n` along which
 `w` grows at least linearly, the law `expAtomLaw w x`, which puts mass proportional to
 `exp (−w (x n))` at `x n`, has `expMomentIndex` equal to `1` whatever `w` does between the atoms,
 while its `tailExpMomentIndex` depends on the values of `w` below each atom (`SharpRises.lean`

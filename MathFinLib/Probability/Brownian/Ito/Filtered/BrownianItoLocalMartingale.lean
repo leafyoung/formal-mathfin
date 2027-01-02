@@ -1,11 +1,11 @@
 /-
 Copyright (c) 2026 Robert Martin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Robert Martin, Raphael Coelho
+Authors: Robert Martin, Raphael Coelho, Yang Ye
 -/
 module
 
-public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoProcess
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoFormulaHalfLine
 public import MathFinLib.Probability.Brownian.Ito.TimeMeasureIntegral
 public import MathFinLib.Probability.Martingales.BoundedLocalMartingale
 
@@ -14,10 +14,11 @@ public import MathFinLib.Probability.Martingales.BoundedLocalMartingale
 
 For `f` of class `C^{1,2}` with no growth condition and a Brownian motion `B` of any filtration,
 `f(t,B_t) - f(0,B_0) - ∫₀ᵗ (f_t + ½ f_xx)(s,B_s) ds` is a local martingale of that filtration, on
-all of `[0, ∞)`.  The chain rule for Itô differentials (`HasItoDifferential.comp_time`) gives it on
-each horizon `[0, n]` for the filtration with the null sets added, and a local martingale on every
-horizon is a local martingale (`isLocalMartingale_of_forall_min`).  The process is adapted to the
-filtration without the null sets and continuous, so it is a local martingale there too
+all of `[0, ∞)`.  The chain rule for Itô differentials (`HasItoDifferential.comp_time`) gives the
+differential of `f(t,B_t)` on every horizon for the filtration with the null sets added, and then
+the noise is one local martingale on `[0, ∞)`
+(`HasItoDifferential.exists_isLocalMartingale_forall`).  The process is adapted to the filtration
+without the null sets and continuous, so it is a local martingale there too
 (`isLocalMartingale_of_le_filtration`).
 
 ## Main results
@@ -40,7 +41,7 @@ namespace MathFinLib
 
 open MeasureTheory ProbabilityTheory
 open MathFinLib.AdaptedDrift (driftPath)
-open MathFinLib.FilteredIto.CommonNoise
+open MathFinLib.FilteredIto
 open MathFinLib.ItoIntegralL2 (timeMeasure)
 open MathFinLib.ItoLocalMartingale (nullAugmentation)
 open scoped NNReal
@@ -85,22 +86,20 @@ theorem IsFilteredPreBrownian.isLocalMartingale_ito (hB : IsFilteredPreBrownian 
     ((hpath hfc ω).sub continuous_const).sub (continuous_timeMeasure_primitive (hgc ω))
   have hM0 (ω : Ω) : M 0 ω = 0 := by simp [M, driftPath]
   have hle : ℱ ≤ nullAugmentation ℱ μ := fun _ ↦ le_sup_left
-  refine isLocalMartingale_of_le_filtration (isLocalMartingale_of_forall_min
-    (fun t ↦ (hMa t).mono (hle t)) hMc hM0 fun n ↦ ?_) hle hMa hMc hM0
-  -- on `[0, n]` the noise of the differential of `f(t, B_t)` is a local martingale
+  refine isLocalMartingale_of_le_filtration ?_ hle hMa hMc hM0
   let hW := (IsBrownianFamily.singleton hB).nullAugmentation (μ := μ)
   have hWc : ∀ (_ : Unit) ω, Continuous fun t ↦ B t ω := fun _ ↦ hBc
-  have h : HasItoDifferential hW n (fun t ω ↦ f t (B t ω)) g fun _ s ω ↦ f_x s (B s ω) * 1 :=
-    (HasItoDifferential.comp_time hWc le_sup_right (.single_brownian hW hWc n) hf_t hf_x hf_xx hfc
+  have h (T : ℝ≥0) :
+      HasItoDifferential hW T (fun t ω ↦ f t (B t ω)) g fun _ s ω ↦ f_x s (B s ω) * 1 :=
+    (HasItoDifferential.comp_time hWc le_sup_right (.single_brownian hW hWc T) hf_t hf_x hf_xx hfc
       hf_tc hf_xc hf_xxc).congr (ae_of_all _ fun _ _ _ ↦ rfl)
       (ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ by simp [g])
       fun _ ↦ ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl
-  obtain ⟨N, hN, -, -, -, -, he⟩ := h.exists_isLocalMartingale le_sup_right hWc
-  refine isLocalMartingale_congr_ae hN
-    (fun t ↦ (hMa _).mono ((ℱ.mono (min_le_left _ _)).trans (hle t)))
-    (fun ω ↦ ((hMc ω).comp (continuous_id.min continuous_const)).isCadlag)
-    (he.mono fun ω h t ↦ ?_)
-  simp only [M]
+  obtain ⟨N, hN, -, -, -, -, he⟩ :=
+    HasItoDifferential.exists_isLocalMartingale_forall le_sup_right hWc h
+  refine isLocalMartingale_congr_ae hN (fun t ↦ (hMa t).mono (hle t))
+    (fun ω ↦ (hMc ω).isCadlag) (he.mono fun ω h t ↦ ?_)
+  beta_reduce
   rw [h t, NNReal.coe_zero]
   simp only [driftPath, g]
   ring

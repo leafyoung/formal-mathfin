@@ -11,7 +11,8 @@ public import MathFinLib.Probability.Analysis.Parabolic.MovingLine
 /-!
 # Quantitative Hopf estimate at a single contact
 
-Let `U` solve `U_t = U_xx + D U_x` on `x > d`, `a < t ≤ T`, be continuous and `C²` there,
+Let `U` be continuous on the plane, `C²` and a solution of `U_t = U_xx + D U_x`, for a constant `D`,
+on `x > d`, `a < t ≤ T`, and
 positive for `x > d` and `a ≤ t ≤ T`, with `U (d, T) ≥ 0`. Then `U (d + y, T) ≥ c y` for
 `y ∈ [0, 1]` with some `c > 0`. The fixed strip in moving coordinates corresponds to a
 rectangle slanting to the left at speed one. Its left edge lies in the positive region for all

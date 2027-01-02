@@ -29,7 +29,8 @@ cash-flow process under the pricing measure with the adjusted gross factor
 * `milesEzzell_equity_adjustment` and `milesEzzell_tcf_adjustment`: the
   adjustment for FTE (equation (2.30)) and its TCF consequence via equation (2.29).
 * `modiglianiMiller_adjustment_inconsistent`: Theorem 2.14, the inconsistency of
-  the Modigliani–Miller adjustment under market-value financing.
+  the Modigliani–Miller adjustment under market-value financing when `τ₀ l (k − r) ≠ 0` at some
+  date.
 
 ## References
 

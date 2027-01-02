@@ -427,12 +427,11 @@ private lemma bivariateNormalCDF_of_sqrt_eq_zero {a b r : ℝ} (h : √(1 - r ^ 
 theorem bivariateNormalCDF_zero (a b : ℝ) : bivariateNormalCDF a b 0 = Phi a * Phi b := by
   have hset : {p : ℝ × ℝ | 0 * p.2 + √(1 - 0 ^ 2) * p.1 ≤ a ∧ p.2 ≤ b} = Iic a ×ˢ Iic b := by
     ext p; simp only [mem_ofPred_eq, mem_prod, mem_Iic]; norm_num
-  rw [bivariateNormalCDF, hset, measureReal_prod_prod]
-  rfl
+  simp only [bivariateNormalCDF, hset, measureReal_prod_prod, Phi, cdf_eq_real]
 
 /-- **Comonotone** (`r = 1`): `N₂(a, b; 1) = Φ(min a b)`. -/
 theorem bivariateNormalCDF_one (a b : ℝ) : bivariateNormalCDF a b 1 = Phi (min a b) := by
-  rw [bivariateNormalCDF_of_sqrt_eq_zero (by simp)]
+  rw [bivariateNormalCDF_of_sqrt_eq_zero (by simp), Phi, cdf_eq_real]
   congr 1
   ext y; simp
 
@@ -787,8 +786,7 @@ lemma integral_condDeriv_Iic (a b : ℝ) {r : ℝ} (hr : r ^ 2 < 1) :
           (inv_nonneg.2 (by positivity : (0:ℝ) ≤ Real.sqrt (2 * π)))
       have hpdf1 : gaussianPDFReal 0 1 y
           = (Real.sqrt (2 * π))⁻¹ * Real.exp (-(y ^ 2 / 2)) := by
-        rw [gaussianPDFReal, NNReal.coe_one]
-        simp only [mul_one, sub_zero, neg_div]
+        rw [gaussianPDFReal_zero_one_apply, neg_div]
       have hpdf4 : 2 * gaussianPDFReal 0 4 y
           = (Real.sqrt (2 * π))⁻¹ * Real.exp (-(y ^ 2 / 8)) := by
         have h2 : (0:ℝ) ≤ 2 * π := by positivity

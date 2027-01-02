@@ -96,7 +96,7 @@ theorem ptCA_eq_barrierSurvival (d : BarrierDirection) (r : ℝ) (hS : 0 < S) (h
   have hf1 : ptF1 S X H b σ T = bsd1 (H ^ 2 / S) X b σ T := by
     rw [ptF1, bsd1, hlog hX]
   have he3 : ptE3 S H b σ t₁ = bsd1 (H ^ 2 / S) H b σ t₁ := by
-    rw [ptE3, ptE1, bsd1, bsd1, hlog hH, ← add_div]
+    rw [ptE3, bsd1, bsd1, hlog hH, ← add_div]
     ring_nf
   have hf2 : ptF2 S X H b σ T = bsd2 (H ^ 2 / S) X b σ T := by rw [ptF2, bsd2, hf1]
   have he4 : ptE4 S H b σ t₁ = bsd2 (H ^ 2 / S) H b σ t₁ := by rw [ptE4, bsd2, he3]
@@ -106,7 +106,7 @@ theorem ptCA_eq_barrierSurvival (d : BarrierDirection) (r : ℝ) (hS : 0 < S) (h
     ring
   have hmu' : (b - σ ^ 2 / 2) / σ ^ 2 = ptMu b σ := by rw [ptMu, hkMu]
   simp only [ptCA, barrierSurvival, hf1, hf2, he3, he4, hmu, hmu', bsd2_add_sq _ _ _ hσ hT,
-    bsd2_add_sq _ _ _ hσ ht, ptD1, ptD2, ptE1, ptE2, ptRho, BarrierDirection.eta_down, one_mul]
+    bsd2_add_sq _ _ _ hσ ht, ptRho, BarrierDirection.eta_down, one_mul]
 
 end Formula
 
@@ -156,10 +156,10 @@ theorem price_exDividend_partialBarrierCall_constGirsanovMeasure (hB : IsBrownia
     (hH : 0 < H) (hσ : 0 < σ) (hHS : d.Beyond S H) (ht : 0 < t₁) (htT : t₁ ≤ T) {U : ℝ≥0}
     (hU : T ≤ U) :
     (market μ hW S m r σ).price
-        (constGirsanovMeasure hB.toIsPreBrownianReal hW ((m - r) / σ) U)
+        (constGirsanovMeasure ⟨hB.toIsPreBrownianReal, hW⟩ ((m - r) / σ) U)
         (ExDividendClaim.mk q (barrierOption d .knockOut true K H htT)) =
       ptCA d.eta S K H (r - q) r σ t₁ T := by
-  rw [price_exDividend_barrierClaim_constGirsanovMeasure _ hW hσ.ne' q _ hU]
+  rw [price_exDividend_barrierClaim_constGirsanovMeasure _ hσ.ne' q _ hU]
   exact value_partialBarrierCall (isBrownianReal_girsanovDriver hB hW _ U)
     (measurable_girsanovDriver hW _ U) d hS hK hH hσ hHS ht htT
 
@@ -169,30 +169,32 @@ paths and `R` is any pricing measure up to a horizon `U ≥ T`. The window is `[
 `0 < t₁ ≤ T`, the barrier lies at or beyond the spot (`η = 1`, `H ≤ S`; `η = −1`, `S ≤ H`) and the
 strike is any positive number. It is the call of
 `price_exDividend_barrierOption_knockOut_of_isPricingMeasure`. -/
-theorem price_exDividend_partialBarrierCall_of_isPricingMeasure (hB : IsPreBrownianReal W μ)
-    (hW : ∀ t, Measurable (W t)) (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {U : ℝ≥0}
-    {R : Measure Ω} (hR : (market μ hW S m r σ).IsPricingMeasure U R) (d : BarrierDirection)
+theorem price_exDividend_partialBarrierCall_of_isPricingMeasure
+    (hB : IsMeasurablePathPreBrownian W μ) (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {U : ℝ≥0}
+    {R : Measure Ω} (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R)
+    (d : BarrierDirection)
     (q : ℝ) (hS : 0 < S) (hK : 0 < K) (hH : 0 < H) (hσ : 0 < σ) (hHS : d.Beyond S H)
     (ht : 0 < t₁) (htT : t₁ ≤ T) (hU : T ≤ U) :
-    (market μ hW S m r σ).price R
+    (market μ hB.measurable S m r σ).price R
         (ExDividendClaim.mk q (barrierOption d .knockOut true K H htT)) =
       ptCA d.eta S K H (r - q) r σ t₁ T := by
-  rw [price_exDividend_barrierOption_knockOut_of_isPricingMeasure hB hW hWc hR d q hS hK hH hσ hHS
+  rw [price_exDividend_barrierOption_knockOut_of_isPricingMeasure hB hWc hR d q hS hK hH hσ hHS
     true ht htT hU, ptCA_eq_barrierSurvival d r hS hK hH hσ (NNReal.coe_pos.2 ht)
       (NNReal.coe_pos.2 (ht.trans_le htT)), sub_sub_cancel_left]
   exact one_mul _
 
 /-- **The Heynen–Kat formula prices the partial-time barrier call in the Black–Scholes market**: the
 case without dividends of `price_exDividend_partialBarrierCall_of_isPricingMeasure`. -/
-theorem price_partialBarrierCall_of_isPricingMeasure (hB : IsPreBrownianReal W μ)
-    (hW : ∀ t, Measurable (W t)) (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {U : ℝ≥0}
-    {R : Measure Ω} (hR : (market μ hW S m r σ).IsPricingMeasure U R) (d : BarrierDirection)
+theorem price_partialBarrierCall_of_isPricingMeasure (hB : IsMeasurablePathPreBrownian W μ)
+    (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {U : ℝ≥0}
+    {R : Measure Ω} (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R)
+    (d : BarrierDirection)
     (hS : 0 < S) (hK : 0 < K) (hH : 0 < H) (hσ : 0 < σ) (hHS : d.Beyond S H) (ht : 0 < t₁)
     (htT : t₁ ≤ T) (hU : T ≤ U) :
-    (market μ hW S m r σ).price R (barrierOption d .knockOut true K H htT) =
+    (market μ hB.measurable S m r σ).price R (barrierOption d .knockOut true K H htT) =
       ptCA d.eta S K H r r σ t₁ T := by
   simpa only [price_exDividendClaim_zero, sub_zero] using
-    price_exDividend_partialBarrierCall_of_isPricingMeasure hB hW hWc hR d 0 hS hK hH hσ hHS ht htT
+    price_exDividend_partialBarrierCall_of_isPricingMeasure hB hWc hR d 0 hS hK hH hσ hHS ht htT
       hU
 
 end Market
@@ -207,14 +209,12 @@ theorem value_continuousDownOutCall_of_carry (hB : IsBrownianReal W Q)
     (hW : ∀ t, Measurable (W t)) {S K H b r σ : ℝ} {T : ℝ≥0}
     (hH : 0 < H) (hHS : H ≤ S) (hHK : H ≤ K) (hσ : 0 < σ) (hT : 0 < T) :
     HasCashflows.value Q (fun t _ ↦ Real.exp (-r * t)) (pathAssets S b σ W)
-        (ContinuousDownOutCall.mk K H T) = ptDownOutCall S K H b r σ T := by
+        (barrierOption .down .knockOut true K H (le_refl T)) = ptDownOutCall S K H b r σ T := by
   have hS := hH.trans_le hHS
   have hK := hH.trans_le hHK
   rw [← ptCA_down_monitored_full_life S K H b r σ T hS hK hH hHK hσ (NNReal.coe_pos.2 hT)]
-  refine Eq.trans ?_ (value_partialBarrierCall hB hW .down hS hK hH hσ
-    (BarrierDirection.down_beyond.2 hHS) hT le_rfl)
-  exact integral_congr_ae (.of_forall fun ω ↦
-    (pathPV_barrierOption_eq_continuousDownOutCall K H T _ _).symm)
+  exact value_partialBarrierCall hB hW .down hS hK hH hσ (BarrierDirection.down_beyond.2 hHS) hT
+    (le_refl T)
 
 /-- The value of the continuously monitored Black–Scholes knock-out call in the `H ≤ K` branch.
 The valuation uses the whole asset path and pays only at maturity. -/
@@ -222,7 +222,7 @@ theorem value_continuousDownOutCall (hB : IsBrownianReal W Q) (hW : ∀ t, Measu
     {S K H r σ : ℝ} {T : ℝ≥0} (hH : 0 < H) (hHS : H ≤ S) (hHK : H ≤ K) (hσ : 0 < σ)
     (hT : 0 < T) :
     HasCashflows.value Q (fun t _ ↦ Real.exp (-r * t)) (pathAssets S r σ W)
-        (ContinuousDownOutCall.mk K H T) = ptDownOutCall S K H r r σ T :=
+        (barrierOption .down .knockOut true K H (le_refl T)) = ptDownOutCall S K H r r σ T :=
   value_continuousDownOutCall_of_carry hB hW hH hHS hHK hσ hT
 
 /-- The knock-in call is a weighted vanilla call at the image spot `H²/S`. This branch uses
@@ -255,7 +255,7 @@ theorem value_continuousDownOutCall_eq_image (hB : IsBrownianReal W Q)
     (hW : ∀ t, Measurable (W t)) {S K H r σ : ℝ} {T : ℝ≥0}
     (hH : 0 < H) (hHS : H ≤ S) (hHK : H ≤ K) (hσ : 0 < σ) (hT : 0 < T) :
     HasCashflows.value Q (fun t _ ↦ Real.exp (-r * t)) (pathAssets S r σ W)
-        (ContinuousDownOutCall.mk K H T) =
+        (barrierOption .down .knockOut true K H (le_refl T)) =
       bsCallPrice K r σ S T - (H / S) ^ (2 * r / σ ^ 2 - 1) * bsCallPrice K r σ (H ^ 2 / S) T := by
   have hS := hH.trans_le hHS
   have hK := hH.trans_le hHK
@@ -270,7 +270,7 @@ theorem value_continuousDownOutCall_dividends_eq_image (hB : IsBrownianReal W Q)
     (hW : ∀ t, Measurable (W t)) {S K H r q σ : ℝ} {T : ℝ≥0}
     (hH : 0 < H) (hHS : H ≤ S) (hHK : H ≤ K) (hσ : 0 < σ) (hT : 0 < T) :
     HasCashflows.value Q (fun t _ ↦ Real.exp (-r * t)) (pathAssets S (r - q) σ W)
-        (ContinuousDownOutCall.mk K H T) =
+        (barrierOption .down .knockOut true K H (le_refl T)) =
       bsDivCallPrice K r q σ S T -
         (S / H) ^ (1 - 2 * (r - q) / σ ^ 2) * bsDivCallPrice K r q σ (H ^ 2 / S) T := by
   have hS := hH.trans_le hHS
@@ -286,29 +286,28 @@ horizon `U ≥ T`, on an asset with the dividend yield `q`, its price is `ptDown
 `K < H` the price is `ptCA 1` with `t₁ = T`
 (`price_exDividend_partialBarrierCall_of_isPricingMeasure`). -/
 theorem price_exDividend_continuousDownOutCall_of_isPricingMeasure {μ : Measure Ω}
-    [IsProbabilityMeasure μ] (hB : IsPreBrownianReal W μ) (hW : ∀ t, Measurable (W t))
+    [IsProbabilityMeasure μ] (hB : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {S K H m r σ : ℝ} {T U : ℝ≥0} {R : Measure Ω}
-    (hR : (market μ hW S m r σ).IsPricingMeasure U R) (q : ℝ) (hH : 0 < H) (hHS : H ≤ S)
+    (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R) (q : ℝ) (hH : 0 < H) (hHS : H ≤ S)
     (hHK : H ≤ K) (hσ : 0 < σ) (hT : 0 < T) (hU : T ≤ U) :
-    (market μ hW S m r σ).price R (ExDividendClaim.mk q (ContinuousDownOutCall.mk K H T)) =
+    (market μ hB.measurable S m r σ).price R
+        (ExDividendClaim.mk q (barrierOption .down .knockOut true K H (le_refl T))) =
       ptDownOutCall S K H (r - q) r σ T := by
   have hS := hH.trans_le hHS
   have hK := hH.trans_le hHK
   rw [← ptCA_down_monitored_full_life S K H (r - q) r σ T hS hK hH hHK hσ (NNReal.coe_pos.2 hT)]
-  refine Eq.trans ?_ (price_exDividend_partialBarrierCall_of_isPricingMeasure hB hW hWc hR .down q
-    hS hK hH hσ (BarrierDirection.down_beyond.2 hHS) hT le_rfl hU)
-  exact integral_congr_ae (.of_forall fun ω ↦ by
-    simp only [ExDividendClaim.pathPV_eq, pathPV_barrierOption_eq_continuousDownOutCall])
+  exact price_exDividend_partialBarrierCall_of_isPricingMeasure hB hWc hR .down q hS hK hH hσ
+    (BarrierDirection.down_beyond.2 hHS) hT (le_refl T) hU
 
 /-- The case without dividends of `price_exDividend_continuousDownOutCall_of_isPricingMeasure`. -/
 theorem price_continuousDownOutCall_of_isPricingMeasure {μ : Measure Ω} [IsProbabilityMeasure μ]
-    (hB : IsPreBrownianReal W μ) (hW : ∀ t, Measurable (W t))
+    (hB : IsMeasurablePathPreBrownian W μ)
     (hWc : ∀ ω, Continuous fun s : ℝ≥0 ↦ W s ω) {S K H m r σ : ℝ} {T U : ℝ≥0} {R : Measure Ω}
-    (hR : (market μ hW S m r σ).IsPricingMeasure U R) (hH : 0 < H) (hHS : H ≤ S) (hHK : H ≤ K)
-    (hσ : 0 < σ) (hT : 0 < T) (hU : T ≤ U) :
-    (market μ hW S m r σ).price R (ContinuousDownOutCall.mk K H T) =
+    (hR : (market μ hB.measurable S m r σ).IsPricingMeasure U R) (hH : 0 < H) (hHS : H ≤ S)
+    (hHK : H ≤ K) (hσ : 0 < σ) (hT : 0 < T) (hU : T ≤ U) :
+    (market μ hB.measurable S m r σ).price R (barrierOption .down .knockOut true K H (le_refl T)) =
       ptDownOutCall S K H r r σ T := by
   simpa only [price_exDividendClaim_zero, sub_zero] using
-    price_exDividend_continuousDownOutCall_of_isPricingMeasure hB hW hWc hR 0 hH hHS hHK hσ hT hU
+    price_exDividend_continuousDownOutCall_of_isPricingMeasure hB hWc hR 0 hH hHS hHK hσ hT hU
 
 end MathFinLib.Contracts.BlackScholes

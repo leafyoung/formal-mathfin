@@ -94,8 +94,7 @@ theorem exp_mul_pdf_dmi {k w : ℝ} (hw : 0 < w) :
           ring, Real.sq_sqrt hw.le]
     rw [h1, h2, ← sub_div, hnum]
     field_simp [hw.ne']
-  unfold gaussianPDFReal
-  simp only [NNReal.coe_one, mul_one, sub_zero]
+  simp only [gaussianPDFReal_zero_one_apply]
   rw [← mul_assoc, mul_comm (Real.exp k) (Real.sqrt (2 * π))⁻¹, mul_assoc,
     ← Real.exp_add,
     show k + -(dmi k w) ^ 2 / 2 = -(dpl k w) ^ 2 / 2 from by linarith [hsq]]

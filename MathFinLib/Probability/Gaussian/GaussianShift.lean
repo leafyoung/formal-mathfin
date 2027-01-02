@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Alfredo Garcia. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Alfredo Garcia, axknxla
+Authors: Alfredo Garcia, axknxla, Yang Ye
 -/
 module
 
@@ -17,10 +17,17 @@ For `U ~ N(0, 1)` the law of `x + U` has the density `y ↦ ϕ(y − x)` and the
 measure, for every `x`. So an almost-everywhere property of the line passes to `x + U` and back,
 and the smoothed function `x ↦ E[p(x + U)]` moves its dependence on `x` into the smooth kernel.
 
-The smoothing of a Borel function `p` with `|p y| ≤ A|y| + C` almost everywhere is therefore
-differentiable, with derivative `E[U p(x + U)]`. `FeynmanKacHeatEquation.hasDerivAt_feynmanU_x`
-is the heat-flow version for a continuous function dominated by `exp`; here `p` need not be
+The smoothing of a Borel function `p` of exponential growth is therefore differentiable, with
+derivative `E[U p(x + U)]`:
+`hasDerivAt_integral_comp_add_gaussianReal_of_le_exp` assumes `|p y| ≤ A exp (B|y|)` almost
+everywhere, and `hasDerivAt_integral_comp_add_gaussianReal` the linear bound `|p y| ≤ A|y| + C`.
+`FeynmanKacHeatEquation.hasDerivAt_feynmanU_x_of_le_exp` is the heat-flow version at any variance,
+for a continuous function under the same exponential bound, and
+`FeynmanKacHeatEquation.hasDerivAt_feynmanU_x` is its case `|h z| ≤ exp z`. Here `p` need not be
 continuous, and the bound may fail on a null set.
+
+The standard normal law, its density and the law of an independent pair are written `γ`, `ρ` and
+`ν` in the scope `MathFinLib.StandardNormal`, declared here and opened where it is used.
 
 ## Main results
 
@@ -30,11 +37,16 @@ continuous, and the bound may fail on a null set.
   properties and almost sure properties of `x + U` are the same.
 * `ae_add_mem_iff_of_indepFun`: for a nondegenerate normal `U` independent of `Z`, the pairs
   `(Z, x(Z) + U)` and `(Z, U)` have the same null sets.
+* `absolutelyContinuous_pi`: a finite product of measures is absolutely continuous with respect to
+  another if every factor is.
 * `ae_pi_gaussianReal_iff`: finitely many independent nondegenerate normal variables have, jointly,
   the null sets of Lebesgue measure.
 * `integrable_comp_add_gaussianReal`: `p(x + U)` is integrable when `|p y| ≤ A|y| + C` a.e.
-* `hasDerivAt_integral_comp_add_gaussianReal`: then `x ↦ E[p(x + U)]` has derivative
-  `E[U p(x + U)]`.
+* `integrable_abs_add_mul_abs_add_mul_exp_neg_mul_sq`: a product of two affine functions of `|z|`
+  times `exp(−b z²)`, for `0 < b`, is integrable.
+* `hasDerivAt_integral_comp_add_gaussianReal_of_le_exp`: `x ↦ E[p(x + U)]` has derivative
+  `E[U p(x + U)]` when `|p y| ≤ A exp (B|y|)` a.e.
+* `hasDerivAt_integral_comp_add_gaussianReal`: the same under the linear bound `|p y| ≤ A|y| + C`.
 
 ## References
 
@@ -53,8 +65,21 @@ namespace MathFinLib
 open MeasureTheory ProbabilityTheory Filter
 open scoped ENNReal NNReal
 
-local notation "γ" => gaussianReal 0 1
-local notation "ρ" => gaussianPDFReal 0 1
+namespace StandardNormal
+
+/-- The standard normal law `N(0, 1)`. The notations `γ`, `ρ` and `ν` are in the scope
+`MathFinLib.StandardNormal`: write `open scoped MathFinLib.StandardNormal` to use them. -/
+scoped notation "γ" => gaussianReal 0 1
+
+/-- The density of the standard normal law. -/
+scoped notation "ρ" => gaussianPDFReal 0 1
+
+/-- The law of a pair of independent standard normal variables. -/
+scoped notation "ν" => Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)
+
+end StandardNormal
+
+open scoped MathFinLib.StandardNormal
 
 /-- The Lebesgue integral of `G(x + U)` for `U ~ N(0, 1)`, against the shifted density. -/
 lemma lintegral_comp_add_gaussianReal (x : ℝ) {G : ℝ → ℝ≥0∞} (hG : Measurable G) :
@@ -109,51 +134,55 @@ lemma ae_add_mem_iff_of_indepFun {Ω E : Type*} {mΩ : MeasurableSpace Ω} [Meas
   rw [key hx, ← key measurable_const (x := fun _ ↦ 0)]
   simp only [zero_add]
 
+/-- A finite product of measures is absolutely continuous with respect to another if every factor
+is. -/
+lemma absolutelyContinuous_pi {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] {μ σ : ∀ i, Measure (X i)} [∀ i, SigmaFinite (μ i)]
+    [∀ i, SigmaFinite (σ i)] (h : ∀ i, μ i ≪ σ i) : Measure.pi μ ≪ Measure.pi σ := by
+  have hfin {n : ℕ} {Y : Fin n → Type _} [∀ i, MeasurableSpace (Y i)] {μ σ : ∀ i, Measure (Y i)}
+      [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (σ i)] (h : ∀ i, μ i ≪ σ i) :
+      Measure.pi μ ≪ Measure.pi σ := by
+    induction n with
+    | zero => rw [Measure.pi_of_empty μ, Measure.pi_of_empty σ]
+    | succ n ih =>
+      rw [← (measurePreserving_piFinSuccAbove μ 0).symm.map_eq,
+        ← (measurePreserving_piFinSuccAbove σ 0).symm.map_eq]
+      exact ((h 0).prod (ih fun i ↦ h _)).map (MeasurableEquiv.measurable _)
+  let e := (Fintype.equivFin ι).symm
+  rw [← (measurePreserving_piCongrLeft μ e).map_eq, ← (measurePreserving_piCongrLeft σ e).map_eq]
+  exact (hfin fun i ↦ h (e i)).map (MeasurableEquiv.measurable _)
+
 /-- Finitely many independent nondegenerate normal variables have, jointly, the null sets of
 Lebesgue measure. -/
 lemma ae_pi_gaussianReal_iff {ι : Type*} [Fintype ι] {m : ι → ℝ} {v : ι → ℝ≥0}
     (hv : ∀ i, v i ≠ 0) {q : (ι → ℝ) → Prop} :
-    (∀ᵐ y ∂(Measure.pi fun i ↦ gaussianReal (m i) (v i)), q y) ↔ ∀ᵐ y, q y := by
-  have hfin {n : ℕ} {μ ν : Fin n → Measure ℝ} [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)]
-      (h : ∀ i, μ i ≪ ν i) : Measure.pi μ ≪ Measure.pi ν := by
-    induction n with
-    | zero => rw [Measure.pi_of_empty μ, Measure.pi_of_empty ν]
-    | succ n ih =>
-      rw [← (measurePreserving_piFinSuccAbove μ 0).symm.map_eq,
-        ← (measurePreserving_piFinSuccAbove ν 0).symm.map_eq]
-      exact ((h 0).prod (ih fun i ↦ h _)).map (MeasurableEquiv.measurable _)
-  have hpi {μ ν : ι → Measure ℝ} [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)]
-      (h : ∀ i, μ i ≪ ν i) : Measure.pi μ ≪ Measure.pi ν := by
-    let e := (Fintype.equivFin ι).symm
-    rw [← (measurePreserving_piCongrLeft μ e).map_eq, ← (measurePreserving_piCongrLeft ν e).map_eq]
-    exact (hfin fun i ↦ h (e i)).map (MeasurableEquiv.measurable _)
-  exact ⟨fun h ↦ (hpi fun i ↦ gaussianReal_absolutelyContinuous' (m i) (hv i)).ae_le h,
-    fun h ↦ (hpi fun i ↦ gaussianReal_absolutelyContinuous (m i) (hv i)).ae_le h⟩
+    (∀ᵐ y ∂(Measure.pi fun i ↦ gaussianReal (m i) (v i)), q y) ↔ ∀ᵐ y, q y :=
+  ⟨fun h ↦ (absolutelyContinuous_pi fun i ↦
+      gaussianReal_absolutelyContinuous' (m i) (hv i)).ae_le h,
+    fun h ↦ (absolutelyContinuous_pi fun i ↦
+      gaussianReal_absolutelyContinuous (m i) (hv i)).ae_le h⟩
 
 variable {p : ℝ → ℝ}
 
-/-- A product of two affine functions of `|z|` is integrable against `exp(−z²/4)`. -/
-lemma integrable_abs_add_mul_abs_add_mul_exp_neg_sq (c d : ℝ) :
-    Integrable fun z : ℝ ↦ (|z| + c) * (|z| + d) * Real.exp (-z ^ 2 / 4) := by
-  have h0 : Integrable fun z : ℝ ↦ Real.exp (-z ^ 2 / 4) := by
-    have := integrable_exp_neg_mul_sq (b := 1 / 4) (by norm_num)
-    refine this.congr (ae_of_all _ fun z ↦ ?_); simp only; congr 1; ring
-  have h1 : Integrable fun z : ℝ ↦ |z| * Real.exp (-z ^ 2 / 4) := by
-    have := (integrable_mul_exp_neg_mul_sq (b := 1 / 4) (by norm_num)).abs
-    refine this.congr (ae_of_all _ fun z ↦ ?_)
-    simp only [abs_mul, Real.abs_exp]; congr 2; ring
-  have h2 : Integrable fun z : ℝ ↦ z ^ 2 * Real.exp (-z ^ 2 / 4) := by
-    have := integrable_rpow_mul_exp_neg_mul_sq (b := 1 / 4) (by norm_num) (s := 2) (by norm_num)
-    refine this.congr (ae_of_all _ fun z ↦ ?_)
-    simp only [Real.rpow_two]; congr 2; ring
+/-- A product of two affine functions of `|z|` is integrable against `exp(−b z²)`: for any real `c`
+and `d` and any `0 < b`, `z ↦ (|z| + c) * (|z| + d) * exp(−b z²)` is integrable. -/
+lemma integrable_abs_add_mul_abs_add_mul_exp_neg_mul_sq (c d b : ℝ) (hb : 0 < b) :
+    Integrable fun z : ℝ ↦ (|z| + c) * (|z| + d) * Real.exp (-b * z ^ 2) := by
+  have h0 : Integrable fun z : ℝ ↦ Real.exp (-b * z ^ 2) := integrable_exp_neg_mul_sq hb
+  have h1 : Integrable fun z : ℝ ↦ |z| * Real.exp (-b * z ^ 2) :=
+    (integrable_mul_exp_neg_mul_sq hb).abs.congr
+      (ae_of_all _ fun z ↦ by simp only [abs_mul, Real.abs_exp])
+  have h2 : Integrable fun z : ℝ ↦ z ^ 2 * Real.exp (-b * z ^ 2) :=
+    (integrable_rpow_mul_exp_neg_mul_sq hb (s := 2) (by norm_num)).congr
+      (ae_of_all _ fun z ↦ by simp only [Real.rpow_two])
   refine ((h2.add (h1.const_mul (c + d))).add (h0.const_mul (c * d))).congr (ae_of_all _ fun z ↦ ?_)
   simp only [Pi.add_apply]; rw [← sq_abs z]; ring
 
-/-- **The Gaussian smoothing of a function of linear growth is differentiable**: if
-`|p y| ≤ A|y| + C` almost everywhere, `x ↦ E[p(x + U)]` has derivative `E[U p(x + U)]` at every
+/-- **The Gaussian smoothing of a function of exponential growth is differentiable**: if
+`|p y| ≤ A exp (B |y|)` almost everywhere, `x ↦ E[p(x + U)]` has derivative `E[U p(x + U)]` at every
 point. -/
-lemma hasDerivAt_integral_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}
-    (hg : ∀ᵐ y, |p y| ≤ A * |y| + C) (x₀ : ℝ) :
+lemma hasDerivAt_integral_comp_add_gaussianReal_of_le_exp (hp : Measurable p) {A B : ℝ}
+    (hg : ∀ᵐ y, |p y| ≤ A * Real.exp (B * |y|)) (x₀ : ℝ) :
     HasDerivAt (fun x ↦ ∫ u, p (x + u) ∂γ) (∫ u, u * p (x₀ + u) ∂γ) x₀ := by
   have hρ : Measurable ρ := measurable_gaussianPDFReal _ _
   have hρ0 : ∀ x, 0 ≤ ρ x := gaussianPDFReal_nonneg _ _
@@ -165,52 +194,90 @@ lemma hasDerivAt_integral_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}
     rw [this]; congr 1 with y; ring
   rw [e1, e2]
   set K := (√(2 * Real.pi))⁻¹ * Real.exp (1 / 2) with hK
-  have hK0 : 0 ≤ K := by positivity
-  set B := |A| + |A| * |x₀| + |C| with hB
-  have hB0 : 0 ≤ B := by positivity
+  set C := |A| * Real.exp (|B| * |x₀| + 4 * B ^ 2) with hC
   let bd : ℝ → ℝ := fun y ↦
-    K * B * ((|y - x₀| + 1) * (|y - x₀| + 1) * Real.exp (-(y - x₀) ^ 2 / 4))
+    K * C * ((|y - x₀| + 1) * (|y - x₀| + 1) * Real.exp (-(1 / 8) * (y - x₀) ^ 2))
   have hbd : Integrable bd :=
-    ((integrable_abs_add_mul_abs_add_mul_exp_neg_sq 1 1).comp_sub_right x₀).const_mul (K * B)
+    ((integrable_abs_add_mul_abs_add_mul_exp_neg_mul_sq 1 1 (1 / 8) (by norm_num)).comp_sub_right
+      x₀).const_mul (K * C)
   have hρb : ∀ y x, |x - x₀| ≤ 1 → ρ (y - x) ≤ K * Real.exp (-(y - x₀) ^ 2 / 4) := by
     intro y x hx
-    simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one, hK]
+    simp only [gaussianPDFReal_zero_one_apply, hK]
     rw [mul_assoc, ← Real.exp_add]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity)
     have : (x - x₀) ^ 2 ≤ 1 := by rw [← sq_abs]; nlinarith [abs_nonneg (x - x₀)]
     nlinarith [sq_nonneg ((y - x) - (x - x₀))]
-  have hgrow : ∀ y, |p y| ≤ A * |y| + C → |p y| ≤ B * (|y - x₀| + 1) := fun y h ↦ by
+  have hg' : ∀ᵐ y, |p y| ≤ |A| * Real.exp (|B| * |x₀|) * Real.exp (|B| * |y - x₀|) := by
+    filter_upwards [hg] with y hy
     have h1 : |y| ≤ |y - x₀| + |x₀| := by simpa using abs_add_le (y - x₀) x₀
-    calc |p y| ≤ |A| * |y| + |C| := h.trans (by gcongr <;> exact le_abs_self _)
-      _ ≤ |A| * (|y - x₀| + |x₀|) + |C| := by gcongr
-      _ ≤ B * (|y - x₀| + 1) := by
-          have : 0 ≤ (|A| * |x₀| + |C|) * |y - x₀| + |A| := by positivity
-          rw [hB]; linarith
+    calc |p y| ≤ |A| * Real.exp (|B| * |y|) := by
+          refine hy.trans ?_
+          gcongr
+          · exact le_abs_self A
+          · exact le_abs_self B
+      _ ≤ |A| * Real.exp (|B| * |x₀|) * Real.exp (|B| * |y - x₀|) := by
+          rw [mul_assoc, ← Real.exp_add]
+          refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (abs_nonneg A)
+          have := mul_le_mul_of_nonneg_left h1 (abs_nonneg B)
+          linarith
+  have hK0 : 0 ≤ K := by rw [hK]; positivity
+  have hC0 : 0 ≤ C := by rw [hC]; positivity
+  have hsq : ∀ z : ℝ, |B| * |z| ≤ z ^ 2 / 16 + 4 * B ^ 2 := fun z ↦ by
+    nlinarith [sq_nonneg (|z| - 8 * |B|), sq_abs z, sq_abs B]
+  have hexp : ∀ z : ℝ, Real.exp (-z ^ 2 / 4) * Real.exp (|B| * |z|)
+      ≤ Real.exp (4 * B ^ 2) * Real.exp (-(1 / 8) * z ^ 2) := fun z ↦ by
+    rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+    linarith [sq_nonneg z, hsq z]
+  have hdom : ∀ᵐ y, K * Real.exp (-(y - x₀) ^ 2 / 4) * |p y|
+      ≤ K * C * Real.exp (-(1 / 8) * (y - x₀) ^ 2) := by
+    filter_upwards [hg'] with y hy
+    calc K * Real.exp (-(y - x₀) ^ 2 / 4) * |p y|
+        ≤ K * Real.exp (-(y - x₀) ^ 2 / 4)
+            * (|A| * Real.exp (|B| * |x₀|) * Real.exp (|B| * |y - x₀|)) :=
+          mul_le_mul_of_nonneg_left hy (mul_nonneg hK0 (Real.exp_nonneg _))
+      _ = K * (|A| * Real.exp (|B| * |x₀|))
+            * (Real.exp (-(y - x₀) ^ 2 / 4) * Real.exp (|B| * |y - x₀|)) := by ring
+      _ ≤ K * (|A| * Real.exp (|B| * |x₀|))
+            * (Real.exp (4 * B ^ 2) * Real.exp (-(1 / 8) * (y - x₀) ^ 2)) :=
+        mul_le_mul_of_nonneg_left (hexp (y - x₀))
+          (mul_nonneg hK0 (mul_nonneg (abs_nonneg _) (Real.exp_nonneg _)))
+      _ = K * C * Real.exp (-(1 / 8) * (y - x₀) ^ 2) := by rw [hC, Real.exp_add]; ring
+  have hmono : ∀ y, (1 : ℝ) ≤ |y - x₀| + 1 := fun y ↦ by linarith [abs_nonneg (y - x₀)]
+  have hmono0 : ∀ y, (0 : ℝ) ≤ |y - x₀| + 1 :=
+    fun y ↦ add_nonneg (abs_nonneg (y - x₀)) zero_le_one
+  have hmul1 : ∀ y : ℝ, Real.exp (-(1 / 8) * (y - x₀) ^ 2)
+      ≤ (|y - x₀| + 1) * Real.exp (-(1 / 8) * (y - x₀) ^ 2) :=
+    fun y ↦ le_mul_of_one_le_left (Real.exp_nonneg _) (hmono y)
+  have hbd1 : ∀ y, K * C * ((|y - x₀| + 1) * Real.exp (-(1 / 8) * (y - x₀) ^ 2)) ≤ bd y :=
+    fun y ↦ mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_right (le_mul_of_one_le_right (hmono0 y) (hmono y))
+        (Real.exp_nonneg _)) (mul_nonneg hK0 hC0)
+  have hbdE : ∀ y, K * C * Real.exp (-(1 / 8) * (y - x₀) ^ 2) ≤ bd y := fun y ↦
+    (mul_le_mul_of_nonneg_left (hmul1 y) (mul_nonneg hK0 hC0)).trans (hbd1 y)
   have hb : ∀ᵐ y, ∀ x ∈ Metric.ball x₀ 1, ‖(y - x) * ρ (y - x) * p y‖ ≤ bd y := by
-    filter_upwards [hg] with y hy x hx
+    filter_upwards [hdom] with y hy x hx
     have hx : |x - x₀| ≤ 1 := by rw [← Real.dist_eq]; exact (Metric.mem_ball.1 hx).le
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (hρ0 _)]
     have h1 : |y - x| ≤ |y - x₀| + 1 := by
       have := abs_sub_le y x₀ x; rw [abs_sub_comm x₀ x] at this; linarith
+    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (hρ0 _)]
     calc |y - x| * ρ (y - x) * |p y|
-        ≤ (|y - x₀| + 1) * (K * Real.exp (-(y - x₀) ^ 2 / 4)) * (B * (|y - x₀| + 1)) := by
-          gcongr
-          · exact hρ0 _
-          · exact hρb y x hx
-          · exact hgrow y hy
-      _ = bd y := by simp only [bd]; ring
+        ≤ (|y - x₀| + 1) * (K * Real.exp (-(y - x₀) ^ 2 / 4)) * |p y| :=
+          mul_le_mul_of_nonneg_right (mul_le_mul h1 (hρb y x hx) (hρ0 _) (hmono0 y))
+            (abs_nonneg (p y))
+      _ = (|y - x₀| + 1) * (K * Real.exp (-(y - x₀) ^ 2 / 4) * |p y|) := by ring
+      _ ≤ (|y - x₀| + 1) * (K * C * Real.exp (-(1 / 8) * (y - x₀) ^ 2)) :=
+        mul_le_mul_of_nonneg_left hy (hmono0 y)
+      _ = K * C * ((|y - x₀| + 1) * Real.exp (-(1 / 8) * (y - x₀) ^ 2)) := by ring
+      _ ≤ bd y := hbd1 y
   have hi : Integrable fun y ↦ ρ (y - x₀) * p y := by
     refine hbd.mono' (by fun_prop) ?_
-    filter_upwards [hg] with y hy
+    filter_upwards [hdom] with y hy
     rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hρ0 _)]
     calc ρ (y - x₀) * |p y|
-        ≤ (K * Real.exp (-(y - x₀) ^ 2 / 4)) * (B * (|y - x₀| + 1)) * 1 := by
-          rw [mul_one]; gcongr
-          · exact hρb y x₀ (by simp)
-          · exact hgrow y hy
-      _ ≤ (K * Real.exp (-(y - x₀) ^ 2 / 4)) * (B * (|y - x₀| + 1)) * (|y - x₀| + 1) := by
-          gcongr; linarith [abs_nonneg (y - x₀)]
-      _ = bd y := by simp only [bd]; ring
+        ≤ K * Real.exp (-(y - x₀) ^ 2 / 4) * |p y| :=
+          mul_le_mul_of_nonneg_right (hρb y x₀ (by simp)) (abs_nonneg (p y))
+      _ ≤ K * C * Real.exp (-(1 / 8) * (y - x₀) ^ 2) := hy
+      _ ≤ bd y := hbdE y
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := bd)
     (F := fun x y ↦ ρ (y - x) * p y) (F' := fun x y ↦ (y - x) * ρ (y - x) * p y)
     (Metric.ball_mem_nhds x₀ one_pos)
@@ -220,6 +287,22 @@ lemma hasDerivAt_integral_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}
     ((hasDerivAt_id' x).const_sub y)).mul_const (p y)
   refine h.congr_deriv ?_
   ring
+
+/-- **The Gaussian smoothing of a function of linear growth is differentiable**: if
+`|p y| ≤ A|y| + C` almost everywhere, `x ↦ E[p(x + U)]` has derivative `E[U p(x + U)]` at every
+point. -/
+lemma hasDerivAt_integral_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}
+    (hg : ∀ᵐ y, |p y| ≤ A * |y| + C) (x₀ : ℝ) :
+    HasDerivAt (fun x ↦ ∫ u, p (x + u) ∂γ) (∫ u, u * p (x₀ + u) ∂γ) x₀ := by
+  refine hasDerivAt_integral_comp_add_gaussianReal_of_le_exp hp (A := |A| + |C|) (B := 1)
+    (hg.mono fun y hy ↦ hy.trans ?_) x₀
+  calc A * |y| + C ≤ |A| * |y| + |C| := by gcongr <;> exact le_abs_self _
+    _ ≤ (|A| + |C|) * Real.exp (1 * |y|) := by
+      have h1 : (1 : ℝ) ≤ Real.exp (1 * |y|) := Real.one_le_exp (by simp)
+      have h2 : |y| ≤ Real.exp (1 * |y|) := by linarith [Real.add_one_le_exp (1 * |y|)]
+      rw [add_mul]
+      exact add_le_add (mul_le_mul_of_nonneg_left h2 (abs_nonneg A))
+        (le_mul_of_one_le_right (abs_nonneg C) h1)
 
 /-- A function with `|p y| ≤ A|y| + C` almost everywhere is integrable at `x + U`. -/
 lemma integrable_comp_add_gaussianReal (hp : Measurable p) {A C : ℝ}

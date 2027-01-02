@@ -27,8 +27,8 @@ The state prices are an equivalent description of the **risk-neutral measure**:
 `q i = e^{−rT} · ν i`, where `ν i = Q(state i)`. Equivalently, in discrete time
 the FTAP gives existence of either equivalent description.
 
-This is the **discrete-state core** of risk-neutral pricing: every formula in
-the library (BS, Black-76, binomial) is `V_0 = ∑ q_i · X_i` in disguise, with
+This is the **discrete-state core** of risk-neutral pricing: a price on finitely
+many states, such as a binomial one, is `V_0 = ∑ q_i · X_i`, with
 specific `q` given by the model.
 
 ## Main definitions

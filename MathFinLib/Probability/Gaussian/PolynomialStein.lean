@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho, axknxla
+Authors: Raphael Coelho, axknxla, Yang Ye
 -/
 module
 
@@ -21,7 +21,8 @@ the Hermite recurrence under a Gaussian transition law.
 
 ## Main results
 
-* `integrable_eval_gaussianReal` supplies integrability for every polynomial.
+* `integrable_eval_gaussianReal` supplies integrability for every polynomial, and
+  `memLp_eval_gaussianReal` square integrability.
 * `integral_sub_mul_gaussianReal` is Stein's identity for a differentiable function.
 * `integral_mul_eval_gaussianReal` is Stein's identity for polynomials.
 * `integral_mul_eval_affine_gaussianReal` transports it through an affine change of variable.
@@ -56,6 +57,12 @@ theorem integrable_eval_gaussianReal (p : Polynomial ℝ) (m : ℝ) (v : ℝ≥0
       refine h.mono' (by fun_prop) (.of_forall fun x ↦ ?_)
       simp [norm_pow]
     simpa only [eval_monomial] using hi.const_mul a
+
+/-- Every polynomial is square integrable under a Gaussian law. -/
+theorem memLp_eval_gaussianReal (p : Polynomial ℝ) (m : ℝ) (v : ℝ≥0) :
+    MemLp (fun x ↦ p.eval x) 2 (gaussianReal m v) :=
+  (memLp_two_iff_integrable_sq (by fun_prop)).2 <|
+    (integrable_eval_gaussianReal (p ^ 2) m v).congr (ae_of_all _ fun x ↦ by simp)
 
 /-- `𝔼[(c + Y)/s] = c/s` for `Y ~ N(0, v)`. -/
 theorem integral_add_div_gaussianReal (c s : ℝ) (v : ℝ≥0) :

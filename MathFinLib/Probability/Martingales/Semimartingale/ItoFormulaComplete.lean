@@ -62,7 +62,7 @@ complete filtration, MSC 60H05, MSC 60G48
 namespace MathFinLib
 
 open MeasureTheory ProbabilityTheory Filter Set Function
-open MathFinLib.FilteredIto.CommonIto MathFinLib.ItoIntegralL2
+open MathFinLib.FilteredIto MathFinLib.ItoIntegralL2
 open scoped NNReal ENNReal Topology
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ℝ≥0 mΩ}
@@ -189,13 +189,13 @@ theorem ito_formula_cadlag_continuousPart_of_ae_mem [Fintype ι] [DecidableEq ι
       (hX' i) (hXc' i) (hX j) (hXc j) (hX' j) (hXc' j) (h' i) (h' j), h' i, h' j] with ω h1 h2 h3 t
     simp only [covariationContinuousPart, leftProcess, h1, h2, h3]
   filter_upwards [ae_all_iff.2 fun N : ℕ ↦ ito_formula_cadlag_continuousPart hI' hX' hXc' hL' hD
-      (isC12On_of_contDiffOn hD hf N) hXD', h,
+      ((HasC12On.of_contDiffOn hD hf).mono fun _ hp ↦ hp.2) hXD', h,
     ae_all_iff.2 fun i ↦ ae_integral_comp_leftVector_eq hX hXc hX' hXc' hXD' h (hI i)
       (measurable_pd f i) (continuousOn_pd hD hf i),
     ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ ae_integral_comp_leftVector_eq hX hXc hX' hXc' hXD' h
       (hL i j) (measurable_pd2 f i j) (continuousOn_pd2 hD hf i j)] with ω h1 h2 h3 h4 t
   have h5 := h1 ⌈t⌉₊ t (Nat.le_ceil t)
-  simp only [Pi.zero_apply, integral_zero, add_zero] at h5
+  simp only [integral_zero, add_zero] at h5
   simpa only [h3, h4, leftProcess, ← leftVector_congr h2, ← h2] using h5
 
 end Formula

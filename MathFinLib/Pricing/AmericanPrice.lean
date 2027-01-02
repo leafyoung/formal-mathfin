@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
 public import MathFinLib.Pricing.Market
+public import MathFinLib.Probability.Martingales.OptionalStopping
+public import MathFinLib.Probability.Martingales.StoppedProcessPaths
 public import MathFinLib.Probability.Martingales.StoppingRule
 
 /-!
@@ -36,6 +38,10 @@ zero on unbounded sets.
 
 ## Main results
 
+* `Market.IsPricingMeasure.integrable_deflated_stoppingRule`: a right-continuous deflated asset
+  read at a stopping rule bounded by `T` is integrable and keeps its mean.
+* `Market.IsPricingMeasure.integral_exerciseValue_le`: an exercise value between `0` and such an
+  asset has, at every stopping rule, expectation at most the asset's time-`0` mean.
 * `Market.integral_le_americanPrice`: if the expected exercise values of all rules are bounded
   above, each of them is at most the American price.
 * `Market.americanPrice_le`: a bound on the expected exercise values of all rules bounds the
@@ -123,5 +129,36 @@ theorem price_europeanPut_le_americanPrice {M : Market Unit Ω} {K : ℝ}
       ∫ ω, M.exerciseValue (europeanPutPayoff K) (θ.time ω) ω ∂Q ≤ C) :
     M.price Q (europeanPut K T) ≤ M.americanPrice Q (europeanPutPayoff K) T :=
   price_pay_le_americanPrice hC
+
+/-- **The deflated asset at a stopping rule** bounded by `T` is integrable under a pricing measure
+up to `T`, with the mean it has at time `0`, if its paths are right-continuous up to `T`. -/
+theorem IsPricingMeasure.integrable_deflated_stoppingRule (hQ : M.IsPricingMeasure T Q) (i : ι)
+    (hc : ∀ ω, IsRightContinuous fun t ↦ M.deflated i (min t T) ω) (θ : StoppingRule M.𝓕 T) :
+    Integrable (fun ω ↦ M.deflated i (θ.time ω) ω) Q ∧
+      ∫ ω, M.deflated i (θ.time ω) ω ∂Q = ∫ ω, M.deflated i 0 ω ∂Q := by
+  have := hQ.isProb
+  have hN := hQ.martingale i
+  have hstop : MeasureTheory.stoppedProcess (fun t ↦ M.deflated i (min t T))
+      (fun ω ↦ (θ.time ω : WithTop ℝ≥0)) T = fun ω ↦ M.deflated i (θ.time ω) ω := by
+    funext ω
+    rw [stoppedProcess_coe, min_eq_right (θ.le_horizon ω), min_eq_left (θ.le_horizon ω)]
+  have hi := (hN.stoppedProcess hc θ.stopping).integrable T
+  have hm := hN.integral_stoppedProcess hc θ.stopping T
+  rw [hstop] at hi hm
+  exact ⟨hi, by simpa only [zero_min] using hm⟩
+
+/-- **An exercise value dominated by a deflated asset.** Suppose that up to `T` the exercise value
+of `g` lies between `0` and the deflated asset `i`, whose paths are right-continuous up to `T`.
+Then at every stopping rule its expectation under a pricing measure is at most the expected
+deflated asset at time `0`. -/
+theorem IsPricingMeasure.integral_exerciseValue_le (hQ : M.IsPricingMeasure T Q) (i : ι)
+    (hc : ∀ ω, IsRightContinuous fun t ↦ M.deflated i (min t T) ω)
+    (h0 : ∀ t ≤ T, ∀ ω, 0 ≤ M.exerciseValue g t ω)
+    (h1 : ∀ t ≤ T, ∀ ω, M.exerciseValue g t ω ≤ M.deflated i t ω)
+    (θ : StoppingRule M.𝓕 T) :
+    ∫ ω, M.exerciseValue g (θ.time ω) ω ∂Q ≤ ∫ ω, M.deflated i 0 ω ∂Q := by
+  obtain ⟨hI, hm⟩ := hQ.integrable_deflated_stoppingRule i hc θ
+  exact (integral_mono_of_nonneg (.of_forall fun ω ↦ h0 _ (θ.le_horizon ω) ω) hI
+    (.of_forall fun ω ↦ h1 _ (θ.le_horizon ω) ω)).trans_eq hm
 
 end MathFinLib.Market

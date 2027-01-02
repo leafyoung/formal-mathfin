@@ -26,12 +26,9 @@ beyond constant θ, on the existing tower with no adapted-integrand Itô formula
 The route is the process-agnostic exponential characterization
 `Probability/Brownian/ExpMartingaleQBrownian.isBrownianOn_of_expMartingale`: supply the
 exponential martingale `exp(a·B^θ − ½a²·)` and read off those three properties, with no
-characteristic-function chain re-derived. The two ingredients specific to simple θ are:
-* the **spine** (`simple_spine`, `simple_spine_ae`): `E^{−c}·exp(a·B^θ − ½a²·) =ᵐ E^{a−c}`, i.e.
-  `Z·D` is again a simple Doléans density (the "tilted density" trick);
-* the **mixed-time integrability** (`integrable_expBthetaSimple_mul_density`): `D_u·Z_T ∈ L¹` by an
-  `L²` Hölder — `D_u ∈ L²` by the Gaussian MGF of `X_u` with the drift bounded, and `Z_T ∈ L²`
-  because `Z_T² = E^{−2c}_T · exp(∑ c_i²Δτ_i)` with `∑ c_i²Δτ_i ≤ K²T`.
+characteristic-function chain re-derived. The ingredient specific to simple θ is the **spine**
+(`simple_spine`, `simple_spine_ae`): `E^{−c}·exp(a·B^θ − ½a²·) =ᵐ E^{a−c}`, i.e. `Z·D` is again a
+simple Doléans density (the "tilted density" trick).
 
 ## Main definitions
 
@@ -274,101 +271,14 @@ theorem simple_spine_ae (s : ℕ → ℝ≥0) (hs0 : s 0 = 0) (c : ℕ → Ω �
   rw [simple_spine s hs0 c a N htT hNT ω, hω, mul_zero, Real.exp_zero, one_mul]
 
 include hX in
-/-- **Mixed-time integrability for the Bayes engine.** For `u ≤ T ≤ s_N`, the product
-`exp(a·B^θ_u − ½a²u) · Z_T` (with density `Z = E^{−c}`) is `P`-integrable. Both factors are in
-`L²(P)`: the drift-corrected exponential by the Gaussian MGF of `X_u` (the drift is bounded by
-`K·u`), and the density because `Z_T² = E^{−2c}_T · exp(∑ c_i²Δτ_i)` with `∑ c_i²Δτ_i ≤ K²T`, an
-integrable martingale times a bounded factor. Hölder (`MemLp.mul`, `L²·L² ⊆ L¹`) closes it. -/
-theorem integrable_expBthetaSimple_mul_density (s : ℕ → ℝ≥0) (hs : Monotone s) (hs0 : s 0 = 0)
-    (c : ℕ → Ω → ℝ) (hc : ∀ i, StronglyMeasurable[(𝓕 (s i) : MeasurableSpace Ω)] (c i))
-    {K : ℝ} (hc_bdd : ∀ i ω, |c i ω| ≤ K) (a : ℝ) (N : ℕ) {u T : ℝ≥0} (huT : u ≤ T)
-    (hNT : T ≤ s N) :
-    Integrable (fun ω ↦
-        Real.exp (a * (X u ω + simpleDrift s c N u ω) - a ^ 2 * (u : ℝ) / 2)
-          * simpleDoleansExp (X := X) s (fun i ω ↦ -(c i ω)) N T ω) P := by
-  have hmeasX : ∀ v, Measurable (X v) := fun v ↦ ((hX.stronglyAdapted v).mono (𝓕.le v)).measurable
-  have hDsm : StronglyMeasurable[(𝓕 u : MeasurableSpace Ω)]
-      (fun ω ↦ Real.exp (a * (X u ω + simpleDrift s c N u ω) - a ^ 2 * (u : ℝ) / 2)) := by
-    have hcont : Continuous fun x : ℝ ↦ a * x - a ^ 2 * (u : ℝ) / 2 := by fun_prop
-    exact Real.continuous_exp.comp_stronglyMeasurable (hcont.comp_stronglyMeasurable
-      ((hX.stronglyAdapted u).add (stronglyMeasurable_simpleDrift hs hc N u)))
-  have hDmeas : Measurable
-      (fun ω ↦ Real.exp (a * (X u ω + simpleDrift s c N u ω) - a ^ 2 * (u : ℝ) / 2)) :=
-    (hDsm.mono (𝓕.le u)).measurable
-  -- density multipliers `−c` and `−2c` are adapted and bounded
-  have hdneg : ∀ i, StronglyMeasurable[(𝓕 (s i) : MeasurableSpace Ω)] (fun ω ↦ -(c i ω)) :=
-    fun i ↦ (hc i).neg
-  have hbneg : ∀ i ω, |(-(c i ω))| ≤ K := fun i ω ↦ by rw [abs_neg]; exact hc_bdd i ω
-  have hd2 : ∀ i, StronglyMeasurable[(𝓕 (s i) : MeasurableSpace Ω)] (fun ω ↦ -(2 * c i ω)) :=
-    fun i ↦ ((hc i).const_mul 2).neg
-  have hb2 : ∀ i ω, |(-(2 * c i ω))| ≤ 2 * K := fun i ω ↦ by
-    rw [abs_neg, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-    exact mul_le_mul_of_nonneg_left (hc_bdd i ω) (by norm_num)
-  have hZmeasT : Measurable (fun ω ↦ simpleDoleansExp (X := X) s (fun i ω ↦ -(c i ω)) N T ω) :=
-    (((simpleDoleansExp_isMartingale (X := X) (P := P) s hs _ hdneg hbneg N).1 T).mono
-      (𝓕.le T)).measurable
-  -- `D_u ∈ L²`: Gaussian MGF of `X_u`, drift bounded
-  have hDu2 : MemLp (fun ω ↦
-      Real.exp (a * (X u ω + simpleDrift s c N u ω) - a ^ 2 * (u : ℝ) / 2)) 2 P := by
-    rw [memLp_two_iff_integrable_sq hDmeas.aestronglyMeasurable]
-    refine Integrable.mono'
-      (g := fun ω ↦ Real.exp (2 * |a| * K * (T : ℝ)) * Real.exp (2 * a * X u ω))
-      (((hX.hasLaw_eval u).integrable_fun_comp
-        (integrable_exp_mul_gaussianReal (2 * a))).const_mul _)
-      (hDmeas.pow_const 2).aestronglyMeasurable (Filter.Eventually.of_forall fun ω ↦ ?_)
-    have hK0 : (0 : ℝ) ≤ K := (abs_nonneg (c 0 ω)).trans (hc_bdd 0 ω)
-    have hdrift := simpleDrift_abs_le hs hs0 hc_bdd N (huT.trans hNT) ω
-    rw [Real.norm_of_nonneg (sq_nonneg _), pow_two, ← Real.exp_add, ← Real.exp_add]
-    refine Real.exp_le_exp.mpr ?_
-    have h1 : a * simpleDrift s c N u ω ≤ |a| * (K * (u : ℝ)) :=
-      (le_abs_self _).trans (by rw [abs_mul]; exact mul_le_mul_of_nonneg_left hdrift (abs_nonneg a))
-    have h2 : |a| * (K * (u : ℝ)) ≤ |a| * (K * (T : ℝ)) :=
-      mul_le_mul_of_nonneg_left
-        (mul_le_mul_of_nonneg_left (by exact_mod_cast huT) hK0) (abs_nonneg a)
-    simp only [mul_add]
-    nlinarith [h1, h2, mul_nonneg (sq_nonneg a) (NNReal.coe_nonneg u)]
-  -- `Z_T ∈ L²`: `Z_T² = E^{−2c}_T · exp(∑ c²Δτ) ≤ exp(K²T)·E^{−2c}_T`
-  have hZT2 : MemLp (fun ω ↦ simpleDoleansExp (X := X) s (fun i ω ↦ -(c i ω)) N T ω) 2 P := by
-    rw [memLp_two_iff_integrable_sq hZmeasT.aestronglyMeasurable]
-    have hZ2c_int : Integrable
-        (fun ω ↦ simpleDoleansExp (X := X) s (fun i ω ↦ -(2 * c i ω)) N T ω) P :=
-      (simpleDoleansExp_isMartingale (X := X) (P := P) s hs _ hd2 hb2 N).integrable T
-    refine Integrable.mono'
-      (g := fun ω ↦ Real.exp (K ^ 2 * (T : ℝ))
-        * simpleDoleansExp (X := X) s (fun i ω ↦ -(2 * c i ω)) N T ω)
-      (hZ2c_int.const_mul _) (hZmeasT.pow_const 2).aestronglyMeasurable
-      (Filter.Eventually.of_forall fun ω ↦ ?_)
-    rw [Real.norm_of_nonneg (sq_nonneg _)]
-    have hZsq_eq : (simpleDoleansExp (X := X) s (fun i ω ↦ -(c i ω)) N T ω) ^ 2
-        = simpleDoleansExp (X := X) s (fun i ω ↦ -(2 * c i ω)) N T ω
-          * Real.exp (∑ i ∈ Finset.range N, (c i ω) ^ 2
-              * (NNReal.toReal (min (s (i + 1)) T) - NNReal.toReal (min (s i) T))) := by
-      rw [simpleDoleansExp_eq_exp_sum, simpleDoleansExp_eq_exp_sum, pow_two, ← Real.exp_add,
-        ← Real.exp_add]
-      congr 1
-      rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl (fun i _ ↦ by ring)
-    rw [hZsq_eq]
-    have hSumBnd : ∑ i ∈ Finset.range N, (c i ω) ^ 2
-        * (NNReal.toReal (min (s (i + 1)) T) - NNReal.toReal (min (s i) T)) ≤ K ^ 2 * (T : ℝ) := by
-      rw [← simpleTau_sum hs0 N hNT, Finset.mul_sum]
-      refine Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right ?_ (simpleTau_nonneg hs i T)
-      nlinarith [(abs_le.mp (hc_bdd i ω)).1, (abs_le.mp (hc_bdd i ω)).2]
-    rw [mul_comm (Real.exp (K ^ 2 * (T : ℝ)))]
-    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hSumBnd)
-      (simpleDoleansExp_pos s _ N T ω).le
-  exact (memLp_one_iff_integrable.mp (hZT2.mul hDu2)).congr
-    (Filter.Eventually.of_forall fun ω ↦ mul_comm _ _)
-
-include hX in
 /-- **The simple-θ drift-corrected process, packaged as exponential-martingale data.** For a
 partition covering `[0,T]` (`s_0 = 0`, `T ≤ s_N`) with bounded adapted multipliers `c`, the
 drift-corrected process `B^θ_u = X_u + simpleDrift_u` is `𝓕`-adapted, starts at `0` a.e. under
 `Q = P.withDensity(E^{−c}_T)`, and for every `a` the exponential `exp(a·B^θ − ½a²·)` is a
 `Q`-martingale on `[0,T]`. The martingale field feeds the Bayes engine (`Z = E^{−c}` and
-`Z·D =ᵐ E^{a−c}`, the α2 martingale): `∫_A D_u dQ = ∫_A Z_u D_u dP` (mixed-time integrability from
-`integrable_expBthetaSimple_mul_density`), then `Z_u D_u =ᵐ E^{a−c}_u` (`simple_spine_ae`) turns the
-`Q`-martingale identity into the `P`-martingale identity of `E^{a−c}`. -/
+`Z·D =ᵐ E^{a−c}`, the α2 martingale): `∫_A D_u dQ = ∫_A Z_u D_u dP`, and
+`Z_u D_u =ᵐ E^{a−c}_u` (`simple_spine_ae`) turns the `Q`-martingale identity into the
+`P`-martingale identity of `E^{a−c}`. -/
 theorem isExpQMartingale_BthetaSimple (s : ℕ → ℝ≥0) (hs : Monotone s) (hs0 : s 0 = 0)
     (c : ℕ → Ω → ℝ) (hc : ∀ i, StronglyMeasurable[(𝓕 (s i) : MeasurableSpace Ω)] (c i)) {K : ℝ}
     (hc_bdd : ∀ i ω, |c i ω| ≤ K) (N : ℕ) {T : ℝ≥0} (hNT : T ≤ s N) :
@@ -409,9 +319,8 @@ theorem isExpQMartingale_BthetaSimple (s : ℕ → ℝ≥0) (hs : Monotone s) (h
       have hcont : Continuous fun x : ℝ ↦ a * x - a ^ 2 * (u : ℝ) / 2 := by fun_prop
       exact Real.continuous_exp.comp_stronglyMeasurable (hcont.comp_stronglyMeasurable
         ((hX.stronglyAdapted u).add (stronglyMeasurable_simpleDrift hs hc N u)))
-    exact changeOfMeasure_setIntegral_eq_of_ae_martingale T hZmeasT hZpos hDsm hZmart hEmart
+    exact changeOfMeasure_setIntegral_eq_of_ae_martingale T hZpos hDsm hZmart hEmart
       (fun u huT ↦ simple_spine_ae (𝓕 := 𝓕) s hs0 c a N huT hNT)
-      (fun u huT ↦ integrable_expBthetaSimple_mul_density s hs hs0 c hc hc_bdd a N huT hNT)
       hst' ht'T hA
 
 include hX in

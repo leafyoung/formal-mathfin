@@ -6,7 +6,7 @@ Authors: axknxla
 module
 
 public import MathFinLib.Probability.Brownian.Ito.Filtered.BrownianFamily
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonProcessGeneral
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoIntegralProcess
 public import MathFinLib.Probability.Brownian.Ito.Filtered.MartingaleIsometry
 public import Mathlib.MeasureTheory.Function.Holder
 import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoGradient
@@ -18,7 +18,8 @@ import MathFinLib.Probability.Brownian.LevyFamily
 Let `z` be a family of square integrable martingales with rates `⟪S i, S j⟫` and integral map `J`
 (`MartingaleIsometry`), and `g k` predictable vectors with `⟪g k, g l⟫ = δ_kl` that lie at almost
 every point in the closed span of the `S i`. The martingales `t ↦ J (𝟙_{(0,t]} g k)` have brackets
-`δ_kl t`, so by Lévy's characterisation they are a Brownian family `B k` for the same filtration.
+`δ_kl t`, so by Lévy's characterisation they are a Brownian family
+`B k` for the same filtration, if it contains the measurable null sets.
 
 The Itô integral of a scalar `φ` against `B k` is `J (φ g k)`, because both are continuous and
 linear in `φ` and agree on rectangles. So if a vector `G` of the closed span of the `S i` lies in
@@ -59,8 +60,6 @@ namespace MathFinLib.FilteredIto.MartingaleIsometry
 open MeasureTheory ProbabilityTheory Filter Topology Set
 open MathFinLib.ItoIntegralL2 (timeMeasure timeMeasure_Ioc)
 open MathFinLib.ItoLocalMartingale (nullsAlg)
-open MathFinLib.FilteredIto.CommonNoise MathFinLib.FilteredIto.CommonPredictable
-open MathFinLib.FilteredIto.CommonIntegral MathFinLib.FilteredIto.CommonProcessGeneral
 open scoped NNReal ENNReal InnerProductSpace
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} {𝓕 : Filtration ℝ≥0 mΩ}
@@ -262,7 +261,7 @@ theorem exists_brownianFamily (h0 : nullsAlg mΩ P ≤ 𝓕 0) {κ : Type*} {g :
   have hver (k : κ) : ∃ N : ℝ≥0 → Ω → ℝ, StronglyAdapted 𝓕 N ∧
       (∀ ω, Continuous fun t ↦ N t ω) ∧ (∀ ω, N 0 ω = 0) ∧
       ∀ t, N t =ᵐ[P] J (bandVector (hg.isUnitBounded k) t) := by
-    refine CommonIto.exists_continuous_version_of_forall h0 fun n ↦ ?_
+    refine exists_continuous_version_of_forall h0 fun n ↦ ?_
     obtain ⟨N, hN, hNc, hN0, hNe⟩ := hJ.exists_continuous_version h h0 (hS k n)
     refine ⟨N, hN, hNc, hN0, fun t ht ↦ ?_⟩
     have := hNe t
@@ -382,11 +381,11 @@ theorem itoIntegralCLM_eq {g : ℝ≥0 × Ω → E} (hg : IsUnitBounded 𝓕 g) 
       itoIntegralCLM_simpleAssembly]
     symm
     refine (indicatorLpTwoCLM_eq_iff _).2 ?_
-    filter_upwards [(CommonL2.memLp_itoSimple hB
+    filter_upwards [(memLp_itoSimple hB
       (iocSPT 𝓕 hab hbT hF).val).coeFn_toLp, hBe a (hab.trans hbT), hBe b hbT,
       Lp.coeFn_sub (J (bandVector hg b)) (J (bandVector hg a))] with ω h1 h2 h3 h4
     refine h1.trans ?_
-    rw [CommonL2.itoSimple_iocSPT]
+    rw [itoSimple_iocSPT]
     by_cases hω : ω ∈ F
     · rw [indicator_of_mem hω, indicator_of_mem hω, h4, Pi.sub_apply, h2, h3]
     · rw [indicator_of_notMem hω, indicator_of_notMem hω]

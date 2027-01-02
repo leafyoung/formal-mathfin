@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -11,6 +11,7 @@ public import MathFinLib.Risk.VaRSuperadditivity
 public import MathFinLib.Choice.Portfolio.CovariancePSD
 public import MathFinLib.Choice.Portfolio.Equicorrelation
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # For Gaussian losses, law-invariant homogeneous risk measures rank portfolios as Markowitz does
@@ -69,6 +70,8 @@ of `Z` at the level in question. This file verifies both inputs for the Gaussian
   location–scale family and at equal means, the risk measures order losses by scale.
 * `hasGaussianLaw_portfolio_pair`: two portfolio losses of a Gaussian vector are jointly Gaussian.
 * `hasLaw_portfolio_gaussianReal`: `⟨w, X⟩ ~ N(∑ wᵢ E Xᵢ, wᵀ Σ w)` for a Gaussian vector `X`.
+* `hasLaw_multivariateGaussian_of_hasGaussianLaw`: a Gaussian vector with means `m` and covariance
+  matrix `S` has law `multivariateGaussian m S`.
 * `IsLawInvariant.eq_of_hasGaussianLaw`, `IsLawInvariant.portfolio_gaussian`: a law-invariant,
   cash-additive, positively homogeneous functional of a Gaussian loss is its mean plus its
   standard deviation times the functional's value on a standard normal loss.
@@ -80,7 +83,8 @@ of `Z` at the level in question. This file verifies both inputs for the Gaussian
 * `isMinOn_valueAtRisk_iff_isMinOn_dotProduct_mulVec`,
   `isMinOn_expectedShortfall_iff_isMinOn_dotProduct_mulVec`: VaR- and ES-optimal portfolios are the
   Markowitz portfolios.
-* `valueAtRisk_portfolio_add_le`: VaR is subadditive on Gaussian portfolio losses for `1/2 ≤ α < 1`
+* `valueAtRisk_portfolio_add_le`, `valueAtRisk_sum_le_of_hasGaussianLaw`: VaR is subadditive on
+  Gaussian portfolio losses, and on a finite sum of jointly Gaussian losses, for `1/2 ≤ α < 1`
   (QRM Ex. 8.4).
 * `valueAtRisk_portfolio_equicorrelated`: the VaR of a Gaussian portfolio whose covariance is
   `σ²` times the equicorrelation matrix `C_ρ`, `∑ wᵢ 𝔼[Xᵢ] + σ √(wᵀ C_ρ w) Φ⁻¹(α)`.
@@ -207,6 +211,29 @@ lemma dotProduct_mulVec_gaussian_nonneg (hX : HasGaussianLaw (fun ω ↦ (X · �
     0 ≤ w ⬝ᵥ (Matrix.of (fun i j ↦ cov[X i, X j; P]) *ᵥ w) :=
   have := hX.isProbabilityMeasure
   dotProduct_mulVec_covariance_nonneg w X fun i ↦ (hX.eval i).memLp_two
+
+/-- **The law of a Gaussian vector is the multivariate Gaussian of its moments**: if `X` is
+Gaussian with means `m` and a positive semidefinite covariance matrix `S`, then `(Xᵢ)ᵢ` has law
+`multivariateGaussian m S`. -/
+theorem hasLaw_multivariateGaussian_of_hasGaussianLaw [DecidableEq ι]
+    (hX : HasGaussianLaw (fun ω ↦ (X · ω)) P) {m : ι → ℝ} {S : Matrix ι ι ℝ}
+    (hm : ∀ i, P[X i] = m i) (hS : ∀ i j, cov[X i, X j; P] = S i j) (hpos : S.PosSemidef) :
+    HasLaw (fun ω ↦ WithLp.toLp 2 (X · ω)) (multivariateGaussian (WithLp.toLp 2 m) S) P := by
+  have := hX.isProbabilityMeasure
+  have h2 (i : ι) : MemLp (X i) 2 P := (hX.eval i).memLp_two
+  have hY : HasGaussianLaw (fun ω ↦ WithLp.toLp 2 (X · ω)) P :=
+    hX.map_fun (EuclideanSpace.equiv ι ℝ).symm.toContinuousLinearMap
+  have := hY.isGaussian_map
+  refine ⟨hY.aemeasurable, IsGaussian.ext ?_ ?_⟩
+  · rw [integral_id_multivariateGaussian', integral_map hY.aemeasurable aestronglyMeasurable_id]
+    simp only [id_eq]
+    ext i
+    rw [eval_integral_piLp fun i ↦ (h2 i).integrable one_le_two]
+    exact hm i
+  · ext x y
+    rw [covarianceBilin_apply_pi h2, covarianceBilin_multivariateGaussian hpos]
+    simp only [hS, dotProduct, mulVec, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- A Gaussian portfolio loss is `mean + (standard deviation) · Z` in law, `Z ~ N(0, 1)`. -/
 lemma map_portfolio_eq_affine (hX : HasGaussianLaw (fun ω ↦ (X · ω)) P) (w : ι → ℝ) :
@@ -401,6 +428,22 @@ theorem valueAtRisk_portfolio_add_le (hX : HasGaussianLaw (fun ω ↦ (X · ω))
         valueAtRisk (fun ω ↦ ∑ i, w' i * X i ω) P α :=
   valueAtRisk_add_le_of_hasGaussianLaw (hasGaussianLaw_portfolio_pair hX w w')
     ⟨by linarith [hα.1], hα.2⟩ hα.1
+
+/-- **VaR is subadditive on a jointly Gaussian family**: at levels `α ∈ [1/2, 1)`,
+`VaR_α(∑ᵢ Xᵢ) ≤ ∑ᵢ VaR_α(Xᵢ)` for a Gaussian vector `X`. It is `valueAtRisk_portfolio_add_le`
+summed over the unit weights. -/
+theorem valueAtRisk_sum_le_of_hasGaussianLaw (hX : HasGaussianLaw (fun ω ↦ (X · ω)) P)
+    (hα : α ∈ Ico (1 / 2) 1) :
+    valueAtRisk (fun ω ↦ ∑ i, X i ω) P α ≤ ∑ i, valueAtRisk (X i) P α := by
+  classical
+  have := hX.isProbabilityMeasure
+  have key := Finset.le_sum_of_subadditive
+    (fun w : ι → ℝ ↦ valueAtRisk (fun ω ↦ ∑ i, w i * X i ω) P α)
+    (by simp [valueAtRisk_const (P := P) 0 ⟨by linarith [hα.1], hα.2⟩])
+    (fun w w' ↦ by
+      simpa [add_mul, Finset.sum_add_distrib] using valueAtRisk_portfolio_add_le hX hα w w')
+    Finset.univ fun i ↦ Pi.single i 1
+  simpa [Finset.univ_sum_single, Pi.single_apply] using key
 
 /-- **The VaR of an equicorrelated Gaussian portfolio.** If jointly Gaussian losses `Xᵢ` have a
 common standard deviation `σ` and a common correlation `ρ`, the portfolio `∑ wᵢ Xᵢ` has

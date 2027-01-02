@@ -17,7 +17,8 @@ The jumps of a semimartingale `X` need not have a mean. This module gives its bi
 `Y > 0`, which may depend on the jump, and turns the weight into a change of measure. The new
 measure is a probability, is equivalent to the old one, and is near to it.
 
-**The big jumps.** For each `ε > 0` there is a predictable scale `φ > 0` such that the jumps of
+**The big jumps.** For an integrator stopped at a horizon `T`, and
+for each `ε > 0`, there is a predictable scale `φ > 0` such that the jumps of
 `∫ φ dX` are at most `1` except at the times of a counting process `n` whose compensator is at most
 `ε`. The scale depends on the past only, so it cannot make every jump small. It makes the big ones
 rare. Without them `∫ φ dX` is special: a local martingale with bounded jumps and a predictable

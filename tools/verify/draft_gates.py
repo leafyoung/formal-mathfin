@@ -170,7 +170,7 @@ def depth_probe(text: str, qualified: str, modules: list[str], objects: list[str
         "\nopen Lean in\nrun_cmd do\n"
         "  let env ← getEnv\n"
         f"  let some ci := env.find? `{qualified}\n"
-        f'    | throwError "{DEPTH_MARKER} declaration {qualified} not found"\n'
+        f'    | throwError "declaration {qualified} not found"\n'
         "  let mods := env.header.moduleNames\n"
         f"  let ptr : List Name := [{_names(modules)}]\n"
         f"  let objs : NameSet := ([{_names(objects)}] : List Name).foldl (·.insert ·) {{}}\n"
@@ -419,17 +419,33 @@ FIXTURES = Path("tests/fixtures/draft_gates")
 
 def selftest(check, fixtures: Path = FIXTURES) -> list[str]:
     """Run each fixture's gates against `check` and compare with `expected.json`
-    (`{file: {gate: "pass" | "reject"}}`); the mismatches, as messages. An indeterminate answer
-    is a mismatch: the gate's Lean did not run."""
+    (`{file: {gate: "pass" | "reject"}}`, or `expect` with depth scope or a draft price).
+    A skipped or indeterminate probe never satisfies an expectation."""
     expected = json.loads((fixtures / "expected.json").read_text(encoding="utf-8"))
     out = []
+    scope = None
     for name, gates in expected.items():
         text = (fixtures / name).read_text(encoding="utf-8")
-        for gate, want in gates.items():
-            r = run_gate(gate, text, check)
-            got = "indeterminate" if r["indeterminate"] else "reject" if r["rejected"] else "pass"
+        for gate, spec in gates.items():
+            if gate in ("map", "trunk") and scope is None:
+                scope = library_scope()
+            options = spec if isinstance(spec, dict) else {"expect": spec}
+            want = options["expect"]
+            probe_scope = scope
+            # All registered prices can be on trunk. Exercise a proposed price locally,
+            # without requiring the library to retain an unfounded price for this test.
+            if gate == "trunk" and "draft_price" in options:
+                probe_scope = {**scope, "prices": [*scope["prices"], options["draft_price"]]}
+            r = run_gate(gate, text, check, scope=probe_scope, pointers=options.get("pointers", ()),
+                         objects=options.get("objects", ()))
+            if r.get("skipped"):
+                got = "skipped"
+            elif r["indeterminate"]:
+                got = "indeterminate"
+            else:
+                got = "reject" if r["rejected"] else "pass"
             print(f"{name:<14} {gate:<11} {got:<13} {r['verdict'][:100]}", flush=True)
-            if got != want:
+            if want not in ("pass", "reject") or got != want:
                 out.append(f"{name} {gate}: expected {want}, got {got} ({r['verdict'][:200]})")
     return out
 
@@ -463,15 +479,19 @@ def main(argv: list[str] | None = None) -> int:
     text = Path(args.draft).read_text(encoding="utf-8")
     kwargs = {"root": args.root, "namespace": args.namespace, "pointers": args.pointer, "objects": args.objects}
     if args.print_probe:
-        print(probe_text(args.print_probe, text, **kwargs) or "does not apply")
-        return 0
+        probe = probe_text(args.print_probe, text, **kwargs)
+        print(probe or "does not apply")
+        return 2 if probe is None else 0
 
     check = checker(args.direct, args.timeout)
-    results = [run_gate(g, text, check, **kwargs) for g in args.gate or DEFAULT_GATES]
+    gates = args.gate or DEFAULT_GATES
+    if "map" in gates or "trunk" in gates:
+        kwargs["scope"] = library_scope()
+    results = [run_gate(g, text, check, **kwargs) for g in gates]
     print(json.dumps(results, indent=2, ensure_ascii=False))
     if any(r["rejected"] for r in results):
         return 1
-    return 2 if any(r["indeterminate"] for r in results) else 0
+    return 2 if any(r["indeterminate"] or r.get("skipped") for r in results) else 0
 
 
 if __name__ == "__main__":

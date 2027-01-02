@@ -36,7 +36,9 @@ deposit measure `y₀`, the virtual balances are `virtualF` and `virtualG`
 (eq. (3)); their product is `p_o · A · (A − 1) · y₀²`
 (`virtualF_mul_virtualG`), and at the band's top, where `p_o = p_up` and the band
 holds only collateral (`x = 0`, `y = y₀`), the invariant equals `p_o · A² · y₀²`
-(eq. (4), `llammaInvariant_at_top`).
+(eq. (4), `llammaInvariant_at_top`). With the invariant at that value, the pool's price is
+`p_o³/p_up²` when the band holds only collateral and `p_o³/p_down²` when it holds only
+stablecoin (eq. (8), `internalPrice_all_collateral`, `internalPrice_all_stablecoin`).
 
 The per-band reduction: at a fixed oracle price the band is exactly the
 library's constant-product pool of `ConstantProductAMM.lean` on the
@@ -52,7 +54,8 @@ The statements name the tagged two-token specialisations
 `swapOut_two_eq_swapOutput`) applied at the shifted reserves.
 
 Scope: the adiabatic end-state formulas (whitepaper eq. (9)/(10)) and the
-liquidation dynamic are not covered.
+liquidation dynamic are not covered. Neither is the quadratic for `y₀` (eq. (6)/(7)): the
+theorems on eq. (8) take the invariant's value as a hypothesis on the balances.
 
 ## Main definitions
 
@@ -84,6 +87,8 @@ liquidation dynamic are not covered.
 * `virtualF_mul_virtualG`: `f · g = p_o · A · (A − 1) · y₀²`.
 * `llammaInvariant_at_top`: at the band top, where the band holds only collateral
   (`x = 0`, `y = y₀`, `p_o = p_up`), the invariant is `p_o · A² · y₀²` (eq. (4)).
+* `internalPrice_all_collateral`, `internalPrice_all_stablecoin`: with the invariant at
+  `p_o · A² · y₀²`, the pool's prices at the two one-sided states are `p_cd` and `p_cu` (eq. (8)).
 * `bandInvariantSq_eq`, `bandSwapOut_eq`, `bandSwap_preserves_invariant`,
   `bandSpotPrice_eq`: the per-band reduction to the constant-product pool
   at shifted reserves `(x + f, y + g)`.
@@ -128,16 +133,14 @@ noncomputable def virtualG (A p_o p_up y₀ : ℝ) : ℝ :=
   p_up / p_o * (A - 1) * y₀
 
 /-- **Current down price** `p_cd`: the price the band trades down to, `p_o³/p_up²` —
-the pool's price at the all-collateral state. The whitepaper finds it by substituting
-`x = 0` into the invariant equation (eq. (8)); transcribed here as a definition. A
-price for `p_o, p_up > 0`. -/
+the pool's price at the all-collateral state `x = 0` (eq. (8),
+`internalPrice_all_collateral`). A price for `p_o, p_up > 0`. -/
 noncomputable def currentDownPrice (p_o p_up : ℝ) : ℝ :=
   p_o ^ 3 / p_up ^ 2
 
 /-- **Current up price** `p_cu`: the price the band trades up to, `p_o³/p_down²` —
-the pool's price at the all-stablecoin state. The whitepaper finds it by substituting
-`y = 0` into the invariant equation (eq. (8)); transcribed here as a definition. A
-price for `p_o, p_down > 0`. -/
+the pool's price at the all-stablecoin state `y = 0` (eq. (8),
+`internalPrice_all_stablecoin`). A price for `p_o, p_down > 0`. -/
 noncomputable def currentUpPrice (p_o p_down : ℝ) : ℝ :=
   p_o ^ 3 / p_down ^ 2
 
@@ -226,6 +229,50 @@ theorem llammaInvariant_at_top (A p_o y₀ : ℝ) :
   · unfold llammaInvariant virtualF virtualG
     field_simp
     ring
+
+/-- **The pool's price at the all-collateral state is the current down price** (eq. (8),
+first formula): with `x = 0` and the invariant at the value `p_o · A² · y₀²` of eq. (4), the
+price `(x + f)/(y + g)` of eq. (5) is `p_o³/p_up²`. `internalPrice` is applied with the
+collateral reserve first, which gives the whitepaper's stablecoin-per-collateral direction. -/
+theorem internalPrice_all_collateral (A p_o p_up y₀ y : ℝ) (hA : A ≠ 0) (hp_o : p_o ≠ 0)
+    (hp_up : p_up ≠ 0) (hy₀ : y₀ ≠ 0)
+    (hI : llammaInvariant 0 y (virtualF A p_o p_up y₀) (virtualG A p_o p_up y₀)
+      = p_o * A ^ 2 * y₀ ^ 2) :
+    internalPrice (y + virtualG A p_o p_up y₀) (0 + virtualF A p_o p_up y₀)
+      = currentDownPrice p_o p_up := by
+  have hf : 0 + virtualF A p_o p_up y₀ ≠ 0 := by
+    rw [zero_add, virtualF]
+    positivity
+  have hy : y + virtualG A p_o p_up y₀
+      = p_o * A ^ 2 * y₀ ^ 2 / (0 + virtualF A p_o p_up y₀) := by
+    rw [eq_div_iff hf, mul_comm]
+    exact hI
+  rw [internalPrice, hy, zero_add, virtualF, currentDownPrice]
+  field_simp
+
+/-- **The pool's price at the all-stablecoin state is the current up price** (eq. (8), second
+formula): with `y = 0` and the invariant at the value `p_o · A² · y₀²` of eq. (4), the price
+`(x + f)/(y + g)` of eq. (5) is `p_o³/p_down²`, where the band's bottom edge `p_down` is in the
+ratio of eq. (2) to its top edge. -/
+theorem internalPrice_all_stablecoin (A p_o p_up p_down y₀ x : ℝ) (hA : 1 < A)
+    (hp_o : p_o ≠ 0) (hp_up : p_up ≠ 0) (hy₀ : y₀ ≠ 0)
+    (hratio : p_down / p_up = (A - 1) / A)
+    (hI : llammaInvariant x 0 (virtualF A p_o p_up y₀) (virtualG A p_o p_up y₀)
+      = p_o * A ^ 2 * y₀ ^ 2) :
+    internalPrice (0 + virtualG A p_o p_up y₀) (x + virtualF A p_o p_up y₀)
+      = currentUpPrice p_o p_down := by
+  have hA0 : A ≠ 0 := by linarith
+  have hA1 : A - 1 ≠ 0 := by linarith
+  have hg : 0 + virtualG A p_o p_up y₀ ≠ 0 := by
+    rw [zero_add, virtualG]
+    positivity
+  have hx : x + virtualF A p_o p_up y₀
+      = p_o * A ^ 2 * y₀ ^ 2 / (0 + virtualG A p_o p_up y₀) := by
+    rw [eq_div_iff hg]
+    exact hI
+  rw [div_eq_iff hp_up] at hratio
+  rw [internalPrice, hx, zero_add, virtualG, currentUpPrice, hratio]
+  field_simp
 
 /-- **The band invariant is the squared two-token constant-mean invariant at the
 shifted reserves**: with the virtual balances `f`, `g` fixed (the oracle price fixed),

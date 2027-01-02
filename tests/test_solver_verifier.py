@@ -481,11 +481,15 @@ def test_the_agents_own_check_separates_advice_from_refusals(desk):
 def test_the_verifier_writes_the_counts_of_the_readme(tmp_path):
     """#1002 was refused on 2026-12-24 for three proved results that the README did not count."""
     readme = Path("README.md").read_text()
-    shutil.copytree("benchmarks", tmp_path / "benchmarks")
-    for text in (readme, re.sub(r"(records |these, |full, |and )\d+(?= )", r"\g<1>7", readme)):
-        fill(tmp_path, {"README.md": text})
+    counts = {"records ": 6, "these, ": 3, "full, ": 2, "and ": 1}
+    expected = re.sub(r"(records |these, |full, |and )\d+(?= )", lambda m: f"{m[1]}{counts[m[1]]}", readme)
+    rows = [{"metadata": {"formalization_status": status}}
+            for status in ("full", "full", "full", "library_wrapper", "library_wrapper", "reduced_core")]
+    fill(tmp_path, {"README.md": readme, "benchmarks/a.json": json.dumps(rows[:3]),
+                    "benchmarks/b.json": json.dumps({"theorems": rows[3:]})})
+    for _ in range(2):  # updating a stale sentence, then preserving a correct one
         verifier.recount(tmp_path)
-        assert (tmp_path / "README.md").read_text() == readme
+        assert (tmp_path / "README.md").read_text() == expected
     fill(tmp_path, {"README.md": "The corpus records many results.\n"})
     with pytest.raises(RuntimeError, match="Verifier unavailable"):
         verifier.recount(tmp_path)
@@ -513,14 +517,25 @@ def test_a_new_name_without_a_user_is_pointed_out_before_the_build():
     assert hint.startswith("MathFinLib/A.lean: nothing seems to use X.idle.")
 
 
-def test_the_agent_sees_how_much_an_edit_restales():
+def test_the_agent_sees_how_much_an_edit_restales(tmp_path, monkeypatch):
     from tools.verify import ledger
-    before = ledger.REPO, ledger.BENCH_DIR, ledger.LEDGER_PATH
-    _, stale, missing = ledger.classify(ledger.InputHasher(), ledger.load_ledger())
-    try:
-        assert records.outdated(workspace.REPO) == len(stale) + len(missing)
-    finally:
-        ledger.REPO, ledger.BENCH_DIR, ledger.LEDGER_PATH = before
+
+    code = {"uses_a": "import MathFinLib.A\nexample : n = 1 := rfl",
+            "unchanged": "example : True := trivial", "new": "example : 0 = 0 := rfl"}
+    fill(tmp_path, {path: "" for path in ledger.VERIFIER_FILES})
+    fill(tmp_path, {"lean-toolchain": "leanprover/lean4:v4.31.0", "lake-manifest.json": '{"packages":[]}',
+                    "lakefile.lean": "", "MathFinLib/A.lean": "def n := 1\n",
+                    "benchmarks/x.json": json.dumps([{"id": k, "code": {"lean": v}} for k, v in code.items()])})
+    # records.outdated points the base ledger implementation at the candidate tree.
+    monkeypatch.setattr(ledger, "REPO", tmp_path)
+    monkeypatch.setattr(ledger, "BENCH_DIR", tmp_path / "unused")
+    monkeypatch.setattr(ledger, "LEDGER_PATH", tmp_path / "unused.json")
+    hasher = ledger.InputHasher()
+    rows = {k: {"input_hash": hasher.legacy_hash(v)} for k, v in code.items() if k != "new"}
+    fill(tmp_path, {"verification_ledger.json": json.dumps({"entries": rows})})
+    assert records.outdated(tmp_path) == 1  # new
+    fill(tmp_path, {"MathFinLib/A.lean": "def n := 2\n"})
+    assert records.outdated(tmp_path) == 2  # new and uses_a, not unchanged
 
 
 def test_a_new_application_has_the_standard_sections(tmp_path):

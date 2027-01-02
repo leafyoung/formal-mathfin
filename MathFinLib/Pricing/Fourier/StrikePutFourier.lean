@@ -12,7 +12,8 @@ public import MathFinLib.Probability.Fourier.SmoothedPutInversion
 
 Write the normalized put payoff as an exponential integral of indicators. At log strike
 `log (K / S)`, the difference of expected payoffs is a smoothed CDF difference.
-Fourier inversion bounds its absolute value by the characteristic-function discrepancy,
+For laws with a finite first moment, Fourier inversion bounds its absolute value by the
+characteristic-function discrepancy,
 with the strike as the only price-dependent factor.
 
 ## Main results

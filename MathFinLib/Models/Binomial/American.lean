@@ -22,7 +22,7 @@ with `V_0(S) = g(S)`, where `p = crrUpProb u d r`. `n` counts steps remaining.
 This is the exercise-everywhere case of the tree's one recursion `bermudanPrice`
 (`Models/Binomial/Model.lean`); its dominance and supermartingale clauses
 (`le_bermudanPrice`, `bermudanPrice_supermartingale`), its Snell-envelope characterization
-(`Models/Binomial/SnellEnvelope.lean`) and its monotonicity in the exercise set, hence the
+(`Models/Binomial/PathMeasure.lean`) and its monotonicity in the exercise set, hence the
 European ≤ American ordering (`Models/Binomial/Bermudan.lean`), all apply to it.
 
 This file defines `americanPrice`, with the one-step Bellman equation `americanPrice_succ`, and

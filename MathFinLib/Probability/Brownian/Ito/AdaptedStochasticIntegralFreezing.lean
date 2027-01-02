@@ -11,7 +11,7 @@ public import MathFinLib.Probability.Brownian.Ito.ItoIntegralAgainstMartingale
 public import MathFinLib.Probability.Brownian.Ito.ItoIntegralCovariation
 public import Mathlib.Algebra.Order.Archimedean.Real.Hom
 public import Mathlib.Order.SuccPred.IntervalSucc
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonL2
+public import MathFinLib.Probability.Brownian.Ito.Filtered.SimpleIntegralL2
 
 /-! # Freezing an adapted integrand on a partition
 
@@ -58,20 +58,16 @@ MSC 60G44
 
 @[expose] public section
 
-open MathFinLib.FilteredIto.CommonIntegral (itoIntegralCLM itoIntegralCLM_simpleAssembly)
-open MathFinLib.FilteredIto.CommonProcessGeneral
-  (itoProcessCLM itoProcessCLM_terminal_eq itoProcessCLM_zero_time)
-open MathFinLib.FilteredIto.CommonLocality (bandRestrict coeFn_bandRestrict
-  itoIntegralCLM_bandRestrict stepSP itoSimple_stepSP)
-open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT TBoundedSP simpleAssemblyT
-    memLp_uncurry_trimMeasureT)
+open MathFinLib.FilteredIto (itoIntegralCLM itoIntegralCLM_simpleAssembly itoProcessCLM
+  itoProcessCLM_terminal_eq itoProcessCLM_zero_time bandRestrict coeFn_bandRestrict
+  itoIntegralCLM_bandRestrict stepSP itoSimple_stepSP trimMeasureT TBoundedSP simpleAssemblyT
+  memLp_uncurry_trimMeasureT itoSimpleLp memLp_itoSimple)
 namespace MathFinLib
 namespace AdaptedStochasticIntegralFreezing
 
 open MeasureTheory ProbabilityTheory Filter Topology
 open ItoIntegralL2 ItoIntegralRiemannBridge
   ItoIntegralAgainstMartingale ItoIntegralBrownian ItoIntegralCovariation QuadraticVariationL2
-open MathFinLib.FilteredIto.CommonL2 (itoSimpleLp memLp_itoSimple)
 open scoped NNReal InnerProductSpace
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
@@ -154,7 +150,7 @@ Itô integral preserves inner products. -/
 theorem inner_freezingDefect_eq_zero {n : ℕ} {j k : {x // x ∈ Finset.range n}} (hjk : j ≠ k) :
     ⟪freezingDefect hB T hadap hcont hbdd n j,
       freezingDefect hB T hadap hcont hbdd n k⟫_ℝ = 0 := by
-  rw [freezingDefect, freezingDefect, inner_itoIntegralCLM, L2.inner_def]
+  rw [freezingDefect, freezingDefect, inner_itoIntegralCLM, inner_eq_integral_mul]
   refine integral_eq_zero_of_ae ?_
   filter_upwards [coeFn_cellIntegrand T hadap hcont hbdd n j,
     coeFn_cellIntegrand T hadap hcont hbdd n k] with z hj hk

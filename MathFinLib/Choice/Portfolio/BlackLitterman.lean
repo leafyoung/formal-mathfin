@@ -5,7 +5,7 @@ Authors: Raphael Coelho
 -/
 module
 
-public import MathFinLib.Probability.Gaussian.BivariateGaussian
+public import MathFinLib.Probability.Gaussian.GaussianRegression
 public import Mathlib.Tactic.Positivity.Basic  -- shake: keep (positivity extensions)
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Tactic.FieldSimp
@@ -104,35 +104,25 @@ open MeasureTheory ProbabilityTheory
 
 /-- **A single noisy view.** If the prior and centered view noise are jointly Gaussian
 and uncorrelated, the conditional mean of the prior given their sum is the scalar
-Black–Litterman update. Both variances are positive. -/
+Black–Litterman update. The two variances are not both zero. -/
 theorem condExp_eq_posteriorMean1d {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] {X ε : Ω → ℝ}
     (h : HasGaussianLaw (fun ω ↦ (X ω, ε ω)) P) (hX : Measurable X) (hε : Measurable ε)
-    (hm : P[ε] = 0) (hc : cov[X, ε; P] = 0) (hx : 0 < Var[X; P]) (he : 0 < Var[ε; P]) :
+    (hm : P[ε] = 0) (hc : cov[X, ε; P] = 0) (hv0 : Var[X; P] + Var[ε; P] ≠ 0) :
     P[X | MeasurableSpace.comap (X + ε) inferInstance] =ᵐ[P]
       fun ω ↦ posteriorMean1d P[X] (X ω + ε ω) Var[X; P] Var[ε; P] := by
-  let s := √Var[X; P]
-  let t := √(Var[X; P] + Var[ε; P])
-  have hs : 0 < s := Real.sqrt_pos.2 hx
-  have ht : 0 < t := Real.sqrt_pos.2 (add_pos hx he)
-  have ht2 : t ^ 2 = Var[X; P] + Var[ε; P] := Real.sq_sqrt (add_pos hx he).le
-  have hst : s ^ 2 = Var[X; P] := Real.sq_sqrt hx.le
-  have hxy : BivariateGaussianHyp P X (X + ε) P[X] P[X] s t (s / t) := by
-    refine ⟨hs, ht, hX, hX.add hε, ?_, ?_, ?_, ?_, ?_⟩
-    · let fst := ContinuousLinearMap.fst ℝ ℝ ℝ
-      let snd := ContinuousLinearMap.snd ℝ ℝ ℝ
-      simpa [fst, snd, Pi.add_def] using h.map_fun (fst.prod (fst + snd))
-    · rfl
-    · rw [integral_add' h.fst.integrable h.snd.integrable, hm, add_zero]
-    · rw [variance_add h.fst.memLp_two h.snd.memLp_two, hc, ht2, mul_zero, add_zero]
-    · rw [covariance_add_right h.fst.memLp_two h.fst.memLp_two h.snd.memLp_two,
-        hc, add_zero, covariance_self h.fst.aemeasurable, ← hst]
-      field_simp
-  have hβ : s / t * s / t = Var[X; P] / (Var[X; P] + Var[ε; P]) := by
-    rw [← ht2, ← hst]
-    field_simp
-  filter_upwards [hxy.conditional_expectation_formula] with ω hω
-  rw [hω, hβ, Pi.add_apply, posteriorMean1d]
+  have hc' : cov[X, X + ε; P] = Var[X; P] := by
+    rw [covariance_add_right h.fst.memLp_two h.fst.memLp_two h.snd.memLp_two, hc, add_zero,
+      covariance_self h.fst.aemeasurable]
+  have hv : Var[X + ε; P] = Var[X; P] + Var[ε; P] := by
+    rw [variance_add h.fst.memLp_two h.snd.memLp_two, hc, mul_zero, add_zero]
+  have hE : P[X + ε] = P[X] := by
+    rw [integral_add' h.fst.integrable h.snd.integrable, hm, add_zero]
+  have hj : HasGaussianLaw (fun ω ↦ (X ω, (X + ε) ω)) P :=
+    h.map_fun ((ContinuousLinearMap.fst ℝ ℝ ℝ).prod
+      (ContinuousLinearMap.fst ℝ ℝ ℝ + ContinuousLinearMap.snd ℝ ℝ ℝ))
+  filter_upwards [condExp_eq_of_hasGaussianLaw_prod hj hX (hX.add hε)] with ω hω
+  rw [hω, hc', hv, hE, Pi.add_apply, posteriorMean1d]
   field_simp
   ring
 

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.MeasureTheory.Function.FactorsThrough
 public import Mathlib.Probability.Kernel.CondDistrib
+public import Mathlib.Probability.Moments.Covariance
 
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 
@@ -27,12 +28,13 @@ a random element is a density with values in `[0, 1]`.
 ## Main results
 
 * `integral_eq_of_agree`, `condExp_eq_of_agree`: laws that agree on `m` give the same integrals and
-  the same conditional expectations to `m`-measurable functions.
+  the same conditional expectations to bounded `m`-measurable functions.
 * `integral_eq_of_condExp_ae_eq_const`: a variable whose conditional expectation is almost surely a
   constant has that constant as its mean.
 * `integral_mul_condExp`: a bounded factor known at `m` integrates a variable and its conditional
   expectation given `m` alike; `integral_mul_condExp_of_integrable` asks only that the product with
   the variable is integrable.
+* `covariance_condExp_left`: nor does the covariance with a factor known at `m` see the difference.
 * `condExp_indicator_sup_of_comap_eq_bot`: conditioning on information that is silent on an event,
   the key lemma of reduced-form credit models.
 * `exists_factor_condExp`, `exists_bounded_condExp`: bounded versions of a conditional expectation.
@@ -92,6 +94,15 @@ lemma integral_mul_condExp [IsFiniteMeasure μ] (hm : m ≤ mΩ)
     ∫ ω, W ω * (μ[V | m]) ω ∂μ = ∫ ω, W ω * V ω ∂μ :=
   integral_mul_condExp_of_integrable hm hV hW
     (hV.bdd_mul (hW.mono hm le_rfl).aestronglyMeasurable (.of_forall hC))
+
+/-- The covariance of a conditional expectation given `m` with a factor known at `m` is the
+covariance of the variable itself with that factor. -/
+lemma covariance_condExp_left [IsProbabilityMeasure μ] (hm : m ≤ mΩ) (hV : MemLp V 2 μ)
+    (hW : MemLp W 2 μ) (hWm : Measurable[m] W) : cov[μ[V | m], W; μ] = cov[V, W; μ] := by
+  rw [covariance_eq_sub (hV.condExp one_le_two) hW, covariance_eq_sub hV hW, integral_condExp hm,
+    mul_comm (μ[V | m]), mul_comm V]
+  exact congrArg (· - _) (integral_mul_condExp_of_integrable hm (hV.integrable one_le_two) hWm
+    (hW.integrable_mul hV))
 
 /-- The conditional expectation given `m` of an `m'`-measurable function only depends on the
 measure of the sets in `m'`. -/

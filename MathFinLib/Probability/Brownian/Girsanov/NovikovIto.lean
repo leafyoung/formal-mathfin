@@ -8,8 +8,8 @@ module
 public import MathFinLib.Probability.Brownian.Girsanov.NovikovCore
 public import MathFinLib.Probability.Brownian.Girsanov.GirsanovPredictableTheta
 public import MathFinLib.Probability.Analysis.TimeClamp
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonContinuous
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonProcessIsometry
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ContinuousModification
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ProcessIsometry
 public import MathFinLib.Probability.Brownian.Ito.ItoIntegralRiemannBridgeAdapted
 
 /-!
@@ -53,7 +53,7 @@ domain of the `L²` Itô integral (`memLp_trim_of_novikov`).
 
 ## What is not here
 
-Only `E Z_T = 1` is proved. That the process `t ↦ Z_t` is a martingale on `[0,T]` is not.
+The companion module `NovikovDensityMartingale` uses `E Z_T = 1` to prove the two-time identity.
 Girsanov's theorem for such a `θ` (that `B + ∫θ ds` is a Brownian motion under `Z_T·P`) is
 `NovikovGirsanov`.
 
@@ -72,8 +72,7 @@ MSC 60H05, MSC 60G44
 
 @[expose] public section
 
-open MathFinLib.FilteredIto.CommonIntegral (itoIntegralCLM)
-open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT timeMeasureT)
+open MathFinLib.FilteredIto (itoIntegralCLM trimMeasureT timeMeasureT)
 namespace MathFinLib
 
 open MeasureTheory ProbabilityTheory Filter Topology NNReal

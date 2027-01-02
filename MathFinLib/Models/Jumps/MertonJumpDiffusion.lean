@@ -74,8 +74,8 @@ conditional spot into the weight — term-by-term the same series.
 European pricing only needs the terminal law, and that is all this file
 formalizes: the conditional-lognormal-given-Poisson-count mixture, exactly
 parallel to how `BSCallHyp` *hypothesizes* the lognormal terminal law for
-the diffusion-only model. The compound-Poisson *process* (jump SDE dynamics,
-`S_t` as a càdlàg semimartingale) is upstream-gated and not claimed.
+the diffusion-only model. The compound-Poisson *process* and its equation `dS = S₋ dX` are in
+`Models/Jumps/JumpDiffusionPrice.lean`.
 
 ## References
 

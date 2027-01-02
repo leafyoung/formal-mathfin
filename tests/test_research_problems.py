@@ -14,6 +14,21 @@ def test_catalogue_is_connected_to_the_blueprint():
     assert rp.problems(rp.load(), bi.load_nodes()) == []
 
 
+def test_catalogue_table_matches_the_records():
+    text = rp.README.read_text(encoding="utf-8")
+    assert text == rp.catalogue_readme(text, rp.load()), "run python3 -m tools.verify.research_problems render"
+
+
+def test_catalogue_keeps_field_status_separate_from_lean_status():
+    record = dict(_record(status="blocked", needs=["def:tool"]), title="Does |X| work?",
+                  mathematical_status="resolution_reported", issue_number=7, issue_url="https://example.org/7")
+    text = "Review\n<!-- BEGIN generated catalogue -->\nold\n<!-- END generated catalogue -->\nCredit"
+    result = rp.catalogue_readme(text, [record])
+    assert r"Does \|X\| work? | resolution reported | blocked | `def:tool`" in result
+    assert "1 with a reported resolution, 0 solved" in result
+    assert result.startswith("Review\n") and result.endswith("\nCredit")
+
+
 def _node(label, status="frontier", lean=""):
     return bi.Node(label=label, title=label, status=status, lean=lean)
 

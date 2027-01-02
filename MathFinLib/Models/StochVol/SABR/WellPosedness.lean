@@ -6,48 +6,58 @@ Authors: axknxla, Yang Ye
 module
 
 public import MathFinLib.Models.StochVol.SABR.Model
+public import MathFinLib.Models.BlackScholes.Formula
+public import MathFinLib.Models.BlackScholes.BSCallHypFromBrownian
 public import MathFinLib.Probability.Brownian.SDE.AbsorbedPath
 public import MathFinLib.Probability.Brownian.Ito.Filtered.BrownianFamilySpace
 public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoUntilExit
+public import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaScalar
 public import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoGradient
 public import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoLinear
 
 /-!
 # The absorbed SABR process exists and is unique
 
-For `β ∈ [0, 1)`, `|ρ| ≤ 1`, any `ν` and `α`, and `f₀ > 0`, a process with `IsAbsorbedSABR` exists
+For `β ∈ [0, 1]`, `|ρ| ≤ 1`, any `ν` and `α`, and `f₀ > 0`, a process with `IsAbsorbedSABR` exists
 when `ℱ 0` contains the null sets, and two such processes for the same Brownian motions with
-continuous paths agree almost surely at all times in `[0, T]`. The transform
-`X = F ^ (1 - β) / (1 - β)` turns the equation into
+continuous paths agree almost surely at all times in `[0, T]`.
+
+For `β < 1` the transform `X = F ^ (1 - β) / (1 - β)` turns the equation into
 
 `dX = σ dW - b σ² / X dt`, `b = β / (2 (1 - β))`,
 
 whose noise `M = ∫ σ dW` does not depend on `X`. Path by path this is an ordinary equation, solved
 by `absorbedPath`; Itô's formula on each interval where `X` is above a level gives back the
-equation of `F = ((1 - β) X) ^ (1 / (1 - β))`.
+equation of `F = ((1 - β) X) ^ (1 / (1 - β))`. Uniqueness goes the same way: the ordinary equation
+has one solution up to the first zero, and both processes stay at zero afterwards. For `0 < β < 1`
+the coefficient `F ^ β` is not Lipschitz at zero, and for `0 < β < 1 / 2` not even Hölder of order
+`1 / 2`. Away from zero it is locally Lipschitz, and uniqueness up to the first zero is standard by
+localization (Cao and Huang, Appendix A). The proof here is the one for the ordinary equation.
 
-Uniqueness goes the same way: the ordinary equation has one solution up to the first zero, and both
-processes stay at zero afterwards. For `0 < β < 1` the coefficient `F ^ β` is not Lipschitz at zero,
-and for `0 < β < 1 / 2` not even Hölder of order `1 / 2`. Away from zero it is locally Lipschitz,
-and uniqueness up to the first zero is standard by localization (Cao and Huang, Appendix A). The
-proof here is the one for the ordinary equation.
+For `β = 1` the equation is linear. The forward is `f₀ exp(∫₀ᵗ σ dW - ½ ∫₀ᵗ σ² ds)` and never
+reaches zero. At `ν = 0` the volatility is the constant `α`, and the forward is the driftless
+geometric Brownian motion of Black and Scholes driven by `W`.
 
 `IsAbsorbedSABR` asks for a process that is adapted and continuous on *every* path. The Itô
 integral `M` is only almost surely continuous. The proof changes `M` on a null set, and uses the
 null sets in `ℱ 0` to keep it adapted. `exists_isAbsorbedSABR_of_version` assumes instead that
-`M` has a version that is adapted and continuous on every path. A filtration without the null sets
-can be enlarged by them, and the two Brownian motions stay a Brownian family.
+`M` has a version that is adapted and continuous on every path. At `ν = 0`, `β = 1` there is such a
+version, `α (W_t - W_0)`. A filtration without the null sets can be enlarged by them, and the two
+Brownian motions stay a Brownian family.
 
 ## Main results
 
-* `exists_absorbed_of_version`: existence for `dF = v F ^ β dW` with any continuous adapted `v`,
-  from a version of `∫ v dW`.
 * `exists_isAbsorbedSABR_of_version`: existence from a version of the noise integral.
 * `exists_isAbsorbedSABR`: existence when `ℱ 0` contains the null sets.
 * `exists_isAbsorbedSABR_nullAugmentation`: existence for the filtration enlarged by the null sets.
 * `exists_space_isAbsorbedSABR`: some filtered probability space carries the process.
+* `exists_isAbsorbedSABR_one_zero`: at `ν = 0`, `β = 1` existence needs no null sets in `ℱ 0`.
 * `IsAbsorbedSABR.stateEquation`: the equation of `X` while `F` is above a level.
 * `IsAbsorbedSABR.ae_eq`: pathwise uniqueness.
+* `IsAbsorbedSABR.ae_eq_exp`: the closed form of the forward at `β = 1`.
+* `IsAbsorbedSABR.ae_eq_gbmValue`: at `ν = 0`, `β = 1` the forward is geometric Brownian motion.
+* `IsAbsorbedSABR.price_europeanCall_eq_bsCallFormula`: the Black-Scholes call price at `ν = 0`,
+  `β = 1`.
 
 ## References
 
@@ -55,11 +65,12 @@ can be enlarged by them, and the two Brownian motions stay a Brownian family.
 * [Z. Cao and S. Huang, *The Right Wing of the SABR Smile with an Absorbing
   Boundary*][CaoHuang2026], Appendix A, for existence and uniqueness up to the first zero by
   localization
+* [F. Black and M. Scholes, *The pricing of options and corporate liabilities*][BlackScholes1973]
 
 ## Tags
 
-SABR model, absorption, strong solution, pathwise uniqueness, Lamperti transform, MSC 60H10,
-MSC 91G20
+SABR model, absorption, strong solution, pathwise uniqueness, Lamperti transform, Black-Scholes
+model, geometric Brownian motion, MSC 60H10, MSC 91G20
 -/
 
 @[expose] public section
@@ -67,10 +78,11 @@ MSC 91G20
 noncomputable section
 namespace MathFinLib.SABR
 
+open MathFinLib.PowerDiffusion
 open MeasureTheory ProbabilityTheory Filter Topology
+open MathFinLib.Contracts
 open MathFinLib.AbsorbedPath MathFinLib.Volterra
-open MathFinLib.FilteredIto.CommonIto MathFinLib.FilteredIto.CommonNoise
-  MathFinLib.FilteredIto.LocalIto
+open MathFinLib.FilteredIto MathFinLib.FilteredIto.LocalIto
 open MathFinLib.AdaptedDrift (driftPath stronglyAdapted_driftPath_of_continuous)
 open MathFinLib.ItoIntegralL2 (timeMeasure)
 open MathFinLib.ItoLocalMartingale (nullsAlg)
@@ -79,181 +91,12 @@ open scoped NNReal ENNReal
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
   {ℱ : Filtration ℝ≥0 mΩ} {Z Z' M : ℝ≥0 → Ω → ℝ} {T : ℝ≥0} {β ν ρ α f₀ : ℝ}
 
-/-! ### The forward as a function of the coordinate -/
-
-private lemma continuous_fwdOfState (hβ1 : β < 1) : Continuous (fwdOfState β) :=
-  (Real.continuous_rpow_const (one_div_nonneg.2 (sub_nonneg.2 hβ1.le))).comp
-    (continuous_const.mul continuous_id)
-
-private lemma fwdOfState_nonneg (hβ1 : β < 1) {x : ℝ} (hx : 0 ≤ x) : 0 ≤ fwdOfState β x :=
-  Real.rpow_nonneg (mul_nonneg (sub_nonneg.2 hβ1.le) hx) _
-
-private lemma fwdOfState_pos (hβ1 : β < 1) {x : ℝ} (hx : 0 < x) : 0 < fwdOfState β x :=
-  Real.rpow_pos_of_pos (mul_pos (sub_pos.2 hβ1) hx) _
-
-private lemma fwdOfState_zero (hβ1 : β < 1) : fwdOfState β 0 = 0 := by
-  rw [fwdOfState, mul_zero, Real.zero_rpow (one_div_pos.2 (sub_pos.2 hβ1)).ne']
-
-/-- `F ^ β` as a function of the state. -/
-private lemma fwdOfState_rpow (hβ1 : β < 1) {x : ℝ} (hx : 0 < x) :
-    fwdOfState β x ^ β = ((1 - β) * x) ^ (1 / (1 - β) - 1) := by
-  have h : 1 - β ≠ 0 := (sub_pos.2 hβ1).ne'
-  rw [fwdOfState, ← Real.rpow_mul (mul_pos (sub_pos.2 hβ1) hx).le]
-  congr 1
-  field_simp
-  ring
-
-private lemma hasDerivAt_fwdOfState (hβ1 : β < 1) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (fwdOfState β) (((1 - β) * x) ^ (1 / (1 - β) - 1)) x := by
-  have h : 1 - β ≠ 0 := (sub_pos.2 hβ1).ne'
-  have hy : (1 - β) * x ≠ 0 := (mul_pos (sub_pos.2 hβ1) hx).ne'
-  have h1 := ((hasDerivAt_id x).const_mul (1 - β)).rpow_const (p := 1 / (1 - β)) (Or.inl hy)
-  refine h1.congr_deriv ?_
-  simp only [id]
-  field_simp
-
-private lemma contDiffAt_fwdOfState (hβ1 : β < 1) {x : ℝ} (hx : 0 < x) :
-    ContDiffAt ℝ 2 (fwdOfState β) x :=
-  (contDiffAt_const.mul contDiffAt_id).rpow_const_of_ne (mul_pos (sub_pos.2 hβ1) hx).ne'
-
-/-! ### Existence -/
-
-/-- **Existence of an absorbed power diffusion, from a version of its noise.** Let `v` be adapted
-with continuous paths and let `∫ v dW` have an adapted version `M` that is continuous on every path.
-Then some continuous adapted `F ≥ 0` starts at `f₀`, stays at zero once it is there, and before that
-solves `F_t = f₀ + ∫₀ᵗ v_s F_s ^ β dW_s`. For the SABR model `v` is the volatility
-(`exists_isAbsorbedSABR_of_version`); a deterministic `v` gives the CEV model. -/
-theorem exists_absorbed_of_version {W v : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownian W ℱ μ)
-    (hWc : ∀ ω, Continuous fun t ↦ W t ω) (hv : StronglyAdapted ℱ v)
-    (hvc : ∀ ω, Continuous fun t ↦ v t ω) (hβ : 0 ≤ β) (hβ1 : β < 1) (hf₀ : 0 < f₀) (T : ℝ≥0)
-    (hM : StronglyAdapted ℱ M) (hMc : ∀ ω, Continuous fun t ↦ M t ω)
-    (hMI : ∀ᵐ ω ∂μ, ∀ t ≤ T, M t ω
-      = localItoMod hW (PathwiseSquareIntegrable.ofContinuous (T := T) hv hvc) t ω) :
-    ∃ F : ℝ≥0 → Ω → ℝ, StronglyAdapted ℱ F ∧ (∀ ω, Continuous fun t ↦ F t ω) ∧
-      (∀ t ω, 0 ≤ F t ω) ∧ (∀ ω, F 0 ω = f₀) ∧ (∀ ω s t, s ≤ t → F s ω = 0 → F t ω = 0) ∧
-      ∃ hS : PathwiseSquareIntegrable ℱ T fun t ω ↦ v t ω * F t ω ^ β,
-        ∀ᵐ ω ∂μ, ∀ t ≤ T, (∀ s < t, 0 < F s ω) → F t ω = f₀ + localItoMod hW hS t ω := by
-  have hβ' : 0 < 1 - β := sub_pos.2 hβ1
-  -- the data of the pathwise equation
-  set x₀ : ℝ := stateOfFwd β f₀ with hx₀
-  have hx₀0 : 0 < x₀ := stateOfFwd_pos hβ1 hf₀
-  let p : ℝ≥0 → Ω → ℝ := fun t ω ↦ x₀ + (M t ω - M 0 ω)
-  let q : ℝ≥0 → Ω → ℝ := fun t ω ↦ singularDrift β * v t ω ^ 2
-  have hp : StronglyAdapted ℱ p := fun t ↦
-    stronglyMeasurable_const.add ((hM t).sub ((hM 0).mono (ℱ.mono zero_le)))
-  have hpc (ω : Ω) : Continuous (p · ω) :=
-    continuous_const.add ((hMc ω).sub continuous_const)
-  have hq : StronglyAdapted ℱ q := fun t ↦ ((hv t).pow 2).const_mul _
-  have hqc (ω : Ω) : Continuous (q · ω) := continuous_const.mul ((hvc ω).pow 2)
-  have hq0 (ω : Ω) (s : ℝ≥0) : 0 ≤ q s ω := mul_nonneg (singularDrift_nonneg hβ hβ1) (sq_nonneg _)
-  have hp0 (ω : Ω) : p 0 ω = x₀ := by simp [p]
-  choose x hx hlim using fun ω ↦ exists_isCutoffFamily (hpc ω) (hqc ω)
-  obtain ⟨hXn, hX⟩ := stronglyAdapted_absorbedPath hp hpc hq hqc hx hlim
-  have hXc (ω : Ω) : Continuous (absorbedPath (x ω)) :=
-    (hx ω).continuous_absorbedPath (hpc ω) (hqc ω) (hq0 ω) (by rw [hp0]; exact hx₀0)
-  have hX0 (ω : Ω) : absorbedPath (x ω) 0 = x₀ := by
-    rw [(hx ω).absorbedPath_zero (hqc ω) (by rw [hp0]; exact hx₀0), hp0]
-  let F : ℝ≥0 → Ω → ℝ := fun t ω ↦ fwdOfState β (absorbedPath (x ω) t)
-  have hF : StronglyAdapted ℱ F := fun t ↦
-    (continuous_fwdOfState hβ1).comp_stronglyMeasurable (hX t)
-  have hFc (ω : Ω) : Continuous fun t ↦ F t ω := (continuous_fwdOfState hβ1).comp (hXc ω)
-  have hFpos {ω : Ω} {t : ℝ≥0} (ht : 0 < F t ω) : ∃ n, Alive (x ω) n t := by
-    by_contra hd
-    refine ht.ne' ?_
-    simp only [F, absorbedPath_of_dead hd, fwdOfState_zero hβ1]
-  refine ⟨F, hF, hFc, fun t ω ↦ fwdOfState_nonneg hβ1 ((hx ω).absorbedPath_nonneg (hqc ω) t),
-    fun ω ↦ ?_, fun ω s t hst hs ↦ ?_, ?_⟩
-  · simp only [F, hX0, hx₀, fwdOfState_stateOfFwd hβ1 hf₀.le]
-  · have h0 : absorbedPath (x ω) s = 0 := by
-      by_contra hne
-      exact (fwdOfState_pos hβ1 (((hx ω).absorbedPath_nonneg (hqc ω) s).lt_of_ne' hne)).ne' hs
-    simp only [F, (hx ω).absorbedPath_absorbed (hqc ω) hst h0, fwdOfState_zero hβ1]
-  -- the second derivative of the forward in the coordinate, and the drift, which vanishes
-  have hne : 1 - β ≠ 0 := hβ'.ne'
-  have hd2 {x : ℝ} (hx : 0 < x) : HasDerivAt (fun x ↦ ((1 - β) * x) ^ (1 / (1 - β) - 1))
-      (β * ((1 - β) * x) ^ (1 / (1 - β) - 2)) x := by
-    refine (((hasDerivAt_id x).const_mul (1 - β)).rpow_const (p := 1 / (1 - β) - 1)
-      (Or.inl (mul_pos hβ' hx).ne')).congr_deriv ?_
-    simp only [id]
-    rw [show 1 / (1 - β) - 1 - 1 = 1 / (1 - β) - 2 by ring]
-    field_simp
-    ring
-  have hdrift {x : ℝ} (hx : 0 < x) (v : ℝ) :
-      ((1 - β) * x) ^ (1 / (1 - β) - 1) * -(singularDrift β * v ^ 2 / x)
-        + 1 / 2 * (β * ((1 - β) * x) ^ (1 / (1 - β) - 2)) * v ^ 2 = 0 := by
-    rw [show 1 / (1 - β) - 1 = (1 / (1 - β) - 2) + 1 by ring,
-      Real.rpow_add_one (mul_pos hβ' hx).ne', singularDrift]
-    field_simp
-    ring
-  -- the equation, up to each time at which the path is alive
-  have hS : PathwiseSquareIntegrable ℱ T fun t ω ↦ v t ω * F t ω ^ β := .ofContinuous
-    (fun t ↦ (hv t).mul ((Real.continuous_rpow_const hβ).comp_stronglyMeasurable (hF t)))
-    fun ω ↦ (hvc ω).mul ((hFc ω).rpow_const fun _ ↦ Or.inr hβ)
-  have hI (n : ℕ) : ∀ᵐ ω ∂μ, ∀ t ≤ T, (∀ s ≤ t, cutLevel n < x ω (n + 1) s) →
-      fwdOfState β (x ω (n + 1) t) = f₀ + localItoMod hW hS t ω := by
-    have hn := cutLevel_succ_lt n
-    have hal {ω : Ω} {t : ℝ≥0} (ht : ∀ s ≤ t, cutLevel n ≤ x ω (n + 1) s) :
-        Alive (x ω) (n + 1) t := fun s hs ↦ hn.trans_le (ht s hs)
-    have hito := ito_until (T := T) (H := fun t ω ↦ v t ω * F t ω ^ β) hW hWc
-      (hXn (n + 1)) (fun ω ↦ (hx ω).continuous (n + 1))
-      (a := fun s ω ↦ cutDrift (q · ω) (cutLevel (n + 1)) s (x ω (n + 1) s))
-      (fun s ↦ ((show Measurable fun z : ℝ × ℝ ↦ -(z.1 / max z.2 (cutLevel (n + 1))) by
-        fun_prop).comp ((hq s).measurable.prodMk (hXn (n + 1) s).measurable)).stronglyMeasurable)
-      (fun ω ↦ (continuous_cutDrift (hqc ω) (cutLevel_pos (n + 1))).comp
-        (continuous_id.prodMk ((hx ω).continuous (n + 1))))
-      hv hvc hS (c := x₀) (cutLevel_pos n) (fun _ ↦ contDiffAt_fwdOfState hβ1)
-      (fun _ ↦ hasDerivAt_fwdOfState hβ1) (fun _ ↦ hd2) ?_ ?_
-    · filter_upwards [hito] with ω hω t ht hs
-      have h1 := hω t ht hs
-      rw [h1, hx₀, fwdOfState_stateOfFwd hβ1 hf₀.le, setIntegral_eq_zero_of_forall_eq_zero,
-        add_zero]
-      intro s hs'
-      have h2 : cutLevel n < x ω (n + 1) s := hs s hs'.2
-      have h3 : 0 < x ω (n + 1) s := (cutLevel_pos n).trans h2
-      simp only [cutDrift, max_eq_left (hn.trans h2).le]
-      exact hdrift h3 _
-    · filter_upwards [hMI, localItoMod_zero_ae hW hWc
-        (PathwiseSquareIntegrable.ofContinuous (T := T) hv hvc)]
-        with ω h1 h2 t ht _
-      have h3 : M 0 ω = 0 := (h1 0 zero_le).trans h2
-      rw [(hx ω).equation (n + 1) t]
-      simp only [p, h3, h1 t ht, sub_zero]
-      rw [add_right_comm]
-      rfl
-    · intro ω t ht
-      have h3 : 0 < x ω (n + 1) t := (cutLevel_pos n).trans_le (ht t le_rfl)
-      simp only [F, (hx ω).absorbedPath_eq (hqc ω) (hal ht) t le_rfl, fwdOfState_rpow hβ1 h3]
-      ring
-  have hcont := localItoMod_continuousOn hW hWc hS
-  refine ⟨hS, ?_⟩
-  filter_upwards [ae_all_iff.2 hI, hcont] with ω hω hc t ht hpos
-  have halive {s : ℝ≥0} (hs : s ≤ T) (ha : ∃ n, Alive (x ω) n s) :
-      F s ω = f₀ + localItoMod hW hS s ω := by
-    obtain ⟨n, hn⟩ := ha
-    have h1 := (hx ω).agree (hqc ω) hn n.le_succ
-    rw [← hω n s hs fun r hr ↦ (hn r hr).trans_eq (h1 r hr)]
-    simp only [F, (hx ω).absorbedPath_eq (hqc ω) hn s le_rfl, h1 s le_rfl]
-  by_cases ha : ∃ n, Alive (x ω) n t
-  · exact halive ht ha
-  have ht0 : t ≠ 0 := by
-    rintro rfl
-    exact ha (((hx ω).absorbedPath_pos_iff (hqc ω)).1 (by rw [hX0]; exact hx₀0))
-  have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, pos_iff_ne_zero.2 ht0⟩
-  have hl1 : Tendsto (fun s ↦ F s ω) (𝓝[<] t) (𝓝 (F t ω)) :=
-    (hFc ω).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-  have hl2 : Tendsto (fun s ↦ f₀ + localItoMod hW hS s ω) (𝓝[<] t)
-      (𝓝 (f₀ + localItoMod hW hS t ω)) :=
-    ((hc t ⟨zero_le, ht⟩).mono_left (nhdsWithin_mono t (show Set.Iio t ⊆ Set.Icc 0 T from
-      fun s hs ↦ ⟨zero_le, (le_of_lt hs).trans ht⟩))).const_add f₀
-  exact tendsto_nhds_unique_of_eventuallyEq hl1 hl2 (eventually_nhdsWithin_of_forall
-    fun s (hs : s < t) ↦ halive (hs.le.trans ht) (hFpos (hpos s hs)))
-
 /-- **Existence of the absorbed SABR process, from a version of its noise.** Let the Itô integral
 `∫ σ dW` of the volatility have an adapted version `M` that is continuous on every path. Then some
 process has the property `IsAbsorbedSABR`. -/
 theorem exists_isAbsorbedSABR_of_version (h : IsBrownianFamily ![Z, Z'] ℱ μ)
     (hZc : ∀ ω, Continuous fun t ↦ Z t ω) (hZc' : ∀ ω, Continuous fun t ↦ Z' t ω)
-    (hβ : 0 ≤ β) (hβ1 : β < 1) (hρ : |ρ| ≤ 1) (ν α : ℝ) (hf₀ : 0 < f₀) (T : ℝ≥0)
+    (hβ : 0 ≤ β) (hβ1 : β ≤ 1) (hρ : |ρ| ≤ 1) (ν α : ℝ) (hf₀ : 0 < f₀) (T : ℝ≥0)
     (hM : StronglyAdapted ℱ M) (hMc : ∀ ω, Continuous fun t ↦ M t ω)
     (hMI : ∀ᵐ ω ∂μ, ∀ t ≤ T, M t ω = localItoMod (h.correlated_brownian hρ)
       (pathwiseSquareIntegrable_sabrVol (T := T) (α := α) (ν := ν) h.left_adapted hZc) t ω) :
@@ -263,13 +106,48 @@ theorem exists_isAbsorbedSABR_of_version (h : IsBrownianFamily ![Z, Z'] ℱ μ)
     (continuous_sabrVol hZc) hβ hβ1 hf₀ T hM hMc hMI
   exact ⟨F, h1, h2, h3, h4, h5, h6⟩
 
+/-- At `ν = 0` the integral of the volatility is `α (W_t - W_0)`. -/
+private lemma localItoMod_sabrVol_zero (h : IsBrownianFamily ![Z, Z'] ℱ μ)
+    (hZc : ∀ ω, Continuous fun t ↦ Z t ω) (hZc' : ∀ ω, Continuous fun t ↦ Z' t ω)
+    (hρ : |ρ| ≤ 1) (α : ℝ) (T : ℝ≥0) :
+    ∀ᵐ ω ∂μ, ∀ t ≤ T, localItoMod (h.correlated_brownian hρ)
+        (pathwiseSquareIntegrable_sabrVol (T := T) (α := α) (ν := 0) h.left_adapted hZc) t ω
+      = α * (correlatedNoise ρ Z Z' t ω - correlatedNoise ρ Z Z' 0 ω) := by
+  have hW := h.correlated_brownian hρ
+  have hWc := continuous_correlatedNoise (ρ := ρ) hZc hZc'
+  have h1 : PathwiseSquareIntegrable ℱ T fun (_ : ℝ≥0) (_ : Ω) ↦ (1 : ℝ) :=
+    .ofContinuous (fun _ ↦ stronglyMeasurable_const) fun _ ↦ continuous_const
+  have hα : PathwiseSquareIntegrable ℱ T fun (_ : ℝ≥0) (_ : Ω) ↦ α * (1 : ℝ) :=
+    .ofContinuous (fun _ ↦ stronglyMeasurable_const) fun _ ↦ continuous_const
+  have hv := pathwiseSquareIntegrable_sabrVol (T := T) (α := α) (ν := 0) h.left_adapted hZc
+  filter_upwards [localItoMod_congr hW hWc hα hv (ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ by
+      simp only [sabrVol_const_zero, mul_one]),
+    localItoMod_const_mul hW hWc α h1 hα, localItoMod_one hW hWc h1] with ω h2 h3 h4 t ht
+  rw [h2 t ht, h3 t ht, h4 t ht]
+
+/-- **Existence at `ν = 0`, `β = 1`, without null sets.** The integral of the constant volatility
+has the version `α (W_t - W_0)`, continuous on every path. -/
+theorem exists_isAbsorbedSABR_one_zero (h : IsBrownianFamily ![Z, Z'] ℱ μ)
+    (hZc : ∀ ω, Continuous fun t ↦ Z t ω) (hZc' : ∀ ω, Continuous fun t ↦ Z' t ω)
+    (hρ : |ρ| ≤ 1) (α : ℝ) (hf₀ : 0 < f₀) (T : ℝ≥0) :
+    ∃ F, IsAbsorbedSABR h hZc (β := 1) zero_le_one hρ 0 α f₀ T F := by
+  have hW := h.correlated_brownian hρ
+  have hWc := continuous_correlatedNoise (ρ := ρ) hZc hZc'
+  refine exists_isAbsorbedSABR_of_version
+    (M := fun t ω ↦ α * (correlatedNoise ρ Z Z' t ω - correlatedNoise ρ Z Z' 0 ω))
+    h hZc hZc' zero_le_one le_rfl hρ 0 α hf₀ T
+    (fun t ↦ ((hW.stronglyAdapted t).sub
+      ((hW.stronglyAdapted 0).mono (ℱ.mono zero_le))).const_mul α)
+    (fun ω ↦ continuous_const.mul ((hWc ω).sub continuous_const))
+    ((localItoMod_sabrVol_zero h hZc hZc' hρ α T).mono fun _ h1 t ht ↦ (h1 t ht).symm)
+
 /-- **Existence of the absorbed SABR process.** On a filtered probability space with two
 independent Brownian motions with continuous paths, whose `σ`-algebra at time zero contains the
 null sets, some process has the property `IsAbsorbedSABR`. -/
 theorem exists_isAbsorbedSABR (h : IsBrownianFamily ![Z, Z'] ℱ μ)
     (hZc : ∀ ω, Continuous fun t ↦ Z t ω) (hZc' : ∀ ω, Continuous fun t ↦ Z' t ω)
     (h0 : nullsAlg mΩ μ ≤ ℱ 0)
-    (hβ : 0 ≤ β) (hβ1 : β < 1) (hρ : |ρ| ≤ 1) (ν α : ℝ) (hf₀ : 0 < f₀) (T : ℝ≥0) :
+    (hβ : 0 ≤ β) (hβ1 : β ≤ 1) (hρ : |ρ| ≤ 1) (ν α : ℝ) (hf₀ : 0 < f₀) (T : ℝ≥0) :
     ∃ F, IsAbsorbedSABR h hZc hβ hρ ν α f₀ T F := by
   have hW := h.correlated_brownian hρ
   have hWc := continuous_correlatedNoise (ρ := ρ) hZc hZc'
@@ -284,15 +162,15 @@ independent Brownian motions with continuous paths, some process has the propert
 `IsAbsorbedSABR` for the filtration enlarged by the null sets. -/
 theorem exists_isAbsorbedSABR_nullAugmentation (h : IsBrownianFamily ![Z, Z'] ℱ μ)
     (hZc : ∀ ω, Continuous fun t ↦ Z t ω) (hZc' : ∀ ω, Continuous fun t ↦ Z' t ω)
-    (hβ : 0 ≤ β) (hβ1 : β < 1) (hρ : |ρ| ≤ 1) (ν α : ℝ) (hf₀ : 0 < f₀) (T : ℝ≥0) :
+    (hβ : 0 ≤ β) (hβ1 : β ≤ 1) (hρ : |ρ| ≤ 1) (ν α : ℝ) (hf₀ : 0 < f₀) (T : ℝ≥0) :
     ∃ F, IsAbsorbedSABR (IsBrownianFamily.nullAugmentation h) hZc hβ hρ ν α f₀ T F :=
   exists_isAbsorbedSABR (IsBrownianFamily.nullAugmentation h) hZc hZc'
     le_sup_right hβ hβ1 hρ ν α hf₀ T
 
-/-- **The model is not empty.** For all parameters `β ∈ [0, 1)`, `|ρ| ≤ 1`, `ν`, `α`, `f₀ > 0` and
+/-- **The model is not empty.** For all parameters `β ∈ [0, 1]`, `|ρ| ≤ 1`, `ν`, `α`, `f₀ > 0` and
 every horizon, some filtered probability space with two independent Brownian motions with continuous
 paths carries an absorbed SABR process. -/
-theorem exists_space_isAbsorbedSABR (hβ : 0 ≤ β) (hβ1 : β < 1) (hρ : |ρ| ≤ 1) (ν α : ℝ)
+theorem exists_space_isAbsorbedSABR (hβ : 0 ≤ β) (hβ1 : β ≤ 1) (hρ : |ρ| ≤ 1) (ν α : ℝ)
     (hf₀ : 0 < f₀) (T : ℝ≥0) :
     ∃ (Ω : Type) (mΩ : MeasurableSpace Ω) (μ : Measure Ω) (_ : IsProbabilityMeasure μ)
       (ℱ : Filtration ℝ≥0 mΩ) (Z Z' F : ℝ≥0 → Ω → ℝ) (h : IsBrownianFamily ![Z, Z'] ℱ μ)
@@ -346,14 +224,75 @@ theorem IsAbsorbedSABR.stateEquation {h : IsBrownianFamily ![Z, Z'] ℱ μ}
     have h1 : 0 < F t ω := hδ.trans_le (ht t le_rfl)
     rw [mul_comm, mul_assoc, ← Real.rpow_add h1, add_neg_cancel, Real.rpow_zero, mul_one]
 
-/-- **Pathwise uniqueness.** For `0 ≤ β < 1` and `f₀ > 0`, two absorbed SABR processes with the same
+/-- **The forward at `β = 1`** is `f₀ exp(∫₀ᵗ σ dW - ½ ∫₀ᵗ σ² ds)`, almost surely at all times in
+`[0, T]`. It never reaches zero. No moment of `F` is assumed. -/
+theorem IsAbsorbedSABR.ae_eq_exp {h : IsBrownianFamily ![Z, Z'] ℱ μ}
+    {hZc : ∀ ω, Continuous fun t ↦ Z t ω} {hβ : (0 : ℝ) ≤ 1} {hρ : |ρ| ≤ 1}
+    (hF : IsAbsorbedSABR h hZc (β := 1) hβ hρ ν α f₀ T F)
+    (hZc' : ∀ ω, Continuous fun t ↦ Z' t ω) (hf₀ : 0 < f₀) :
+    ∀ᵐ ω ∂μ, ∀ t ≤ T, F t ω = f₀ * Real.exp (localItoMod (h.correlated_brownian hρ)
+        (pathwiseSquareIntegrable_sabrVol (T := T) (α := α) (ν := ν) h.left_adapted hZc) t ω
+      - 1 / 2 * ∫ s in Set.Ioc 0 t, sabrVol α ν Z s ω ^ 2 ∂timeMeasure) := by
+  have hW := h.correlated_brownian hρ
+  have hWc := continuous_correlatedNoise (ρ := ρ) hZc hZc'
+  have hS : PathwiseSquareIntegrable ℱ T fun t ω ↦ sabrVol α ν Z t ω * F t ω := by
+    simpa only [Real.rpow_one] using pathwiseSquareIntegrable_sabr (T := T) (α := α) (ν := ν) hβ
+      h.left_adapted hZc hF.adapted hF.continuous
+  refine ae_eq_exp_of_solves_linear hW hWc (stronglyAdapted_sabrVol h.left_adapted)
+    (continuous_sabrVol hZc) hF.adapted hF.continuous hF.nonneg hF.initial hf₀ hS ?_
+  filter_upwards [hF.equation, localItoMod_congr hW hWc hS
+    (pathwiseSquareIntegrable_sabr (T := T) (α := α) (ν := ν) hβ h.left_adapted hZc hF.adapted
+      hF.continuous)
+    (ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ by simp only [Real.rpow_one])] with ω h1 h2 t ht hpos
+  rw [h1 t ht hpos, h2 t ht]
+
+/-- **The Black-Scholes corner.** At `ν = 0`, `β = 1` the forward is the driftless geometric
+Brownian motion of volatility `α` driven by `W = ρ Z + √(1 - ρ²) Z'`, almost surely at all times
+in `[0, T]`. -/
+theorem IsAbsorbedSABR.ae_eq_gbmValue {h : IsBrownianFamily ![Z, Z'] ℱ μ}
+    {hZc : ∀ ω, Continuous fun t ↦ Z t ω} {hβ : (0 : ℝ) ≤ 1} {hρ : |ρ| ≤ 1}
+    (hF : IsAbsorbedSABR h hZc (β := 1) hβ hρ 0 α f₀ T F)
+    (hZc' : ∀ ω, Continuous fun t ↦ Z' t ω) (hf₀ : 0 < f₀) :
+    ∀ᵐ ω ∂μ, ∀ t ≤ T, F t ω = gbmValue f₀ 0 α t (correlatedNoise ρ Z Z' t ω) := by
+  filter_upwards [hF.ae_eq_exp hZc' hf₀, localItoMod_sabrVol_zero h hZc hZc' hρ α T,
+    (h.correlated_brownian hρ).toIsPreBrownianReal.eval_zero_ae_eq_zero] with ω h1 h2 h3 t ht
+  have h4 : ∫ s in Set.Ioc 0 t, sabrVol α 0 Z s ω ^ 2 ∂timeMeasure = t * α ^ 2 := by
+    simp only [sabrVol_const_zero]
+    exact MathFinLib.AdaptedDrift.driftPath_const (α ^ 2) t ω
+  have h5 : correlatedNoise ρ Z Z' 0 ω = 0 := h3
+  rw [h1 t ht, h2 t ht, h4, h5, sub_zero, gbmValue]
+  congr 2
+  ring
+
+/-- In a market with numéraire `1` whose asset at `T` is the forward at `ν = 0`, `β = 1`, the call
+has the Black-Scholes price at rate zero. The theorem does not say that `μ` is a pricing measure of
+the market. -/
+theorem IsAbsorbedSABR.price_europeanCall_eq_bsCallFormula {h : IsBrownianFamily ![Z, Z'] ℱ μ}
+    {hZc : ∀ ω, Continuous fun t ↦ Z t ω} {hβ : (0 : ℝ) ≤ 1} {hρ : |ρ| ≤ 1}
+    (hF : IsAbsorbedSABR h hZc (β := 1) hβ hρ 0 α f₀ T F)
+    (hZc' : ∀ ω, Continuous fun t ↦ Z' t ω) {M : Market Unit Ω} (hN : M.IsMoneyMarket 0)
+    (hM : M.asset () T = F T) {K : ℝ} (hα : 0 < α) (hf₀ : 0 < f₀) (hK : 0 < K) (hT : 0 < T) :
+    M.price μ (europeanCall K T) = bsCallFormula K 0 α f₀ T := by
+  have hZ := BSCallHyp.of_isPreBrownian μ _ (h.correlated_brownian hρ).toIsPreBrownianReal
+    (r := 0) hf₀ hK hα (NNReal.coe_pos.2 hT)
+  rw [Market.price_europeanCall_of_numeraire_exp (r := 0) hN,
+    ← integral_bsCall_payoff_eq_bsCallFormula hZ, ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [hF.ae_eq_gbmValue hZc' hf₀] with ω hω
+  simp only [hM, hω T le_rfl, gbmValue, bsTerminal, Real.toNNReal_coe]
+  rw [mul_assoc α, mul_div_cancel₀ _ (Real.sqrt_pos.2 (NNReal.coe_pos.2 hT)).ne']
+
+/-- **Pathwise uniqueness.** For `0 ≤ β ≤ 1` and `f₀ > 0`, two absorbed SABR processes with the same
 data, for the same two Brownian motions with continuous paths, agree almost surely at all times in
 `[0, T]`. -/
 theorem IsAbsorbedSABR.ae_eq {h : IsBrownianFamily ![Z, Z'] ℱ μ}
     {hZc : ∀ ω, Continuous fun t ↦ Z t ω} {hβ : 0 ≤ β} {hρ : |ρ| ≤ 1}
     (hF : IsAbsorbedSABR h hZc hβ hρ ν α f₀ T F) (hG : IsAbsorbedSABR h hZc hβ hρ ν α f₀ T G)
-    (hZc' : ∀ ω, Continuous fun t ↦ Z' t ω) (hβ1 : β < 1) (hf₀ : 0 < f₀) :
+    (hZc' : ∀ ω, Continuous fun t ↦ Z' t ω) (hβ1 : β ≤ 1) (hf₀ : 0 < f₀) :
     ∀ᵐ ω ∂μ, ∀ t ≤ T, F t ω = G t ω := by
+  rcases hβ1.eq_or_lt with rfl | hβ1
+  · filter_upwards [hF.ae_eq_exp hZc' hf₀, hG.ae_eq_exp hZc' hf₀] with ω h1 h2 t ht
+    rw [h1 t ht, h2 t ht]
   have hσc := continuous_sabrVol (α := α) (ν := ν) hZc
   filter_upwards [ae_all_iff.2 fun n ↦ hF.stateEquation hZc' hβ1 (cutLevel_pos n),
     ae_all_iff.2 fun n ↦ hG.stateEquation hZc' hβ1 (cutLevel_pos n)] with ω h1 h2

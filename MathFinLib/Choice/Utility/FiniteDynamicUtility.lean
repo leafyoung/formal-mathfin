@@ -151,12 +151,10 @@ theorem martingale_div_dynamicLogOptimal
   have hM : Martingale (fun n ω ↦ V n ω / w) 𝓕 Q := by
     simpa only [Pi.smul_def, smul_eq_mul, inv_mul_eq_div] using hV.smul w⁻¹
   have hr := martingale_min_withDensity_of_ae_martingale (D := fun n ω ↦ V n ω / W n ω) T
-    (((hW.stronglyMeasurable T).measurable.mono (𝓕.le T) le_rfl).div_const w)
     (fun ω ↦ div_nonneg (hWT ω).le hw.le)
     (fun n ↦ ((hV.stronglyMeasurable n).measurable.div
       (hW.stronglyMeasurable n).measurable).stronglyMeasurable)
     hZ hM (fun n hn ↦ .of_forall fun ω ↦ by field_simp [(hWpos n hn ω).ne'])
-    (fun _ _ ↦ Integrable.of_finite)
   rw [← htilt] at hr
   convert hr using 1
   ext n ω

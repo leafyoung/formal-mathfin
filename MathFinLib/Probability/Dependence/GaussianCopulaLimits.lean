@@ -7,6 +7,7 @@ module
 
 public import MathFinLib.Probability.Dependence.GaussianCopula
 public import MathFinLib.Probability.Gaussian.GaussianCDFDeriv
+public import MathFinLib.Probability.Gaussian.GaussianExtensionality
 public import MathFinLib.Probability.Gaussian.NormalSmoothing
 public import MathFinLib.Probability.Gaussian.NormalTail
 public import Mathlib.Analysis.Calculus.LHopital
@@ -41,8 +42,6 @@ common factor.
 * `continuousOn_gaussianFactorCopula_real_Iic`: `ρ ↦ C_ρ(u)` is continuous on `[−1, 1]`.
 * `tendsto_gaussianFactorCopula_real_Iic_zero`, `tendsto_gaussianFactorCopula_real_Iic_one`,
   `tendsto_gaussianFactorCopula_real_Iic_neg_one`: its limits at `0`, `1` and `−1`.
-* `ext_of_isGaussian_of_covariance_eval`: a Gaussian law on `ℝⁿ` is determined by the means and
-  covariances of its coordinates.
 * `eq_map_gaussianFactorVec_of_equicorrelated`, `copulaOf_eq_gaussianFactorCopula`: the
   equicorrelated Gaussian law, and the copula of an equicorrelated Gaussian vector.
 
@@ -115,7 +114,7 @@ private lemma tendsto_Phi_mul_div_Phi {a : ℝ} (ha : 1 < a) :
     simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp hsq).const_mul a
   refine hexp.congr fun t ↦ ?_
   rw [eq_div_iff (hφ t)]
-  simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one]
+  simp only [gaussianPDFReal_zero_one_apply]
   rw [show -(a * t) ^ 2 / 2 = -((a ^ 2 - 1) / 2 * t ^ 2) + -t ^ 2 / 2 by ring, Real.exp_add]
   ring
 
@@ -151,8 +150,7 @@ theorem gaussianFactorCopula_real_pair_le (hρ : ρ ∈ Icc (-1) 1) {i j : Fin n
 /-- **No lower tail dependence**: for `ρ² < 1` and two distinct names,
 `P(Uᵢ ≤ q, Uⱼ ≤ q)/q → 0` as `q → 0⁺`. -/
 theorem tendsto_gaussianFactorCopula_lowerTail (hρ : ρ ^ 2 < 1) {i j : Fin n} (hij : i ≠ j) :
-    Tendsto (fun q ↦ (gaussianFactorCopula n ρ).real {u | u i ≤ q ∧ u j ≤ q} / q)
-      (𝓝[>] 0) (𝓝 0) := by
+    HasLowerTailDependence (gaussianFactorCopula n ρ) i j 0 := by
   have hρ' : ρ ∈ Icc (-1) 1 := abs_le.1 ((sq_lt_one_iff_abs_lt_one ρ).1 hρ).le
   refine ((tendsto_bivariateNormalCDF_diag_div_Phi (r := ρ ^ 2) (by nlinarith [sq_nonneg ρ])).comp
     tendsto_PhiInv_nhdsGT_zero).congr' ?_
@@ -163,8 +161,7 @@ theorem tendsto_gaussianFactorCopula_lowerTail (hρ : ρ ^ 2 < 1) {i j : Fin n} 
 `ρ² < 1` and two distinct names, `P(Uᵢ > q, Uⱼ > q)/(1 − q) → 0` as `q → 1⁻`. At `ρ = ±1` the copula
 is comonotone and the coefficient is `1`. -/
 theorem tendsto_gaussianFactorCopula_upperTail (hρ : ρ ^ 2 < 1) {i j : Fin n} (hij : i ≠ j) :
-    Tendsto (fun q ↦ (gaussianFactorCopula n ρ).real {u | q < u i ∧ q < u j} / (1 - q))
-      (𝓝[<] 1) (𝓝 0) := by
+    HasUpperTailDependence (gaussianFactorCopula n ρ) i j 0 := by
   have hρ' : ρ ∈ Icc (-1) 1 := abs_le.1 ((sq_lt_one_iff_abs_lt_one ρ).1 hρ).le
   have hC := isCopula_gaussianFactorCopula (n := n) hρ'
   have := hC.isProbabilityMeasure
@@ -263,32 +260,6 @@ theorem tendsto_gaussianFactorCopula_real_Iic_neg_one (u : Fin n → ℝ) :
   exact continuousOn_gaussianFactorCopula_real_Iic u (-1) (by norm_num)
 
 /-! ### Equicorrelated Gaussian vectors -/
-
-/-- **A Gaussian law on `ℝⁿ` is determined by its coordinate means and covariances.** Mathlib's
-`IsGaussian.ext_covarianceBilinDual`, read on the coordinate functionals, which span the dual. -/
-theorem ext_of_isGaussian_of_covariance_eval {μ ν : Measure (Fin n → ℝ)} [IsGaussian μ]
-    [IsGaussian ν] (hmean : ∀ i, ∫ x, x i ∂μ = ∫ x, x i ∂ν)
-    (hcov : ∀ i j, cov[fun x ↦ x i, fun x ↦ x j; μ] = cov[fun x ↦ x i, fun x ↦ x j; ν]) :
-    μ = ν := by
-  refine IsGaussian.ext_covarianceBilinDual ?_ ?_
-  · ext i
-    rw [eval_integral fun i ↦ (IsGaussian.integrable_id (μ := μ)).eval i,
-      eval_integral fun i ↦ (IsGaussian.integrable_id (μ := ν)).eval i]
-    exact hmean i
-  · have hL (L : StrongDual ℝ (Fin n → ℝ)) :
-        L = ∑ i, L (Pi.single i 1) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) i := by
-      refine ContinuousLinearMap.ext fun x ↦ ?_
-      conv_lhs => rw [← Finset.univ_sum_single x, map_sum]
-      simp only [sum_apply, smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [mul_comm, ← smul_eq_mul, ← map_smul, ← Pi.single_smul, smul_eq_mul, mul_one]
-    ext L L'
-    rw [hL L, hL L']
-    simp only [map_sum, map_smul, sum_apply, smul_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ congrArg _ (Finset.sum_congr rfl fun j _ ↦ congrArg _ ?_)
-    rw [covarianceBilinDual_eq_covariance IsGaussian.memLp_two_id,
-      covarianceBilinDual_eq_covariance IsGaussian.memLp_two_id]
-    exact hcov _ _
 
 /-- The law of the latent vector is Gaussian: the vector is a continuous linear image of the
 factors. -/

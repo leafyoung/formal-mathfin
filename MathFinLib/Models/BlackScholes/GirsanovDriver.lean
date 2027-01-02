@@ -14,9 +14,9 @@ public import MathFinLib.Probability.Brownian.Girsanov.ConstantDensity
 For `σ ≠ 0` the Girsanov measure `Q*` of the market price of risk `θ = (m − r)/σ` is a pricing
 measure of the Black–Scholes market (`isPricingMeasure_constGirsanovMeasure`), and its driver
 `W*_u = W_u + θ min(u, H)` (`girsanovDriver`) is a pre-Brownian motion under `Q*`
-(`isPreBrownianReal_girsanovDriver`). The driver has the natural filtration of `W`. On `[0, H]` the
-deflated asset is pointwise `S₀ exp(σ W*_u − σ²u/2)`; the stock is the risk-neutral stock driven by
-`W*` (`pathAssets_eq_girsanovDriver`). The density of `Q*` is the Wald density
+(`isMeasurablePathPreBrownian_girsanovDriver`). The driver has the natural filtration of `W`. On
+`[0, H]` the deflated asset is pointwise `S₀ exp(σ W*_u − σ²u/2)`; the stock is the risk-neutral
+stock driven by `W*` (`pathAssets_eq_girsanovDriver`). The density of `Q*` is the Wald density
 `exp(−θ W_H − θ²H/2)`.
 
 That every pricing measure agrees with `Q*` at maturity is
@@ -58,15 +58,15 @@ lemma natFiltration_girsanovDriver (hWmeas : ∀ t, Measurable (W t)) (θ : ℝ)
     natFiltration (measurable_girsanovDriver hWmeas θ H) = natFiltration hWmeas :=
   natFiltration_add_const hWmeas fun u ↦ θ * (min u H : ℝ≥0)
 
-variable (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+variable (hW : IsMeasurablePathPreBrownian W μ)
 
 variable {S_0 m r σ : ℝ}
 
 omit [IsProbabilityMeasure μ] in
 /-- On `[0, H]` the deflated asset is `S₀ exp(σ W*_u − σ²u/2)`, the discounted geometric Brownian
 motion of the driver: the drift `m − r` is `σθ`. -/
-lemma deflated_market_eq_girsanovDriver (hσ : σ ≠ 0) {H u : ℝ≥0} (hu : u ≤ H) (ω : Ω) :
-    (market μ hWmeas S_0 m r σ).deflated () u ω
+lemma deflated_market_eq_girsanovDriver (hWmeas : ∀ t, Measurable (W t)) (hσ : σ ≠ 0) {H u : ℝ≥0}
+    (hu : u ≤ H) (ω : Ω) : (market μ hWmeas S_0 m r σ).deflated () u ω
       = S_0 * Real.exp (-(σ ^ 2 / 2) * u + σ * girsanovDriver W ((m - r) / σ) H u ω) := by
   rw [deflated_market, girsanovDriver, min_eq_left hu]
   congr 2
@@ -77,9 +77,9 @@ include hW in
 /-- **One constant-`θ` Girsanov measure.** `constGirsanovMeasure` is `μ.withDensity` of the Wald
 density `exp(−θW_H − ½θ²H)`, the measure of `Btheta_isBrownianOn`. -/
 lemma constGirsanovMeasure_eq_withDensity_wald (θ : ℝ) (H : ℝ≥0) :
-    constGirsanovMeasure hW hWmeas θ H
+    constGirsanovMeasure hW θ H
       = μ.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (-θ * W H ω - θ ^ 2 * (H : ℝ) / 2)) :=
-  withDensity_congr_ae ((ZTpred_const_ae_eq (hW.isFilteredPreBrownian hWmeas) θ H).mono fun _ h ↦
+  withDensity_congr_ae ((ZTpred_const_ae_eq hW.isFilteredPreBrownian_natural θ H).mono fun _ h ↦
       congrArg ENNReal.ofReal h)
 
 end MathFinLib.Contracts.BlackScholes

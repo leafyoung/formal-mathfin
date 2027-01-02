@@ -36,6 +36,11 @@ from pathlib import Path
 
 THEOREM_KINDS = frozenset({"theorem"})
 
+# The types of the parsers Lean stores as declarations: attribute parsers, and the auxiliary
+# definition of a notation (`termγ` of the first type for `notation "γ" => …`, `term_⊹_` of the
+# second for `infixl " ⊹ " => …`). A proof writes the token or the attribute, not the name.
+PARSER_DESCRS = frozenset({"Lean.ParserDescr", "Lean.TrailingParserDescr"})
+
 
 @dataclass(frozen=True)
 class IndexedDecl:
@@ -53,6 +58,9 @@ class IndexedDecl:
     type_uses: tuple[str, ...] | None = None
     value_uses: tuple[str, ...] | None = None
     axioms: tuple[str, ...] | None = None
+    # tagged constants of other packages (Mathlib's Brownian motion), which have no record here
+    upstream_uses: tuple[str, ...] = ()
+    price_subjects: tuple[str, ...] = ()
 
     @property
     def path(self) -> str:
@@ -95,6 +103,8 @@ class DeclIndex:
                 uses=tuple(r.get("uses", ())), attrs=tuple(r.get("attrs", ())),
                 value_uses=tuple(r["value_uses"]) if "value_uses" in r else None,
                 axioms=tuple(r["axioms"]) if "axioms" in r else None,
+                upstream_uses=tuple(r.get("upstream_uses", ())),
+                price_subjects=tuple(r.get("price_subjects", ())),
             )
             idx.decls[d.name] = d
         return idx
@@ -170,18 +180,21 @@ class DeclIndex:
         """(public names the environment has and the textual index lacks,
         names the textual index has and the environment lacks).
 
-        Structure fields, instances and attribute parsers are left out: the textual index
-        resolves the constants a benchmark proof cites by name, and Lean generates those
-        three kinds (fields from the structure, instance names from the instance's type,
-        `Lean.Parser.Attr.*` from `register_grind_attr` and its kin), so they are cited
-        through the structure, found by instance search or written as an attribute, never
+        Structure fields, instances and parsers are left out: the textual index resolves the
+        constants a benchmark proof cites by name, and Lean generates those kinds (fields from
+        the structure, instance names from the instance's type, the attribute parsers
+        `Lean.Parser.Attr.*` from `register_grind_attr` and its kin, and the parser definition of
+        each notation, of type `Lean.ParserDescr` or `Lean.TrailingParserDescr`: `termγ` for
+        `notation "γ" => …`, `term_⊹_` for `infixl " ⊹ " => …`), so they are cited through the
+        structure, found by instance search, or written as an attribute or as the token, never
         by a written name.
         """
         structures = {d.name for d in self.decls.values() if d.kind == "structure"}
         env_names = {d.name for d in self.decls.values()
                      if not d.private and "instance" not in d.attrs
                      and d.name.rsplit(".", 1)[0] not in structures
-                     and not d.name.startswith("Lean.Parser.Attr.")}
+                     and not d.name.startswith("Lean.Parser.Attr.")
+                     and d.type not in PARSER_DESCRS}
         all_env = {_user_name(n) for n in self.decls}
         return env_names - textual_names, textual_names - all_env
 

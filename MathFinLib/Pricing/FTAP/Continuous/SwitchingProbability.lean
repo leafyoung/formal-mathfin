@@ -14,7 +14,8 @@ import Mathlib.Tactic.Ring
 # Selecting a uniformly Cauchy sequence by switching
 
 Suppose simple processes with a common lower bound can approximate a claim
-from below with arbitrarily small probability of shortfall. For each tolerance
+from below with arbitrarily small probability of shortfall, and no non-null event
+can be covered at arbitrarily small loss. For each tolerance
 choose an approximate minimizer of the expected reciprocal loss. Replacing two
 candidates by their midpoint or switching between them doubles the tolerance
 at worst. Near optimality then makes a large discrepancy unlikely at *any*

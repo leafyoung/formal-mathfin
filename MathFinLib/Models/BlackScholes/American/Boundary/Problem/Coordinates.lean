@@ -18,7 +18,7 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 The paper uses `t = σ² (T_F - T) / 2` and `S_f(T) = E exp(s(t))`.
 These are generic change-of-variable results for an arbitrary function `s`.
 They do NOT establish that `s` is an optimal exercise boundary or that it is convex.
-The positive interest-rate assumption belongs to the outstanding PDE theorem;
+The positive interest-rate assumption belongs to the PDE theorem (`dividend_curvature_claim`);
 the coordinate change itself does not involve the rate.
 
 ## Main definitions

@@ -43,13 +43,14 @@ placed in auction `n`, which Kyle writes `Δx_n` and `Δu_n`; they are not the p
 * `KyleSequential.IsAffineInFlow.exists_feedback`: orders may be prescribed as functions of the
   current price.
 * `KyleSequentialModel.condExp_profit`: let `D` be the gap between value and price. When the price
-  moves by `L k` times the order flow from date `n` on, and `α`, `δ` solve the backward equations,
+  moves by `L k` times the order flow from date `n` on, `α`, `δ` solve the backward equations
+  and `0 < L k (1 - α k.succ L k)` from date `n` on,
   `α n D_n² + δ n` bounds the conditional expected profit from date `n` on, with equality for the
   orders `b k D_k`.
 * `KyleSequentialModel.ae_value_flow_iff`: under every strategy the value and the order flow have,
   jointly, the null sets of Lebesgue measure.
-* `KyleSequentialModel.price_step_transfer`: so a price move that is linear in the order flow almost
-  surely under one strategy is so under all of them.
+* `KyleSequentialModel.price_step_transfer`: for a rule affine in the order flow, a price move
+  that is linear in the order flow almost surely under one strategy is so under all of them.
 
 ## References
 

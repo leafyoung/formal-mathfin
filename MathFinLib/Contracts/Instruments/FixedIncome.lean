@@ -15,8 +15,8 @@ A schedule of payments is a contract: `payFlows t a n` pays the payoff `a i` at 
 is the case of constant payoffs, `c i` at `t i`, worth `∑ D(tᵢ) cᵢ` (`pathPV_fixedFlows`). These
 are the legs of bonds, annuities, swaps and credit default swaps. The simplest of them is the
 zero-coupon bond `zeroCouponBond T`, one unit at `T`, worth the discount factor `D(T)`. Nothing
-here assumes a model or a pricing measure: the value of a schedule in every model is
-`value_fixedFlows_deterministic`
+here assumes a model or a pricing measure: the value of a schedule of fixed cash flows under a
+deterministic discount function is `value_fixedFlows_deterministic`
 (`Pricing/Value.lean`), and the bonds and swaps of a deterministic curve are in
 `Models/Rates/DeterministicCurve.lean`.
 

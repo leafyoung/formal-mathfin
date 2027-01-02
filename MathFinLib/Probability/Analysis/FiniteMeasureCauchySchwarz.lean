@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho, axknxla
+Authors: Raphael Coelho, axknxla, Yang Ye
 -/
 module
 
@@ -53,6 +53,8 @@ Gaussian VaR subadditivity.
 * `covariance_le_sqrt_mul_sqrt`: `cov(X, Y) ≤ √Var X · √Var Y` for `X, Y` in `L²(P)`.
 * `sqrt_variance_add_le`: `√Var(X + Y) ≤ √Var X + √Var Y` for `X, Y` in `L²(P)`.
 * `sqrt_variance_add_of_covariance_eq`: equality when `cov(X, Y) = √Var X · √Var Y`.
+* `paleyZygmund`: on a probability measure, `((1 - θ) c)² ≤ K · P(θ c ≤ f)` for `∫ f ≥ c ≥ 0`,
+  `∫ f² ≤ K` and `0 ≤ θ ≤ 1`.
 
 ## References
 
@@ -61,7 +63,7 @@ Gaussian VaR subadditivity.
 ## Tags
 
 Cauchy–Schwarz inequality, Hölder inequality, covariance bound, standard deviation subadditivity,
-L2 bound, MSC 60E15, MSC 28A25
+Paley–Zygmund inequality, L2 bound, MSC 60E15, MSC 28A25
 -/
 
 @[expose] public section
@@ -200,6 +202,36 @@ theorem sq_add_two_le (a b : ℝ≥0∞) : (a + b) ^ 2 ≤ 2 * a ^ 2 + 2 * b ^ 2
 theorem integral_abs_le_sqrt_integral_sq [IsProbabilityMeasure ν] {f : α → ℝ}
     (hf : MemLp f 2 ν) : ∫ a, |f a| ∂ν ≤ √(∫ a, f a ^ 2 ∂ν) := by
   simpa using integral_abs_mul_le_sqrt_mul_sqrt hf (memLp_const (1 : ℝ))
+
+/-- **The Paley–Zygmund inequality**: on a probability measure, a square-integrable function with
+mean at least `c ≥ 0` and mean square at most `K` is at least `θ c`, `0 ≤ θ ≤ 1`, on a set of
+probability `p` with `((1 - θ) c)² ≤ K p`. -/
+theorem paleyZygmund [IsProbabilityMeasure ν] {f : α → ℝ} (hf : MemLp f 2 ν) {c K θ : ℝ}
+    (hm : 0 ≤ c) (hθ : 0 ≤ θ) (hθ1 : θ ≤ 1) (hmf : c ≤ ∫ a, f a ∂ν)
+    (hfK : ∫ a, f a ^ 2 ∂ν ≤ K) : ((1 - θ) * c) ^ 2 ≤ K * ν.real {a | θ * c ≤ f a} := by
+  set A : Set α := {a | θ * c ≤ f a}
+  have hA : NullMeasurableSet A ν := nullMeasurableSet_le aemeasurable_const hf.aemeasurable
+  have h1 : MemLp (A.indicator fun _ ↦ (1 : ℝ)) 2 ν :=
+    .of_bound (aestronglyMeasurable_const.indicator₀ hA) 1
+      (ae_of_all _ fun a ↦ (norm_indicator_le_norm_self _ _).trans (by simp))
+  have hsq : (fun a ↦ A.indicator (fun _ ↦ (1 : ℝ)) a ^ 2) = A.indicator fun _ ↦ 1 := by
+    funext a
+    by_cases h : a ∈ A <;> simp [h]
+  have hfA : Integrable (fun a ↦ f a * A.indicator (fun _ ↦ (1 : ℝ)) a) ν := hf.integrable_mul h1
+  have hb : ∫ a, f a ∂ν ≤ θ * c + ∫ a, f a * A.indicator (fun _ ↦ (1 : ℝ)) a ∂ν := by
+    have h := integral_mono (hf.integrable one_le_two) ((integrable_const (θ * c)).add hfA)
+      fun a ↦ show f a ≤ θ * c + f a * A.indicator (fun _ ↦ (1 : ℝ)) a by
+        by_cases ha : a ∈ A
+        · simpa [ha] using mul_nonneg hθ hm
+        · simpa [ha] using (not_le.1 (show ¬θ * c ≤ f a from ha)).le
+    rwa [integral_add' (integrable_const _) hfA, integral_const, probReal_univ, one_smul] at h
+  have hcs := (le_abs_self _).trans (abs_integral_mul_le_sqrt_mul_sqrt hf h1)
+  rw [hsq, integral_indicator₀ hA, setIntegral_const, smul_eq_mul, mul_one] at hcs
+  have h : (1 - θ) * c ≤ √(∫ a, f a ^ 2 ∂ν) * √(ν.real A) := by linarith
+  refine (pow_le_pow_left₀ (mul_nonneg (sub_nonneg.2 hθ1) hm) h 2).trans ?_
+  rw [mul_pow, Real.sq_sqrt (integral_nonneg fun _ ↦ sq_nonneg _),
+    Real.sq_sqrt measureReal_nonneg]
+  gcongr
 
 section Covariance
 

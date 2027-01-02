@@ -36,7 +36,7 @@ and stock constraints from `HasEMMMultiState`.
 
 ## Why this is "first principles"
 
-The pre-existing `bsPutFormula_eq_bsCallFormula` (in `Models.BlackScholes.PutGreeks`) is an
+The pre-existing `bsPutFormula_eq_bsCallFormula` (in `Models.BlackScholes.Formula`) is an
 *algebraic*
 verification: starting from the closed forms `bsCallFormula` and `bsPutFormula`, prove they
 differ by `S - K · e^{-rτ}`. The proof is `unfold` + `linear_combination`

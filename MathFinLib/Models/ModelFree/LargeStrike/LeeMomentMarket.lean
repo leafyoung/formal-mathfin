@@ -19,7 +19,7 @@ asset, if the moment `𝔼_Q[S_T^{1+p}]` is finite for some `p > 0`, the call pr
 (`Market.IsPricingMeasure.eventually_impliedVol_sq_le`). With `p̃ = sup{p : 𝔼[S_T^{1+p}] < ∞}` this
 is Lee's upper bound `limsup I(K)² T / log(K/F) ≤ ψ(p̃)`
 (`Market.IsPricingMeasure.eventually_impliedVol_sq_le_of_lt_sSup`). The converse inequality, that
-the `limsup` is not smaller, is not proved here.
+the `limsup` is not smaller, is in `LeeMomentConverse.lean`.
 
 ## Main results
 

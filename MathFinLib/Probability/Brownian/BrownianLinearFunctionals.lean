@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Yang Ye. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Yang Ye
+Authors: Yang Ye, Raphael Coelho
 -/
 module
 
@@ -16,6 +16,9 @@ its coordinates is Gaussian, jointly with any single coordinate, and its covaria
 ## Main results
 
 * `brownian_pair_gaussian`: `(α W_{tₖ}, β ∑ⱼ uⱼ W_{tⱼ})` is jointly Gaussian.
+* `brownian_pair_sum_gaussian`: a pair of scaled finite linear combinations
+  `(β ∑ⱼ uⱼ W_{tⱼ}, γ ∑ⱼ vⱼ W_{tⱼ})` is jointly Gaussian.
+* `brownian_add_pair_gaussian`: `(α W_{tᵢ} + α W_{tⱼ}, β ∑ₖ uₖ W_{tₖ})` is jointly Gaussian.
 * `brownian_cov_sum`: `cov[W_{tₖ}, ∑ⱼ uⱼ W_{tⱼ}] = ∑ⱼ uⱼ min(tₖ, tⱼ)`.
 * `brownian_var_sum`: `Var[∑ⱼ uⱼ W_{tⱼ}] = ∑ᵢ ∑ⱼ uᵢ uⱼ min(tᵢ, tⱼ)`.
 
@@ -33,21 +36,37 @@ open scoped NNReal
 
 variable {Ω : Type*} {m0 : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- **A pair of Brownian linear functionals is jointly Gaussian.** For a pre-Brownian `W`,
-`(α W_{tₖ}, β ∑ⱼ uⱼ W_{tⱼ})` is jointly Gaussian, being a linear image of finitely many
-coordinates of a Gaussian process. -/
-lemma brownian_pair_gaussian {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W P) {m : ℕ}
-    (ts : Fin m → ℝ≥0) (u : Fin m → ℝ) (α β : ℝ) (k : Fin m) :
-    HasGaussianLaw (fun ω ↦ (α * W (ts k) ω, β * ∑ j, u j * W (ts j) ω)) P := by
+/-- **Two Brownian linear functionals are jointly Gaussian.** For a pre-Brownian `W`, the pair
+`(β ∑ⱼ uⱼ W_{tⱼ}, γ ∑ⱼ vⱼ W_{tⱼ})` of scaled finite linear combinations is jointly Gaussian,
+being a linear image of finitely many coordinates of a Gaussian process. -/
+lemma brownian_pair_sum_gaussian {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W P) {m : ℕ}
+    (ts : Fin m → ℝ≥0) (u v : Fin m → ℝ) (β γ : ℝ) :
+    HasGaussianLaw (fun ω ↦ (β * ∑ j, u j * W (ts j) ω, γ * ∑ j, v j * W (ts j) ω)) P := by
   classical
   let I : Finset ℝ≥0 := Finset.univ.image ts
   have hmem : ∀ j, ts j ∈ I := fun j ↦ Finset.mem_image_of_mem _ (Finset.mem_univ j)
   let L : (I → ℝ) →L[ℝ] ℝ × ℝ :=
-    (α • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) ⟨ts k, hmem k⟩).prod
-      (β • ∑ j, u j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) ⟨ts j, hmem j⟩)
+    (β • ∑ j, u j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) ⟨ts j, hmem j⟩).prod
+      (γ • ∑ j, v j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) ⟨ts j, hmem j⟩)
   have := (hW.isGaussianProcess.hasGaussianLaw I).map_fun L
   convert this using 2 with ω
   simp [L, I]
+
+/-- **A pair of Brownian linear functionals is jointly Gaussian.** For a pre-Brownian `W`,
+`(α W_{tₖ}, β ∑ⱼ uⱼ W_{tⱼ})` is jointly Gaussian: `brownian_pair_sum_gaussian`
+with a single coordinate in the first place. -/
+lemma brownian_pair_gaussian {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W P) {m : ℕ}
+    (ts : Fin m → ℝ≥0) (u : Fin m → ℝ) (α β : ℝ) (k : Fin m) :
+    HasGaussianLaw (fun ω ↦ (α * W (ts k) ω, β * ∑ j, u j * W (ts j) ω)) P := by
+  simpa [Pi.single_apply] using brownian_pair_sum_gaussian hW ts (Pi.single k 1) u α β
+
+/-- `(α W_{tᵢ} + α W_{tⱼ}, β ∑ₖ uₖ W_{tₖ})` is jointly Gaussian. -/
+lemma brownian_add_pair_gaussian {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W P) {m : ℕ}
+    (ts : Fin m → ℝ≥0) (u : Fin m → ℝ) (α β : ℝ) (i j : Fin m) :
+    HasGaussianLaw (fun ω ↦
+      (α * W (ts i) ω + α * W (ts j) ω, β * ∑ k, u k * W (ts k) ω)) P := by
+  convert brownian_pair_sum_gaussian hW ts (Pi.single i 1 + Pi.single j 1) u α β using 3 with ω
+  simp [Pi.single_apply, add_mul, Finset.sum_add_distrib, mul_add]
 
 /-- `cov[W_{tₖ}, ∑ⱼ uⱼ W_{tⱼ}] = ∑ⱼ uⱼ min(tₖ, tⱼ)`, from `cov[W_s, W_t] = min(s, t)`. -/
 lemma brownian_cov_sum {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W P) [IsProbabilityMeasure P]

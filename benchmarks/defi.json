@@ -214,11 +214,11 @@
     },
     {
       "id": "mf-cpmm-arbitrage-iff-price-divergence",
-      "name": "Constant-Product Arbitrage Exists Iff the Pool Price Diverges",
+      "name": "Pool Arbitrage Exists Iff the External Price Is Not the Marginal Price",
       "domain": "mathematical_finance",
-      "description": "For a fee-free constant-product pool with reserves x, y > 0 and an external price P > 0, the pool's internal price y/x differs from P if and only if some single swap against the pool, valued at P, earns a riskless profit, by selling X to the pool or buying X from it (which direction pays, selling when P < y/x and buying when y/x < P, is exists_profitable_swap_iff / exists_profitable_reverse_swap_iff, not this statement). Equivalently, a pool at the external price admits no profitable swap of any size. Fees are not modelled.",
+      "description": "For a fee-free constant-mean pool with positive reserves and weights: a swap of size Δ > 0 between two different tokens keeps the invariant ∏ B_k^{w_k}; and for an external price P > 0 of token i in units of token j, P differs from the pool's spot price of i in j exactly when some single swap against the pool, in one of the two directions, valued at P, earns a riskless profit. For the two-token constant-product pool with reserves x, y this reads: y/x differs from P if and only if some single swap, selling X to the pool or buying X from it, is profitable. Fees are not modelled.",
       "code": {
-        "lean": "import MathFinLib.Markets.DeFi.ConstantProductAMM\n\nopen MathFinLib.DeFi\n\n/-- The internal price `y / x` differs from the external price `P` exactly when some single swap\nagainst the pool, valued at `P`, earns a riskless profit. -/\ntheorem cpmm_arbitrage_iff_price_divergence {x y P : ℝ} (hx : 0 < x) (hy : 0 < y) (hP : 0 < P) :\n    arbitragePresent x y P ↔\n      (∃ Δx > 0, P * Δx < swapOutput x y Δx) ∨ (∃ Δy > 0, Δy < P * swapOutput y x Δy) :=\n  arbitragePresent_iff hx hy hP\n"
+        "lean": "import MathFinLib.Markets.DeFi.ConstantProductAMM\n\nopen MathFinLib.DeFi\n\n/-- The pool keeps its invariant, and it admits no profitable swap exactly at the external price\nequal to its spot price; the constant-product pool is the two-token case. -/\ntheorem cpmm_arbitrage_iff_price_divergence {ι : Type*} [Fintype ι] [DecidableEq ι] (B w : ι → ℝ)\n    (i j : ι) (hij : i ≠ j) {P : ℝ} (hBi : 0 < B i) (hBj : 0 < B j) (hwi : 0 < w i)\n    (hwj : 0 < w j) (hP : 0 < P) :\n    (∀ Δ > 0, ∏ k, swapReserves B w i j Δ k ^ w k = constantMeanInvariant B w) ∧\n    (P ≠ spotPrice B w i j ↔\n      (∃ Δ > 0, P * Δ < swapOut B w i j Δ) ∨ (∃ Δ > 0, Δ < P * swapOut B w j i Δ)) ∧\n    ∀ x y : ℝ, 0 < x → 0 < y →\n      (arbitragePresent x y P ↔\n        (∃ Δx > 0, P * Δx < swapOutput x y Δx) ∨ (∃ Δy > 0, Δy < P * swapOutput y x Δy)) :=\n  ⟨fun _ hΔ ↦ swap_preserves_constantMean B w i j hBi hBj hwj hij hΔ,\n    ne_spotPrice_iff_exists_profitable_swapOut B w i j hBi hBj hwi hwj hP,\n    fun _ _ hx hy ↦ arbitragePresent_iff hx hy hP⟩\n"
       },
       "metadata": {
         "reference": "G. Angeris, H.-T. Kao, R. Chiang, C. Noyes, T. Chitra, An analysis of Uniswap markets, Cryptoeconomic Systems 1(1) (2021), §2.1 (optimal arbitrage; no-arbitrage bound (3), which at zero fee says the pool price equals the reference price)",
@@ -230,7 +230,7 @@
         ],
         "difficulty": "introductory",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof. Re-export of MathFinLib.DeFi.arbitragePresent_iff (MathFinLib/Markets/DeFi/ConstantProductAMM.lean), from exists_profitable_swap_iff and exists_profitable_reverse_swap_iff: a swap of size D > 0 is profitable iff P (x + D) < y (resp. y + D < P x), and such a D exists iff P x < y (resp. y < P x). arbitragePresent is defined as internalPrice x y ≠ P. SCOPE: fee-free pool, one swap at a time; the optimal arbitrage size and the fee band of Angeris et al. are not formalized."
+        "formalization_scope": "Full formal proof. Uses swap_preserves_constantMean and ne_spotPrice_iff_exists_profitable_swapOut (MathFinLib/Markets/DeFi/ConstantMeanAMM.lean) and arbitragePresent_iff (ConstantProductAMM.lean): the output of a swap is concave with marginal value the spot price at zero, so a trade of some size is profitable exactly when the external price is below the spot price, in one direction or the other. arbitragePresent is defined as internalPrice x y ≠ P. SCOPE: fee-free pool, one swap at a time; the optimal arbitrage size and the fee band of Angeris et al. are not formalized."
       }
     },
     {
@@ -338,9 +338,9 @@
       "id": "mf-llamma-band-identities",
       "name": "crvUSD LLAMMA Band Identities and the Per-Band Constant-Product Reduction",
       "domain": "mathematical_finance",
-      "description": "Transcription of the crvUSD LLAMMA band identities (Egorov 2022, eq. (1)-(13)). Band lattice: the two edge prices of band n are ((A-1)/A)^n * p_base and ((A-1)/A)^(n+1) * p_base (eq. (11)), in the constant ratio (A-1)/A (eq. (2)); for A > 1 and p_base > 0 the top edge price is positive (bandUpperPrice_pos) and strictly decreases in the band index (bandUpperPrice_lt_of_lt, the band ratio lies in (0, 1)); adjacent bands share an edge (bandUpperPrice_succ_eq_bandLowerPrice), so the current up price p_cu = p_o^3/p_down^2 of band n equals the current down price p_cd = p_o^3/p_up^2 of band n + 1, the no-gap condition (eq. (12)/(13) in the n+1 form; currentUp_eq_currentDown_succ). Band invariant: the virtual balances f = (p_o^2/p_up) * A * y0 and g = (p_up/p_o) * (A-1) * y0 (eq. (3)) multiply to p_o * A * (A-1) * y0^2 (virtualF_mul_virtualG), and at the band top, where p_o = p_up and the band holds only collateral, the amplified invariant I = (x + f)(y + g) of eq. (1) equals p_o * A^2 * y0^2 (eq. (4); llammaInvariant_at_top). Per-band reduction: at a fixed oracle price (f, g fixed) the band is the library's constant-product pool at the shifted reserves (x + f, y + g): the squared two-token equal-weight constant-mean invariant at those reserves is the amplified invariant (bandInvariantSq_eq, constantMeanInvariant_two_sq_eq applied at (x + f, y + g)), a swap of Delta stablecoin has the constant-product out-amount swapOutput (x + f) (y + g) Delta there (bandSwapOut_eq, swapOut_two_eq_swapOutput), trading preserves the amplified invariant (bandSwap_preserves_invariant, swap_preserves_invariant at the shifted reserves), and the band's price is the pool's internal price (y + g)/(x + f) (bandSpotPrice_eq, spotPrice_two_eq_internalPrice).",
+      "description": "Transcription of the crvUSD LLAMMA band identities (Egorov 2022, eq. (1)-(13)). Band lattice: the two edge prices of band n are ((A-1)/A)^n * p_base and ((A-1)/A)^(n+1) * p_base (eq. (11)), in the constant ratio (A-1)/A (eq. (2)); for A > 1 and p_base > 0 the top edge price is positive (bandUpperPrice_pos) and strictly decreases in the band index (bandUpperPrice_lt_of_lt, the band ratio lies in (0, 1)); adjacent bands share an edge (bandUpperPrice_succ_eq_bandLowerPrice), so the current up price p_cu = p_o^3/p_down^2 of band n equals the current down price p_cd = p_o^3/p_up^2 of band n + 1, the no-gap condition (eq. (12)/(13) in the n+1 form; currentUp_eq_currentDown_succ). Band invariant: the virtual balances f = (p_o^2/p_up) * A * y0 and g = (p_up/p_o) * (A-1) * y0 (eq. (3)) multiply to p_o * A * (A-1) * y0^2 (virtualF_mul_virtualG), and at the band top, where p_o = p_up and the band holds only collateral, the amplified invariant I = (x + f)(y + g) of eq. (1) equals p_o * A^2 * y0^2 (eq. (4); llammaInvariant_at_top). With the invariant at that value, the pool's price is p_cd = p_o^3/p_up^2 when the band holds only collateral (internalPrice_all_collateral) and p_cu = p_o^3/p_down^2 when it holds only stablecoin (internalPrice_all_stablecoin), which is eq. (8). Per-band reduction: at a fixed oracle price (f, g fixed) the band is the library's constant-product pool at the shifted reserves (x + f, y + g): the squared two-token equal-weight constant-mean invariant at those reserves is the amplified invariant (bandInvariantSq_eq, constantMeanInvariant_two_sq_eq applied at (x + f, y + g)), a swap of Delta stablecoin has the constant-product out-amount swapOutput (x + f) (y + g) Delta there (bandSwapOut_eq, swapOut_two_eq_swapOutput), trading preserves the amplified invariant (bandSwap_preserves_invariant, swap_preserves_invariant at the shifted reserves), and the band's price is the pool's internal price (y + g)/(x + f) (bandSpotPrice_eq, spotPrice_two_eq_internalPrice).",
       "code": {
-        "lean": "import MathFinLib.Markets.DeFi.LlamaBands\n\nopen MathFinLib MathFinLib.DeFi\n\n/-- The crvUSD LLAMMA band identities: the two edges of one band are in the constant\nratio (A - 1)/A, the top edge prices strictly decrease in the band index, adjacent bands\nshare an edge so the current up price of one band is the current down price of the next\n(the no-gap condition), the virtual balances multiply to p_o * A * (A - 1) * y₀ ^ 2, the\ninvariant at the band top is p_o * A ^ 2 * y₀ ^ 2, and one band at a fixed oracle price\nis the library's constant-product pool at the shifted reserves (x + f, y + g): the squared\nconstant-mean invariant there is the amplified invariant, a swap preserves it, the\nout-amount is swapOutput at the shifted reserves, and the band's price is the pool's\ninternal price. -/\ntheorem llamma_band_identities (A p_base p_o p_up y₀ x y f g Δ : ℝ)\n    (hA : 1 < A) (hp : 0 < p_base) (hp_up : p_up ≠ 0) (hΔ : 0 < Δ)\n    (hx : 0 < x + f) (hy : 0 < y + g) (n : ℕ) {m : ℕ} (hmn : m < n) :\n    (bandLowerPrice A p_base n / bandUpperPrice A p_base n = (A - 1) / A ∧\n      0 < bandUpperPrice A p_base n ∧\n      bandUpperPrice A p_base n < bandUpperPrice A p_base m ∧\n      bandUpperPrice A p_base (n + 1) = bandLowerPrice A p_base n ∧\n      currentUpPrice p_o (bandLowerPrice A p_base n)\n        = currentDownPrice p_o (bandUpperPrice A p_base (n + 1)) ∧\n      virtualF A p_o p_up y₀ * virtualG A p_o p_up y₀ = p_o * A * (A - 1) * y₀ ^ 2 ∧\n      llammaInvariant 0 y₀ (virtualF A p_o p_o y₀) (virtualG A p_o p_o y₀)\n        = p_o * A ^ 2 * y₀ ^ 2) ∧\n    ((constantMeanInvariant (![x + f, y + g] : Fin 2 → ℝ) ![1 / 2, 1 / 2]) ^ 2\n        = llammaInvariant x y f g ∧\n      swapOut (![x + f, y + g] : Fin 2 → ℝ) ![1 / 2, 1 / 2] 0 1 Δ\n        = swapOutput (x + f) (y + g) Δ ∧\n      llammaInvariant (x + Δ) (y - swapOutput (x + f) (y + g) Δ) f g\n        = llammaInvariant x y f g ∧\n      spotPrice (![x + f, y + g] : Fin 2 → ℝ) ![1 / 2, 1 / 2] 0 1\n        = internalPrice (x + f) (y + g)) :=\n  ⟨⟨bandEdges_ratio A p_base hA hp n, bandUpperPrice_pos A p_base hA hp n,\n      bandUpperPrice_lt_of_lt A p_base hA hp hmn,\n      bandUpperPrice_succ_eq_bandLowerPrice A p_base n,\n      currentUp_eq_currentDown_succ A p_base p_o n,\n      virtualF_mul_virtualG A p_o p_up y₀ hp_up,\n      llammaInvariant_at_top A p_o y₀⟩,\n    ⟨bandInvariantSq_eq x y f g hx hy, bandSwapOut_eq x y f g Δ (add_pos hx hΔ),\n      bandSwap_preserves_invariant x y f g Δ hx hΔ, bandSpotPrice_eq x y f g⟩⟩\n"
+        "lean": "import MathFinLib.Markets.DeFi.LlamaBands\n\nopen MathFinLib MathFinLib.DeFi\n\n/-- The crvUSD LLAMMA band identities: the two edges of one band are in the constant\nratio (A - 1)/A, the top edge prices strictly decrease in the band index, adjacent bands\nshare an edge so the current up price of one band is the current down price of the next\n(the no-gap condition), the virtual balances multiply to p_o * A * (A - 1) * y₀ ^ 2, the\ninvariant at the band top is p_o * A ^ 2 * y₀ ^ 2, the pool's price at each one-sided state\nwith that invariant is the current down or current up price, and one band at a fixed oracle price\nis the library's constant-product pool at the shifted reserves (x + f, y + g): the squared\nconstant-mean invariant there is the amplified invariant, a swap preserves it, the\nout-amount is swapOutput at the shifted reserves, and the band's price is the pool's\ninternal price. -/\ntheorem llamma_band_identities (A p_base p_o p_up y₀ x y f g Δ : ℝ)\n    (hA : 1 < A) (hp : 0 < p_base) (hp_o : p_o ≠ 0) (hp_up : p_up ≠ 0) (hy₀ : y₀ ≠ 0)\n    (hΔ : 0 < Δ)\n    (hx : 0 < x + f) (hy : 0 < y + g) (n : ℕ) {m : ℕ} (hmn : m < n) :\n    (bandLowerPrice A p_base n / bandUpperPrice A p_base n = (A - 1) / A ∧\n      0 < bandUpperPrice A p_base n ∧\n      bandUpperPrice A p_base n < bandUpperPrice A p_base m ∧\n      bandUpperPrice A p_base (n + 1) = bandLowerPrice A p_base n ∧\n      currentUpPrice p_o (bandLowerPrice A p_base n)\n        = currentDownPrice p_o (bandUpperPrice A p_base (n + 1)) ∧\n      virtualF A p_o p_up y₀ * virtualG A p_o p_up y₀ = p_o * A * (A - 1) * y₀ ^ 2 ∧\n      llammaInvariant 0 y₀ (virtualF A p_o p_o y₀) (virtualG A p_o p_o y₀)\n        = p_o * A ^ 2 * y₀ ^ 2) ∧\n    ((∀ b, llammaInvariant 0 b (virtualF A p_o p_up y₀) (virtualG A p_o p_up y₀)\n          = p_o * A ^ 2 * y₀ ^ 2 →\n        internalPrice (b + virtualG A p_o p_up y₀) (0 + virtualF A p_o p_up y₀)\n          = currentDownPrice p_o p_up) ∧\n      ∀ a p_down, p_down / p_up = (A - 1) / A →\n        llammaInvariant a 0 (virtualF A p_o p_up y₀) (virtualG A p_o p_up y₀)\n          = p_o * A ^ 2 * y₀ ^ 2 →\n        internalPrice (0 + virtualG A p_o p_up y₀) (a + virtualF A p_o p_up y₀)\n          = currentUpPrice p_o p_down) ∧\n    ((constantMeanInvariant (![x + f, y + g] : Fin 2 → ℝ) ![1 / 2, 1 / 2]) ^ 2\n        = llammaInvariant x y f g ∧\n      swapOut (![x + f, y + g] : Fin 2 → ℝ) ![1 / 2, 1 / 2] 0 1 Δ\n        = swapOutput (x + f) (y + g) Δ ∧\n      llammaInvariant (x + Δ) (y - swapOutput (x + f) (y + g) Δ) f g\n        = llammaInvariant x y f g ∧\n      spotPrice (![x + f, y + g] : Fin 2 → ℝ) ![1 / 2, 1 / 2] 0 1\n        = internalPrice (x + f) (y + g)) :=\n  ⟨⟨bandEdges_ratio A p_base hA hp n, bandUpperPrice_pos A p_base hA hp n,\n      bandUpperPrice_lt_of_lt A p_base hA hp hmn,\n      bandUpperPrice_succ_eq_bandLowerPrice A p_base n,\n      currentUp_eq_currentDown_succ A p_base p_o n,\n      virtualF_mul_virtualG A p_o p_up y₀ hp_up,\n      llammaInvariant_at_top A p_o y₀⟩,\n    ⟨fun b hI ↦ internalPrice_all_collateral A p_o p_up y₀ b (by linarith) hp_o hp_up hy₀ hI,\n      fun a p_down hr hI ↦\n        internalPrice_all_stablecoin A p_o p_up p_down y₀ a hA hp_o hp_up hy₀ hr hI⟩,\n    ⟨bandInvariantSq_eq x y f g hx hy, bandSwapOut_eq x y f g Δ (add_pos hx hΔ),\n      bandSwap_preserves_invariant x y f g Δ hx hΔ, bandSpotPrice_eq x y f g⟩⟩\n"
       },
       "metadata": {
         "reference": "M. Egorov, Curve stablecoin design, Curve Finance whitepaper, 2022-10-09, eq. (1)-(13)",
@@ -352,7 +352,7 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the transcribed band identities. All formulas are transcribed from Egorov 2022 in their printed forms, except the eq. (5) price direction, which the library states reciprocated and which is disclosed below; A > 1 is the load-bearing condition for the band ordering ((A-1)/A must lie in (0, 1): the positivity and the monotonicity in the band index use it). SCOPE: y0, the deposit measure of eq. (3), is a parameter; the quadratic that solves for it (eq. (6)/(7), the get_y0 computation) is not covered. The current prices p_cd = p_o^3/p_up^2 and p_cu = p_o^3/p_down^2 are transcribed as definitions from eq. (8); the whitepaper's derivation of eq. (8) from the invariant (substituting x = 0 or y = 0 into the y0 equation) is not covered, and the no-gap identity (eq. (12)/(13)) is proved from the band-lattice arithmetic (the shared edge) rather than re-derived from that quadratic. The invariant I = (x + f)(y + g) is a definition (eq. (1)); the proved content about it is the top-of-band value (eq. (4)), the virtual-balance product, and its preservation under band swaps. The adiabatic end-state formulas (eq. (9)/(10), reported in the whitepaper as numeric computations without a closed form) and the liquidation dynamic are out of scope. The whitepaper's eq. (5) prints the band price as p = (f + x)/(g + y), the cost in stablecoin of one unit of collateral; the library's spotPrice and internalPrice are the same ratio reciprocated (collateral out per stablecoin in), and the spot-price reduction theorem states the library-internal direction, whose reciprocal is the source's printed form. The per-band reduction is the fee-free two-token band; fees and multi-band aggregation are not covered.",
+        "formalization_scope": "Full formal proof of the transcribed band identities. All formulas are transcribed from Egorov 2022 in their printed forms, except the eq. (5) price direction, which the library states reciprocated and which is disclosed below; A > 1 is the load-bearing condition for the band ordering ((A-1)/A must lie in (0, 1): the positivity and the monotonicity in the band index use it). SCOPE: y0, the deposit measure of eq. (3), is a parameter; the quadratic that solves for it (eq. (6)/(7), the get_y0 computation) is not covered. The current prices p_cd = p_o^3/p_up^2 and p_cu = p_o^3/p_down^2 are definitions, and eq. (8) is proved as the pool's price at x = 0 and at y = 0 under the hypothesis that the balances give the invariant the value p_o * A^2 * y0^2; that a y0 with this property exists for given balances is the quadratic, not covered. The no-gap identity (eq. (12)/(13)) equates the two price formulas at the shared edge, at one oracle price. The invariant I = (x + f)(y + g) is a definition (eq. (1)); the proved content about it is the top-of-band value (eq. (4)), the virtual-balance product, the prices at the two one-sided states (eq. (8)), and its preservation under band swaps. The adiabatic end-state formulas (eq. (9)/(10), reported in the whitepaper as numeric computations without a closed form) and the liquidation dynamic are out of scope. The whitepaper's eq. (5) prints the band price as p = (f + x)/(g + y), the cost in stablecoin of one unit of collateral; the library's spotPrice and internalPrice are the same ratio reciprocated (collateral out per stablecoin in), and the spot-price reduction theorem states the library-internal direction, whose reciprocal is the source's printed form. The per-band reduction is the fee-free two-token band; fees and multi-band aggregation are not covered.",
         "provenance": {
           "model": "ZCode/GLM-5.3",
           "note": "The statements are transcribed from the cited whitepaper; the proofs were drafted by the model and verified by the ledger, an external mutation harness over the statements, and independent review rounds."
@@ -363,21 +363,21 @@
       "id": "mf-lvr-constant-product",
       "name": "Loss-Versus-Rebalancing of a Constant-Product Pool",
       "domain": "mathematical_finance",
-      "description": "Let the pool price P be a positive Itô process on [0, T] for a finite Brownian family with continuous paths, on a filtration that contains the null sets at time zero, with any drift and with volatility σ_t, which may be random: Σⱼ ηⱼ² = (σ P)² for its noise coefficients ηⱼ. Let R be the value of the rebalancing strategy of a constant-product pool with value V(P) = 2L√P: it starts at V(P₀), holds V′(P) units of the risky asset, keeps the rest in cash and is self-financing. Then almost surely, at every t ≤ T at once, R_t − V(P_t) = ⅛ ∫₀ᵗ σ_s² V(P_s) ds. So for a pool (0 ≤ L) the pool loses σ²/8 of its value per unit time against that strategy. The statement is the signed identity, for every real L. If P is predictable, there is such a strategy.",
+      "description": "Let the pool price P be a positive Itô process on [0, T] for a finite Brownian family with continuous paths, on a filtration that contains the null sets at time zero, with any drift and with volatility σ_t, which may be random: Σⱼ ηⱼ² = (σ P)² for its noise coefficients ηⱼ. Let R be the value of the rebalancing strategy of a constant-product pool with value V(P) = 2L√P: it starts at V(P₀), holds V′(P) units of the risky asset, keeps the rest in cash and is self-financing. Then almost surely, at every t ≤ T at once, R_t − V(P_t) = ⅛ ∫₀ᵗ σ_s² V(P_s) ds. So for a pool (0 ≤ L) the pool loses σ²/8 of its value per unit time against that strategy. The statement is the signed identity, for every real L. If P is predictable, there is such a strategy. Against the holding V(P₀) + V′(P₀)(P_t − P₀) that keeps the initial position where V is differentiable at P₀, the loss-versus-holding less the loss-versus-rebalancing starts at zero and has the Itô differential (V′(P₀) − V′(P)) dP; this holds for any value function V that has a rebalancing strategy. For two positive prices P₀ and P, the constant-product value 2L√P is that holding at P times 1 + impermanentLoss(P/P₀).",
       "code": {
-        "lean": "import MathFinLib.Markets.DeFi.LossVersusRebalancing\n\nopen MathFinLib MathFinLib.DeFi MeasureTheory ProbabilityTheory Set\nopen MathFinLib.FilteredIto.CommonNoise (IsBrownianFamily)\nopen MathFinLib.FilteredIto.CommonPredictable (timeMeasureT)\nopen MathFinLib.ItoIntegralL2 (timeMeasure)\nopen scoped NNReal\n\n/-- The constant-product pool loses to its rebalancing strategy at the rate `σ²/8` of its value:\n`R_t − V(P_t) = ⅛ ∫₀ᵗ σ_s² V(P_s) ds`, for a random volatility and any drift. -/\ntheorem verify_lvr_constant_product {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}\n    [IsProbabilityMeasure μ] {ℱ : Filtration ℝ≥0 mΩ} {J : Type*} [Fintype J] {B : J → ℝ≥0 → Ω → ℝ}\n    (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuous fun t ↦ B j t ω)\n    (h0 : ItoLocalMartingale.nullsAlg mΩ μ ≤ ℱ 0) {T : ℝ≥0} {P R a σ : ℝ≥0 → Ω → ℝ}\n    {η : J → ℝ≥0 → Ω → ℝ} {L : ℝ} (hP : HasItoDifferential hB T P a η)\n    (hpos : ∀ᵐ ω ∂μ, ∀ t ≤ T, 0 < P t ω) (hR : IsRebalancingValue hB T (cpPoolValue L) P R)\n    (hvol : ∀ᵐ ω ∂μ, ∀ᵐ s ∂timeMeasureT T, ∑ j, η j s ω ^ 2 = (σ s ω * P s ω) ^ 2) :\n    ∀ᵐ ω ∂μ, ∀ t ≤ T, R t ω - 2 * L * Real.sqrt (P t ω)\n      = 1 / 8 * ∫ s in Ioc 0 t, σ s ω ^ 2 * (2 * L * Real.sqrt (P s ω)) ∂timeMeasure :=\n  MathFinLib.DeFi.IsRebalancingValue.sub_cpPoolValue_eq hBc hP h0 hpos hR hvol\n\n/-- The rebalancing strategy of the constant-product pool exists. -/\ntheorem verify_lvr_strategy_exists {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}\n    [IsProbabilityMeasure μ] {ℱ : Filtration ℝ≥0 mΩ} {J : Type*} [Fintype J] {B : J → ℝ≥0 → Ω → ℝ}\n    (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuous fun t ↦ B j t ω)\n    (h0 : ItoLocalMartingale.nullsAlg mΩ μ ≤ ℱ 0) {T : ℝ≥0} {P a : ℝ≥0 → Ω → ℝ}\n    {η : J → ℝ≥0 → Ω → ℝ} (L : ℝ) (hP : HasItoDifferential hB T P a η)\n    (hPp : IsStronglyPredictable ℱ P) (hpos : ∀ᵐ ω ∂μ, ∀ t ≤ T, 0 < P t ω) :\n    ∃ R, IsRebalancingValue hB T (cpPoolValue L) P R :=\n  MathFinLib.DeFi.exists_isRebalancingValue hBc hP h0 hpos (contDiffOn_cpPoolValue L) hPp\n"
+        "lean": "import MathFinLib.Markets.DeFi.LossVersusRebalancing\n\nopen MathFinLib MathFinLib.DeFi MeasureTheory ProbabilityTheory Set\nopen MathFinLib.FilteredIto (IsBrownianFamily)\nopen MathFinLib.FilteredIto (timeMeasureT)\nopen MathFinLib.ItoIntegralL2 (timeMeasure)\nopen scoped NNReal\n\n/-- The constant-product pool loses to its rebalancing strategy at the rate `σ²/8` of its value:\n`R_t − V(P_t) = ⅛ ∫₀ᵗ σ_s² V(P_s) ds`, for a random volatility and any drift. -/\ntheorem verify_lvr_constant_product {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}\n    [IsProbabilityMeasure μ] {ℱ : Filtration ℝ≥0 mΩ} {J : Type*} [Fintype J] {B : J → ℝ≥0 → Ω → ℝ}\n    (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuous fun t ↦ B j t ω)\n    (h0 : ItoLocalMartingale.nullsAlg mΩ μ ≤ ℱ 0) {T : ℝ≥0} {P R a σ : ℝ≥0 → Ω → ℝ}\n    {η : J → ℝ≥0 → Ω → ℝ} {L : ℝ} (hP : HasItoDifferential hB T P a η)\n    (hpos : ∀ᵐ ω ∂μ, ∀ t ≤ T, 0 < P t ω) (hR : IsRebalancingValue hB T (cpPoolValue L) P R)\n    (hvol : ∀ᵐ ω ∂μ, ∀ᵐ s ∂timeMeasureT T, ∑ j, η j s ω ^ 2 = (σ s ω * P s ω) ^ 2) :\n    ∀ᵐ ω ∂μ, ∀ t ≤ T, R t ω - 2 * L * Real.sqrt (P t ω)\n      = 1 / 8 * ∫ s in Ioc 0 t, σ s ω ^ 2 * (2 * L * Real.sqrt (P s ω)) ∂timeMeasure :=\n  MathFinLib.DeFi.IsRebalancingValue.sub_cpPoolValue_eq hBc hP h0 hpos hR hvol\n\n/-- The rebalancing strategy of the constant-product pool exists. -/\ntheorem verify_lvr_strategy_exists {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}\n    [IsProbabilityMeasure μ] {ℱ : Filtration ℝ≥0 mΩ} {J : Type*} [Fintype J] {B : J → ℝ≥0 → Ω → ℝ}\n    (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuous fun t ↦ B j t ω)\n    (h0 : ItoLocalMartingale.nullsAlg mΩ μ ≤ ℱ 0) {T : ℝ≥0} {P a : ℝ≥0 → Ω → ℝ}\n    {η : J → ℝ≥0 → Ω → ℝ} (L : ℝ) (hP : HasItoDifferential hB T P a η)\n    (hPp : IsStronglyPredictable ℱ P) (hpos : ∀ᵐ ω ∂μ, ∀ t ≤ T, 0 < P t ω) :\n    ∃ R, IsRebalancingValue hB T (cpPoolValue L) P R :=\n  MathFinLib.DeFi.exists_isRebalancingValue hBc hP h0 hpos (contDiffOn_cpPoolValue L) hPp\n\n/-- Loss-versus-holding less loss-versus-rebalancing starts at zero and moves by `(V'(P₀) − V'(P)) dP`. -/\ntheorem verify_lvh_sub_lvr {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}\n    [IsProbabilityMeasure μ] {ℱ : Filtration ℝ≥0 mΩ} {J : Type*} [Fintype J] {B : J → ℝ≥0 → Ω → ℝ}\n    (hB : IsBrownianFamily B ℱ μ) (hBc : ∀ j ω, Continuous fun t ↦ B j t ω)\n    (h0 : ItoLocalMartingale.nullsAlg mΩ μ ≤ ℱ 0) {T : ℝ≥0} {V : ℝ → ℝ} {P R a : ℝ≥0 → Ω → ℝ}\n    {η : J → ℝ≥0 → Ω → ℝ} (hP : HasItoDifferential hB T P a η) (hR : IsRebalancingValue hB T V P R) :\n    (∀ᵐ ω ∂μ, (V (P 0 ω) + deriv V (P 0 ω) * (P 0 ω - P 0 ω) - V (P 0 ω))\n        - (R 0 ω - V (P 0 ω)) = 0) ∧\n    HasItoDifferential hB T\n      (fun t ω ↦ (V (P 0 ω) + deriv V (P 0 ω) * (P t ω - P 0 ω) - V (P t ω)) - (R t ω - V (P t ω)))\n      (fun s ω ↦ (deriv V (P 0 ω) - deriv V (P s ω)) * a s ω)\n      fun j s ω ↦ (deriv V (P 0 ω) - deriv V (P s ω)) * η j s ω :=\n  hR.hasItoDifferential_holding_sub hBc hP h0\n\n/-- The constant-product pool is worth its holding times `1 + impermanentLoss`. -/\ntheorem verify_lvh_constant_product (L : ℝ) {P₀ P : ℝ} (h₀ : 0 < P₀) (h : 0 < P) :\n    2 * L * Real.sqrt P = (2 * L * Real.sqrt P₀ + L / Real.sqrt P₀ * (P - P₀))\n      * (1 + impermanentLoss (P / P₀)) :=\n  MathFinLib.DeFi.cpPoolValue_eq_holding_mul L h₀ h\n"
       },
       "metadata": {
-        "reference": "J. Milionis, C. C. Moallemi, T. Roughgarden, A. L. Zhang, Automated market making and loss-versus-rebalancing, arXiv:2208.06046 v6 (2026-08-20; the 2022 versions number this material differently), Lemma 2 with Example 3, eq. (19) (the rate σ²/8 of pool value); §8 (Proposition 1; the module proves the dynamic loss nonnegative and the static impermanent loss nonpositive in the library's signed convention, no identity between them formalized)",
+        "reference": "J. Milionis, C. C. Moallemi, T. Roughgarden, A. L. Zhang, Automated market making and loss-versus-rebalancing, arXiv:2208.06046 v6 (2026-08-20; the 2022 versions number this material differently), Lemma 2 with Example 3, eq. (19) (the rate σ²/8 of pool value); §5.2 Corollary 1, eq. (14), at the holding benchmark of §8",
         "citations": [
           {
             "key": "MilionisMoallemiRoughgardenZhang2022",
-            "locator": "Lemma 2, eq. (8), Example 3 eq. (19)"
+            "locator": "Lemma 2, eq. (8), Corollary 1 eq. (14), Example 3 eq. (19)"
           }
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the identity along almost every path, IsRebalancingValue.sub_cpPoolValue_eq in MathFinLib/Markets/DeFi/LossVersusRebalancing.lean. It is the constant-product case of the identity for a value function that is C² on the positive prices (IsRebalancingValue.sub_poolValue_eq), which compares the differential of V(P) with that of the self-financing strategy. The second theorem is the existence of the strategy (exists_isRebalancingValue); its value is characterized in the module (isRebalancingValue_iff). SCOPE: the identity is signed; it reads as a loss for 0 ≤ L. Cash earns no interest, as in the source. No fees and no concentrated liquidity. The paper’s Theorem 1 (the P&L decomposition with fees) and the identification of the arbitrageurs’ profit with the loss (the limit ARB_T = LVR_T of Appendix A.2) are not formalized: the loss is stated against the rebalancing strategy only. Axioms-clean."
+        "formalization_scope": "Full formal proof of the identity along almost every path, IsRebalancingValue.sub_cpPoolValue_eq in MathFinLib/Markets/DeFi/LossVersusRebalancing.lean. It is the constant-product case of the identity for a value function that is C² on the positive prices (IsRebalancingValue.sub_poolValue_eq), which compares the differential of V(P) with that of the self-financing strategy. The second theorem is the existence of the strategy (exists_isRebalancingValue); its value is characterized in the module (isRebalancingValue_iff). SCOPE: the identity is signed; it reads as a loss for 0 ≤ L. Cash earns no interest, as in the source. No fees and no concentrated liquidity. The paper’s Theorem 1 (the P&L decomposition with fees) and the identification of the arbitrageurs’ profit with the loss (the limit ARB_T = LVR_T of Appendix A.2) are not formalized: the loss is stated against the rebalancing strategy only. The decomposition of §5.2 Corollary 1 is proved at the holding benchmark only, as the Itô differential of the difference of the two losses with its zero start (IsRebalancingValue.hasItoDifferential_holding_sub); the corollary for a general benchmark strategy, its expectation identity and its quadratic variation are not formalized. Axioms-clean."
       }
     },
     {
@@ -399,6 +399,211 @@
         "difficulty": "intermediate",
         "formalization_status": "full",
         "formalization_scope": "Full formal proof. Re-export of MathFinLib.DeFi.price_lpPayoff_add_feeClaim (MathFinLib/Markets/DeFi/V3FeeGrowth.lean) composed with MathFinLib.DeFi.price_lpPayoff (MathFinLib/Markets/DeFi/LPContract.lean). SCOPE: the fee is a single deterministic accumulation f given at T; the module itself proves the discrete accrual bookkeeping (per-tick stored values read by eqs. 6.17/6.18, the range formula 6.19, the crossing flip 6.20, and the run invariant making 6.19 equal the fees accrued inside the range, with the per-unit-of-liquidity collection identity 6.28 as uncollectedFees_eq) but only the priced additivity is restated here; Q arbitrary with the asset price positive at T, which the composition through price_lpPayoff requires; no swap-execution dynamics, no oracle content, no withdrawal mechanics."
+      }
+    },
+    {
+      "id": "mf-stableswap-invariant",
+      "name": "The StableSwap Invariant: Unique Positive Total and the Constant-Product Limit",
+      "domain": "mathematical_finance",
+      "description": "Egorov's StableSwap invariant A*n^n*Sum(x_i) + D = A*D*n^n + D^(n+1)/(n^n*Prod(x_i)), transcribed in the whitepaper's printed form with the balances in its equal-price units. At two tokens, for positive balances and A >= 0, the equation has exactly one positive solution in D (the module proves uniqueness and existence for every n >= 2; existence is explicit at A = 0 and by the intermediate value theorem at A > 0). At A = 0 the solution is the constant-product total D^n = n^n*Prod(x_i): at two tokens D = 2*(the library's constant-mean invariant of the equal-weight pool), and the library's constant-product swap preserves the surface with the same D. For A > 0 the root's deviation from the constant-sum value Sum(x_i) is exactly (D^(n+1)/(n^n*Prod(x_i)) - D)/(A*n^n); For A >= 0 and any n >= 2 a positive root lies between the two limits: n^n*Prod(x_i) <= D^n and D <= Sum(x_i). For A > 0 it is below Sum(x_i) by at most Sum(x_i)^(n+1)/(n^n*Prod(x_i)) over A*n^n: the constant-sum limit. The whitepaper's fixed per-trade fee and its iterative solution are not covered.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.StableSwap\n\nopen MathFinLib.DeFi\n\n/-- At two tokens the StableSwap total is the unique positive root of the printed invariant. -/\ntheorem stableswap_two_total_existsUnique {A x y : ℝ} (hA : 0 ≤ A) (hx : 0 < x) (hy : 0 < y) :\n    ∃! d : ℝ, 0 < d ∧ stableswapResidual A (![x, y] : Fin 2 → ℝ) d = 0 := by\n  obtain ⟨d, hd, hr⟩ := stableswap_root_exists hA (![x, y] : Fin 2 → ℝ)\n    (fun i => by fin_cases i <;> simp [hx, hy]) le_rfl\n  exact ⟨d, ⟨hd, hr⟩, fun d' hd' =>\n    (stableswap_root_unique hA (![x, y] : Fin 2 → ℝ)\n      (fun i => by fin_cases i <;> simp [hx, hy]) le_rfl hd hd'.1 hr hd'.2).symm⟩\n\n/-- At zero amplification the total is twice the library's constant-mean invariant of the\nequal-weight pool, and the library's constant-product swap preserves the surface. -/\ntheorem stableswap_two_zero_bridge {x y D Δ : ℝ} (hx : 0 < x) (hy : 0 < y) (hD : 0 < D)\n    (hΔ : 0 < Δ) :\n    (stableswapResidual 0 (![x, y] : Fin 2 → ℝ) D = 0 ↔\n        D = 2 * constantMeanInvariant ![x, y] ![1 / 2, 1 / 2]) ∧\n      (stableswapResidual 0 (![x + Δ, y - swapOutput x y Δ] : Fin 2 → ℝ) D = 0 ↔\n        stableswapResidual 0 (![x, y] : Fin 2 → ℝ) D = 0) :=\n  ⟨stableswap_two_zero_eq_constantMean x y D hx hy hD,\n    stableswap_two_zero_swap_preserves x y Δ D hx hy hΔ hD⟩\n\n/-- The total is at least the constant-product total and at most the constant-sum total. -/\ntheorem stableswap_between_limits {n : ℕ} (hn : 2 ≤ n) {A : ℝ} (hA : 0 ≤ A) {x : Fin n → ℝ}\n    (hx : ∀ i, 0 < x i) {D : ℝ} (hD : 0 < D) (hroot : stableswapResidual A x D = 0) :\n    (n : ℝ) ^ n * ∏ i, x i ≤ D ^ n ∧ D ≤ ∑ i, x i :=\n  stableswap_root_mem_limits hA x hx hn hD hroot\n\n/-- For positive amplification the root is below the constant-sum value by at most an explicit\nconstant over `A · n ^ n`. -/\ntheorem stableswap_deviation_bound {n : ℕ} (hn : 2 ≤ n) {A : ℝ} (hA : 0 < A) {x : Fin n → ℝ}\n    (hx : ∀ i, 0 < x i) {D : ℝ} (hD : 0 < D) (hroot : stableswapResidual A x D = 0) :\n    0 ≤ ∑ i, x i - D ∧\n      ∑ i, x i - D\n        ≤ ((∑ i, x i) ^ (n + 1) / ((n : ℝ) ^ n * ∏ i, x i)) / (A * (n : ℝ) ^ n) :=\n  stableswap_sum_deviation_le hA x hx hn hD hroot\n"
+      },
+      "metadata": {
+        "reference": "M. Egorov, StableSwap - efficient mechanism for Stablecoin liquidity, whitepaper (November 10, 2019), \"Constructing the StableSwap invariant\" (the printed invariant and its constant-product and constant-sum limits)",
+        "citations": [
+          {
+            "key": "Egorov2019",
+            "locator": "\"Constructing the StableSwap invariant\""
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof. Re-export of MathFinLib.DeFi.stableswap_root_exists and stableswap_root_unique (composed into the two-token exists-unique), MathFinLib.DeFi.stableswap_two_zero_eq_constantMean, MathFinLib.DeFi.stableswap_two_zero_swap_preserves, MathFinLib.DeFi.stableswap_root_mem_limits and MathFinLib.DeFi.stableswap_sum_deviation_le (MathFinLib/Markets/DeFi/StableSwap.lean). The invariant is transcribed from the whitepaper's printed equation; there is no fee factor (the whitepaper charges a fixed 0.06% per-trade fee and prints no fee formula); the balances are the whitepaper's equal-price units, so the two-token bridge identifies the whitepaper's scaled reserves with the library's pool reserves. Uniqueness and existence are proved for every n >= 2 and composed into the two-token exists-unique; the whitepaper's iterative solution is not formalized (its convergence is reported empirically there). The constant-product limit is exact at A = 0; the constant-sum limit is the explicit deviation bound for positive roots at A > 0, not an asymptotic. The two-token bridge is at equal weights.",
+        "provenance": {
+          "model": "zcode-glm-5-3",
+          "note": "Drafted by ZCode (GLM-5.3, high reasoning) under the contributor's direction."
+        }
+      }
+    },
+    {
+      "id": "mf-routed-swap-exact-input",
+      "name": "Input threshold for a two-pool swap",
+      "domain": "mathematical_finance",
+      "description": "Let the target be below the second pool's output reserve, and the input it needs there below the first pool's. A rebate triggered by the backwards input quote pays the agreed discounted cash exactly when a two-pool route actually reaches its output target.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ExecutionContracts\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\n\nopen MathFinLib.Contracts\nvariable {ι : Type*}\ntheorem routeFillRebate_settlement_benchmark (offer : Payoff ι) (T : ℝ≥0) (s : Scenario ι) (D : ℝ≥0 → ℝ)\n    (cash : ℝ) {x y u v target γ η : ℝ} (hx : 0 < x) (hy : 0 ≤ y) (hu : 0 < u)\n    (ha : 0 ≤ offer.eval s) (ht : target < v) (hγ : 0 < γ) (hη : 0 < η)\n    (hm : swapInputForOutput u v target η < y) :\n    (routeFillRebate offer T cash x y u v target γ η).pathPV D s =\n      if target ≤ swapOutputWithFee u v (swapOutputWithFee x y (offer.eval s) γ) η\n      then D T * cash else 0 :=\n  MathFinLib.DeFi.routeFillRebate_settlement offer T s D cash hx hy hu ha ht hγ hη hm\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Real reserve and fee arithmetic with separate pools and an intermediate inventory constraint. Token rounding and reserve changes between executions are outside the model."
+      }
+    },
+    {
+      "id": "mf-partial-liquidation-health",
+      "name": "When a partial liquidation improves health",
+      "domain": "mathematical_finance",
+      "description": "The liquidator pays the accepted repayment and receives the closing value of seized collateral. With a positive partial fill, the borrower’s health improves precisely when initial collateral value exceeds the seizure multiple times debt.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ExecutionContracts\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\n\nopen MathFinLib.Contracts\nvariable {ι : Type*}\ntheorem liquidator_settlement_health_benchmark (i : ι) (t T : ℝ≥0) (df : ℝ≥0 → ℝ) (s : Scenario ι)\n    {offered C D f g oracle θ : ℝ} (hθ : 0 < θ) (hg : 0 < g)\n    (hr : 0 < Aave.liquidationRepayment offered C D f g) (hD : 0 < D) (hf : f < 1)\n    (ho : 0 < oracle) :\n    (\n      let r := Aave.liquidationRepayment offered C D f g\n      (liquidatorPosition i t T offered C D f g oracle).pathPV df s =\n        r * (g * (s i T / oracle) * df T - df t) ∧\n        (Aave.healthFactorV1 C θ D 0 < Aave.healthFactorV1 (C-g*r) θ (D-r) 0 ↔ g*D < C)) :=\n  MathFinLib.DeFi.liquidator_settlement_health i t T df s hθ hg hr hD hf ho\n"
+      },
+      "metadata": {
+        "reference": "Aave2020",
+        "citations": [
+          {
+            "key": "Aave2020"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "A single fixed oracle valuation and a partial repayment, conditional on liquidation eligibility."
+      }
+    },
+    {
+      "id": "mf-pool-protocol-share-mint",
+      "name": "Treasury dilution for constant-product fee growth",
+      "domain": "mathematical_finance",
+      "description": "Treasury shares minted from square-root invariant growth receive, after dilution, exactly the fraction φ(1 − √(k₀/k₁)) of the terminal pool value, where φ is the agreed share of the growth and k₀ ≤ k₁ are the invariants at the two collections.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ExecutionContracts\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\n\nopen MathFinLib.Contracts\nvariable {ι : Type*}\ntheorem treasuryLPClaim_settlement_benchmark (poolNAV : Payoff ι) (T : ℝ≥0) (D : ℝ≥0 → ℝ)\n    (s : Scenario ι) {supply k₀ k₁ φ : ℝ} (hs : 0 < supply) (h0 : 0 < k₀)\n    (hk : k₀ ≤ k₁) (hφ : φ ∈ Set.Icc 0 1) :\n    (treasuryLPClaim poolNAV T supply k₀ k₁ φ).pathPV D s =\n      (φ * lpFeeShare k₀ k₁) * (D T * poolNAV.eval s) :=\n  MathFinLib.DeFi.treasuryLPClaim_settlement poolNAV T D s hs h0 hk hφ\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Real pro-rata pool shares, positive products and a specified fraction of growth between collections."
+      }
+    },
+    {
+      "id": "mf-vault-roundtrip",
+      "name": "No gain from a rounded vault deposit followed by redemption",
+      "domain": "mathematical_finance",
+      "description": "The principal and yield claims on newly minted shares in a proportional integer vault together return at most the amount deposited on immediate redemption at the updated backing and supply.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ProtocolCashflows\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\nopen MathFinLib.Contracts MeasureTheory\n\nvariable {ι : Type*}\ntheorem roundedVaultStrips_le_deposit_benchmark {assets supply amount : ℕ} (ha : 0 < assets) (hs : 0 < supply)\n    (T : ℝ≥0) (face : ℝ) (s : Scenario ι) :\n    (\n      let m := VaultShares.deposit assets supply amount\n      let u : Payoff ι := .const (VaultShares.redeem (assets+amount) (supply+m) m)\n      ((securedRedemption u face T).both (vaultYieldStrip u face T)).pathPV\n        (fun _ ↦ 1) s ≤ amount) :=\n  MathFinLib.DeFi.roundedVaultStrips_le_deposit ha hs T face s\n"
+      },
+      "metadata": {
+        "reference": "ERC4626",
+        "citations": [
+          {
+            "key": "ERC4626"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "A fee-free proportional vault using whole token units, with positive initial assets and supply and no intervening transactions."
+      }
+    },
+    {
+      "id": "mf-insured-lp-hold",
+      "name": "Divergence insurance restores the value of holding the tokens",
+      "domain": "mathematical_finance",
+      "description": "The fee-free constant-product LP and its divergence cover together have the same price functional as holding the original reserves on positive terminal spot paths.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ProtocolCashflows\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\nopen MathFinLib.Contracts MeasureTheory\n\ntheorem insuredLP_price_benchmark {Ω : Type*} [MeasurableSpace Ω] (M : Market Unit Ω) (Q : Measure Ω)\n    (T : ℝ≥0) (hs : ∀ ω, 0 < M.asset () T ω) {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :\n    M.price Q ((.pay T (constantProductPayoff (x*y) T) : Contract Unit).both\n      (lpDivergenceCover x y T)) = M.price Q (.pay T (hodlPayoff x y T)) :=\n  MathFinLib.DeFi.insuredLP_price M Q T hs hx hy\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "One-currency terminal settlement. The price-functional identity is pathwise and applies under any measure. An economic price additionally uses an appropriate pricing measure and integrability."
+      }
+    },
+    {
+      "id": "mf-parallel-pool-allocation",
+      "name": "Optimal order split between equal-price pools",
+      "domain": "mathematical_finance",
+      "description": "At equal spot ratios and fees, parallel pool deliveries attain the pooled marked-value bound exactly when input sizes are proportional to the two input reserves.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ExecutionContracts\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\n\nopen MathFinLib.Contracts\nvariable {ι : Type*}\ntheorem parallel_delivery_optimal_benchmark (i : ι) (T : ℝ≥0) (D : ℝ≥0 → ℝ) (s : Scenario ι)\n    {x u q γ a b : ℝ} (hx : 0 < x) (hu : 0 < u) (hq : 0 < q) (hγ : 0 < γ)\n    (ha : 0 ≤ a) (hb : 0 ≤ b) (hD : 0 < D T) (hS : 0 < s i T) :\n    (\n      let split := ((swapDelivery i T x (q*x) a γ).both (swapDelivery i T u (q*u) b γ)).pathPV D s\n      let pooled := (swapDelivery i T (x+u) (q*(x+u)) (a+b) γ).pathPV D s\n      split ≤ pooled ∧ (split = pooled ↔ u*a = x*b)) :=\n  MathFinLib.DeFi.parallel_delivery_optimal i T D s hx hu hq hγ ha hb hD hS\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Positive reserves and common fee retention, nonnegative real order sizes, fixed inventories in distinct parallel pools."
+      }
+    },
+    {
+      "id": "mf-fixed-perpetual-funding",
+      "name": "Offsetting floating funding on a perpetual position",
+      "domain": "mathematical_finance",
+      "description": "A funded position combined with an offsetting funding swap settles to the close-date mark gain less the discounted fixed cash schedule for every scenario and discount curve.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ProtocolCashflows\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\nopen MathFinLib.Contracts MeasureTheory\n\nvariable {ι : Type*}\ntheorem hedgedPerp_pathPV_benchmark (D : ℝ≥0 → ℝ) (s : Scenario ι) (mark rate : ι)\n    (fixing payment : ℕ → ℝ≥0) (entry size : ℝ) (fixed : ℕ → ℝ) (T : ℝ≥0) (n : ℕ) :\n    ((fundedPerpPosition mark rate fixing payment entry size T n).both\n      (fixedFundingSwap mark rate fixing payment size fixed n)).pathPV D s =\n      D T * (size * (s mark T - entry)) - ∑ j ∈ Finset.range n, D (payment j) * fixed j :=\n  MathFinLib.DeFi.hedgedPerp_pathPV D s mark rate fixing payment entry size fixed T n\n"
+      },
+      "metadata": {
+        "reference": "Hull",
+        "citations": [
+          {
+            "key": "Hull"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Discrete mark-based funding over a specified holding period. Both legs use matching fixing and payment dates."
+      }
+    },
+    {
+      "id": "mf-optimal-parallel-pool-route",
+      "name": "Unique Optimal Routing for Marked Constant-Product Delivery",
+      "domain": "mathematical_finance",
+      "description": "An order of any nonnegative size has a unique optimal split across a nonempty finite collection of positive-reserve constant-product pools with positive fee multipliers. The objective is the sum of marked present values of delivery.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ParallelRouting\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\nopen Finset MathFinLib.Contracts\nvariable {κ : Type*} [Fintype κ] {x y γ a b : κ → ℝ}\n\ntheorem existsUnique_optimal_parallelDelivery_benchmark [Nonempty κ] {ι : Type*}\n    (i : ι) (T : ℝ≥0) (D : ℝ≥0 → ℝ) (s : Scenario ι) (hD : 0 < D T) (hS : 0 < s i T)\n    (hx : ∀ j, 0 < x j) (hy : ∀ j, 0 < y j) (hγ : ∀ j, 0 < γ j)\n    {total : ℝ} (ht : 0 ≤ total) :\n    (\n      let pv := fun c : κ → ℝ ↦ ∑ j,\n        (swapDelivery i T (x j) (y j) (c j) (γ j)).pathPV D s\n      ∃! a : κ → ℝ, (∀ j, 0 ≤ a j) ∧ (∑ j, a j) = total ∧\n        ∀ b : κ → ℝ, (∀ j, 0 ≤ b j) → (∑ j, b j) = total → pv b ≤ pv a) :=\n  MathFinLib.DeFi.existsUnique_optimal_parallelDelivery i T D s hD hS hx hy hγ ht\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "The pools trade the same pair in parallel with a common positive token mark and discount. A zero-sized order has the all-zero split."
+      }
+    },
+    {
+      "id": "mf-parallel-pool-marked-routing",
+      "name": "Marginal-Rate Certificate for Marked Parallel Pool Delivery",
+      "domain": "mathematical_finance",
+      "description": "The common marginal rate on used pools and its upper bound on unused pools certify the unique optimum for the discounted present value of their swap deliveries.",
+      "code": {
+        "lean": "import MathFinLib.Markets.DeFi.ParallelRouting\n\nopen scoped NNReal ENNReal\nopen MathFinLib MathFinLib.DeFi\nopen Finset MathFinLib.Contracts\nvariable {κ : Type*} [Fintype κ] {x y γ a b : κ → ℝ}\n\ntheorem parallel_delivery_optimal_of_marginal_benchmark {ι : Type*} (i : ι) (T : ℝ≥0) (D : ℝ≥0 → ℝ)\n    (s : Scenario ι) (hD : 0 < D T) (hS : 0 < s i T)\n    (hx : ∀ j, 0 < x j) (hy : ∀ j, 0 < y j) (hγ : ∀ j, 0 < γ j)\n    (ha : ∀ j, 0 ≤ a j) (hb : ∀ j, 0 ≤ b j) (hbudget : ∑ j, b j = ∑ j, a j)\n    {rate : ℝ} (hrate : ∀ j, swapMarginal (x j) (y j) (a j) (γ j) ≤ rate ∧\n      (0 < a j → swapMarginal (x j) (y j) (a j) (γ j) = rate)) :\n    (\n      let pv := fun c : κ → ℝ ↦ ∑ j,\n        (swapDelivery i T (x j) (y j) (c j) (γ j)).pathPV D s\n      pv b ≤ pv a ∧ (pv b = pv a ↔ b = a)) :=\n  MathFinLib.DeFi.parallel_delivery_optimal_of_marginal i T D s hD hS hx hy hγ ha hb hbudget hrate\n"
+      },
+      "metadata": {
+        "reference": "AdamsZinsmeisterRobinson2020",
+        "citations": [
+          {
+            "key": "AdamsZinsmeisterRobinson2020"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "One output token and delivery date, a common positive discount and mark, and nonnegative allocations with equal total input."
       }
     }
   ]

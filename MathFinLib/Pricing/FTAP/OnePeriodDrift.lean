@@ -13,9 +13,10 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 # Fair weights for a one-period market with a drift
 
 One period, with a σ-algebra for today and one for tomorrow. Finitely many assets have increments
-`x i` tomorrow, with a finite measure `μ` of scenarios, and besides a drift `b i`, known today, with
-its own finite measure `ν`. In continuous time the scenarios are the big jumps of the prices and
-the drift is what the prices do between them; both are functions of the time and the scenario.
+`x i` tomorrow, with a finite measure `μ` of scenarios, and besides a bounded drift `b i`, known
+today, with its own finite measure `ν`. Seen today, `μ` has a density with respect to `ν`. In
+continuous time the scenarios are the big jumps of the prices and the drift is what the prices do
+between them; both are functions of the time and the scenario.
 
 If no position with bounded losses at the increments has a positive mean, there is a weight `Y > 0`
 for the scenarios which makes every position fair: with the increments weighted by `Y`, their

@@ -144,6 +144,29 @@ noncomputable def paidPV (t : ℝ≥0) (c : C) : Ω → ℝ :=
 noncomputable def remainingPV (t : ℝ≥0) (c : C) : Ω → ℝ :=
   fun ω ↦ HasCashflows.remainingPV (fun u ↦ M.deflator u ω) (scenarioAt M.asset ω) c t
 
+/-- The deflated cashflows from `t` onward, including payments payable at `t`. -/
+noncomputable def cumDividendPV (t : ℝ≥0) (c : C) : Ω → ℝ :=
+  (fun ω ↦ M.deflator t ω * M.paymentAt t c ω) + M.remainingPV t c
+
+/-- Current and future cashflows are valued by discounting only payments not dated before `t`. -/
+theorem cumDividendPV_eq_pathPV (t : ℝ≥0) (c : C) (ω : Ω) :
+    M.cumDividendPV t c ω = HasCashflows.pathPV
+      (fun u ↦ if t ≤ u then M.deflator u ω else 0) (scenarioAt M.asset ω) c := by
+  let A := fun u ↦ M.deflator t ω * (if u = t then (1 : ℝ) else 0)
+  let B := fun u ↦ if t < u then M.deflator u ω else 0
+  have hD : A + B = fun u ↦ if t ≤ u then M.deflator u ω else 0 := by
+    funext u
+    rcases lt_trichotomy u t with h | rfl | h
+    · simp [A, B, h.ne, h.not_gt, not_le.mpr h]
+    · simp [A, B]
+    · simp [A, B, h.ne', h, h.le]
+  rw [← hD, HasCashflows.pathPV_add_deflator]
+  simp only [cumDividendPV, Pi.add_apply, remainingPV, HasCashflows.remainingPV, B]
+  congr 1
+  simp only [paymentAt, HasCashflows.pathPV, A]
+  rw [← List.sum_map_mul_left]
+  simp only [mul_assoc]
+
 /-- The deflated payments over `(s, t]`, along each outcome. -/
 noncomputable def intervalPV (s t : ℝ≥0) (c : C) : Ω → ℝ :=
   fun ω ↦ HasCashflows.intervalPV (fun u ↦ M.deflator u ω) (scenarioAt M.asset ω) c s t
@@ -155,8 +178,7 @@ noncomputable def exDividendPriceAt (Q : Measure Ω) (t : ℝ≥0) (c : C) : Ω 
 
 /-- The date-`t` value of the current payment together with the payments strictly after `t`. -/
 noncomputable def cumDividendPriceAt (Q : Measure Ω) (t : ℝ≥0) (c : C) : Ω → ℝ :=
-  fun ω ↦ Q[(fun v ↦ M.deflator t v * M.paymentAt t c v) + M.remainingPV t c | M.𝓕 t] ω
-    / M.deflator t ω
+  fun ω ↦ Q[M.cumDividendPV t c | M.𝓕 t] ω / M.deflator t ω
 
 /-- The deflated ex-dividend value plus all deflated payments made through the valuation date. -/
 noncomputable def deflatedGains (Q : Measure Ω) (c : C) (t : ℝ≥0) : Ω → ℝ :=
@@ -200,6 +222,13 @@ theorem stronglyMeasurable_exDividendPriceAt (t : ℝ≥0) :
   have hce : Measurable[M.𝓕 t] (Q[M.remainingPV t c | M.𝓕 t]) :=
     stronglyMeasurable_condExp.measurable
   exact (hce.div (M.stronglyMeasurable_deflator t).measurable).stronglyMeasurable
+
+/-- Deflating the cum-dividend price gives the conditional expectation of the deflated
+cashflows at and after the valuation date. -/
+theorem deflator_mul_cumDividendPriceAt (t : ℝ≥0) :
+    (fun ω ↦ M.deflator t ω * M.cumDividendPriceAt Q t c ω) = Q[M.cumDividendPV t c | M.𝓕 t] := by
+  funext ω
+  exact mul_div_cancel₀ _ (M.deflator_pos t ω).ne'
 
 /-- Deflating the ex-dividend price gives the conditional expectation of the remaining
 deflated payments. -/

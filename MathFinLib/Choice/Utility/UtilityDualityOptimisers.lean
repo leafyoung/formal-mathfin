@@ -871,7 +871,8 @@ theorem tendsto_deriv_dualUtilityValue_atTop
   filter_upwards [eventually_gt_atTop 0] with y hy
   exact (hCD.deriv_dualUtilityValue_eq hU hv hy).symm
 
-/-- **Asymptotic elasticity below one makes the dual value finite everywhere.** -/
+/-- **Asymptotic elasticity below one makes the dual value finite everywhere**, if the primal value
+is finite at one capital. -/
 theorem dualUtilityValue_lt_top (hAE : asymptoticElasticity U < 1)
     (hfin : ∃ x, 0 < x ∧ primalUtilityValue P U C x < ⊤) (hy : 0 < y) :
     dualUtilityValue P U D y < ⊤ := by

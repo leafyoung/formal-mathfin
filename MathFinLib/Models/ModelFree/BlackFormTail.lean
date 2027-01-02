@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
+public import MathFinLib.Models.BlackScholes.LargeStrikeBounds
 public import MathFinLib.Models.BlackScholes.NormalizedCall
 public import MathFinLib.Probability.Gaussian.NormalTail
 
@@ -23,10 +24,18 @@ same Mills bound makes `eᵏΦ(d₋)` small and the call stays away from `0`.
 
 The SVI tail condition (`SVI.tendsto_bsSmile_zero_iff`) is the instance at the raw SVI variance.
 
+Two bounds at large strikes hold for a fixed `k` and `w`. They are the bounds of
+`LargeStrikeBounds.lean` on the call, per unit of forward. At a fixed `w` and to leading order in
+the exponent, the upper one is `exp (−k² / (2w))` and the lower one `exp (−k² / (2 (1 − η)² w))`.
+
 ## Main results
 
 * `blackForm_tendsto_zero_iff_dpl_tendsto_atBot`: for an everywhere-positive total variance `w`,
   `blackForm k (w k) → 0` as `k → ∞` iff `d₊(k, w k) → −∞`.
+* `blackForm_le_exp_neg_dpl_sq`: `blackForm k w ≤ exp (−d₊(k, w)² / 2)` when `w > 0` and
+  `d₊(k, w) ≤ 0`.
+* `mul_gaussianPDFReal_le_blackForm`: `η · √w · φ(k / ((1 − η) √w) + √w / 2) ≤ blackForm k w` for
+  `k ≥ 0`, `w > 0` and `0 < η < 1`.
 
 ## References
 
@@ -98,5 +107,36 @@ theorem blackForm_tendsto_zero_iff_dpl_tendsto_atBot (w : ℝ → ℝ) (hw : ∀
       rw [Function.comp_apply, ← one_div, le_div_iff₀ hk]
       linarith [hmills k]
     simpa [blackForm] using (tendsto_Phi_atBot.comp h).sub hE0
+
+/-! ### Two bounds at large strikes -/
+
+/-- **Upper bound on the Black form at large strikes**: for `w > 0` with `d₊(k, w) ≤ 0`,
+`blackForm k w ≤ exp (−d₊(k, w)² / 2)`. It is `bsCallFormula_le_mul_exp_neg_bsd1_sq` at the
+forward `1`, the strike `eᵏ` and the maturity `1`. -/
+theorem blackForm_le_exp_neg_dpl_sq {k w : ℝ} (hw : 0 < w) (h : dpl k w ≤ 0) :
+    blackForm k w ≤ Real.exp (-dpl k w ^ 2 / 2) := by
+  have hs : 0 < √w := Real.sqrt_pos.2 hw
+  have hd : bsd1 1 (Real.exp k) 0 (√w) 1 = dpl k w := by
+    simpa [Real.sq_sqrt hw.le] using bsd1_eq_dpl (k := k) one_ne_zero hs one_pos
+  have hp := bsCallPrice_eq_blackForm (k := k) one_pos hs one_pos
+  rw [one_mul, bsCallPrice_eq_formula one_pos (Real.exp_pos k) hs one_pos] at hp
+  have hb := bsCallFormula_le_mul_exp_neg_bsd1_sq (r := 0) zero_le_one (Real.exp_pos k).le
+    (hd.trans_le h)
+  rw [hp, hd] at hb
+  simpa [Real.sq_sqrt hw.le] using hb
+
+/-- **Lower bound on the Black form at large strikes**: for `k ≥ 0`, `w > 0` and every `0 < η < 1`,
+`η · √w · φ(k / ((1 − η) √w) + √w / 2) ≤ blackForm k w`. It is
+`mul_gaussianPDFReal_le_bsCallFormula` at the forward `1`, the strike `eᵏ` and the maturity `1`. -/
+theorem mul_gaussianPDFReal_le_blackForm {k w η : ℝ} (hw : 0 < w) (hk : 0 ≤ k) (hη : 0 < η)
+    (hη1 : η < 1) :
+    η * √w * gaussianPDFReal 0 1 (k / ((1 - η) * √w) + √w / 2) ≤ blackForm k w := by
+  have hs : 0 < √w := Real.sqrt_pos.2 hw
+  have h := mul_gaussianPDFReal_le_bsCallFormula (r := 0) one_pos (Real.exp_pos k) hs one_pos
+    (by simpa using hk) hη hη1
+  have hp := bsCallPrice_eq_blackForm (k := k) one_pos hs one_pos
+  rw [one_mul, bsCallPrice_eq_formula one_pos (Real.exp_pos k) hs one_pos] at hp
+  rw [hp] at h
+  simpa [Real.sq_sqrt hw.le] using h
 
 end MathFinLib

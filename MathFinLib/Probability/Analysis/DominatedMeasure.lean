@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Raphael Coelho
 -/
 module
 
@@ -21,8 +21,13 @@ is measured by a function `h > 0` of the smaller σ-algebra with a finite integr
 itself may be infinite. In stochastic calculus the smaller σ-algebra is the predictable one: the
 level is known before the jump.
 
+A law on a product is dominated by a product measure when its first marginal is dominated and
+every point of the second coordinate has positive mass.
+
 ## Main results
 
+* `MeasureTheory.Measure.absolutelyContinuous_prod_of_map_fst`: domination by a product with
+  positive mass at every point of the second coordinate.
 * `exists_eq_withDensity_of_le_smul`: a measure below `c ν` has a real density in `[0, c]`.
 * `exists_common_density`: finitely many differences of finite measures and one more finite measure
   have bounded densities with respect to one finite measure.
@@ -43,6 +48,23 @@ namespace MathFinLib
 
 open MeasureTheory Filter Set
 open scoped NNReal ENNReal Topology
+
+/-- A law on a product is dominated by a product measure if its first marginal is dominated by
+the first factor and the second factor has positive mass at every point. The two coordinates under
+the law need not be independent. -/
+theorem _root_.MeasureTheory.Measure.absolutelyContinuous_prod_of_map_fst
+    {X E : Type*} [MeasurableSpace X] [MeasurableSpace E]
+    {ρ : Measure (X × E)} {P : Measure X} {U : Measure E} [SFinite U]
+    (hP : ρ.map Prod.fst ≪ P) (hU : ∀ d, U {d} ≠ 0) : ρ ≪ P.prod U := by
+  refine Measure.AbsolutelyContinuous.mk fun A hA hnull ↦ ?_
+  have hsec : ∀ᵐ a ∂P, ∀ d, (a, d) ∉ A := by
+    filter_upwards [(Measure.measure_prod_null hA).1 hnull] with a ha d hd
+    refine hU d (measure_mono_null ?_ ha)
+    rintro e rfl
+    exact hd
+  have h : ∀ᵐ z ∂ρ, z ∉ A :=
+    (ae_of_ae_map measurable_fst.aemeasurable (hP.ae_le hsec)).mono fun z hz ↦ hz z.2
+  simpa only [ae_iff, not_not, ofPred_mem_eq] using h
 
 /-- A measure below a multiple `c ν` of a finite measure has a real density with values in
 `[0, c]`. -/

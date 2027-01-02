@@ -14,8 +14,9 @@ For `0 < r` and `0 ≤ q ≤ r`, the optimal-stopping exercise boundary of the A
 converges to the strike as time to expiry decreases to zero: `B(τ) → K` as `τ ↓ 0`.
 
 Only this cell is covered. The cells `q > r > 0`, `q < 0`, and negative rates (including the
-double-boundary case) are not treated here, because the underlying boundary theory assumes
-`0 < r` and `0 ≤ q ≤ r`.
+double-boundary case) are not treated here, because the boundary theory used here assumes
+`0 < r` and `0 ≤ q ≤ r`. For `q > r > 0`, `LateMaturity.TailContinuity` proves that the boundary is
+continuous up to expiry, where it starts at `log (k / h)`.
 
 ## Main results
 

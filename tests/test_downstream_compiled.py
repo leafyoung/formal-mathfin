@@ -15,6 +15,18 @@ FIXTURES = Path(__file__).parent / "fixtures" / "downstream"
 INDEX_COMMAND = os.environ.get("MATHFINLIB_TEST_INDEX_COMMAND")
 
 
+@pytest.mark.compiled
+@pytest.mark.skipif(not INDEX_COMMAND, reason="compiled index test runs after the Lean build")
+def test_compiled_price_subjects():
+    fixture = FIXTURES.parent / "AtlasPrices.lean"
+    result = subprocess.run(
+        ["lean", "-j1", "-DautoImplicit=false", "-DrelaxedAutoImplicit=false", str(fixture)],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.compiled
 @pytest.mark.skipif(not INDEX_COMMAND, reason="compiled index test runs after the Lean build")
 def test_compiled_proof_edges_and_axiom_dependencies(tmp_path):
     shutil.copytree(FIXTURES, tmp_path, dirs_exist_ok=True)

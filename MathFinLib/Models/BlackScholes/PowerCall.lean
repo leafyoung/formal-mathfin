@@ -36,7 +36,7 @@ This `Š_0` is the **risk-neutral expected** value of `(S_T)^a` divided by
 
 ## Why this is first-principles
 
-The pre-existing `PowerOption.lean` derives `E[(S_T)^a]` from the affine-
+`Forward.lean` (`nthMoment_terminal`) derives `E[(S_T)^a]` from the affine-
 shifted standard-normal MGF (one direct integral). This file goes the next
 step: it shows the *struck* payoff `max((S_T)^a − K, 0)` also has a closed
 form, reducing it not by a new integral but by recognising that the

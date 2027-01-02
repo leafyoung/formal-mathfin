@@ -26,9 +26,9 @@ every level. The proof conditions on `N`: independence turns the event into
 Conceptually this is Poisson thinning (`Probability/Jumps/PoissonThinning.lean`). Marking each loss
 as an exceedance of `x` with probability `Ḡ(x) = 1 − G(x)` splits the Poisson count, and the
 exceedances form a Poisson(`λ Ḡ(x)`) count. The event is "no exceedance", so its probability is
-the zero-probability of that count (`measureReal_forall_lt_le_eq_poisson_zero`). This equality
-of probabilities is all that is proved here; that the exceedance count itself has the thinned
-Poisson law is not derived.
+the zero-probability of that count (`measureReal_forall_lt_le_eq_poisson_zero`). That the
+exceedance count itself has the thinned Poisson law is
+`PoissonThinning.thinned_streams_of_iid_marks`.
 
 For generalized Pareto severities the maximum has a **generalized extreme value** law, exactly,
 with no limit taken (MFE Exercise 5.26): for `x ≥ 0`,

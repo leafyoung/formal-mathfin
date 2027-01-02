@@ -7,6 +7,7 @@ module
 
 public import MathFinLib.Probability.Analysis.MaximalInProbability
 public import MathFinLib.Probability.Analysis.SubsequenceInMeasure
+public import MathFinLib.Probability.Analysis.TimeClamp
 public import MathFinLib.Probability.Martingales.Semimartingale.EmeryTopology
 
 /-!
@@ -54,6 +55,8 @@ of measure. The sequence itself converges: one does not pass to convex combinati
 
 ## Main results
 
+* `IsWealthProcessSet.ae_exists_pos_le_of_one_le_terminal`: under tight terminal wealth, a
+  strategy that finishes at least at one stays away from zero on the horizon.
 * `IsWealthProcessSet.exists_emerySup_le`: predictable uniform tightness.
 * `IsWealthProcessSet.eventually_emerySup_sub_le`: wealth processes whose final values tend to an
   asymptotically maximal limit form a Cauchy family for the semimartingale topology.
@@ -454,6 +457,80 @@ private lemma measure_exists_le_wealth_le (h : IsWealthProcessSet 𝓕 P T 𝒳)
   · exact congrArg (Y · ω) (le_antisymm (w.time_le m) ht)
   · rw [div_one, mul_one]
 
+/-- Under tight terminal wealth, an admissible wealth with a terminal floor of one stays
+uniformly away from zero, almost surely on the trading horizon. A trader could otherwise wait
+in cash and buy the cheaply available terminal floor when it first dips on a finite grid. -/
+theorem IsWealthProcessSet.ae_exists_pos_le_of_one_le_terminal (h : IsWealthProcessSet 𝓕 P T 𝒳)
+    (hb : ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ, ∀ X ∈ 𝒳, P {ω | R ≤ X T ω} ≤ ε)
+    (hY : Y ∈ 𝒳) (hYT : ∀ᵐ ω ∂P, 1 ≤ Y T ω) :
+    ∀ᵐ ω ∂P, ∃ b > (0 : ℝ), ∀ t ≤ T, b ≤ Y t ω := by
+  classical
+  rw [ae_iff]
+  refine le_antisymm (le_of_forall_gt fun ε hε ↦ ?_) bot_le
+  obtain ⟨δ, hδ, hδε⟩ := exists_between hε
+  obtain ⟨R, hR⟩ := hb _ hδ
+  let a : ℝ := max 1 R
+  have ha : 0 < a := one_pos.trans_le (le_max_left _ _)
+  let b : ℝ := 1 / (2 * a)
+  have hb₀ : 0 < b := by dsimp [b]; positivity
+  have hab : 2 * a * b = 1 := by dsimp [b]; field_simp
+  have hb₁ : b ≤ 1 := by
+    have h := le_max_left 1 R
+    nlinarith
+  let U : ℝ≥0 → Ω → ℝ := (1 / (1 + b)) • Y + (b / (1 + b)) • (fun _ _ ↦ 1)
+  have hUb (t : ℝ≥0) (ω : Ω) : U t ω = (Y t ω + b) / (1 + b) := by
+    simp [U, div_eq_mul_inv, add_mul, mul_comm]
+  have hU : U ∈ 𝒳 := h.convex hY h.one_mem (by positivity) (by positivity) (by
+    field_simp [show 1 + b ≠ 0 by positivity])
+  have hUp : ∀ᵐ ω ∂P, ∀ t ≤ T, 0 < U t ω := by
+    filter_upwards [h.nonneg Y hY] with ω hω t ht
+    rw [hUb]
+    exact div_pos (add_pos_of_nonneg_of_pos (hω t ht) hb₀) (by positivity)
+  let L (t : ℝ≥0) (ω : Ω) := max (b - Y t ω) 0
+  have hL (ω : Ω) : IsRightContinuous (L · ω) := fun t ↦
+    (tendsto_const_nhds.sub ((h.cadlag Y hY ω).isRightContinuous t)).max tendsto_const_nhds
+  have hLpos (t : ℝ≥0) (ω : Ω) : 0 < ‖L t ω‖ₑ ↔ Y t ω < b := by
+    rw [eNorm_pos]
+    change max (b - Y t ω) 0 ≠ 0 ↔ Y t ω < b
+    rw [ne_eq, max_eq_right_iff, not_le, sub_pos]
+  have htail : P {ω | 0 < supUpTo T L ω} ≤ δ := measure_lt_supUpTo_le hL fun D ↦ by
+    obtain ⟨t, N, hg⟩ := exists_isGrid D T
+    let w : GridWeight 𝓕 T := ⟨t, N, 0, hg.mono, hg.zero, hg.le, hg.eq_of_le N le_rfl,
+      fun _ ↦ stronglyMeasurable_const, fun _ _ ↦ ⟨le_rfl, zero_le_one⟩⟩
+    let B : ℕ → Set Ω := fun i ↦ {ω | Y (t i) ω < b}
+    have hB (i : ℕ) : MeasurableSet[𝓕 (w.time i)] (B i) :=
+      measurableSet_lt (h.adapted Y hY _).measurable measurable_const
+    obtain ⟨V, hV, _, hVe⟩ := exists_switch_first h w hB h.one_mem
+      (.of_forall fun _ _ _ ↦ one_pos) (fun _ ↦ hU) (fun _ ↦ hUp) (N + 1)
+    refine (measure_mono_ae ?_).trans (hR V hV)
+    filter_upwards [hVe, hUp, hYT] with ω hVω hUω hYω hs
+    obtain ⟨s, hs, hsT, hLs⟩ := hs
+    obtain ⟨j, hj, he⟩ := hg.exists_eq hs hsT
+    have hhit : ∃ i ≤ N, ω ∈ B i := ⟨j, hj, by simpa [B, he] using (hLpos s ω).1 hLs⟩
+    obtain ⟨m, hm, hmB, hmi, _⟩ := exists_first hhit
+    have hmB' : Y (t m) ω < b := hmB
+    have hmT : t m < T := (hg.le m).lt_of_ne fun heq ↦
+      hmB'.not_ge (heq.symm ▸ hb₁.trans hYω)
+    have hv := (hVω T le_rfl).2 m (Nat.lt_succ_of_le hm) hmB hmi
+    change R ≤ V T ω
+    rw [hv, ite_eq_right (not_le.mpr hmT), one_mul, hUb, hUb, div_div_div_cancel_right₀]
+    · have hden : 0 < Y (t m) ω + b := (div_pos_iff.mp (by
+        simpa only [hUb] using hUω (t m) (hg.le m))).resolve_right
+          (fun h ↦ (show 0 < 1 + b by positivity).not_gt h.2) |>.1
+      apply (le_max_right 1 R).trans
+      apply (le_div_iff₀ hden).2
+      have hprod := mul_le_mul_of_nonneg_left (show Y (t m) ω + b ≤ 2 * b by linarith) ha.le
+      nlinarith
+    · positivity
+  have hbad : {ω | ¬ ∃ d > (0 : ℝ), ∀ t ≤ T, d ≤ Y t ω} ⊆
+      {ω | 0 < supUpTo T L ω} := by
+    intro ω hω
+    change ¬ (∃ d > (0 : ℝ), ∀ t ≤ T, d ≤ Y t ω) at hω
+    push Not at hω
+    obtain ⟨t, ht, hlt⟩ := hω b hb₀
+    exact ((hLpos t ω).2 hlt).trans_le (enorm_le_supUpTo L ht ω)
+  exact ((measure_mono hbad).trans htail).trans_lt hδε
+
 /-- **Tightness on grids.** -/
 private lemma exists_measure_le_gain_le (h : IsWealthProcessSet 𝓕 P T 𝒳)
     (hb : ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ, ∀ X ∈ 𝒳, P {ω | R ≤ X T ω} ≤ ε) (hε : 0 < ε) :
@@ -817,14 +894,8 @@ private lemma tendsto_measure_exists_le_sub {α : Type*} {L : Filter α} [L.IsCo
   rw [Real.dist_eq, sub_zero]
   exact le_abs_self _
 
-/-- A real number cut off at `-1` and `1`. -/
-private def clip (x : ℝ) : ℝ := max (-1) (min 1 x)
-
-private lemma abs_clip_le (x : ℝ) : |clip x| ≤ 1 :=
-  abs_le.2 ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
-
-private lemma clip_eq {θ x y δ e : ℝ} (hδ : 0 < δ) (h0 : θ ∈ Icc (0 : ℝ) 1) (he : 0 < e)
-    (hy : e < y) (hx : |x - y| < δ * e) : δ * clip (θ * (x / y - 1) / δ) = θ * (x / y - 1) := by
+private lemma mul_clampM_eq {θ x y δ e : ℝ} (hδ : 0 < δ) (h0 : θ ∈ Icc (0 : ℝ) 1) (he : 0 < e)
+    (hy : e < y) (hx : |x - y| < δ * e) : δ * clampM 1 (θ * (x / y - 1) / δ) = θ * (x / y - 1) := by
   have hy0 : 0 < y := he.trans hy
   have h1 : |x / y - 1| ≤ δ := by
     rw [div_sub_one hy0.ne', abs_div, abs_of_pos hy0, div_le_iff₀ hy0]
@@ -832,7 +903,7 @@ private lemma clip_eq {θ x y δ e : ℝ} (hδ : 0 < δ) (h0 : θ ∈ Icc (0 : �
   have h2 : |θ * (x / y - 1) / δ| ≤ 1 := by
     rw [abs_div, abs_of_pos hδ, div_le_one hδ, abs_mul, abs_of_nonneg h0.1]
     exact (mul_le_of_le_one_left (abs_nonneg _) h0.2).trans h1
-  rw [clip, min_eq_right (abs_le.1 h2).2, max_eq_right (abs_le.1 h2).1, mul_div_cancel₀ _ hδ.ne']
+  rw [clampM_eq_self h2, mul_div_cancel₀ _ hδ.ne']
 
 /-- Among the events `B 0, B 1, …`: the number `n < N` of the first one, or `n = N` if none of them
 occurs before `N`. -/
@@ -914,11 +985,11 @@ private lemma tendsto_measure_le_gain_sub (h : IsWealthProcessSet 𝓕 P T 𝒳)
     (h.adapted Z (hX i.1.2)) k).measurable
   have hθm (k : ℕ) := (w.measurable k).measurable
   have hclip {m : MeasurableSpace Ω} {f : Ω → ℝ} (hf : Measurable[m] f) :
-      Measurable[m] fun ω ↦ clip (f ω) := measurable_const.max (measurable_const.min hf)
-  have hind (A : Set Ω) (f : Ω → ℝ) (ω : Ω) : |A.indicator (fun ω ↦ clip (f ω)) ω| ≤ 1 := by
+      Measurable[m] fun ω ↦ clampM 1 (f ω) := (measurable_clampM 1).comp hf
+  have hind (A : Set Ω) (f : Ω → ℝ) (ω : Ω) : |A.indicator (fun ω ↦ clampM 1 (f ω)) ω| ≤ 1 := by
     by_cases hω : ω ∈ A
     · rw [indicator_of_mem hω]
-      exact abs_clip_le _
+      exact clampM_abs_le zero_le_one _
     · rw [indicator_of_notMem hω, abs_zero]
       exact zero_le_one
   -- the events that one of the two processes is small
@@ -927,11 +998,11 @@ private lemma tendsto_measure_le_gain_sub (h : IsWealthProcessSet 𝓕 P T 𝒳)
     (measurableSet_le (hYm k) measurable_const).union (measurableSet_le (hZm k) measurable_const)
   have hBc (k : ℕ) := (w.measurableSet_occ hB k).compl
   have h5 := hw Z (hX i.1.2) w (fun k ↦ (occ B k)ᶜ.indicator fun ω ↦
-      clip ((1 - w.weight k ω) * (w.wealth Y Z k ω / Z (w.time k) ω - 1) / δ))
+      clampM 1 ((1 - w.weight k ω) * (w.wealth Y Z k ω / Z (w.time k) ω - 1) / δ))
     (fun k ↦ (hclip (((measurable_const.sub (hθm k)).mul
       (((hWm k).div (hZm k)).sub_const 1)).div_const δ)).indicator (hBc k)) fun k ↦ hind _ _
   have h6 := hw Y (hX i.1.1) w (fun k ↦ (occ B k)ᶜ.indicator fun ω ↦
-      clip (w.weight k ω * (w.wealth Y Z k ω / Y (w.time k) ω - 1) / δ))
+      clampM 1 (w.weight k ω * (w.wealth Y Z k ω / Y (w.time k) ω - 1) / δ))
     (fun k ↦ (hclip (((hθm k).mul
       (((hWm k).div (hYm k)).sub_const 1)).div_const δ)).indicator (hBc k)) fun k ↦ hind _ _
   have h7 := measure_le_sum_after_le h hw (hX i.1.1) (hXp i.1.1) w hB
@@ -962,23 +1033,23 @@ private lemma tendsto_measure_le_gain_sub (h : IsWealthProcessSet 𝓕 P T 𝒳)
     rw [sum_compl_occ hnl hocc] at n5 n6
     have e1 : ∑ k ∈ Finset.range n, (1 - w.weight k ω) *
         (w.wealth Y Z k ω / Z (w.time k) ω - 1) * (Z (w.time (k + 1)) ω - Z (w.time k) ω) =
-        δ * ∑ k ∈ Finset.range n, clip ((1 - w.weight k ω) *
+        δ * ∑ k ∈ Finset.range n, clampM 1 ((1 - w.weight k ω) *
           (w.wealth Y Z k ω / Z (w.time k) ω - 1) / δ) *
             (Z (w.time (k + 1)) ω - Z (w.time k) ω) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun k hk ↦ ?_
       have hk := Finset.mem_range.1 hk
-      rw [← mul_assoc, clip_eq (θ := 1 - w.weight k ω) hδ (w.compl.mem k ω) he (hlarge k hk).2
+      rw [← mul_assoc, mul_clampM_eq (θ := 1 - w.weight k ω) hδ (w.compl.mem k ω) he (hlarge k hk).2
         (hWZ k (hk.le.trans hnl))]
     have e2 : ∑ k ∈ Finset.range n, w.weight k ω *
         (w.wealth Y Z k ω / Y (w.time k) ω - 1) * (Y (w.time (k + 1)) ω - Y (w.time k) ω) =
-        δ * ∑ k ∈ Finset.range n, clip (w.weight k ω *
+        δ * ∑ k ∈ Finset.range n, clampM 1 (w.weight k ω *
           (w.wealth Y Z k ω / Y (w.time k) ω - 1) / δ) *
             (Y (w.time (k + 1)) ω - Y (w.time k) ω) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun k hk ↦ ?_
       have hk := Finset.mem_range.1 hk
-      rw [← mul_assoc, clip_eq hδ (w.mem k ω) he (hlarge k hk).1 (hWY k (hk.le.trans hnl))]
+      rw [← mul_assoc, mul_clampM_eq hδ (w.mem k ω) he (hlarge k hk).1 (hWY k (hk.le.trans hnl))]
     change _ = w.wealth Y Z n ω - Z (w.time n) ω - ∑ k ∈ Finset.range n, (1 - w.weight k ω) *
         (w.wealth Y Z k ω / Z (w.time k) ω - 1) * (Z (w.time (k + 1)) ω - Z (w.time k) ω) -
       ∑ k ∈ Finset.range n, w.weight k ω *

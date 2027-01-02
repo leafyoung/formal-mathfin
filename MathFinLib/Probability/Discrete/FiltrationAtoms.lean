@@ -20,11 +20,15 @@ of the node, and the conditional expectation is the average over the atom.
 ## Main definitions
 
 * `MathFinLib.FiltrationAtom`, `MathFinLib.atomOf`, `MathFinLib.FiltrationAtom.rep`.
+* `MathFinLib.FiltrationAtom.parent`, `MathFinLib.FiltrationAtom.Child`.
 
 ## Main results
 
 * `MathFinLib.apply_eq_of_mem_atomOf`: adapted values are constant on atoms.
 * `MathFinLib.stronglyMeasurable_atomOf`: functions of the node are adapted.
+* `MathFinLib.FiltrationAtom.pairwise_disjoint`: distinct nodes at one date are disjoint.
+* `MathFinLib.ae_eq_iff_eq_of_pos_atoms` upgrades almost-sure equality between two observable
+  functions to pointwise equality when each atom has positive mass.
 * `MathFinLib.measureReal_atomOf_mul_condExp`: conditional expectation as an average.
 
 ## References
@@ -63,9 +67,18 @@ noncomputable def FiltrationAtom.rep (a : FiltrationAtom 𝓕 t) : Ω := a.2.cho
 theorem atomOf_rep (a : FiltrationAtom 𝓕 t) : atomOf 𝓕 t (a.rep) = a :=
   Subtype.ext a.2.choose_spec
 
+/-- Distinct nodes have distinct chosen representatives. -/
+theorem FiltrationAtom.rep_injective : Function.Injective (FiltrationAtom.rep (𝓕 := 𝓕) (t := t)) :=
+  (show Function.LeftInverse (atomOf 𝓕 t) FiltrationAtom.rep from atomOf_rep).injective
+
 theorem FiltrationAtom.rep_mem (a : FiltrationAtom 𝓕 t) : a.rep ∈ a.1 := by
   have h := mem_atomOf (𝓕 := 𝓕) (t := t) (ω := a.rep)
   rwa [atomOf_rep] at h
+
+/-- A measure charging every singleton charges each node. -/
+theorem FiltrationAtom.measure_pos_of_pos_singletons (a : FiltrationAtom 𝓕 t) {P : Measure Ω}
+    (hP : ∀ ω, 0 < P {ω}) : 0 < P a.1 :=
+  (hP a.rep).trans_le (measure_mono (singleton_subset_iff.2 a.rep_mem))
 
 /-- A state of the atom of `ω` has the same atom. -/
 theorem atomOf_eq_of_mem (h : ω' ∈ (atomOf 𝓕 t ω).1) :
@@ -74,14 +87,16 @@ theorem atomOf_eq_of_mem (h : ω' ∈ (atomOf 𝓕 t ω).1) :
 
 /-- A process known at `t` is constant on the atoms of `𝓕 t`. -/
 theorem apply_eq_of_mem_atomOf {E : Type*} [TopologicalSpace E] [T1Space E]
-    [MeasurableSpace E] [BorelSpace E] [TopologicalSpace.PseudoMetrizableSpace E] {f : Ω → E}
-    (hf : StronglyMeasurable[𝓕 t] f) (h : ω' ∈ (atomOf 𝓕 t ω).1) : f ω' = f ω :=
-  @mem_of_mem_measurableAtom Ω (𝓕 t) ω ω' h (f ⁻¹' {f ω})
+    [TopologicalSpace.PseudoMetrizableSpace E] {f : Ω → E}
+    (hf : StronglyMeasurable[𝓕 t] f) (h : ω' ∈ (atomOf 𝓕 t ω).1) : f ω' = f ω := by
+  let _ : MeasurableSpace E := borel E
+  let _ : BorelSpace E := ⟨rfl⟩
+  exact @mem_of_mem_measurableAtom Ω (𝓕 t) ω ω' h (f ⁻¹' {f ω})
     (hf.measurable (measurableSet_singleton _)) rfl
 
 /-- An adapted process takes at the chosen state of an atom its value on the atom. -/
-theorem apply_rep {E : Type*} [TopologicalSpace E] [T1Space E] [MeasurableSpace E]
-    [BorelSpace E] [TopologicalSpace.PseudoMetrizableSpace E] {f : ℕ → Ω → E}
+theorem apply_rep {E : Type*} [TopologicalSpace E] [T1Space E]
+    [TopologicalSpace.PseudoMetrizableSpace E] {f : ℕ → Ω → E}
     (hf : StronglyAdapted 𝓕 f) (t : ℕ) (ω : Ω) : f t ((atomOf 𝓕 t ω).rep) = f t ω :=
   apply_eq_of_mem_atomOf (hf t) (FiltrationAtom.rep_mem _)
 
@@ -91,16 +106,58 @@ theorem mem_iff_atomOf_eq (a : FiltrationAtom 𝓕 t) : ω ∈ a.1 ↔ atomOf �
   rw [← atomOf_rep a] at h ⊢
   exact atomOf_eq_of_mem h
 
+/-- Distinct atoms of the information at one date are disjoint. -/
+theorem FiltrationAtom.pairwise_disjoint :
+    Pairwise (Function.onFun Disjoint (Subtype.val : FiltrationAtom 𝓕 t → Set Ω)) := by
+  intro a b hab
+  refine Set.disjoint_left.mpr fun ω ha hb ↦ hab ?_
+  exact ((mem_iff_atomOf_eq a).mp ha).symm.trans ((mem_iff_atomOf_eq b).mp hb)
+
 /-- An earlier atom is constant on a later one. -/
 theorem atomOf_eq_of_mem_of_le [Countable Ω] (hst : s ≤ t)
     (h : ω' ∈ (atomOf 𝓕 t ω).1) : atomOf 𝓕 s ω' = atomOf 𝓕 s ω :=
   atomOf_eq_of_mem <| @mem_of_mem_measurableAtom Ω (𝓕 t) ω ω' h _
     (𝓕.mono hst _ (@MeasurableSet.measurableAtom_of_countable Ω (𝓕 s) _ _)) mem_atomOf
 
+/-- Each later node is contained in the earlier node of the same outcome. -/
+theorem atomOf_subset_of_le [Countable Ω] (hst : s ≤ t) :
+    (atomOf 𝓕 t ω).1 ⊆ (atomOf 𝓕 s ω).1 :=
+  fun _ h ↦ (mem_iff_atomOf_eq _).2 (atomOf_eq_of_mem_of_le hst h)
+
+/-- Two functions of the information at `t` agree everywhere if they agree almost surely
+and each node at `t` has positive mass. Each node contains a state where the equality holds. -/
+theorem ae_eq_iff_eq_of_pos_atoms {E : Type*} [TopologicalSpace E] [T1Space E]
+    [TopologicalSpace.PseudoMetrizableSpace E] {P : Measure Ω} {f g : Ω → E}
+    (hP : ∀ a : FiltrationAtom 𝓕 t, 0 < P a.1)
+    (hf : StronglyMeasurable[𝓕 t] f) (hg : StronglyMeasurable[𝓕 t] g) :
+    f =ᵐ[P] g ↔ f = g := by
+  refine ⟨fun h ↦ funext fun ω ↦ ?_, Filter.EventuallyEq.of_eq⟩
+  obtain ⟨x, hx, he⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
+    (hP (atomOf 𝓕 t ω)).ne' (ae_restrict_of_ae h)
+  exact (apply_eq_of_mem_atomOf hf hx).symm.trans (he.trans (apply_eq_of_mem_atomOf hg hx))
+
 /-- The earlier atom of a state chosen in a later atom. -/
 theorem atomOf_rep_atomOf [Countable Ω] (hst : s ≤ t) :
     atomOf 𝓕 s ((atomOf 𝓕 t ω).rep) = atomOf 𝓕 s ω :=
   atomOf_eq_of_mem_of_le hst (FiltrationAtom.rep_mem _)
+
+/-- The node at date `t` containing this date-`t + 1` node. -/
+noncomputable def FiltrationAtom.parent (a : FiltrationAtom 𝓕 (t + 1)) : FiltrationAtom 𝓕 t :=
+  atomOf 𝓕 t a.rep
+
+/-- The next-date nodes contained in this node. -/
+abbrev FiltrationAtom.Child (a : FiltrationAtom 𝓕 t) : Type _ :=
+  {b : FiltrationAtom 𝓕 (t + 1) // b.parent = a}
+
+@[simp]
+theorem FiltrationAtom.parent_atomOf [Countable Ω] :
+    (atomOf 𝓕 (t + 1) ω).parent = atomOf 𝓕 t ω :=
+  atomOf_rep_atomOf (Nat.le_succ t)
+
+/-- The next-date node of `ω`, viewed as a child of its current node. -/
+noncomputable def childOf [Countable Ω] (𝓕 : Filtration ℕ mΩ) (t : ℕ) (ω : Ω) :
+    (atomOf 𝓕 t ω).Child :=
+  ⟨atomOf 𝓕 (t + 1) ω, FiltrationAtom.parent_atomOf⟩
 
 /-- On a finite space the conditional expectation is the average over the atom. -/
 theorem measureReal_atomOf_mul_condExp [Finite Ω] [MeasurableSingletonClass Ω]

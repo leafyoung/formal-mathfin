@@ -101,7 +101,8 @@ theorem bddBelow_risk_sub [Finite Ω] (hρ : IsCoherentRiskMeasure P ρ) (h : �
   linarith [h g hg]
 
 omit [Fintype Ω] in
-/-- The hedged risk is at most the risk left after any one gain. -/
+/-- If no gain has negative risk, the hedged risk of a coherent `ρ` is at most the risk left after
+any one gain. -/
 theorem hedgedRisk_le [Finite Ω] (hρ : IsCoherentRiskMeasure P ρ) (h : ∀ g ∈ G, 0 ≤ ρ (-g))
     (H : Ω → ℝ) (hg : g ∈ G) : hedgedRisk ρ G H ≤ ρ (H - g) :=
   csInf_le (bddBelow_risk_sub hρ h H) ⟨g, hg, rfl⟩

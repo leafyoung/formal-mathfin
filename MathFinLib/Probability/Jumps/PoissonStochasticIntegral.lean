@@ -36,9 +36,10 @@ jump:
 
 So for these integrands the isometry, proved for the `L²` integral, holds for the stochastic
 integral of the theory of semimartingales, which has Itô's formula and the change of measure.
-For integrands that depend on the mark, and for sets of marks of infinite intensity, there are the
-`L²` integral and, if the integrand is integrable, the integral in each scenario
-(`compensatedMarkIntegral`). That the two agree is not proved here.
+For integrands that depend on the mark there are the `L²` integral and, if the integrand is
+integrable, the integral in each scenario (`compensatedMarkIntegral`). They agree on sets of marks
+of finite intensity (`PoissonRandomMeasure.integrableOn_ae_and_markClip_agreement`, in
+`Probability/Jumps/CompensatedItoLevyAgreement.lean`).
 
 ## Main definitions
 
@@ -562,7 +563,7 @@ theorem exists_itoLevyIntegralL2_ae_eq_stochInt [𝓕.IsComplete P] (h𝓕 : ∀
   obtain ⟨c, hc⟩ := hb
   refine ⟨G, h1, h2.trans ?_⟩
   filter_upwards [stochInt_compensatedProcess_ae_eq h𝓕 hA hν
-    (hH.mono (FilteredIto.CommonLift.predictable_le h𝓕)) (isLocallyBounded_of_bounded hc)] with ω h
+    (hH.mono (FilteredIto.predictable_le h𝓕)) (isLocallyBounded_of_bounded hc)] with ω h
   rw [h T, compensatedMarkIntegral_indicator_fst hA]
 
 /-- The integral of a bounded predictable process against the compensated process is

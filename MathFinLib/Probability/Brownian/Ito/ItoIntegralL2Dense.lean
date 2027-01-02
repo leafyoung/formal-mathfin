@@ -5,15 +5,15 @@ Authors: Raphael Coelho
 -/
 module
 
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonL2
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonPredictable
+public import MathFinLib.Probability.Brownian.Ito.Filtered.SimpleIntegralL2
+public import MathFinLib.Probability.Brownian.Ito.Filtered.PredictableKernel
 
 /-!
 # Infinite-horizon Itô integral on `[0,∞)` as a continuous linear isometry
 
 On any filtration `𝓕` for which `B` is a filtered pre-Brownian motion, this file
 constructs the predictable `L²` Itô integral on `[0,∞)` as a continuous linear map.
-The density proof uses the finite-horizon results of `Filtered/CommonPredictable`
+The density proof uses the finite-horizon results of `Filtered/PredictableKernel`
 on an increasing sequence of bounded time intervals.
 
 `itoIntegralL2 : Lp ℝ 2 trim_full →L[ℝ] Lp ℝ 2 μ`
@@ -27,9 +27,9 @@ argument cannot use the finite-measure complement shortcut.
 ## The mathematical content
 
 The embedding and the Itô isometry on simple processes are already built
-(`FilteredIto.CommonL2.simpleAssembly` / `assembly_isometry`). The one remaining step is
+(`FilteredIto.simpleAssembly` / `assembly_isometry`). The one remaining step is
 **density** of the simple-process embedding in the predictable `L²`. We obtain it
-from the *finite-horizon* density machinery (`Filtered/CommonPredictable`) by a σ-finite
+from the *finite-horizon* density machinery (`Filtered/PredictableKernel`) by a σ-finite
 exhaustion of the time axis:
 
 * the basic predictable rectangles `Ioc a b ×ˢ F` / `{0} ×ˢ F₀` are a π-system
@@ -56,7 +56,7 @@ the unbounded-horizon gap recorded in `docs/archive/ito-integral-clm-deferred.md
 
 ## Main definitions
 
-* `FilteredIto.CommonIntegral.itoIntegralL2`: the unbounded-horizon Itô integral, defined by
+* `FilteredIto.itoIntegralL2`: the unbounded-horizon Itô integral, defined by
   extending `itoAssembly` along the dense `simpleAssembly`.
 
 ## Main results
@@ -80,16 +80,15 @@ predictable integrands, MSC 60H05, MSC 60G07
 @[expose] public section
 
 open MathFinLib.ItoIntegralL2 (natFiltration timeMeasure timeMeasure_singleton)
-open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT trimMeasureT_eq_restrict
-    generateFrom_predictableRectangles
-    setIntegral_eq_zero_of_orthogonal_pred iocSPT trim_singleton_zero_prod_eq_zero)
+open MathFinLib.FilteredIto (trimMeasureT trimMeasureT_eq_restrict
+  generateFrom_predictableRectangles setIntegral_eq_zero_of_orthogonal_pred iocSPT
+  trim_singleton_zero_prod_eq_zero assembly_isometry itoAssembly itoSimpleLp memLp_uncurry_trim
+  simpleAssembly)
 open MeasureTheory Filter Topology NNReal ENNReal ProbabilityTheory
 open scoped MeasureTheory NNReal ENNReal InnerProductSpace
 
 namespace MathFinLib
-open MathFinLib.FilteredIto.CommonL2 (assembly_isometry itoAssembly itoSimpleLp memLp_uncurry_trim
-    simpleAssembly)
-namespace FilteredIto.CommonIntegral
+namespace FilteredIto
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}
   {B : ℝ≥0 → Ω → ℝ} {ℱ : Filtration ℝ≥0 mΩ} [IsProbabilityMeasure μ]
@@ -127,13 +126,13 @@ private lemma inner_simpleAssembly_iocSP (a b : ℝ≥0)
     ⟪simpleAssembly (μ := μ) (iocSP a b hF), g⟫_ℝ
       = ∫ z in Set.Ioc a b ×ˢ F, g z ∂((timeMeasure.prod μ).trim ℱ.predictable_le_prod) := by
   let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
-  rw [L2.inner_def]
+  rw [inner_eq_integral_mul]
   have h_coe := MemLp.coeFn_toLp
     (memLp_uncurry_trim (μ := μ) (iocSP a b hF))
   have h_uncurry_eq := uncurry_iocSP_eq a b hF
   have h_ae_eq : ∀ᵐ z ∂((timeMeasure.prod μ).trim ℱ.predictable_le_prod),
-      (⟪(simpleAssembly (μ := μ) (iocSP a b hF) : ℝ≥0 × Ω → ℝ) z,
-        (g : ℝ≥0 × Ω → ℝ) z⟫_ℝ : ℝ)
+      (simpleAssembly (μ := μ) (iocSP a b hF) : ℝ≥0 × Ω → ℝ) z *
+        (g : ℝ≥0 × Ω → ℝ) z
         = (Set.Ioc a b ×ˢ F).indicator (fun z ↦ (g : ℝ≥0 × Ω → ℝ) z) z := by
     filter_upwards [h_coe] with z hz
     have hSA_eq :
@@ -143,11 +142,9 @@ private lemma inner_simpleAssembly_iocSP (a b : ℝ≥0)
           = Function.uncurry ⇑(iocSP a b hF) z := hz
         _ = (Set.Ioc a b ×ˢ F).indicator (fun _ ↦ (1 : ℝ)) z := by rw [h_uncurry_eq]
     rw [hSA_eq]
-    change (g : ℝ≥0 × Ω → ℝ) z * (Set.Ioc a b ×ˢ F).indicator (fun _ ↦ (1 : ℝ)) z
-        = (Set.Ioc a b ×ˢ F).indicator (fun z ↦ (g : ℝ≥0 × Ω → ℝ) z) z
     by_cases hz_in : z ∈ Set.Ioc a b ×ˢ F
-    · rw [Set.indicator_of_mem hz_in, Set.indicator_of_mem hz_in, mul_one]
-    · rw [Set.indicator_of_notMem hz_in, Set.indicator_of_notMem hz_in, mul_zero]
+    · rw [Set.indicator_of_mem hz_in, Set.indicator_of_mem hz_in, one_mul]
+    · rw [Set.indicator_of_notMem hz_in, Set.indicator_of_notMem hz_in, zero_mul]
   rw [integral_congr_ae h_ae_eq]
   exact integral_indicator
     (MeasureTheory.measurableSet_predictable_Ioc_prod
@@ -329,6 +326,6 @@ lemma itoIntegralL2_simpleAssembly (hB : IsFilteredPreBrownian B ℱ μ)
   exact LinearMap.extendOfNorm_eq (simpleAssembly_denseRange (μ := μ))
     ⟨1, fun W ↦ by rw [one_mul]; exact (assembly_isometry hB W).le⟩ V
 
-end FilteredIto.CommonIntegral
+end FilteredIto
 
 end MathFinLib

@@ -14,8 +14,9 @@ public import MathFinLib.Risk.DiscreteVaR
 A backtest watches a value-at-risk forecast over `n` days and counts the days on which the loss
 exceeded the reported quantile. If the model is right, the exception probability is exactly the
 tail level `1 − α` (`probability_of_exception`: the value-at-risk is the `α`-quantile of the
-loss law, and the mass of `{X ≤ quantile μ α}` is `α` when the cdf is continuous), so under the
-model's hypothesis the exception indicators are i.i.d. Bernoulli with parameter `1 − α`, and the
+loss law, and the mass of `{X ≤ quantile μ α}` is `α` when the cdf is continuous), so if the
+exceptions of different days are also independent, their indicators are i.i.d. Bernoulli with
+parameter `1 − α`, and the
 count of exceptions over `n` days has the binomial law `Bin(n, 1 − α)`
 (`exceptionCount_binomial`). This is the count test a regulator reads: too many exceptions
 raises the capital multiplier.

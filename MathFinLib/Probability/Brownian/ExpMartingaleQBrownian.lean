@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -74,6 +74,7 @@ one theorem.
   independent of the past, stated as set integrals of bounded continuous functions of the increment,
   give back the exponential martingale.
 * `MathFinLib.IsBrownianOn.congr_modification` — invariance under a modification.
+* `MathFinLib.IsBrownianOn.map_eq_gaussianReal` — the marginal law `N(0, t)` for `t ≤ T`.
 
 ## Tags
 
@@ -367,6 +368,13 @@ theorem IsBrownianOn.congr_modification {Q : Measure Ω} {T : ℝ≥0} {X Y : �
   · exact iIndepFun.congr
       (fun i ↦ (h (t i.succ) (t i.succ).2).sub (h (t i.castSucc) (t i.castSucc).2))
       (hind n t ht)
+
+/-- A process that is Brownian on `[0, T]` under `Q` has the marginal law `N(0, t)` at each
+`t ≤ T`. -/
+theorem IsBrownianOn.map_eq_gaussianReal {Q : Measure Ω} {T t : ℝ≥0} {Y : ℝ≥0 → Ω → ℝ}
+    (h : IsBrownianOn Q T Y) (htT : t ≤ T) : Q.map (Y t) = gaussianReal 0 t := by
+  rw [← tsub_zero t, ← h.2.1 zero_le htT, tsub_zero]
+  exact Measure.map_congr (h.1.mono fun ω hω ↦ by simp [hω])
 
 /-- **Brownian increment laws from an exponential martingale.** From the exponential-martingale
 data `IsExpQMartingale Q 𝓕 Y T`, the process `Y` is Brownian on `[0,T]` under `Q`

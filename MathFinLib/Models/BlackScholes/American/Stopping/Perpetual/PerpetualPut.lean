@@ -564,9 +564,7 @@ theorem brownianPerpetualPut_attained {K r q σ S : ℝ} (hK : 0 < K) (hr : 0 < 
       fun_prop
     have hlogP (t : ℝ≥0) (ω : ℝ≥0 → ℝ) : Real.log (P t ω) =
         Real.log S + (r - q - σ ^ 2 / 2) * t + σ * brownian t ω := by
-      simp only [P, MathFinLib.gbmValue]
-      rw [Real.log_mul hS.ne' (Real.exp_pos _).ne', Real.log_exp]
-      ring
+      simp only [P, MathFinLib.gbmValue_eq_exp hS, Real.log_exp]
     have hquad : normalizedRate r σ + (normalizedRate r σ - normalizedRate q σ - 1) * m - m ^ 2 =
         0 := perpetualExponent_quadratic hk.le
     simp only [normalizedRate] at hquad
@@ -772,7 +770,7 @@ open Filter MeasureTheory ProbabilityTheory MathFinLib.BlackScholes.AmericanPut.
 open scoped NNReal Topology
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ} {μ : Measure Ω}
-  [IsProbabilityMeasure μ] (hWmeas : ∀ t, Measurable (W t)) (hW : IsPreBrownianReal W μ)
+  [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
 
 /-- **The perpetual put is the limit of the market's American put prices.** In the Black–Scholes
 market (`BlackScholes.market`, no dividends) over a Brownian motion `W` with continuous paths, for
@@ -783,19 +781,19 @@ the market up to `T`, and the market's American put price at horizon `T` under i
 theorem tendsto_americanPrice_market_brownianPerpetualPut
     (hpaths : ∀ ω, Continuous fun t ↦ W t ω) {S_0 m r σ K : ℝ} (hσ : 0 < σ) (hK : 0 < K)
     (hr : 0 < r) (hS : 0 < S_0) :
-    (∀ T : ℝ≥0, (market μ hWmeas S_0 m r σ).IsPricingMeasure T
-        (constGirsanovMeasure hW hWmeas ((m - r) / σ) T)) ∧
-      Tendsto (fun T : ℝ≥0 ↦ (market μ hWmeas S_0 m r σ).americanPrice
-          (constGirsanovMeasure hW hWmeas ((m - r) / σ) T) (europeanPutPayoff K) T)
+    (∀ T : ℝ≥0, (market μ hW.measurable S_0 m r σ).IsPricingMeasure T
+        (constGirsanovMeasure hW ((m - r) / σ) T)) ∧
+      Tendsto (fun T : ℝ≥0 ↦ (market μ hW.measurable S_0 m r σ).americanPrice
+          (constGirsanovMeasure hW ((m - r) / σ) T) (europeanPutPayoff K) T)
         atTop (𝓝 (brownianPerpetualPut K r 0 σ S_0)) := by
-  refine ⟨fun T ↦ isPricingMeasure_constGirsanovMeasure hW hWmeas hσ.ne' le_rfl, ?_⟩
+  refine ⟨fun T ↦ isPricingMeasure_constGirsanovMeasure hW hσ.ne' le_rfl, ?_⟩
   have hc : Tendsto (fun T : ℝ≥0 ↦ (σ ^ 2 / 2).toNNReal * T) atTop atTop :=
     tendsto_id.const_mul_atTop (Real.toNNReal_pos.mpr (by positivity))
   rw [brownianPerpetualPut_eq_canonical hK hr hσ hS]
   refine (((tendsto_canonicalPrice_atTop (normalizedRate_pos hr hσ).le _).comp hc).const_mul
     K).congr fun T ↦ ?_
-  rw [(americanPrice_market_europeanPutPayoff_eq_canonicalPrice hWmeas hW hpaths hσ le_rfl hK
-    hr.le hS).2, Real.toNNReal_mul (by positivity), Real.toNNReal_coe]
+  rw [(americanPrice_market_europeanPutPayoff_eq_canonicalPrice hW
+    hpaths hσ le_rfl hK hr.le hS).2, Real.toNNReal_mul (by positivity), Real.toNNReal_coe]
   rfl
 
 end MathFinLib.Contracts.BlackScholes

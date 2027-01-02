@@ -3,33 +3,54 @@
   "alignment_source": "Several works: each entry's `reference` names its source (textbooks, papers and regulatory texts in mathematical finance)",
   "theorems": [
     {
-      "id": "mf-annuity-due-closed-form",
-      "name": "Annuity-Due Geometric Closed Form",
-      "description": "Σ_{k=0}^{n-1} v^k = (1 - v^n)/(1 - v) for v ≠ 1. The annuity-due present value formula, mirror of the immediate-annuity case.",
+      "id": "mf-quadratic-market-payment-hedge",
+      "name": "Quadratic hedge of a market payment stream",
+      "description": "Under a pricing law with the numéraire normalized at time zero, the Galtchouk–Kunita–Watanabe hedge of a contract's cumulative discounted payments has after-payment value equal to its discounted ex-dividend price. Through the horizon its conditional squared cost is the conditional second moment of the future orthogonal residual and is minimal among square-integrable competitors that trade predictably in the same assets and have zero terminal after-payment value.",
       "domain": "mathematical_finance",
       "code": {
-        "lean": "import MathFinLib.Insurance.Insurance\n\nopen MeasureTheory ProbabilityTheory Real\nopen scoped NNReal\nopen MathFinLib\n\ntheorem annuityDue_closed_form_thm (v : ℝ) (n : ℕ) (hv : v ≠ 1) :\n    ∑ k ∈ Finset.range n, v ^ k = (1 - v ^ n) / (1 - v) :=\n  MathFinLib.annuityDue_closed_form v n hv\n"
+        "lean": "import MathFinLib.Pricing.FTAP.Continuous.PaymentRisk\n\nopen MeasureTheory ProbabilityTheory Filter MathFinLib MathFinLib.Contracts\nopen scoped NNReal\n\ntheorem quadratic_market_payment_hedge_export {ι Ω C : Type*} [Fintype ι] [MeasurableSpace Ω]\n    {M : Market ι Ω} {Q : Measure Ω} [HasCashflows ι C] {c : C} {T : ℝ≥0}\n    [M.𝓕.IsComplete Q] [M.𝓕.IsRightContinuous] (hQ : M.IsPricingMeasure T Q)\n    (hN₀ : ∀ ω, M.numeraire 0 ω = 1) (hC : M.CashflowValueInputs Q c)\n    (hDates : ∀ ω, ∀ p ∈ HasCashflows.cashflows c (scenarioAt M.asset ω), p.1 ≤ T)\n    (hS₂ : ∀ i, MemLp (M.priceGain T i T) 2 Q)\n    (hSc : ∀ i ω, IsCadlag (M.priceGain T i · ω))\n    (hA₂ : ∀ t, MemLp (M.paidPV t c) 2 Q)\n    (hAc : ∀ ω, IsCadlag fun t ↦ M.paidPV t c ω) :\n    ∃ V H Y L, IsKunitaWatanabeDecomposition M.𝓕 Q (M.priceGain T) V H Y L ∧\n      (∀ t, V t - M.paidPV t c =ᵐ[Q]\n        fun ω ↦ M.exDividendPriceAt Q t c ω / M.numeraire t ω) ∧\n      (∀ t ≤ T, paymentHedgeRisk Q M.𝓕 (M.paidPV · c) (V - (M.paidPV · c)) Y t T\n        =ᵐ[Q] Q[(L T - L t) ^ 2 | M.𝓕 t]) ∧\n      ∀ (W : ℝ≥0 → Ω → ℝ) (G : ι → ℝ≥0 × Ω → ℝ) (Z : ℝ≥0 → Ω → ℝ),\n        StronglyAdapted M.𝓕 W → (∀ t, MemLp (W t) 2 Q) → W T =ᵐ[Q] 0 →\n        IsVectorIntegral M.𝓕 Q (M.priceGain T) G Z → IsSquareIntegrable Z M.𝓕 Q → ∀ t ≤ T,\n        paymentHedgeRisk Q M.𝓕 (M.paidPV · c) (V - (M.paidPV · c)) Y t T\n          ≤ᵐ[Q] paymentHedgeRisk Q M.𝓕 (M.paidPV · c) W Z t T := by\n  exact MathFinLib.Market.IsPricingMeasure.exists_riskMinimizingPaymentHedge hQ hN₀ hC hDates hS₂ hSc hA₂ hAc\n"
       },
       "metadata": {
-        "chapter": 11,
-        "reference": "Annuity-due formula (Bowers et al., Actuarial Mathematics)",
+        "reference": "Risk minimization for payment processes",
         "citations": [
           {
-            "key": "BowersEtAl"
+            "key": "Moller2001",
+            "locator": "Risk minimization for payment processes"
           }
         ],
-        "difficulty": "intermediate",
+        "difficulty": "research",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof. Re-export from MathFinLib. Axioms-clean."
+        "formalization_scope": "Dated cash flows by the horizon in a market whose stopped deflated gains and cumulative payments satisfy the stated square-integrability and path regularity conditions."
+      }
+    },
+    {
+      "id": "mf-finite-expected-shortfall-reinsurance-minimum",
+      "name": "The minimum expected-shortfall cost of reinsurance on finite loss layers",
+      "description": "For a nonnegative loss on a finite space, the minimum retained expected shortfall plus a multiple of ceded expected shortfall is attained and equals the sum of the cheaper charges across the ordered loss layers. The cession and retention are nonnegative and nondecreasing with the gross loss.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Insurance.DistortionReinsurance\n\nopen MathFinLib MeasureTheory Finset\n\ntheorem finite_expectedShortfall_reinsurance_minimum {Ω : Type*}\n    [Fintype Ω] [Nonempty Ω] [MeasurableSpace Ω] [MeasurableSingletonClass Ω]\n    {n : ℕ} [NeZero n] (e : Fin n ≃ Ω) (P : Measure Ω) [IsProbabilityMeasure P]\n    {α β : ℝ} (hα : α ∈ Set.Ioo 0 1) (hβ : β ∈ Set.Ioo 0 1) (θ : ℝ)\n    {X : Ω → ℝ} (hXe : Monotone (X ∘ e)) (hX : ∀ ω, 0 ≤ X ω) :\n    IsLeast ((fun C : Ω → ℝ ↦ expectedShortfall (fun ω ↦ X ω - C ω) P α +\n      (1 + θ) * expectedShortfall C P β) '' {C | IsAdmissibleCession X C})\n      (∑ k ∈ range n, min (distortedCapacity (esDistortion α) P (enumTail e k))\n        ((1 + θ) * distortedCapacity (esDistortion β) P (enumTail e k)) *\n          lossLayerWidth e X k) := by\n  have hcost : distortionReinsuranceCost P (esDistortion α) (esDistortion β) θ X =\n      (fun C : Ω → ℝ ↦ expectedShortfall (fun ω ↦ X ω - C ω) P α +\n        (1 + θ) * expectedShortfall C P β) := by\n    funext C\n    rw [distortionReinsuranceCost, distortionRisk_esDistortion hα, distortionRisk_esDistortion hβ]\n  rw [← hcost]\n  exact isLeast_distortionReinsuranceCost (P := P) e\n    (isConcaveDistortion_esDistortion ⟨hα.1.le, hα.2⟩)\n    (isConcaveDistortion_esDistortion ⟨hβ.1.le, hβ.2⟩) θ hXe hX\n"
+      },
+      "metadata": {
+        "chapter": 15,
+        "reference": "W. Cui, J. Yang and L. Wu, Optimal reinsurance minimizing the distortion risk measure under general reinsurance premium principles (2013).",
+        "citations": [
+          {
+            "key": "CuiYangWu2013"
+          }
+        ],
+        "difficulty": "research",
+        "formalization_status": "full",
+        "formalization_scope": "Finite loss-space specialization with expected shortfall at two levels in (0,1). Gives an attained minimum over all admissible state cessions for the charged objective, with an arbitrary real premium multiplier. The general-space frontier also describes a characterization using the derivative of the cession function."
       }
     },
     {
       "id": "mf-gompertz-cumulative-force",
-      "name": "Gompertz Cumulative Force of Mortality",
-      "description": "∫₀^t B·e^{c·u} du = (B/c)·(e^{c·t} - 1) for c ≠ 0. The closed-form cumulative force of mortality under the Gompertz law μ(t) = B·e^{c·t}.",
+      "name": "Survival Under Gompertz's Force of Mortality",
+      "description": "For c ≠ 0, ∫₀^t B·e^{cu} du = (B/c)(e^{ct} − 1). If the survival function of a lifetime X is the survival of the intensity u ↦ B·e^{cu}, that is S(s) = exp(−∫₀^s B e^{cu} du) for s ≥ 0, then a life aged x ≥ 0 survives y ≥ 0 further years with probability exp(−(B/c)(e^{c(x+y)} − e^{cx})). The survival function is a hypothesis.",
       "domain": "mathematical_finance",
       "code": {
-        "lean": "import MathFinLib.Insurance.Mortality\n\nopen MeasureTheory ProbabilityTheory Real\nopen scoped NNReal\nopen MathFinLib\n\ntheorem gompertz_cumulative_force_thm (B c t : ℝ) (hc : c ≠ 0) :\n    ∫ u in (0:ℝ)..t, B * Real.exp (c * u) =\n      (B / c) * (Real.exp (c * t) - 1) :=\n  MathFinLib.gompertz_cumulative_force B c t hc\n"
+        "lean": "import MathFinLib.Insurance.SurvivalForce\n\nopen MeasureTheory ProbabilityTheory Real\nopen scoped NNReal\nopen MathFinLib\n\ntheorem gompertz_cumulative_force_thm (B c t : ℝ) (hc : c ≠ 0) :\n    ∫ u in (0:ℝ)..t, B * Real.exp (c * u) =\n      (B / c) * (Real.exp (c * t) - 1) ∧\n    ∀ {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}, Measurable X →\n      (∀ s, 0 ≤ s → SurvivalModel.survivalFunction P X s\n        = survivalFromIntensity (fun u ↦ B * Real.exp (c * u)) s) →\n      ∀ x y : ℝ, 0 ≤ x → 0 ≤ y → SurvivalModel.survive P X y x\n        = Real.exp (-((B / c) * (Real.exp (c * (x + y)) - Real.exp (c * x)))) :=\n  ⟨MathFinLib.gompertz_cumulative_force B c t hc, fun hX hS _ _ hx hy ↦\n    MathFinLib.survive_gompertz hX hc hS hx hy⟩\n"
       },
       "metadata": {
         "chapter": 11,
@@ -41,7 +62,7 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof. Re-export from MathFinLib. Axioms-clean."
+        "formalization_scope": "Full formal proof. gompertz_cumulative_force (MathFinLib/Insurance/Mortality.lean) and survive_gompertz (MathFinLib/Insurance/SurvivalForce.lean). That a lifetime with this survival function exists is not part of this entry."
       }
     },
     {
@@ -126,6 +147,64 @@
       }
     },
     {
+      "id": "mf-sundt-jewell",
+      "name": "The Sundt–Jewell Theorem: the Laws of the (a,b,0) Class",
+      "domain": "mathematical_finance",
+      "description": "Let p : ℕ → ℝ be nonnegative with sum 1. Then p(n+1) = (a + b/(n+1)) p(n) for every n (IsAB0 a b p) if and only if one of four cases holds: a + b = 0 and p is the point mass at 0; a = 0, b > 0 and p is the mass function of the Poisson law of rate b; 0 < a < 1, a + b > 0 and p is the negative binomial mass function of real shape r = (a + b)/a, r(r+1)⋯(r+n−1)/n! · (1−a)^r aⁿ (negBinomialMass); a < 0, b = −a(m + 1) for some m ≥ 1 and p is the mass function of the binomial law of m trials with success probability −a/(1 − a). SCOPE: laws on ℕ with the relation from n = 1 on; the (a,b,1) class is not covered.",
+      "code": {
+        "lean": "import MathFinLib.Probability.Laws.SundtJewell\n\nopen MeasureTheory ProbabilityTheory\nopen MathFinLib\nopen scoped unitInterval\n\n/-- The Sundt–Jewell theorem. -/\ntheorem sundt_jewell {a b : ℝ} {p : ℕ → ℝ} (h0 : ∀ n, 0 ≤ p n) (h1 : HasSum p 1) :\n    (∀ n : ℕ, p (n + 1) = (a + b / ((n : ℝ) + 1)) * p n) ↔\n      (a + b = 0 ∧ p = fun n ↦ (Measure.dirac 0).real {n}) ∨\n      (a = 0 ∧ 0 < b ∧ p = fun n ↦ (poissonMeasure b.toNNReal).real {n}) ∨\n      (0 < a ∧ a < 1 ∧ 0 < a + b ∧ p = negBinomialMass ((a + b) / a) a) ∨\n      (a < 0 ∧ ∃ m : ℕ, ∃ q : I, 1 ≤ m ∧ b = -a * ((m : ℝ) + 1) ∧ (q : ℝ) = -a / (1 - a) ∧\n        p = fun n ↦ (binomial m q).real {n}) :=\n  isAB0_iff h0 h1\n"
+      },
+      "metadata": {
+        "reference": "B. Sundt and W. S. Jewell, Further results on recursive evaluation of compound distributions, ASTIN Bulletin 12 (1981), Theorem 1",
+        "citations": [
+          {
+            "key": "SundtJewell1981",
+            "locator": "Theorem 1"
+          },
+          {
+            "key": "KlugmanPanjerWillmot",
+            "locator": "§6.5"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written. isAB0_iff in MathFinLib/Probability/Laws/SundtJewell.lean. The relation is iterated to p(n) = p(0) ∏_{k<n} (a + b/(k+1)); a ≥ 1 is excluded by comparison with the harmonic series, a < 0 forces a factor to vanish, and the normalisations are the exponential series, the binomial series with real exponent and Mathlib's binomial measure. SCOPE: laws on ℕ; the point mass, Poisson and binomial laws are Mathlib measures, the negative binomial law is given by its mass function. Axioms-clean.",
+        "provenance": {
+          "source": "Amadeo Rodríguez Ribas's own formalization; the Lean proof was written with AI assistance",
+          "upstream": "https://github.com/amadeorr5/teoria-riesgo-verificada",
+          "note": "Ported from RiesgoVerificado/SundtJewell.lean and restated with Mathlib measures.",
+          "model": "Claude"
+        }
+      }
+    },
+    {
+      "id": "mf-negative-binomial-poisson-gamma-pgf",
+      "name": "The Negative Binomial Law Has the Generating Function of the Poisson–Gamma Mixture",
+      "domain": "mathematical_finance",
+      "description": "For r > 0, β > 0 and |β z/(1 + β)| < 1, the series ∑ₙ pₙ zⁿ of the negative binomial mass function pₙ = r(r+1)⋯(r+n−1)/n! · (1−a)^r aⁿ with a = β/(1 + β) equals the iterated integral ∫ (∫ zⁿ dPoisson(λ)) dGamma(r, 1/β)(λ), the generating function of a Poisson law whose rate has a Gamma law of shape r and scale β. SCOPE: an identity of generating functions; the mixed law as a measure is not constructed, and equality of the laws is not stated.",
+      "code": {
+        "lean": "import MathFinLib.Probability.Laws.SundtJewell\n\nopen MeasureTheory ProbabilityTheory\nopen MathFinLib\n\n/-- The negative binomial law has the generating function of the Poisson–Gamma mixture. -/\ntheorem negBinomial_pgf_eq_mixture {r β z : ℝ} (hr : 0 < r) (hβ : 0 < β)\n    (hz : |β / (1 + β) * z| < 1) :\n    ∑' n, negBinomialMass r (β / (1 + β)) n * z ^ n\n      = ∫ lam, (∫ n, z ^ n ∂poissonMeasure lam.toNNReal) ∂gammaMeasure r (1 / β) :=\n  tsum_negBinomialMass_mul_pow_eq_mixture hr hβ hz\n"
+      },
+      "metadata": {
+        "reference": "S. A. Klugman, H. H. Panjer and G. E. Willmot, Loss Models: From Data to Decisions, §6.3 (the negative binomial distribution as a Poisson–Gamma mixture)",
+        "citations": [
+          {
+            "key": "KlugmanPanjerWillmot",
+            "locator": "§6.3"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written. tsum_negBinomialMass_mul_pow_eq_mixture in MathFinLib/Probability/Laws/SundtJewell.lean: the binomial series with real exponent against GammaPoissonMixturePgf.integral_integral_pow_poissonMeasure_gammaMeasure_eq_negBinomial. SCOPE: generating functions only. Axioms-clean.",
+        "provenance": {
+          "source": "Amadeo Rodríguez Ribas's own formalization; the Lean proof was written with AI assistance",
+          "upstream": "https://github.com/amadeorr5/teoria-riesgo-verificada",
+          "note": "New for this library.",
+          "model": "Claude"
+        }
+      }
+    },
+    {
       "id": "mf-panjer-aggregate-loss-law",
       "name": "Panjer's Recursion for the Law of the Aggregate Loss",
       "domain": "mathematical_finance",
@@ -143,7 +222,7 @@
         ],
         "difficulty": "advanced",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the statement as written. measureReal_compoundSum_panjer in MathFinLib/Insurance/PanjerRecursion.lean, a corollary of two results of the module: measureReal_compoundSum_eq (the law of compoundSum N X at s is compoundMass of the count and claim mass functions: the event {∑_{i<N} X_i = s} is the disjoint union over n of {N = n} ∩ {∑_{i<n} X_i = s}, whose probabilities factor by the independence of N and the claims, and P(∑_{i<n} X_i = s) is the coefficient of X^s in (∑ⱼ f(j) Xʲ)ⁿ by induction on n with the independence of the next claim and the Cauchy product, measureReal_sum_range_eq_coeff; the real-valued claims are replaced by their floors, equal almost surely) and compoundMass_panjer (the generating-function recursion, by a differential identity for the truncated compound series in PowerSeries). SCOPE: claims in ℕ almost surely and positive (P(X_0 = 0) = 0), the f(0) > 0 case is not covered; measurable count and claims; the (a,b,0) relation is hypothesised on the count's mass function (the Poisson instance is mf-compound-poisson-aggregate-law; binomial and negative binomial instances are not formalized). Axioms-clean."
+        "formalization_scope": "Full formal proof of the statement as written. measureReal_compoundSum_panjer uses measureReal_compoundSum_eq to identify the aggregate mass by conditioning on the independent count, then compoundMass_panjer for its recursion. The claims and count must be measurable; claims have positive integer values almost surely, and f(0) > 0 is not covered. The count's mass function must satisfy the (a,b,0) recurrence. Sundt–Jewell classifies that recurrence, including binomial and negative binomial counts; mf-compound-poisson-aggregate-law is the specialization to the compound Poisson model. Axioms-clean."
       }
     },
     {
@@ -215,73 +294,12 @@
       }
     },
     {
-      "id": "mf-survival-ccdf-zero",
-      "name": "Survival Function at Age Zero S_X(0)=1",
-      "description": "Ito's ccdfX_0_1: the survival function of the age at death is 1 at age 0, since X > 0 almost surely.",
-      "domain": "mathematical_finance",
-      "code": {
-        "lean": "import MathFinLib.Insurance.SurvivalModel\n\nopen MeasureTheory ProbabilityTheory\nopen MathFinLib.SurvivalModel\n\n/-- **`S_X(0) = 1`**: everyone is alive at age `0`, since the age at death `X > 0`\nalmost surely — Ito's `ccdfX_0_1`. Re-exports `MathFinLib.SurvivalModel.survivalFunction_zero`. -/\ntheorem survival_at_zero\n    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ}\n    (hpos : ∀ᵐ ω ∂P, 0 < X ω) :\n    survivalFunction P X 0 = 1 :=\n  MathFinLib.SurvivalModel.survivalFunction_zero hpos\n"
-      },
-      "metadata": {
-        "chapter": 11,
-        "reference": "Yosuke Ito, AFP Actuarial Mathematics, Survival_Model (ccdfX_0_1)",
-        "citations": [
-          {
-            "key": "ItoAFPActuarial"
-          }
-        ],
-        "difficulty": "intermediate",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof, our own design: X > 0 a.e. makes {X > 0} an ae-full event, so P{X>0} = 1 via measure_congr on the ae-equality to univ. The AFP entry (Ito, Actuarial Mathematics, Survival_Model) was consulted as a source and is cited. Axioms-clean.",
-        "provenance": {
-          "source": "afp-actuarial-mathematics",
-          "issue": 112,
-          "upstream": "Yosuke Ito, AFP Actuarial Mathematics (Survival_Model), BSD — consulted as a source, cited"
-        }
-      }
-    },
-    {
-      "id": "mf-insurance-premium-principles",
-      "name": "Classical loaded premium rules and their mean bounds",
-      "description": "For nonnegative loss moments and loadings, each of the expected-value, variance and standard-deviation premium rules gives an amount at least as large as the mean.",
-      "domain": "mathematical_finance",
-      "code": {
-        "lean": "import MathFinLib.Insurance.ActuarialInsurance\n\nopen MathFinLib\n\n/-- The three classical loaded premium principles with nonnegative loadings price at or above the pure premium (the mean loss). -/\ntheorem mf_insurance_premium_principles (μ σ2 σ θ α β : ℝ) (hμ : 0 ≤ μ) (hσ2 : 0 ≤ σ2)\n    (hσ : 0 ≤ σ) (hθ : 0 ≤ θ) (hα : 0 ≤ α) (hβ : 0 ≤ β) :\n    expectedValuePremium θ μ ≥ μ ∧ variancePremium α μ σ2 ≥ μ ∧ stdDevPremium β μ σ ≥ μ :=\n  MathFinLib.premium_ge_mean μ σ2 σ θ α β hμ hσ2 hσ hθ hα hβ\n"
-      },
-      "metadata": {
-        "chapter": 0,
-        "reference": "Kaas, Goovaerts, Dhaene and Denuit (2008), §5.3",
-        "citations": [
-          {
-            "key": "KaasEtAl2008",
-            "locator": "§5.3"
-          }
-        ],
-        "difficulty": "small",
-        "formalization_status": "full",
-        "formalization_scope": "Full formal proof in MathFinLib/Insurance/ActuarialInsurance.lean. Each principle carries its own named bound (expectedValuePremium_ge_mean, variancePremium_ge_mean, stdDevPremium_ge_mean — one-term mul_nonneg certificates); premium_ge_mean bundles them. Re-export from MathFinLib. Axioms-clean. Introduces definitions: expectedValuePremium, variancePremium, stdDevPremium (new-defs review class). The expected-value loading has a separate contract bridge, expectedValuePremium_eq_value_scale. The variance and standard-deviation rules depend on the corresponding loss moments.",
-        "provenance": {
-          "statement_source": "magistral-autoform",
-          "statement_model": "magistral-medium",
-          "source": "leanstral-autoform",
-          "model": "labs-leanstral-1-5",
-          "issue": 85,
-          "new_defs": [
-            "expectedValuePremium",
-            "variancePremium",
-            "stdDevPremium"
-          ],
-          "refined": "signature-bound def arguments + docstrings (docBlame); unused hσ_eq hypothesis and unused Insurance import removed; per-principle lemmas extracted, bundle derived from them"
-        }
-      }
-    },
-    {
       "id": "mf-life-annuity-due-constant-force",
       "name": "Life Annuity-Due Under a Constant Force of Mortality",
       "domain": "mathematical_finance",
-      "description": "With flat-rate discount factors B(0, k) = e^{−rk} (zero-coupon bond prices) and survival probabilities S(k) = exp(−∫₀ᵏ μ) for a constant force of mortality μ ≡ m, the n-payment life annuity-due Σ_{k<n} B(0, k)·S(k) equals (1 − vⁿ)/(1 − v) with v = e^{−(r+m)}, provided v ≠ 1: a constant force of mortality acts as an addition to the interest rate. The life annuity-due is defined as this sum; its identification with the value of the payments made while a random lifetime has not ended is the entry mf-life-annuity-due-is-contract-value.",
+      "description": "With flat-rate discount factors B(0, k) = e^{−rk} (zero-coupon bond prices) and survival probabilities S(k) = exp(−∫₀ᵏ μ) for a constant force of mortality μ ≡ m, the n-payment life annuity-due Σ_{k<n} B(0, k)·S(k) equals (1 − vⁿ)/(1 − v) with v = e^{−(r+m)}, provided v ≠ 1: a constant force of mortality acts as an addition to the interest rate. The life annuity-due is defined as this sum; its identification with the value of the payments made while a random lifetime has not ended is the entry mf-life-annuity-due-is-contract-value. The entry also states the annuity-certain it rests on: Σ_{k<n} v^k = (1 − vⁿ)/(1 − v) for every real v ≠ 1.",
       "code": {
-        "lean": "import MathFinLib.Insurance.Insurance\n\nopen MathFinLib\n\n/-- Under a constant force of mortality `m`, the life annuity-due is the annuity-certain at the\ndiscount factor `e^{−(r + m)}`. -/\ntheorem life_annuity_due_constant_force_thm {r m : ℝ} (n : ℕ)\n    (hv : Real.exp (-(r + m)) ≠ 1) :\n    lifeAnnuityDue r (fun _ ↦ m) n =\n      (1 - Real.exp (-(r + m)) ^ n) / (1 - Real.exp (-(r + m))) :=\n  lifeAnnuityDue_const n hv\n"
+        "lean": "import MathFinLib.Insurance.Insurance\n\nopen MathFinLib\n\n/-- Under a constant force of mortality `m`, the life annuity-due is the annuity-certain at the\ndiscount factor `e^{−(r + m)}`. -/\ntheorem life_annuity_due_constant_force_thm {r m : ℝ} (n : ℕ)\n    (hv : Real.exp (-(r + m)) ≠ 1) :\n    lifeAnnuityDue r (fun _ ↦ m) n =\n      (1 - Real.exp (-(r + m)) ^ n) / (1 - Real.exp (-(r + m))) ∧\n    ∀ v : ℝ, v ≠ 1 → ∑ k ∈ Finset.range n, v ^ k = (1 - v ^ n) / (1 - v) :=\n  ⟨lifeAnnuityDue_const n hv, fun v ↦ annuityDue_closed_form v n⟩\n"
       },
       "metadata": {
         "chapter": 11,
@@ -294,16 +312,16 @@
         ],
         "difficulty": "introductory",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof. Re-export of MathFinLib.lifeAnnuityDue_const (MathFinLib/Insurance/Insurance.lean). lifeAnnuityDue r μ n := Σ_{k<n} zcbPrice r 0 k · survivalFromForce μ k, with zcbPrice from MathFinLib/Models/Rates/ZCB.lean and survivalFromForce from MathFinLib/Insurance/Mortality.lean; the closed form is the annuity-due geometric sum annuityDue_closed_form at v = e^{−(r+m)}. SCOPE: constant force of mortality and flat rate; the probabilistic reading of the sum as the value of payments to a random lifetime is lifeAnnuityDue_eq_value (MathFinLib/Insurance/AnnuityValue.lean), a separate entry."
+        "formalization_scope": "Full formal proof. Re-export of MathFinLib.lifeAnnuityDue_const (MathFinLib/Insurance/Insurance.lean). lifeAnnuityDue r μ n := Σ_{k<n} zcbPrice r 0 k · survivalFromIntensity μ k, with zcbPrice from MathFinLib/Models/Rates/ZCB.lean and survivalFromIntensity from MathFinLib/Insurance/Mortality.lean; the closed form is the annuity-due geometric sum annuityDue_closed_form at v = e^{−(r+m)}. SCOPE: constant force of mortality and flat rate; the probabilistic reading of the sum as the value of payments to a random lifetime is lifeAnnuityDue_eq_value (MathFinLib/Insurance/AnnuityValue.lean), a separate entry."
       }
     },
     {
       "id": "mf-life-annuity-due-is-contract-value",
       "name": "The Life Annuity-Due Is the Value of Payments Made While the Default Indicator of the Lifetime Is Zero",
       "domain": "mathematical_finance",
-      "description": "Let tau be a measurable lifetime under a probability measure Q whose survival probabilities S_tau(k) = Q(tau > k) at the dates k < n are those of a force of mortality mu, survivalFromForce mu k. Then the life annuity-due of n payments, the sum over k < n of the flat-rate zero-coupon bond price zcbPrice r 0 k times survivalFromForce mu k (lifeAnnuityDue), is the value (Contract.value) under Q, on the deterministic flat-rate discount t -> zcbPrice r 0 t, of the contract that pays one at each date k < n while the default indicator 1{tau <= k} of the lifetime is still zero (the schedule of payments payFlows of 1 - 1{tau <= k}). The value is under the law of the lifetime: no market is involved, and the survival probabilities at the other dates are not used.",
+      "description": "Let tau be a measurable lifetime under a probability measure Q whose survival probabilities S_tau(k) = Q(tau > k) at the dates k < n are those of a force of mortality mu, survivalFromIntensity mu k. Then the life annuity-due of n payments, the sum over k < n of the flat-rate zero-coupon bond price zcbPrice r 0 k times survivalFromIntensity mu k (lifeAnnuityDue), is the value (Contract.value) under Q, on the deterministic flat-rate discount t -> zcbPrice r 0 t, of the contract that pays one at each date k < n while the default indicator 1{tau <= k} of the lifetime is still zero (the schedule of payments payFlows of 1 - 1{tau <= k}). The value is under the law of the lifetime: no market is involved, and the survival probabilities at the other dates are not used.",
       "code": {
-        "lean": "import MathFinLib.Insurance.AnnuityValue\n\nopen MeasureTheory MathFinLib MathFinLib.Contracts\nopen scoped NNReal\n\n/-- The life annuity-due is the value, on the flat-rate discount, of the payments of one made\nwhile the default indicator of the lifetime is zero. -/\ntheorem life_annuity_due_is_contract_value {Ω : Type*} {mΩ : MeasurableSpace Ω} (Q : Measure Ω) [IsProbabilityMeasure Q]\n    {τ : Ω → ℝ} (hτ : Measurable τ) (r : ℝ) (μ : ℝ → ℝ) (n : ℕ)\n    (hS : ∀ k < n, SurvivalModel.survivalFunction Q τ k = survivalFromForce μ k) :\n    lifeAnnuityDue r μ n =\n      (payFlows (fun k ↦ (k : ℝ≥0)) (fun k ↦ (.sub (.const 1) (.obs () k) : Payoff Unit)) n).value\n        Q (fun t _ ↦ zcbPrice r 0 t) (defaultIndicator τ) :=\n  lifeAnnuityDue_eq_value Q hτ r μ n hS\n"
+        "lean": "import MathFinLib.Insurance.AnnuityValue\n\nopen MeasureTheory MathFinLib MathFinLib.Contracts\nopen scoped NNReal\n\n/-- The life annuity-due is the value, on the flat-rate discount, of the payments of one made\nwhile the default indicator of the lifetime is zero. -/\ntheorem life_annuity_due_is_contract_value {Ω : Type*} {mΩ : MeasurableSpace Ω} (Q : Measure Ω) [IsProbabilityMeasure Q]\n    {τ : Ω → ℝ} (hτ : Measurable τ) (r : ℝ) (μ : ℝ → ℝ) (n : ℕ)\n    (hS : ∀ k < n, SurvivalModel.survivalFunction Q τ k = survivalFromIntensity μ k) :\n    lifeAnnuityDue r μ n =\n      (payFlows (fun k ↦ (k : ℝ≥0)) (fun k ↦ (.sub (.const 1) (.obs () k) : Payoff Unit)) n).value\n        Q (fun t _ ↦ zcbPrice r 0 t) (defaultIndicator τ) :=\n  lifeAnnuityDue_eq_value Q hτ r μ n hS\n"
       },
       "metadata": {
         "reference": "D. C. M. Dickson, M. R. Hardy and H. R. Waters, Actuarial Mathematics for Life Contingent Risks, 2nd ed., Cambridge University Press (2013), Chapter 5 (annuities)",
@@ -609,7 +627,7 @@
         ],
         "difficulty": "advanced",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the statement as written. survive_eq_exp_neg_integral_force in MathFinLib/Insurance/SurvivalForce.lean: the force of mortality of the random lifetime is the derivative −(log S_X)' (forceOfMortality); the fundamental theorem of calculus for log S_X on [0, t] gives S_X(t) = survivalFromForce (forceOfMortality P X) t (survivalFunction_eq_survivalFromForce), the deterministic calculus of MathFinLib/Insurance/Mortality.lean, and the conditional survival is the ratio S_X(x+t)/S_X(x). SCOPE: the regularity of S_X on [0, x+t] (continuity, differentiability inside, integrable force) is assumed, not derived from the law of X; x, t ≥ 0. Axioms-clean.",
+        "formalization_scope": "Full formal proof of the statement as written. survive_eq_exp_neg_integral_force in MathFinLib/Insurance/SurvivalForce.lean: the force of mortality of the random lifetime is the derivative −(log S_X)' (forceOfMortality); the fundamental theorem of calculus for log S_X on [0, t] gives S_X(t) = survivalFromIntensity (forceOfMortality P X) t (survivalFunction_eq_survivalFromIntensity_forceOfMortality), the deterministic calculus of MathFinLib/Insurance/Mortality.lean, and the conditional survival is the ratio S_X(x+t)/S_X(x). SCOPE: the regularity of S_X on [0, x+t] (continuity, differentiability inside, integrable force) is assumed, not derived from the law of X; x, t ≥ 0. Axioms-clean.",
         "provenance": {
           "source": "afp-actuarial-mathematics",
           "issue": 116,
@@ -623,7 +641,7 @@
       "domain": "mathematical_finance",
       "description": "Let τ be a measurable random time with P(τ ≤ a) = 1 − exp(−∫₀ᵃ h) for a ≥ 0, h continuous and nonnegative. Then the force of mortality of the lifetime, forceOfMortality P τ t = −(log S_τ)'(t) with S_τ(t) = P(τ > t), equals h(t) at every t > 0. It ties the probabilistic force of mortality to the reduced-form credit hazard rate.",
       "code": {
-        "lean": "import MathFinLib.Insurance.SurvivalUnification\n\nopen MeasureTheory ProbabilityTheory\nopen MathFinLib\n\n/-- The force of mortality of a lifetime with hazard rate `h` is `h`. -/\ntheorem force_of_mortality_hazard_rate\n    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]\n    {h : ℝ → ℝ} {τ : Ω → ℝ}\n    (hh : Continuous h) (hnn : ∀ s, 0 ≤ h s) (hτ : Measurable τ)\n    (hcdf : ∀ a, 0 ≤ a → P {ω | τ ω ≤ a} = 1 - ENNReal.ofReal (hazardSurvival h a)) {t : ℝ}\n    (ht : 0 < t) : forceOfMortality P τ t = h t :=\n  forceOfMortality_eq_hazard hh hnn hτ hcdf ht\n"
+        "lean": "import MathFinLib.Insurance.SurvivalUnification\n\nopen MeasureTheory ProbabilityTheory\nopen MathFinLib\n\n/-- The force of mortality of a lifetime with hazard rate `h` is `h`. -/\ntheorem force_of_mortality_hazard_rate\n    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]\n    {h : ℝ → ℝ} {τ : Ω → ℝ}\n    (hh : Continuous h) (hnn : ∀ s, 0 ≤ h s) (hτ : Measurable τ)\n    (hcdf : ∀ a, 0 ≤ a → P {ω | τ ω ≤ a} = 1 - ENNReal.ofReal (survivalFromIntensity h a)) {t : ℝ}\n    (ht : 0 < t) : forceOfMortality P τ t = h t :=\n  forceOfMortality_eq_hazard hh hnn hτ hcdf ht\n"
       },
       "metadata": {
         "reference": "Yosuke Ito, AFP Actuarial Mathematics, Survival_Model; D. C. M. Dickson, M. R. Hardy and H. R. Waters, Actuarial Mathematics for Life Contingent Risks, 2nd ed. (2013), §2.4",
@@ -638,7 +656,7 @@
         ],
         "difficulty": "advanced",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the statement as written. forceOfMortality_eq_hazard in MathFinLib/Insurance/SurvivalUnification.lean: the survival function of the lifetime is the credit survival curve hazardSurvival h on t ≥ 0 (survivalFunction_eq_hazardSurvival), which is the deterministic survivalFromForce h, and forceOfMortality_eq_of_survivalFunction_eq of MathFinLib/Insurance/SurvivalForce.lean differentiates its logarithm. SCOPE: the distribution function is given on a ≥ 0 by the hazard form; h is continuous and nonnegative; ages t > 0. Axioms-clean.",
+        "formalization_scope": "Full formal proof of the statement as written. forceOfMortality_eq_hazard in MathFinLib/Insurance/SurvivalUnification.lean: the survival function of the lifetime is the credit survival curve survivalFromIntensity h on t ≥ 0 (survivalFunction_eq_survivalFromIntensity), which is the deterministic survivalFromIntensity h, and forceOfMortality_eq_of_survivalFunction_eq of MathFinLib/Insurance/SurvivalForce.lean differentiates its logarithm. SCOPE: the distribution function is given on a ≥ 0 by the hazard form; h is continuous and nonnegative; ages t > 0. Axioms-clean.",
         "provenance": {
           "source": "afp-actuarial-mathematics",
           "issue": 116,
@@ -734,7 +752,7 @@
       "id": "mf-thiele-reserve-ode",
       "name": "Thiele's Differential Equation for the Prospective Reserve",
       "domain": "mathematical_finance",
-      "description": "Let delta (force of interest), mu (force of mortality), prem (premium rate) and b (death benefit) be continuous on [0, T] with T > 0, and g a terminal payment. The prospective reserve V(t) = integral_t^T F(t, s) (mu(s) b(s) - prem(s)) ds + F(t, T) g, with F(t, s) = exp(-integral_t^s delta) * hazardSurvival mu s / hazardSurvival mu t the discount at delta times the survival factor from t to s under the force mu (a probability when mu ≥ 0) (thieleReserve, thieleFactor), is differentiable at every t in (0, T) with V'(t) = (delta(t) + mu(t)) V(t) + prem(t) - mu(t) b(t). This entry states the differential equation; the discrete one-step recursion for the reserve is mf-net-reserve-recursion.",
+      "description": "Let delta (force of interest), mu (force of mortality), prem (premium rate) and b (death benefit) be continuous on [0, T] with T > 0, and g a terminal payment. The prospective reserve V(t) = integral_t^T F(t, s) (mu(s) b(s) - prem(s)) ds + F(t, T) g, with F(t, s) = exp(-integral_t^s delta) * survivalFromIntensity mu s / survivalFromIntensity mu t the discount at delta times the survival factor from t to s under the force mu (a probability when mu ≥ 0) (thieleReserve, thieleFactor), is differentiable at every t in (0, T) with V'(t) = (delta(t) + mu(t)) V(t) + prem(t) - mu(t) b(t). This entry states the differential equation; the discrete one-step recursion for the reserve is mf-net-reserve-recursion.",
       "code": {
         "lean": "import MathFinLib.Insurance.Mortality\n\nopen MathFinLib\n\n/-- Thiele's differential equation for the prospective reserve. -/\ntheorem thiele_reserve_ode (δ μ prem b : ℝ → ℝ) (g T : ℝ) (hT : 0 < T)\n    (hδ : ContinuousOn δ (Set.Icc 0 T)) (hμ : ContinuousOn μ (Set.Icc 0 T))\n    (hprem : ContinuousOn prem (Set.Icc 0 T)) (hb : ContinuousOn b (Set.Icc 0 T))\n    (t : ℝ) (ht0 : 0 < t) (htT : t < T) :\n    HasDerivAt (thieleReserve δ μ prem b g T)\n      ((δ t + μ t) * thieleReserve δ μ prem b g T t + prem t - μ t * b t) t :=\n  hasDerivAt_thieleReserve δ μ prem b g T hT hδ hμ hprem hb t ht0 htT\n"
       },
@@ -748,7 +766,7 @@
         ],
         "difficulty": "advanced",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the statement as written. hasDerivAt_thieleReserve in MathFinLib/Insurance/Mortality.lean: on [0, T] the factor thieleFactor equals S(s)/S(t) for S(u) = exp(-integral_0^u (delta + mu)) (thieleFactor_eq_exp_neg_integral, from the identification of hazardSurvival mu as the credit survival curve of MathFinLib/Models/Credit/HazardCurve.lean), so the reserve is the quotient of an integral depending on t through its lower limit by S(t); the fundamental theorem of calculus and the quotient rule give the derivative. SCOPE: continuity of the four rates on [0, T] and interior times 0 < t < T; the rates are deterministic; the discrete recursion is mf-net-reserve-recursion. Axioms-clean."
+        "formalization_scope": "Full formal proof of the statement as written. hasDerivAt_thieleReserve in MathFinLib/Insurance/Mortality.lean: on [0, T] the factor thieleFactor equals S(s)/S(t) for S(u) = exp(-integral_0^u (delta + mu)) (thieleFactor_eq_exp_neg_integral, from the identification of survivalFromIntensity mu as the credit survival curve of MathFinLib/Models/Credit/HazardCurve.lean), so the reserve is the quotient of an integral depending on t through its lower limit by S(t); the fundamental theorem of calculus and the quotient rule give the derivative. SCOPE: continuity of the four rates on [0, T] and interior times 0 < t < T; the rates are deterministic; the discrete recursion is mf-net-reserve-recursion. Axioms-clean."
       }
     },
     {
@@ -776,9 +794,9 @@
       "id": "mf-buhlmann-single-index-shocks",
       "name": "Bühlmann Observations Are a Single-Index Model: Shocks Uncorrelated with the Hypothetical Mean and with Each Other",
       "domain": "mathematical_finance",
-      "description": "In the finite latent mixture (prior weights p on a finite parameter set, n observations iid given the parameter with weights w, observation function v), write each observation as X_i = m(Θ) + ε_i with m(Θ) the hypothetical mean and ε_i = X_i - m(Θ). For every i, cov(m(Θ), ε_i) = 0, for i ≠ j, cov(ε_i, ε_j) = 0, and Var ε_i = E[σ²(Θ)], the expected process variance: the single-index structure of Sharpe's model with the hypothetical mean as the factor with loading 1.",
+      "description": "A risk parameter Θ has a prior law π on a measurable space. Given Θ = θ, n observations are independent with law κ(θ), for a Markov kernel κ, and the size v(X) of an observation has a finite second moment. Write v(X_i) = m(Θ) + ε_i with m(Θ) the hypothetical mean, the mean size given the parameter. For every i, cov(m(Θ), ε_i) = 0, for i ≠ j, cov(ε_i, ε_j) = 0, and Var ε_i = E[σ²(Θ)], the expected process variance: the single-index structure of Sharpe's model with the hypothetical mean as the factor with loading 1.",
       "code": {
-        "lean": "import MathFinLib.Insurance.BuhlmannCredibility\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\n/-- The shocks `Xᵢ - m(Θ)` are uncorrelated with `m(Θ)` and with each other, with variance\n`E[σ²(Θ)]`. -/\ntheorem buhlmann_shocks {Θ Ξ : Type*} [Fintype Θ] [Fintype Ξ] [MeasurableSpace Θ] [MeasurableSpace Ξ]\n    [MeasurableSingletonClass Θ] [MeasurableSingletonClass Ξ] {n : ℕ} {p : Θ → ℝ} {w : Θ → Ξ → ℝ}\n    {v : Ξ → ℝ} (hm : IsLatentModel p w) :\n    (∀ i : Fin n, cov[latentMean n w v, shock n w v i; mixtureLaw n p w] = 0)\n      ∧ (∀ i j : Fin n, i ≠ j → cov[shock n w v i, shock n w v j; mixtureLaw n p w] = 0)\n      ∧ ∀ i : Fin n, Var[shock n w v i; mixtureLaw n p w] = expectedProcessVariance p w v :=\n  ⟨covariance_latentMean_shock hm, fun _ _ hij ↦ covariance_shock_shock hm hij,\n    variance_shock hm⟩\n"
+        "lean": "import MathFinLib.Insurance.CredibilityModel\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\n/-- The shocks `v Xᵢ - m(Θ)` are uncorrelated with `m(Θ)` and with each other, with variance\n`E[σ²(Θ)]`. -/\ntheorem buhlmann_shocks {Θ Ξ : Type*} [MeasurableSpace Θ] [MeasurableSpace Ξ]\n    {π : Measure Θ} [IsProbabilityMeasure π] {κ : Kernel Θ Ξ} [IsMarkovKernel κ] {v : Ξ → ℝ} {n : ℕ}\n    (hvm : Measurable v) (hv : MemLp v 2 (κ ∘ₘ π)) :\n    let P : Measure (Θ × (Fin n → Ξ)) := claimsLaw n π κ\n    let m (ω : Θ × (Fin n → Ξ)) : ℝ := hypotheticalMean κ v ω.1\n    let ε (i : Fin n) (ω : Θ × (Fin n → Ξ)) : ℝ := v (ω.2 i) - m ω\n    (∀ i, cov[m, ε i; P] = 0) ∧ (∀ i j, i ≠ j → cov[ε i, ε j; P] = 0) ∧\n      ∀ i, Var[ε i; P] = ∫ θ, Var[v; κ θ] ∂π :=\n  ⟨covariance_hypotheticalMean_shock hvm hv, fun _ _ hij ↦ covariance_claim_shock_shock hvm hv hij,\n    variance_claim_shock hvm hv⟩\n"
       },
       "metadata": {
         "reference": "Bühlmann and Gisler, A Course in Credibility Theory and its Applications (2005), §3.1; Sharpe, A simplified model for portfolio analysis (1963)",
@@ -792,16 +810,16 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the statement as written: covariance_latentMean_shock, covariance_shock_shock and variance_shock in MathFinLib/Insurance/BuhlmannCredibility.lean, each a finite-sum computation under the mixture law (integrals via Measure.ofWeights; iid coordinates summed through Fintype.prod_sum), with covariance_eq_sub and variance_def'. SCOPE: the model is the finite latent mixture (a finite parameter set Θ with prior weights p, a finite observation alphabet Ξ with conditional weights w, n observations iid given Θ); the observation is a function v of the alphabet, and the premium is for the hypothetical mean m(Θ), not for a future observation. No general measurable-space Bühlmann theorem, no Bühlmann–Straub weights, no empirical (estimated) structural parameters. Axioms-clean."
+        "formalization_scope": "Full formal proof of the statement as written: covariance_hypotheticalMean_shock, covariance_claim_shock_shock and variance_claim_shock in MathFinLib/Insurance/CredibilityModel.lean. The joint law is the prior composed with the kernel θ ↦ Measure.pi (κ θ) (claimsLaw). A shock has mean zero given the parameter, and two observations are independent given it (integral_claim_mul_claim). SCOPE: the spaces of parameters and observations are arbitrary measurable spaces; with finitely many parameters and observations the law is a weighted sum of point masses (claimsLaw_eq_ofWeights). The premium is for the hypothetical mean m(Θ); the next observation is in mf-credibility-premium-projection. No Bühlmann–Straub weights, no empirical (estimated) structural parameters. Axioms-clean."
       }
     },
     {
       "id": "mf-buhlmann-sample-mean-variance-covariance",
       "name": "Bühlmann Sample Mean: Variance a + s²/n and Covariance a with the Hypothetical Mean",
       "domain": "mathematical_finance",
-      "description": "In the finite latent mixture with n ≥ 1 observations, the sample mean X̄ has variance Var X̄ = a + s²/n, where a is the variance of the hypothetical mean m(Θ) and s² the expected process variance E[σ²(Θ)], and cov(m(Θ), X̄) = a. The variance is the equal-weight portfolio variance of the single-index model with m(Θ) as the factor.",
+      "description": "A risk parameter Θ has a prior law π on a measurable space. Given Θ = θ, n observations are independent with law κ(θ), for a Markov kernel κ, and the size v(X) of an observation has a finite second moment. For n ≥ 1, the sample mean X̄ of the sizes has variance Var X̄ = a + s²/n, where a is the variance of the hypothetical mean m(Θ) and s² the expected process variance E[σ²(Θ)], and cov(m(Θ), X̄) = a. The variance is the equal-weight portfolio variance of the single-index model with m(Θ) as the factor.",
       "code": {
-        "lean": "import MathFinLib.Insurance.BuhlmannCredibility\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\n/-- `Var X̄ = a + s²/n` and `Cov(m(Θ), X̄) = a`. -/\ntheorem buhlmann_sample_mean_moments {Θ Ξ : Type*} [Fintype Θ] [Fintype Ξ] [MeasurableSpace Θ] [MeasurableSpace Ξ]\n    [MeasurableSingletonClass Θ] [MeasurableSingletonClass Ξ] {n : ℕ} {p : Θ → ℝ} {w : Θ → Ξ → ℝ}\n    {v : Ξ → ℝ} (hm : IsLatentModel p w) (hn : 0 < n) :\n    Var[sampleMean n v; mixtureLaw n p w]\n        = varianceHypotheticalMean p w v + expectedProcessVariance p w v / n\n      ∧ cov[latentMean n w v, sampleMean n v; mixtureLaw n p w]\n        = varianceHypotheticalMean p w v :=\n  ⟨variance_sampleMean hm hn, covariance_latentMean_sampleMean hm hn⟩\n"
+        "lean": "import MathFinLib.Insurance.CredibilityModel\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\n/-- `Var X̄ = a + s²/n` and `Cov(m(Θ), X̄) = a`. -/\ntheorem buhlmann_sample_mean_moments {Θ Ξ : Type*} [MeasurableSpace Θ] [MeasurableSpace Ξ]\n    {π : Measure Θ} [IsProbabilityMeasure π] {κ : Kernel Θ Ξ} [IsMarkovKernel κ] {v : Ξ → ℝ} {n : ℕ}\n    (hvm : Measurable v) (hv : MemLp v 2 (κ ∘ₘ π)) (hn : 0 < n) :\n    let P : Measure (Θ × (Fin n → Ξ)) := claimsLaw n π κ\n    let a := Var[hypotheticalMean κ v; π]\n    Var[sampleMean n v; P] = a + (∫ θ, Var[v; κ θ] ∂π) / n ∧\n      cov[fun ω ↦ hypotheticalMean κ v ω.1, sampleMean n v; P] = a :=\n  ⟨variance_sampleMean_claimsLaw hvm hv hn, covariance_hypotheticalMean_sampleMean hvm hv hn⟩\n"
       },
       "metadata": {
         "reference": "Bühlmann and Gisler, A Course in Credibility Theory and its Applications (2005), §3.1; Sharpe, A simplified model for portfolio analysis (1963)",
@@ -815,16 +833,16 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the statement as written: variance_sampleMean and covariance_latentMean_sampleMean in MathFinLib/Insurance/BuhlmannCredibility.lean. The sample mean is the equal-weight portfolio sum of 1 · m(Θ) + ε_i, so the variance is variance_singleIndex_portfolio (MathFinLib/Choice/Portfolio/SingleIndexModel.lean, through the quadratic form w ⬝ᵥ (Sg *ᵥ w)) with the shock facts of mf-buhlmann-single-index-shocks; the covariance is bilinearity of covariance. SCOPE: the model is the finite latent mixture (a finite parameter set Θ with prior weights p, a finite observation alphabet Ξ with conditional weights w, n observations iid given Θ); the observation is a function v of the alphabet, and the premium is for the hypothetical mean m(Θ), not for a future observation. No general measurable-space Bühlmann theorem, no Bühlmann–Straub weights, no empirical (estimated) structural parameters. Axioms-clean."
+        "formalization_scope": "Full formal proof of the statement as written: variance_sampleMean_claimsLaw and covariance_hypotheticalMean_sampleMean in MathFinLib/Insurance/CredibilityModel.lean. The sample mean is the equal-weight portfolio sum of 1 · m(Θ) + ε_i, so the variance is variance_singleIndex_portfolio (MathFinLib/Choice/Portfolio/SingleIndexModel.lean, through the quadratic form w ⬝ᵥ (Sg *ᵥ w)) with the shock facts of mf-buhlmann-single-index-shocks; the covariance is bilinearity of covariance. SCOPE: the spaces of parameters and observations are arbitrary measurable spaces; with finitely many parameters and observations the law is a weighted sum of point masses (claimsLaw_eq_ofWeights). The premium is for the hypothetical mean m(Θ); the next observation is in mf-credibility-premium-projection. No Bühlmann–Straub weights, no empirical (estimated) structural parameters. Axioms-clean."
       }
     },
     {
       "id": "mf-buhlmann-credibility-best-affine-predictor",
       "name": "Bühlmann Credibility Premium Is the Best Affine Predictor of the Hypothetical Mean",
       "domain": "mathematical_finance",
-      "description": "In the finite latent mixture with n ≥ 1 observations and nonzero variance a of the hypothetical mean, let μ be the collective mean and κ = s²/a. The credibility factor, the CAPM beta of m(Θ) against the sample mean X̄ (Cov(m, X̄)/Var X̄), equals n/(n + κ), and the credibility premium μ + n/(n + κ)(X̄ - μ) has mean squared error, as a predictor of m(Θ), at most that of every affine function c + b X̄ of the sample mean.",
+      "description": "A risk parameter Θ has a prior law π on a measurable space. Given Θ = θ, n observations are independent with law κ(θ), for a Markov kernel κ, and the size v(X) of an observation has a finite second moment. Let n ≥ 1 and let the variance a of the hypothetical mean m(Θ) be nonzero. Let μ be its mean, s² the expected process variance and k = s²/a. The credibility factor, the CAPM beta of m(Θ) against the sample mean X̄ (Cov(m, X̄)/Var X̄), equals n/(n + k), and the credibility premium μ + n/(n + k)(X̄ - μ) has mean squared error, as a predictor of m(Θ), at most that of every affine function c + b X̄ of the sample mean.",
       "code": {
-        "lean": "import MathFinLib.Insurance.BuhlmannCredibility\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\n/-- The credibility factor is `n/(n + κ)` and the credibility premium is the best affine predictor of\n`m(Θ)`. -/\ntheorem buhlmann_best_affine_predictor {Θ Ξ : Type*} [Fintype Θ] [Fintype Ξ] [MeasurableSpace Θ] [MeasurableSpace Ξ]\n    [MeasurableSingletonClass Θ] [MeasurableSingletonClass Ξ] {n : ℕ} {p : Θ → ℝ} {w : Θ → Ξ → ℝ}\n    {v : Ξ → ℝ} (hm : IsLatentModel p w) (hn : 0 < n)\n    (ha : varianceHypotheticalMean p w v ≠ 0) :\n    beta cov[latentMean n w v, sampleMean n v; mixtureLaw n p w] Var[sampleMean n v; mixtureLaw n p w]\n        = n / (n + credibilityConstant p w v)\n      ∧ ∀ c b : ℝ, ∫ ω, (latentMean n w v ω - (collectiveMean p w v\n          + n / (n + credibilityConstant p w v) * (sampleMean n v ω - collectiveMean p w v))) ^ 2\n            ∂mixtureLaw n p w\n        ≤ ∫ ω, (latentMean n w v ω - (c + b * sampleMean n v ω)) ^ 2 ∂mixtureLaw n p w :=\n  ⟨beta_latentMean_sampleMean hm hn ha, buhlmann_mse_le hm hn ha⟩\n"
+        "lean": "import MathFinLib.Insurance.CredibilityModel\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\n/-- The credibility factor is `n/(n + s²/a)` and the credibility premium is the best affine predictor\nof `m(Θ)`. -/\ntheorem buhlmann_best_affine_predictor {Θ Ξ : Type*} [MeasurableSpace Θ] [MeasurableSpace Ξ]\n    {π : Measure Θ} [IsProbabilityMeasure π] {κ : Kernel Θ Ξ} [IsMarkovKernel κ] {v : Ξ → ℝ} {n : ℕ}\n    (hvm : Measurable v) (hv : MemLp v 2 (κ ∘ₘ π)) (hn : 0 < n)\n    (ha : Var[hypotheticalMean κ v; π] ≠ 0) :\n    let P : Measure (Θ × (Fin n → Ξ)) := claimsLaw n π κ\n    let m (ω : Θ × (Fin n → Ξ)) : ℝ := hypotheticalMean κ v ω.1\n    let μ := π[hypotheticalMean κ v]\n    let Z := n / (n + (∫ θ, Var[v; κ θ] ∂π) / Var[hypotheticalMean κ v; π])\n    beta cov[m, sampleMean n v; P] Var[sampleMean n v; P] = Z ∧\n      ∀ c b : ℝ, ∫ ω, (m ω - (μ + Z * (sampleMean n v ω - μ))) ^ 2 ∂P\n        ≤ ∫ ω, (m ω - (c + b * sampleMean n v ω)) ^ 2 ∂P := by\n  intro P m μ Z\n  have hZ : credibilityWeight n π κ v = Z := credibilityWeight_eq_div ha\n  refine ⟨(beta_hypotheticalMean_sampleMean hvm hv hn ha).trans hZ, fun c b ↦ ?_⟩\n  rw [← hZ]\n  exact credibilityPremium_mse_le hvm hv hn ha c b\n"
       },
       "metadata": {
         "reference": "Bühlmann and Gisler, A Course in Credibility Theory and its Applications (2005), §3.1; Sharpe, A simplified model for portfolio analysis (1963)",
@@ -838,7 +856,55 @@
         ],
         "difficulty": "intermediate",
         "formalization_status": "full",
-        "formalization_scope": "Full formal proof of the statement as written: beta_latentMean_sampleMean and buhlmann_mse_le in MathFinLib/Insurance/BuhlmannCredibility.lean. The optimality is the least-squares property of the CAPM beta, integral_sq_affine_le in MathFinLib/Choice/Portfolio/RegressionBeta.lean (bias-variance decomposition, completing the square), applied to the moments of mf-buhlmann-sample-mean-variance-covariance. SCOPE: the model is the finite latent mixture (a finite parameter set Θ with prior weights p, a finite observation alphabet Ξ with conditional weights w, n observations iid given Θ); the observation is a function v of the alphabet, and the premium is for the hypothetical mean m(Θ), not for a future observation. No general measurable-space Bühlmann theorem, no Bühlmann–Straub weights, no empirical (estimated) structural parameters. Axioms-clean."
+        "formalization_scope": "Full formal proof of the statement as written: beta_hypotheticalMean_sampleMean, credibilityWeight_eq_div and credibilityPremium_mse_le in MathFinLib/Insurance/CredibilityModel.lean. The optimality is the least-squares property of the CAPM beta, integral_sq_affine_le in MathFinLib/Choice/Portfolio/RegressionBeta.lean (bias-variance decomposition, completing the square), applied to the moments of mf-buhlmann-sample-mean-variance-covariance. SCOPE: the spaces of parameters and observations are arbitrary measurable spaces; with finitely many parameters and observations the law is a weighted sum of point masses (claimsLaw_eq_ofWeights). The premium is for the hypothetical mean m(Θ); the next observation is in mf-credibility-premium-projection. No Bühlmann–Straub weights, no empirical (estimated) structural parameters. Axioms-clean."
+      }
+    },
+    {
+      "id": "mf-credibility-premium-projection",
+      "name": "The Credibility Premium Is the L² Projection of the Prediction of the Next Claim",
+      "domain": "mathematical_finance",
+      "description": "A risk parameter Θ has a prior law π on a measurable space. Given Θ = θ, the claims X_1, …, X_{n+1} are independent with law κ(θ), for a Markov kernel κ, and a claim size v(X) has a finite second moment. Let m(θ) be the mean claim size given θ, μ = E[m(Θ)], a = Var m(Θ) ≠ 0, s² the expected conditional variance of a claim size, and Z = n·a/(n·a + s²) = n/(n + s²/a), with n ≥ 1. Then E[v(X_{n+1}) | X_1, …, X_n] = E[m(Θ) | X_1, …, X_n] almost surely. For all c and b, the mean squared distance from this conditional expectation to c + b X̄, with X̄ the mean size of the first n claims, is its mean squared distance to the credibility premium μ + Z(X̄ − μ) plus the mean squared distance from the premium to c + b X̄. So the premium is the L² projection of the prediction onto the affine functions of X̄.",
+      "code": {
+        "lean": "import MathFinLib.Insurance.CredibilityModel\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\n/-- `n + 1` claims are independent with law `κ θ` given a parameter `θ` with law `π`. The prediction\nof the next claim from the first `n` is the prediction of the hypothetical mean, and the credibility\npremium is its `L²` projection onto the affine functions of the sample mean. -/\ntheorem credibility_premium_projection {Θ Ξ : Type*} [MeasurableSpace Θ] [MeasurableSpace Ξ]\n    {π : Measure Θ} [IsProbabilityMeasure π] {κ : Kernel Θ Ξ} [IsMarkovKernel κ] {v : Ξ → ℝ} {n : ℕ}\n    (hvm : Measurable v) (hv : MemLp v 2 (κ ∘ₘ π)) (hn : 0 < n)\n    (ha : Var[hypotheticalMean κ v; π] ≠ 0) :\n    let P : Measure (Θ × (Fin (n + 1) → Ξ)) := claimsLaw (n + 1) π κ\n    let past := MeasurableSpace.comap\n      (fun ω : Θ × (Fin (n + 1) → Ξ) ↦ (pastClaims ω).2) inferInstance\n    let next := P[fun ω ↦ v (ω.2 (Fin.last n)) | past]\n    next =ᵐ[P] P[fun ω ↦ hypotheticalMean κ v ω.1 | past] ∧\n      ∀ c b : ℝ, ∫ ω, (next ω - (c + b * sampleMean n v (pastClaims ω))) ^ 2 ∂P\n        = ∫ ω, (next ω - credibilityPremium n π κ v (pastClaims ω)) ^ 2 ∂P\n          + ∫ ω, (credibilityPremium n π κ v (pastClaims ω)\n              - (c + b * sampleMean n v (pastClaims ω))) ^ 2 ∂P :=\n  ⟨condExp_nextClaim hvm (MeasureTheory.MemLp.integrable one_le_two hv), integral_sq_condExp_nextClaim_sub_affine hvm hv hn ha⟩\n"
+      },
+      "metadata": {
+        "reference": "Bühlmann and Gisler, A Course in Credibility Theory and its Applications (2005), §3.1; Sharpe, A simplified model for portfolio analysis (1963)",
+        "citations": [
+          {
+            "key": "BuhlmannGisler2005"
+          },
+          {
+            "key": "Sharpe1963"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written: condExp_nextClaim and integral_sq_condExp_nextClaim_sub_affine in MathFinLib/Insurance/CredibilityModel.lean. The joint law is the prior composed with the kernel θ ↦ Measure.pi (κ θ) (claimsLaw). Given the parameter and the past claims, the next claim has mean m(Θ) (condExp_nextClaim_of_parameter), and the tower property gives the first claim. The second is the regression identity integral_sq_affine_eq_add with the coefficient Cov(m(Θ), X̄)/Var X̄ = Z (beta_hypotheticalMean_sampleMean). The same premium is the best affine predictor of m(Θ) (mf-buhlmann-credibility-best-affine-predictor). SCOPE: whether the prediction is itself affine in X̄ (exact credibility) is not treated in this entry; the normal case is mf-normal-normal-credibility. No Bühlmann–Straub weights and no estimated structural parameters."
+      }
+    },
+    {
+      "id": "mf-split-loss-correlation",
+      "name": "The Correlation of One Claim's Primary Loss with Another Claim's Excess Loss Is Not Monotone",
+      "domain": "mathematical_finance",
+      "description": "Experience rating splits a claim X at a point K into the primary loss min(X, K) and the excess loss min(X, C) − min(X, K), where C caps the claim. Take claims that are independent given the class of risk. There is a model with two classes and three claim sizes in which the correlation between the primary loss of one claim and the excess loss of another falls when the cap C goes from 2 to 10 with K = 1, and falls again when the split point K goes from 1 to 2 with C = 10. All the variances are positive, and the number of claims is arbitrary. This refutes the monotonicity in a conjecture of Hong. The sign of the correlation, claims with a density, and the losses summed over a random number of claims are not treated.",
+      "code": {
+        "lean": "import MathFinLib.Insurance.SplitCredibility\n\nopen MeasureTheory ProbabilityTheory MathFinLib\n\n/-- `n` claims have the sizes `v ξ` with the probabilities `w θ ξ`, independently given a class of risk\n`θ` with the probability `p θ`. The correlation of the primary loss `min X K` of one claim with the\nexcess loss `min X C - min X K` of another falls when the cap `C` goes from `2` to `10`, and again when\nthe split point `K` goes from `1` to `2`. -/\ntheorem split_loss_correlation_not_monotone :\n    ∃ (p : Fin 2 → ℝ) (w : Fin 2 → Fin 3 → ℝ) (v : Fin 3 → ℝ),\n      (∀ θ, 0 ≤ p θ) ∧ ∑ θ, p θ = 1 ∧ (∀ θ ξ, 0 ≤ w θ ξ) ∧ (∀ θ, ∑ ξ, w θ ξ = 1) ∧\n      (∀ ξ, 0 ≤ v ξ) ∧ ∀ (n : ℕ) (i j : Fin n), i ≠ j →\n        let P : Measure (Fin 2 × (Fin n → Fin 3)) :=\n          ∑ ω, ENNReal.ofReal (p ω.1 * ∏ k, w ω.1 (ω.2 k)) • Measure.dirac ω\n        let X (k : Fin n) (ω : Fin 2 × (Fin n → Fin 3)) : ℝ := v (ω.2 k)\n        let primary (K : ℝ) (ω : Fin 2 × (Fin n → Fin 3)) : ℝ := min (X i ω) K\n        let excess (K C : ℝ) (ω : Fin 2 × (Fin n → Fin 3)) : ℝ := min (X j ω) C - min (X j ω) K\n        let corr (K C : ℝ) : ℝ :=\n          cov[primary K, excess K C; P] / (√Var[primary K; P] * √Var[excess K C; P])\n        IsProbabilityMeasure P ∧ 0 < Var[primary 1; P] ∧ 0 < Var[primary 2; P] ∧\n          0 < Var[excess 1 2; P] ∧ 0 < Var[excess 1 10; P] ∧ 0 < Var[excess 2 10; P] ∧\n          corr 1 10 < corr 1 2 ∧ corr 2 10 < corr 1 10 := by\n  obtain ⟨π, κ, hπ, hκ, v, hv, h⟩ := exists_primaryExcessCorrelation_not_monotone\n  refine ⟨fun θ ↦ π.real {θ}, fun θ ξ ↦ (κ θ).real {ξ}, v, fun _ ↦ measureReal_nonneg, by simp,\n    fun _ _ ↦ measureReal_nonneg, fun _ ↦ by simp, hv, fun n i j hij ↦ ?_⟩\n  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈⟩ := h n i j hij\n  have hP : ∑ ω : Fin 2 × (Fin n → Fin 3), ENNReal.ofReal (π.real {ω.1} *\n      ∏ k, (κ ω.1).real {ω.2 k}) • Measure.dirac ω = claimsLaw n π κ :=\n    (claimsLaw_eq_ofWeights π κ).symm\n  simp only [hP]\n  exact ⟨inferInstance, h₁, h₂, h₃, h₄, h₅, (h₇.2.trans (by norm_num)).trans_eq h₆.symm,\n    h₈.trans_lt h₇.1⟩"
+      },
+      "metadata": {
+        "reference": "L. Hong, On the Properties of the Primary Loss and the Excess Loss in NCCI's Experience Rating Plan, Variance 12(2) (2019), Conjecture 5.1",
+        "citations": [
+          {
+            "key": "Hong2019",
+            "locator": "Conjecture 5.1"
+          },
+          {
+            "key": "BuhlmannGisler2005",
+            "locator": "§3.1, the model"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written; it solves MF-OP-117, whose pinned statement is Catedra/MF_OP_117/Challenge.lean. Lives in MathFinLib/Insurance/SplitCredibility.lean, in the credibility model claimsLaw, which with finitely many classes and sizes is the weighted sum of the statement (claimsLaw_eq_ofWeights). Two claims covary through the conditional means given the class only (covariance_claim_claim). A claim is 10 with probability 1/10 in both classes, and otherwise 0 in one class and 2 in the other. A higher cap adds the rare claim to the excess loss, which raises its variance and not the covariance; a split point of 2 moves all that the class decides into the primary loss. The correlations are 9/11 at (K, C) = (1, 2), below 1/5 at (1, 10) and 0 at (2, 10). LIMITS: the claims take three values. Section 2 of the source assumes an absolutely continuous distribution, and its Section 3, where the claims are independent given a parameter, does not repeat it. The sign of the correlation and Conjecture 5.2 on aggregate losses are not treated."
       }
     },
     {
@@ -865,7 +931,7 @@
       "id": "mf-mack-chain-ladder-martingale",
       "name": "Mack's Model: the Chain-Ladder Predictions Are a Martingale",
       "domain": "mathematical_finance",
-      "description": "Let the cumulative claims C_j of one accident year after j development years be adapted to a filtration and integrable under a probability measure P, with E[C_{j+1} | F_j] = f_j C_j (Mack's model). For m < N: P is an equivalent martingale measure, up to the ultimate date N, of the prediction k ↦ (∏_{k ≤ l < N} f_l) C_k of the ultimate; that prediction at m is E[C_N | F_m]; and the claims development result from m to m + 1, the revision of the prediction, has conditional mean zero given F_m. The factors f are the model's, not the chain-ladder estimates; their unbiasedness and the standard error of the reserve are not proved.",
+      "description": "Let the cumulative claims C_j of one accident year after j development years be adapted to a filtration and integrable under a probability measure P, with E[C_{j+1} | F_j] = f_j C_j (Mack's model). For m < N: P is an equivalent martingale measure, up to the ultimate date N, of the prediction k ↦ (∏_{k ≤ l < N} f_l) C_k of the ultimate; that prediction at m is E[C_N | F_m]; and the claims development result from m to m + 1, the revision of the prediction, has conditional mean zero given F_m. The factors f are the model's, not the chain-ladder estimates; their unbiasedness is mf-mack-factors-unbiased and the mean squared error of the reserve is mf-mack-reserve-error.",
       "code": {
         "lean": "import MathFinLib.Insurance.ChainLadder\n\nopen MeasureTheory MathFinLib\n\n/-- Mack's model: the predictions of the ultimate are a martingale under the reference measure,\neach is the conditional expectation of the ultimate, and the claims development result has\nconditional mean zero. -/\ntheorem mack_chain_ladder {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {𝓕 : Filtration ℕ mΩ} {C : ℕ → Ω → ℝ} {f : ℕ → ℝ}\n    (h : IsMackRow P 𝓕 C f) {m N : ℕ} (hm : m < N) :\n    IsEMM 𝓕 P (fun k ω ↦ chainPrediction f (C · ω) N k) N P ∧\n      P[C N | 𝓕 m] =ᵐ[P] (fun ω ↦ chainPrediction f (C · ω) N m) ∧\n      P[fun ω ↦ chainPrediction f (C · ω) N (m + 1) - chainPrediction f (C · ω) N m | 𝓕 m]\n        =ᵐ[P] 0 :=\n  ⟨h.isEMM_chainPrediction N, h.condExp_eq hm.le, h.condExp_chainPrediction_succ_sub hm⟩\n"
       },
@@ -882,6 +948,58 @@
         "difficulty": "intermediate",
         "formalization_status": "full",
         "formalization_scope": "Full formal proof of the statement as written: IsMackRow.isEMM_chainPrediction, IsMackRow.condExp_eq and IsMackRow.condExp_chainPrediction_succ_sub in MathFinLib/Insurance/ChainLadder.lean. One accident year; Mack's independence of accident years and his variance assumption are not used and not stated. The chain-ladder completion is this prediction with the selected factors (mf-chain-ladder-completion-prediction)."
+      }
+    },
+    {
+      "id": "mf-mack-factors-unbiased",
+      "name": "Mack's Model: the Chain-Ladder Factors and Ultimates Are Unbiased",
+      "domain": "mathematical_finance",
+      "description": "Let the accident years i be independent, with positive square-integrable cumulative claims C_ij after j development years, E[C_{i,j+1} | F_ij] = f_j C_ij and Var(C_{i,j+1} | F_ij) = α_j² C_ij, where F_ij is the information of accident year i up to development year j (Mack's model). The triangle with n development periods is observed for i + j ≤ n. Let B_j be the information in its columns 0, …, j, S_j = ∑_{i < n−j} C_ij and f̂_j = ∑_{i < n−j} C_{i,j+1} / S_j the chain-ladder factor. For j < n, almost surely, E[f̂_j | B_j] = f_j and the conditional mean of (f̂_j − f_j)² given B_j is α_j² / S_j. For j + 1 < n, almost surely, α̂_j² = (n−j−1)⁻¹ ∑_{i < n−j} C_ij (C_{i,j+1}/C_ij − f̂_j)² has E[α̂_j² | B_j] = α_j². For every finite set s of columns k < n, the product of the f̂_k is integrable and E[∏_{k ∈ s} f̂_k] = ∏_{k ∈ s} f_k. For i ≤ n the completed ultimate Ĉ_in = C_{i,n−i} ∏_{j=n−i}^{n−1} f̂_j is integrable and E[Ĉ_in] = E[C_in].",
+      "code": {
+        "lean": "import MathFinLib.Insurance.ChainLadderError\n\nopen MeasureTheory MathFinLib\n\n/-- Mack's model of a triangle: given the columns up to `j`, the chain-ladder factor is unbiased and\nhas mean squared error `α j ^ 2 / S_j`, and the estimator of `α j ^ 2` is unbiased; the mean of a\nproduct of factors of distinct columns is the product of the model's factors, and the completed\nultimate has the mean of the ultimate. -/\ntheorem mack_factors_unbiased {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {𝓕 : ℕ → Filtration ℕ mΩ} {C : ℕ → ℕ → Ω → ℝ} {f α : ℕ → ℝ} {n : ℕ}\n    (h : IsMackTriangle P 𝓕 C f) (hv : ∀ i, IsMackVarianceRow P (𝓕 i) (C i) f α)\n    (s : Finset ℕ) (hs : ∀ k ∈ s, k < n) {i : ℕ} (hi : i ≤ n) :\n    (∀ j < n,\n      P[fun ω ↦ chainFactor n (C · · ω) j | triangleInformation 𝓕 n j] =ᵐ[P] (fun _ ↦ f j) ∧\n      P⁻[fun ω ↦ ENNReal.ofReal ((chainFactor n (C · · ω) j - f j) ^ 2) |\n          triangleInformation 𝓕 n j]\n        =ᵐ[P] fun ω ↦ ENNReal.ofReal (α j ^ 2 / ∑ i ∈ Finset.range (n - j), C i j ω)) ∧\n      (∀ j, j + 1 < n → P[fun ω ↦ chainVarianceFactor n (C · · ω) j | triangleInformation 𝓕 n j]\n        =ᵐ[P] fun _ ↦ α j ^ 2) ∧\n      (Integrable (fun ω ↦ ∏ k ∈ s, chainFactor n (C · · ω) k) P ∧\n        ∫ ω, ∏ k ∈ s, chainFactor n (C · · ω) k ∂P = ∏ k ∈ s, f k) ∧\n      Integrable (fun ω ↦ chainComplete n (C · · ω) i n) P ∧\n        ∫ ω, chainComplete n (C · · ω) i n ∂P = ∫ ω, C i n ω ∂P :=\n  ⟨fun _ hj ↦ ⟨h.condExp_chainFactor hj, h.condLExp_chainFactor_sub_sq hv hj⟩,\n    fun _ hj ↦ h.condExp_chainVarianceFactor hv hj, h.integral_prod_chainFactor s hs,\n    h.integral_chainComplete hi⟩\n"
+      },
+      "metadata": {
+        "reference": "Mack (1993)",
+        "citations": [
+          {
+            "key": "Mack1993",
+            "locator": "Theorem 2; the estimator of the variance parameter in §3; Var(f̂_k | B_k) in the proof of Theorem 3"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written: IsMackTriangle.condExp_chainFactor, condLExp_chainFactor_sub_sq, condExp_chainVarianceFactor, integral_prod_chainFactor and integral_chainComplete in MathFinLib/Insurance/ChainLadderError.lean. Unbiasedness of the factors, the product formula and the unbiasedness of the ultimate do not use the variance assumption. The conditional mean of (f̂_j − f_j)² is the conditional Lebesgue expectation of a nonnegative variable; it is the conditional variance of f̂_j when 1/S_j is integrable (condVar_chainFactor). Accident and development years are indexed from 0 by all natural numbers; only the cells with i + j ≤ n enter the estimators.",
+        "provenance": {
+          "source": "Mack (1993), §§2-3",
+          "note": "Statements read in the paper; the proofs are written for this library.",
+          "model": "Claude Opus 5.6"
+        }
+      }
+    },
+    {
+      "id": "mf-mack-reserve-error",
+      "name": "Mack's Model: the Mean Squared Error of the Chain-Ladder Reserve",
+      "domain": "mathematical_finance",
+      "description": "Let the accident years i be independent, with positive square-integrable cumulative claims C_ij after j development years, E[C_{i,j+1} | F_ij] = f_j C_ij and Var(C_{i,j+1} | F_ij) = α_j² C_ij, where F_ij is the information of accident year i up to development year j (Mack's model). The triangle with n development periods is observed for i + j ≤ n. Let D be its information, f̂_j the chain-ladder factors and Ĉ_in = C_{i,n−i} ∏_{j=n−i}^{n−1} f̂_j the completed ultimate. For every finite set s of accident years i ≤ n, almost surely: Var(∑_{i ∈ s} C_in | D) = ∑_{i ∈ s} V_i, with V_i = C_{i,n−i} ∑_{k=n−i}^{n−1} (∏_{j=n−i}^{k−1} f_j) α_k² (∏_{j=k+1}^{n−1} f_j²); and the conditional mean of (∑_{i ∈ s} Ĉ_in − ∑_{i ∈ s} C_in)² given D is ∑_{i ∈ s} V_i + (∑_{i ∈ s} C_{i,n−i} (∏_{j=n−i}^{n−1} f̂_j − ∏_{j=n−i}^{n−1} f_j))². One accident year is s = {i}, the total is s = {0, …, n}. The claims C_{i,n−i} are known given D, so this is also the error of the predicted reserve.",
+      "code": {
+        "lean": "import MathFinLib.Insurance.ChainLadderError\n\nopen MeasureTheory ProbabilityTheory Finset MathFinLib\n\n/-- Mack's model: given the observed triangle, the mean squared error of the chain-ladder ultimates\nof a set of accident years is the process variance plus the squared estimation error. -/\ntheorem mack_reserve_error {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {𝓕 : ℕ → Filtration ℕ mΩ} {C : ℕ → ℕ → Ω → ℝ} {f α : ℕ → ℝ} {n : ℕ}\n    (h : IsMackTriangle P 𝓕 C f) (hv : ∀ i, IsMackVarianceRow P (𝓕 i) (C i) f α)\n    (s : Finset ℕ) (hs : ∀ i ∈ s, i ≤ n) :\n    Var[fun ω ↦ ∑ i ∈ s, C i n ω; P | triangleInformation 𝓕 n n]\n        =ᵐ[P] (fun ω ↦ ∑ i ∈ s, chainProcessVariance f α (C i · ω) n (n - i)) ∧\n      P⁻[fun ω ↦ ENNReal.ofReal\n          ((∑ i ∈ s, chainComplete n (C · · ω) i n - ∑ i ∈ s, C i n ω) ^ 2) |\n          triangleInformation 𝓕 n n]\n        =ᵐ[P] fun ω ↦ ENNReal.ofReal (∑ i ∈ s, chainProcessVariance f α (C i · ω) n (n - i)\n          + (∑ i ∈ s, C i (n - i) ω * (∏ j ∈ Ico (n - i) n, chainFactor n (C · · ω) j\n            - ∏ j ∈ Ico (n - i) n, f j)) ^ 2) :=\n  ⟨h.condVar_sum_ultimate hv s hs, h.condLExp_sum_chainComplete_sub_sq hv s hs⟩\n"
+      },
+      "metadata": {
+        "reference": "Mack (1993)",
+        "citations": [
+          {
+            "key": "Mack1993",
+            "locator": "Theorem 3 and its Corollary: the exact decompositions at the start of the proofs"
+          }
+        ],
+        "difficulty": "advanced",
+        "formalization_status": "full",
+        "formalization_scope": "Full formal proof of the statement as written: IsMackTriangle.condVar_sum_ultimate and condLExp_sum_chainComplete_sub_sq in MathFinLib/Insurance/ChainLadderError.lean. The mean squared error is the conditional Lebesgue expectation of a nonnegative variable, so the completed claims need not be square integrable; condExp_sum_chainComplete_sub_sq and condExp_chainComplete_sub_sq state it for the real conditional expectation when they are. The estimation error depends on the unknown factors f_j. Mack's estimator of it, and his estimated standard error of the reserve, are not defined and not proved.",
+        "provenance": {
+          "source": "Mack (1993), §§2-3",
+          "note": "Statements read in the paper; the proofs are written for this library.",
+          "model": "Claude Opus 5.6"
+        }
       }
     },
     {
@@ -1236,6 +1354,58 @@
         "difficulty": "advanced",
         "formalization_status": "full",
         "formalization_scope": "MathFinLib/Insurance/CramerAsymptotics.lean applies the key renewal theorem to e^{Ru}ψ(u). The net-profit condition c > λE[X₀] is derived from the adjustment equation, not assumed. The claim law may have atoms. The Poisson process and the positive root are hypotheses (existence of the root under conditions on the claim moment generating function is mf-lundberg-adjustment-coefficient-exists)."
+      }
+    },
+    {
+      "id": "mf-arrow-deductible",
+      "name": "Arrow's deductible: the best contract for its price",
+      "description": "If the retained loss R is integrable, 0 ≤ R ≤ X pointwise and the deductible min(X, d) with d ≥ 0 has the same expected retention, then min(X, d) is below R in convex order and has no greater expected shortfall for 0 < α < 1. The module also gives second-moment and variance comparisons and the concave-utility comparison under their respective integrability hypotheses.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Insurance.Deductible\n\nopen MathFinLib MeasureTheory Set\n\ntheorem arrow_deductible {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {X R : Ω → ℝ} {d : ℝ} (hXm : Measurable X)\n    (hR : Integrable R P) (hRX : ∀ ω, 0 ≤ R ω ∧ R ω ≤ X ω) (hd : 0 ≤ d)\n    (hprem : ∫ ω, R ω ∂P = ∫ ω, min (X ω) d ∂P) {α : ℝ} (hα : α ∈ Ioo 0 1) :\n    expectedShortfall (fun ω ↦ min (X ω) d) P α ≤ expectedShortfall R P α ∧\n      ConvexOrder (P.map fun ω ↦ min (X ω) d) (P.map R) :=\n  ⟨deductible_expectedShortfall_le hXm hR hRX hd hprem hα,\n    deductible_convexOrder hXm hR hRX hd hprem⟩\n"
+      },
+      "metadata": {
+        "reference": "K. J. Arrow, Uncertainty and the welfare economics of medical care, American Economic Review 53 (5) (1963); the convex-order form goes back to J. Ohlin, On a class of measures of dispersion with application to optimal reinsurance, ASTIN Bulletin 5 (2) (1969).",
+        "citations": [
+          {
+            "key": "Arrow1963",
+            "locator": "appendix"
+          },
+          {
+            "key": "Ohlin1969"
+          }
+        ],
+        "formalization_status": "full",
+        "formalization_scope": "Equal expected retentions, not equal prices under arbitrary premium rules. With integrable losses and indemnities, equal premiums give this equality when the same injective function of expected indemnity prices both contracts. The convex order quantifies over convex views integrable under both laws. The separate utility result assumes concavity on the real line and integrability of u(w₀ − R). A worked application compares a deductible and proportional coverage at the same expected-value premium with a common loading.",
+        "provenance": {
+          "model": "ZCode/GLM-5.3",
+          "note": "Drafted by ZCode (GLM-5.3) under the contributor's direction: the subgradient proof as sketched in the upstream issue, with the chord-slope case made explicit."
+        }
+      }
+    },
+    {
+      "id": "mf-normal-normal-credibility",
+      "name": "Exact credibility: normal claims with a normal risk parameter",
+      "description": "Let the claims be X_i = Θ + ε_i, i = 1, …, n, with Θ ~ N(m, a), ε_i ~ N(0, s), and Θ, ε_1, …, ε_n independent. Then E[Θ | X_1, …, X_n] = m + Z (X̄ − m) almost surely, with Z = n a / (n a + s): the credibility premium is the conditional expectation of the risk parameter. When n a + s = 0, Z is read as 0. The next claim Θ + ε', for a noise ε' ~ N(0, s) independent of the claims, has the same conditional expectation. In the library's model claimsLaw, with the prior N(m, a) and a Markov kernel whose value at θ is N(θ, s), the conditional expectation given the n claims of the risk parameter, and of claim n+1 given the first n, is the library's credibilityPremium. So no square-integrable function of the first n claims predicts claim n+1 with a smaller mean squared error than the credibility premium.",
+      "domain": "mathematical_finance",
+      "code": {
+        "lean": "import MathFinLib.Insurance.NormalNormalCredibility\n\nopen MeasureTheory ProbabilityTheory\nopen scoped NNReal\n\ntheorem normal_normal_credibility {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}\n    [IsProbabilityMeasure P] {n : ℕ} {Θ ε' : Ω → ℝ} {ε : Fin n → Ω → ℝ} {m : ℝ} {a s : ℝ≥0}\n    (hΘm : Measurable Θ) (hεm : ∀ i, Measurable (ε i)) (hεm' : Measurable ε')\n    (hΘ : HasLaw Θ (gaussianReal m a) P) (hε : ∀ i, HasLaw (ε i) (gaussianReal 0 s) P)\n    (hε' : HasLaw ε' (gaussianReal 0 s) P)\n    (hind : iIndepFun (fun o : Option (Fin n) ↦ o.elim Θ ε) P)\n    (hind' : ε' ⟂ᵢ[P] fun ω (i : Fin n) ↦ Θ ω + ε i ω) :\n    (P[Θ | MeasurableSpace.comap (fun ω (i : Fin n) ↦ Θ ω + ε i ω) inferInstance]\n      =ᵐ[P] fun ω ↦ m + (n * a / (n * a + s) : ℝ) * ((∑ i, (Θ ω + ε i ω)) / n - m)) ∧\n    P[fun ω ↦ Θ ω + ε' ω |\n        MeasurableSpace.comap (fun ω (i : Fin n) ↦ Θ ω + ε i ω) inferInstance]\n      =ᵐ[P] fun ω ↦ m + (n * a / (n * a + s) : ℝ) * ((∑ i, (Θ ω + ε i ω)) / n - m) :=\n  ⟨MathFinLib.condExp_latent_gaussian hΘm hεm hΘ hε hind,\n    MathFinLib.condExp_nextClaim_gaussian hΘm hεm hεm' hΘ hε hε' hind hind'⟩\n\n/-- With a normal prior and normal claims in `claimsLaw`, the conditional expectations of the\nrisk parameter and of the next claim given the claims are the credibility premium. -/\ntheorem normal_normal_claimsLaw {n : ℕ} {m : ℝ} {a s : ℝ≥0}\n    (κ : Kernel ℝ ℝ) [IsMarkovKernel κ] (hκ : ∀ θ, κ θ = gaussianReal θ s) :\n    ((MathFinLib.claimsLaw n (gaussianReal m a) κ)[Prod.fst |\n        MeasurableSpace.comap (Prod.snd : ℝ × (Fin n → ℝ) → (Fin n → ℝ)) inferInstance]\n      =ᵐ[MathFinLib.claimsLaw n (gaussianReal m a) κ]\n        MathFinLib.credibilityPremium n (gaussianReal m a) κ id) ∧\n    (MathFinLib.claimsLaw (n + 1) (gaussianReal m a) κ)[fun ω ↦ ω.2 (Fin.last n) |\n        MeasurableSpace.comap (fun ω ↦ (MathFinLib.pastClaims ω).2) inferInstance]\n      =ᵐ[MathFinLib.claimsLaw (n + 1) (gaussianReal m a) κ]\n        fun ω ↦ MathFinLib.credibilityPremium n (gaussianReal m a) κ id (MathFinLib.pastClaims ω) :=\n  ⟨MathFinLib.condExp_parameter_claimsLaw_gaussian hκ,\n    MathFinLib.condExp_nextClaim_claimsLaw_gaussian hκ⟩\n\n/-- No square-integrable function of the past claims predicts the next claim with a smaller mean\nsquared error than the credibility premium. -/\ntheorem normal_normal_best_prediction {n : ℕ} {m : ℝ} {a s : ℝ≥0}\n    (κ : Kernel ℝ ℝ) [IsMarkovKernel κ] (hκ : ∀ θ, κ θ = gaussianReal θ s)\n    {g : (Fin n → ℝ) → ℝ} (hg : Measurable g)\n    (hg2 : MemLp (fun ω ↦ g (MathFinLib.pastClaims ω).2) 2\n      (MathFinLib.claimsLaw (n + 1) (gaussianReal m a) κ)) :\n    ∫ ω, (ω.2 (Fin.last n)\n        - MathFinLib.credibilityPremium n (gaussianReal m a) κ id (MathFinLib.pastClaims ω)) ^ 2\n        ∂MathFinLib.claimsLaw (n + 1) (gaussianReal m a) κ\n      ≤ ∫ ω, (ω.2 (Fin.last n) - g (MathFinLib.pastClaims ω).2) ^ 2\n        ∂MathFinLib.claimsLaw (n + 1) (gaussianReal m a) κ :=\n  MathFinLib.integral_sq_nextClaim_sub_credibilityPremium_le hκ hg hg2\n"
+      },
+      "metadata": {
+        "chapter": 11,
+        "reference": "Exact credibility in the normal-normal model (Bühlmann and Gisler, A Course in Credibility Theory and its Applications)",
+        "citations": [
+          {
+            "key": "BuhlmannGisler2005"
+          }
+        ],
+        "difficulty": "intermediate",
+        "formalization_status": "full",
+        "formalization_scope": "The normal-normal model only, not the theorem for exponential families with their conjugate priors. Claims have equal weights, one prior and one noise variance s. The cases n = 0 and a = 0 are included: the weight is 0 and the premium is the prior mean m. The conditional expectations are given the sigma-algebra of the n claims. The next-claim identity assumes that its noise is independent of the n claims. The claimsLaw identities take a Markov kernel with κ θ = N(θ, s) as a hypothesis.",
+        "provenance": {
+          "model": "ZCode/GLM-5.3, claude-opus-5-6",
+          "note": "Drafted by ZCode (GLM-5.3) and revised by Claude (Opus 5.6) under the contributor's direction. The statement of the first identity is the one given in issue #966."
+        }
       }
     }
   ]

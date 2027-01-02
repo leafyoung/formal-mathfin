@@ -5,7 +5,7 @@ Authors: axknxla
 -/
 module
 
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonPredictable
+public import MathFinLib.Probability.Brownian.Ito.Filtered.PredictableKernel
 public import MathFinLib.Probability.Jumps.MarkIntegral
 public import MathFinLib.Probability.Jumps.PoissonRandomMeasure
 public import MathFinLib.Probability.Martingales.CompletedFiltration
@@ -72,7 +72,7 @@ local martingale, MSC 60G57, MSC 60G55
 namespace MathFinLib
 
 open MeasureTheory ProbabilityTheory Set Filter
-open FilteredIto.CommonPredictable (generateFrom_predictableRectangles)
+open FilteredIto (generateFrom_predictableRectangles)
 open scoped NNReal ENNReal Topology
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E}

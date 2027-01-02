@@ -11,9 +11,11 @@ public import MathFinLib.Models.BlackScholes.American.Stopping.Classical.Classic
 /-!
 # The remaining stochastic obligations on the constructed Brownian model
 
-The contact rule is constructed, not hypothesized. Canonical-boundary curvature
-still depends on proving the candidate supermartingale and its first-contact
-stopped martingale, as well as existence of the classical pair.
+The contact rule is constructed, not hypothesized. The results here take the candidate
+supermartingale and its stopped martingale as hypotheses.
+`brownianClassicalCandidate_supermartingale` and `brownianClassicalContactRule_martingale` prove
+them for every `DividendPutSolution`, and `canonicalPrice_dividendPutSolution` constructs such a
+pair for `0 < k` and `0 ≤ h ≤ k`.
 
 ## Main definitions
 
@@ -77,7 +79,8 @@ theorem brownian_boundary_curvature_of_martingales {K r q σ : ℝ}
         (min t ((brownianClassicalContactRule K S hp T).time ω)) ω)
             brownianFiltration gaussianLimit)
     {τ : ℝ} (hτ : 0 < τ) :
-    0 < deriv (deriv (fun s : ℝ => brownianExerciseBoundary K r q σ s.toNNReal)) τ := by
+    0 < deriv (deriv (fun s : ℝ => exerciseThreshold gaussianLimit brownianFiltration brownian
+        K r q σ s.toNNReal)) τ := by
   apply brownian_boundary_curvature_of_price_identification hp hK hr hσ _ hτ
   intro u hu S hS
   simpa only [Real.coe_toNNReal u hu.le] using

@@ -7,9 +7,8 @@ module
 
 public import MathFinLib.Probability.Brownian.GeometricBrownianMotion
 public import MathFinLib.Models.BlackScholes.American.Stopping.UsualFiltration.UsualBrownianValue
+public import MathFinLib.Models.BlackScholes.Market
 public import MathFinLib.Pricing.AmericanPrice
-public import MathFinLib.Probability.Brownian.BrownianMartingale
-public import MathFinLib.Probability.Martingales.MartingaleFrozen
 
 /-!
 # The no-arbitrage market for the canonical American dividend put
@@ -23,13 +22,11 @@ the market, and the market's American price equals the usual-filtration stopping
 * `brownianUsualTotalReturnMarket`: the reinvested stock and money account on the usual filtration.
 * `TotalReturnMarket.instPathMeasurableSpace`: the completed Wiener σ-algebra on paths.
 * `dividendPutExercisePayoff`: the put payoff on the ex-dividend spot.
-* `brownianUsualMarketExerciseBoundary`: the exercise threshold of the market price.
 
 ## Main results
 
 * `isMoneyMarket_brownianUsualTotalReturnMarket`: the market is the money market at the rate `r`.
 * `brownianUsualAmericanPut_market`: pricing-measure validity and identification of the price.
-* `brownianUsualMarketExerciseBoundary_eq`: the market and stopping boundaries agree.
 
 ## References
 
@@ -94,20 +91,10 @@ theorem brownianUsualAmericanPut_market (K r q σ S : ℝ) (T : ℝ≥0) :
   let M := brownianUsualTotalReturnMarket S r σ
   change M.IsPricingMeasure T M.P ∧ _
   constructor
-  · apply Market.IsPricingMeasure.of_isEquivProbMeasure
-        (show IsEquivProbMeasure Wiener Wiener from ⟨inferInstance, .rfl, .rfl⟩)
-    intro i
-    have h := martingale_min_of_martingale
-      ((brownian_usual_filtered.waldExponential_isMartingale σ).smul S) T
-    apply h.congr
-      (fun t ↦ (M.stronglyAdapted_deflated i (min t T)).mono (M.𝓕.mono (min_le_left t T)))
-    intro t
-    filter_upwards with ω
-    simp only [Pi.smul_apply, smul_eq_mul, Market.deflated, M, brownianUsualTotalReturnMarket,
-      gbmValue]
-    rw [mul_div_assoc S, ← Real.exp_sub]
-    congr 2
-    ring
+  · exact BlackScholes.isPricingMeasure_of_isFilteredPreBrownian
+      (show IsEquivProbMeasure Wiener Wiener from ⟨inferInstance, .rfl, .rfl⟩)
+      brownian_usual_filtered (isMoneyMarket_brownianUsualTotalReturnMarket S r σ)
+      fun t _ ↦ .of_forall fun ω ↦ (BlackScholes.pathAssets_eq_gbmValue ..).symm
   · change M.americanPrice M.P (dividendPutExercisePayoff K q) T = _
     rw [Market.americanPrice_eq_stoppingValue, brownianUsualAmericanPut, americanPutValue]
     apply stoppingValue_congr
@@ -123,23 +110,6 @@ theorem brownianUsualAmericanPut_market (K r q σ S : ℝ) (T : ℝ≥0) :
     rw [Market.exerciseValue, hdef]
     simp only [dividendPutExercisePayoff, Payoff.put, Payoff.eval, scenarioAt, putRewardAt,
       putReward, M, brownianUsualTotalReturnMarket, hspot]
-
-/-- The in-the-money contact boundary of the dividend put in the total-return market. -/
-noncomputable def brownianUsualMarketExerciseBoundary (K r q σ : ℝ) (T : ℝ≥0) : ℝ :=
-  sSup {S | 0 ≤ S ∧ S ≤ K ∧
-    (brownianUsualTotalReturnMarket S r σ).americanPrice
-      (brownianUsualTotalReturnMarket S r σ).P (dividendPutExercisePayoff K q) T = K - S}
-
-/-- The contact sets of the usual-filtration market price and stopping value agree. -/
-theorem brownianUsualMarketExerciseBoundary_eq (K r q σ : ℝ) (T : ℝ≥0) :
-    brownianUsualMarketExerciseBoundary K r q σ T = brownianUsualExerciseBoundary K r q σ T := by
-  unfold brownianUsualMarketExerciseBoundary brownianUsualExerciseBoundary exerciseThreshold
-    exerciseSet
-  congr 1
-  ext S
-  simp only [Set.mem_ofPred_eq]
-  rw [(brownianUsualAmericanPut_market K r q σ S T).2]
-  rfl
 
 end
 end MathFinLib.BlackScholes.AmericanPut.Stopping

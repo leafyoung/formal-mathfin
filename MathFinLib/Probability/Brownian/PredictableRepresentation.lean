@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Yang Ye
 -/
 module
 
@@ -46,9 +46,7 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter
 open MathFinLib.ItoLocalMartingale (condExp_sup_nulls)
-open MathFinLib.FilteredIto.CommonNoise
-open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT)
-open MathFinLib.FilteredIto.CommonIntegral (itoIntegralCLM)
+open MathFinLib.FilteredIto
 open scoped NNReal ENNReal
 
 namespace MathFinLib.FilteredIto
@@ -76,15 +74,15 @@ theorem hasPredictableRepresentation_jointNatFiltration {hBm : ∀ j t, Measurab
 
 /-- The natural filtration of a Brownian motion with continuous paths has the predictable
 representation property. -/
-theorem hasPredictableRepresentation_natFiltration {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W μ)
-    (hWm : ∀ t, Measurable (W t)) (hWc : ∀ ω, Continuous fun t ↦ W t ω) (T : ℝ≥0) :
-    HasPredictableRepresentation (isBrownianFamily_natFiltration hW hWm) T := by
+theorem hasPredictableRepresentation_natFiltration {W : ℝ≥0 → Ω → ℝ}
+    (hW : IsMeasurablePathPreBrownian W μ) (hWc : ∀ ω, Continuous fun t ↦ W t ω) (T : ℝ≥0) :
+    HasPredictableRepresentation (isBrownianFamily_natFiltration hW) T := by
   have key : ∀ (𝒢 : Filtration ℝ≥0 mΩ) (h : IsBrownianFamily (fun _ : Unit ↦ W) 𝒢 μ),
-      𝒢 = jointNatFiltration (B := fun _ : Unit ↦ W) (fun _ ↦ hWm) →
+      𝒢 = jointNatFiltration (B := fun _ : Unit ↦ W) (fun _ ↦ hW.measurable) →
         HasPredictableRepresentation h T := by
     rintro _ h rfl
     exact hasPredictableRepresentation_jointNatFiltration h (fun _ ↦ hWc) T
-  exact key _ _ (jointNatFiltration_of_unique (B := fun _ : Unit ↦ W) fun _ ↦ hWm).symm
+  exact key _ _ (jointNatFiltration_of_unique (B := fun _ : Unit ↦ W) fun _ ↦ hW.measurable).symm
 
 /-- The representation property survives when the null sets are added to the filtration. -/
 theorem HasPredictableRepresentation.nullAugmentation (h : HasPredictableRepresentation hB T) :
@@ -97,8 +95,8 @@ theorem HasPredictableRepresentation.nullAugmentation (h : HasPredictableReprese
       ((ItoLocalMartingale.nullAugmentation ℱ μ).le T) hFm hFi
     exact (Eq.eventuallyEq h1.symm).trans (condExp_sup_nulls (ℱ.le T) hFi)
   obtain ⟨x, φ, hx, hφ⟩ := h _ ((memLp_congr_ae he).1 hF) stronglyMeasurable_condExp
-  refine ⟨x, fun j ↦ CommonLift.lpLift hle T (φ j), hx.mono (hle 0), ?_⟩
-  simp only [fun j ↦ CommonLift.integral_commutes hle (hB.filtered j)
+  refine ⟨x, fun j ↦ lpLift hle T (φ j), hx.mono (hle 0), ?_⟩
+  simp only [fun j ↦ integral_commutes hle (hB.filtered j)
     (hB.nullAugmentation.filtered j) T (φ j)]
   exact he.trans hφ
 

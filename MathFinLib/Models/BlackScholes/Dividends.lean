@@ -32,7 +32,7 @@ The **Garman–Kohlhagen** FX call is the same theorem read with `r = r_d` (dome
 * `bsDivCallPrice`, `bsDivPutPrice`: the canonical values at dividend yield `q`.
 * `bsDivCallFormula`, `bsDivPutFormula`: the corresponding analytic expressions.
 * `bsDivOptionFormula`: the call or put expression, selected by a `Bool`.
-* `quantoForward`: the quanto-adjusted forward `S_0 · exp((r_dom − ρ σ_S σ_FX) T)`.
+* `quantoForward`: the quanto-adjusted forward `S_0 · exp((r_f − ρ σ_S σ_FX) T)`.
 
 ## Main results
 
@@ -42,8 +42,6 @@ The **Garman–Kohlhagen** FX call is the same theorem read with `r = r_d` (dome
 * `bs_dividends_call_eq_bsDivCallPrice`: the discounted expected payoff is the canonical value.
 * `bsDivCallPrice_eq_formula`, `bsDivPutPrice_eq_formula`: the values' closed forms for positive
   spot, strike, volatility and maturity.
-* `quanto_correction_factor`: for `S_0 > 0`,
-  `quantoForward / (S_0 e^{r_dom T}) = exp(−ρ σ_S σ_FX T)`.
 
 ## References
 
@@ -175,30 +173,18 @@ theorem bs_dividends_call_eq_bsDivCallPrice {Ω : Type*} {mΩ : MeasurableSpace 
 
 A **quanto** is a derivative paying a function of a foreign asset in domestic
 currency. Under the domestic risk-neutral measure, the foreign asset acquires
-a *quanto-adjusted drift* `μ^{quanto} = r_dom − ρ · σ_S · σ_FX`. The forward
-becomes
+a *quanto-adjusted drift* `μ^{quanto} = r_f − ρ · σ_S · σ_FX`, with `r_f` the foreign interest rate
+(the domestic one in a model with one rate). The forward becomes
 
-  `F^{quanto} = S₀ · exp((r_dom − ρ σ_S σ_FX) · T)`,
+  `F^{quanto} = S₀ · exp((r_f − ρ σ_S σ_FX) · T)`,
 
-vs the unadjusted domestic forward `F^{dom} = S₀ · exp(r_dom T)`. The
+and the forward in foreign currency is `S₀ · exp(r_f T)`. The
 correction factor is `exp(−ρ σ_S σ_FX T)`, the log-covariance term in the
 joint MGF. -/
 
 /-- **Quanto-adjusted forward**: foreign asset's forward under the domestic
-risk-neutral measure with quanto drift adjustment `−ρ σ_S σ_FX`. -/
-noncomputable def quantoForward (S_0 r_dom ρ σ_S σ_FX T : ℝ) : ℝ :=
-  S_0 * Real.exp ((r_dom - ρ * σ_S * σ_FX) * T)
-
-/-- **Quanto correction factor**: ratio of quanto-adjusted forward to
-unadjusted domestic forward equals `exp(−ρ σ_S σ_FX T)`. -/
-theorem quanto_correction_factor (S_0 r_dom ρ σ_S σ_FX T : ℝ) (hS : 0 < S_0) :
-    quantoForward S_0 r_dom ρ σ_S σ_FX T / (S_0 * Real.exp (r_dom * T))
-      = Real.exp (-(ρ * σ_S * σ_FX * T)) := by
-  unfold quantoForward
-  have hS_ne : S_0 ≠ 0 := hS.ne'
-  have h_exp_pos : 0 < Real.exp (r_dom * T) := Real.exp_pos _
-  rw [mul_div_mul_left _ _ hS_ne, ← Real.exp_sub]
-  congr 1
-  ring
+risk-neutral measure, with the foreign rate `r_f` and the drift adjustment `−ρ σ_S σ_FX`. -/
+noncomputable def quantoForward (S_0 r_f ρ σ_S σ_FX T : ℝ) : ℝ :=
+  S_0 * Real.exp ((r_f - ρ * σ_S * σ_FX) * T)
 
 end MathFinLib

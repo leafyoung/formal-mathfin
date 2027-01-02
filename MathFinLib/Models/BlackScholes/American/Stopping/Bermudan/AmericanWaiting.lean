@@ -55,10 +55,11 @@ theorem brownianAmericanPut_wait_integral {K r q σ : ℝ} (hK : 0 ≤ K) (hr : 
         hX)).aestronglyMeasurable)
     (integrable_const K)
     (fun n => Eventually.of_forall (fun ω => by
-      have hb := brownianGridMarkovAux_bound
+      have hb := abs_walkStoppingValue_le
+        (κ := gaussianStepLaw (r-q-σ^2/2) σ (cappedGridTime T (gridStep n)))
+        (Z := fun i => discountedLogPayoff K r (cappedGridTime T (gridStep n) i))
         (fun i y => discountedLogPayoff_bound hK hr (cappedGridTime T (gridStep n) i) y)
-        (cappedGridTime T (gridStep n)) (r-q-σ^2/2) σ ⌈T/gridStep n⌉₊ 0
-        (logState brownian (r-q-σ^2/2) σ x u ω)
+        ⌈T/gridStep n⌉₊ 0 (logState brownian (r-q-σ^2/2) σ x u ω)
       have he : Real.exp (-r*(u : ℝ)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith [u.coe_nonneg])
       rw [norm_mul,Real.norm_eq_abs,abs_of_pos (Real.exp_pos _)]
       exact (mul_le_mul_of_nonneg_left hb (Real.exp_pos _).le).trans
@@ -107,7 +108,7 @@ theorem canonicalPrice_wait {k h : ℝ} (hk : 0 ≤ k) (u T : ℝ≥0) (x : ℝ)
 /-- The canonical price waits: dynamic programming (`canonicalPrice_wait`) in the form
 `PutWaiting` takes. -/
 theorem canonicalPrice_putWaiting {k h : ℝ} (hk : 0 ≤ k) :
-    PutWaiting k h (fun x t => canonicalPrice k h x t.toNNReal) where
+    PutWaiting k h (canonicalSurface k h) where
   evolution_le {a t} ha hat x := by
     have he := canonicalPrice_wait (h := h) hk (t-a).toNNReal a.toNNReal x
     rwa [Real.coe_toNNReal _ (sub_nonneg.mpr hat),

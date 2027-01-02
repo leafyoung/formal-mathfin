@@ -52,8 +52,6 @@ open scoped NNReal
 
 namespace MathFinLib.Examples.DiscreteDeltaHedge
 
-local notation "hBrownian" => isBrownianReal_brownian.toIsPreBrownianReal
-
 /-- The seller's loss with `n` equally spaced rebalancing dates, under the risk-neutral law. -/
 noncomputable def sellerLoss (n : ℕ) : (ℝ≥0 → ℝ) → ℝ :=
   callGridLoss gaussianLimit measurable_brownian 100 0.05 0.2 100 1 n
@@ -70,7 +68,7 @@ theorem sample_constant_sq_le : discreteCallESConstant 0.975 0.2 100 1 ^ 2 ≤ 1
 private theorem expectedShortfall_sellerLoss_le_of_sq {b : ℝ} {n : ℕ} (hb : 0 ≤ b) (hn : 0 < n)
     (h : 16250 ≤ b ^ 2 * n) :
     expectedShortfall (sellerLoss n) gaussianLimit 0.975 ≤ b := by
-  refine (expectedShortfall_callGridLoss_le (r := 0.05) hBrownian measurable_brownian
+  refine (expectedShortfall_callGridLoss_le (r := 0.05) isMeasurablePathPreBrownian_brownian
     continuous_brownian (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) hn).2.trans ?_
   rw [div_le_iff₀ (Real.sqrt_pos.2 (Nat.cast_pos.2 hn))]
@@ -86,7 +84,7 @@ theorem expectedShortfall_le_five {n : ℕ} (hn : 650 ≤ n) :
       expectedShortfall (sellerLoss n) gaussianLimit 0.975 ≤ 5 := by
   have hn0 : 0 < n := by omega
   have hc : (650 : ℝ) ≤ n := by exact_mod_cast hn
-  refine ⟨(expectedShortfall_callGridLoss_le (r := 0.05) hBrownian measurable_brownian
+  refine ⟨(expectedShortfall_callGridLoss_le (r := 0.05) isMeasurablePathPreBrownian_brownian
     continuous_brownian (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) hn0).1, expectedShortfall_sellerLoss_le_of_sq (by norm_num) hn0 ?_⟩
   linarith
@@ -103,7 +101,7 @@ theorem expectedShortfall_fourfold_le {n : ℕ} (hn : 650 ≤ n) :
 /-- Under the risk-neutral law the guarantee can be made as small as desired. -/
 theorem expectedShortfall_tendsto_zero :
     Tendsto (fun n ↦ expectedShortfall (sellerLoss n) gaussianLimit 0.975) atTop (𝓝 0) :=
-  tendsto_expectedShortfall_callGridLoss (r := 0.05) hBrownian measurable_brownian
+  tendsto_expectedShortfall_callGridLoss (r := 0.05) isMeasurablePathPreBrownian_brownian
     continuous_brownian (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 
 /-- The hedge with `650` dates is self-financing: the premium funds the initial position and
@@ -113,9 +111,11 @@ theorem hedge_isSelfFinancing :
     let A : SimpleStrategy M.𝓕 ℝ :=
       uniformCallStrategy measurable_brownian 100 0.05 0.2 100 1 650
     IsSelfFinancing M
-      (.singleton ((hBrownian).isFilteredPreBrownian measurable_brownian)) 1 (fun _ ↦ A.shares)
+      (.singleton isMeasurablePathPreBrownian_brownian.isFilteredPreBrownian_natural) 1
+      (fun _ ↦ A.shares)
       (A.bankUnits (M.price gaussianLimit (europeanCall 100 1))) :=
-  uniformCallStrategy_isSelfFinancing ((hBrownian).isFilteredPreBrownian measurable_brownian)
-      continuous_brownian 100 0.05 0.2 100 1 650
+  uniformCallStrategy_isSelfFinancing
+    isMeasurablePathPreBrownian_brownian.isFilteredPreBrownian_natural continuous_brownian
+    100 0.05 0.2 100 1 650
 
 end MathFinLib.Examples.DiscreteDeltaHedge

@@ -12,7 +12,8 @@ public import MathFinLib.Probability.Brownian.GeometricBrownianMotion
 # The Black–Scholes asset path
 
 The model maps a Brownian path to the single underlying at every date. This
-same model supplies the observations for contracts that read several dates.
+same model supplies the observations for contracts that read several dates. Its moments at a date
+are those of `gbmValue` (`Probability/Brownian/GeometricBrownianMotion.lean`).
 
 ## Main definitions
 
@@ -24,7 +25,6 @@ same model supplies the observations for contracts that read several dates.
   Black–Scholes map applied to the standardised Brownian value.
 * `exp_neg_mul_pathAssets`: discounting at the rate `r` lowers the drift by `r`.
 * `pathAssets_nonneg`: a nonnegative spot gives a nonnegative path.
-* `integrable_gbm_pow`: every power of the asset at a date is integrable.
 
 ## References
 
@@ -71,20 +71,5 @@ theorem pathAssets_eq_bsTerminal (B : ℝ≥0 → Ω → ℝ) {u : ℝ≥0} (hu 
 theorem pathAssets_nonneg (B : ℝ≥0 → Ω → ℝ) {S_0 : ℝ} (hS₀ : 0 ≤ S_0) (r σ : ℝ) (u : ℝ≥0)
     (ω : Ω) : 0 ≤ pathAssets S_0 r σ B () u ω :=
   mul_nonneg hS₀ (Real.exp_pos _).le
-
-/-- Every power of the asset at a date is integrable. -/
-theorem integrable_gbm_pow {mΩ : MeasurableSpace Ω} {Q : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
-    (hB : IsPreBrownianReal W Q) (S b σ : ℝ) (n : ℕ) (T : ℝ≥0) :
-    Integrable (fun ω ↦ gbmValue S b σ T (W T ω) ^ n) Q := by
-  have h : Integrable (fun x : ℝ ↦ gbmValue S b σ T x ^ n) (gaussianReal 0 T) := by
-    have he (x : ℝ) : gbmValue S b σ T x ^ n =
-        S ^ n * Real.exp (n * ((b - σ ^ 2 / 2) * T)) * Real.exp (n * σ * x) := by
-      rw [gbmValue, mul_pow, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
-      congr 2
-      ring
-    simp only [he]
-    exact (integrable_exp_mul_gaussianReal _).const_mul _
-  rw [← (hB.hasLaw_eval T).map_eq] at h
-  exact h.comp_aemeasurable (hB.hasLaw_eval T).aemeasurable
 
 end MathFinLib.Contracts.BlackScholes

@@ -11,6 +11,7 @@ public import MathFinLib.Probability.Brownian.BrownianMartingale
 public import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoFormulaScalar
 public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoDifferential
 public import MathFinLib.Probability.Brownian.SDE.HJBVerification
+public import MathFinLib.Probability.Brownian.SDE.LinearEquation
 public import MathFinLib.Probability.Gaussian.GaussianMoments
 
 /-!
@@ -65,6 +66,9 @@ account that are self-financing are the strategy that holds the amount `Δ S` in
   is `w exp((r + π (m - r) - γ σ² π² / 2) (T - t₀))`.
 * `MertonPortfolio.isGreatest_integral_reward_crraUtility`: the case `0 < γ < 1` as an instance of
   the verification theorem.
+* `MertonPortfolio.IsWealth.hasItoDifferential`, `hasItoDifferential_fractionWealth`: the Itô
+  differential of a strategy's wealth, and the equation solved by the wealth of the fraction
+  `(m - r) / σ²`.
 * `MertonPortfolio.exists_isWealth_of_isSelfFinancingPortfolio`: a self-financing portfolio with a
   nonnegative value is a strategy.
 * `MertonPortfolio.isGreatest_hamiltonian_value`, `MertonPortfolio.gap_investmentProblem`: the
@@ -90,9 +94,7 @@ noncomputable section
 namespace MathFinLib.MertonPortfolio
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
-open MathFinLib.FilteredIto.CommonNoise MathFinLib.FilteredIto.CommonPredictable
-  MathFinLib.FilteredIto.CommonStopping MathFinLib.FilteredIto.LocalIto
-  MathFinLib.FilteredIto.CommonIto MathFinLib.StochasticControl
+open MathFinLib.FilteredIto MathFinLib.FilteredIto.LocalIto MathFinLib.StochasticControl
 open MathFinLib.ItoIntegralL2 (timeMeasure timeMeasure_Ioc timeMeasure_singleton)
 open MathFinLib.ItoIntegralL2 (exp_mul_eq_one_add_setIntegral_Ioc)
 open MathFinLib.AdaptedDrift (driftPath)
@@ -112,7 +114,8 @@ def growthRate (r m σ γ π : ℝ) : ℝ := r + π * (m - r) - γ * σ ^ 2 * π
 
 variable {r m σ γ : ℝ}
 
-/-- The growth rate of a constant fraction falls short of the best one by `γ σ² (π - π*)² / 2`. -/
+/-- The growth rate of a constant fraction is the one at `π*` less `γ σ² (π - π*)² / 2`. For `γ > 0`
+the rate at `π*` is therefore the best one. -/
 theorem growthRate_eq (hγ : γ ≠ 0) (hσ : σ ≠ 0) (π : ℝ) : growthRate r m σ γ π
     = growthRate r m σ γ (mertonFraction r m σ γ)
       - γ * σ ^ 2 / 2 * (π - mertonFraction r m σ γ) ^ 2 := by
@@ -120,7 +123,7 @@ theorem growthRate_eq (hγ : γ ≠ 0) (hσ : σ ≠ 0) (π : ℝ) : growthRate 
   field_simp
   ring
 
-/-- The best growth rate is `r + (m - r)² / (2 γ σ²)`. -/
+/-- The growth rate at the Merton fraction is `r + (m - r)² / (2 γ σ²)`. -/
 theorem growthRate_mertonFraction (hγ : γ ≠ 0) (hσ : σ ≠ 0) :
     growthRate r m σ γ (mertonFraction r m σ γ) = r + (m - r) ^ 2 / (2 * γ * σ ^ 2) := by
   simp only [growthRate, mertonFraction]
@@ -280,6 +283,28 @@ structure IsWealth (hB : IsFilteredPreBrownian B ℱ μ) (r m σ : ℝ) (T t₀ 
   equation : ∀ᵐ ω ∂μ, ∀ t, t₀ ≤ t → t ≤ T → X t ω = w
     + ∫ s in Ioc t₀ t, (r * X s ω + φ s ω * (m - r)) ∂timeMeasure
     + σ * (localItoMod hB amount t ω - localItoMod hB amount t₀ ω)
+
+/-- **A strategy from time zero has the Itô differential of the wealth equation**,
+`dX = (r X + φ (m - r)) dt + σ φ dB` on `[0, T]`, for continuous Brownian paths. -/
+theorem IsWealth.hasItoDifferential {hB : IsFilteredPreBrownian B ℱ μ} {r m σ : ℝ}
+    (h : IsWealth hB r m σ T 0 w φ X) (hBc : ∀ ω, Continuous fun t ↦ B t ω) :
+    HasItoDifferential (.singleton hB) T X (fun s ω ↦ r * X s ω + φ s ω * (m - r))
+      fun _ s ω ↦ σ * φ s ω := by
+  have hφ : PredictableMemLp ℱ μ T 2 φ :=
+    ⟨φ, h.amount.predictable, h.amount.memLp, ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl⟩
+  have hX : PredictableMemLp ℱ μ T 1 X :=
+    .of_continuousOn (PathwiseSquareIntegrable.ofContinuous (T := T) h.adapted
+      h.continuous).predictable fun ω ↦ (h.continuous ω).continuousOn
+  have ha : PredictableMemLp ℱ μ T 1 fun s ω ↦ r * X s ω + φ s ω * (m - r) := by
+    simpa only [mul_comm (m - r)] using
+      (hX.const_mul r).add ((hφ.mono_exponent one_le_two).const_mul (m - r))
+  refine .of_eq (x := fun _ ↦ w) measurable_const ha (σ' := fun _ s ω ↦ σ * φ s ω)
+    (fun _ ↦ h.amount.const_mul σ) (fun _ ↦ ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl) ?_
+  filter_upwards [h.equation, localItoMod_const_mul hB hBc σ h.amount (h.amount.const_mul σ),
+    localItoMod_zero_ae hB hBc h.amount] with ω h1 h2 h3 t ht
+  rw [h1 t zero_le ht, h3, Pi.zero_apply, sub_zero, ← h2 t ht, Finset.univ_unique,
+    Finset.sum_singleton]
+  rfl
 
 /-! ### No strategy does better -/
 
@@ -533,6 +558,50 @@ theorem fractionWealth_pos (hw : 0 < w) (π : ℝ) (t : ℝ≥0) (ω : Ω) :
   rw [fractionWealth]
   positivity
 
+omit [IsProbabilityMeasure μ] in
+/-- The wealth of a constant fraction is adapted. -/
+theorem stronglyAdapted_fractionWealth (hB : IsFilteredPreBrownian B ℱ μ) (r m σ : ℝ)
+    (t₀ : ℝ≥0) (w π : ℝ) : StronglyAdapted ℱ (fractionWealth r m σ t₀ w B π) := fun t ↦
+  (Real.continuous_exp.comp_stronglyMeasurable (stronglyMeasurable_const.add
+    (((hB.stronglyAdapted t).sub ((hB.stronglyAdapted (min t t₀)).mono
+      (ℱ.mono (min_le_left _ _)))).const_mul _))).const_mul w
+
+omit mΩ in
+/-- The wealth of the fraction `(m - r) / σ²` in terms of the market price of risk
+`θ = (m - r) / σ`: it is `w exp((r + θ²/2) t + θ (B_t - B_0))`. -/
+theorem fractionWealth_mertonFraction_eq {r m σ w : ℝ} (hσ : σ ≠ 0) (t : ℝ≥0) (ω : Ω) :
+    fractionWealth r m σ 0 w B (mertonFraction r m σ 1) t ω
+      = w * Real.exp ((r + ((m - r) / σ) ^ 2 / 2) * t + (m - r) / σ * (B t ω - B 0 ω)) := by
+  simp only [fractionWealth, mertonFraction, min_eq_right zero_le, tsub_zero]
+  congr 2
+  field_simp
+  ring
+
+/-- **The wealth of the fraction `(m - r) / σ²` solves the equation of the numéraire** of the
+market price of risk `θ = (m - r) / σ`: `dN = N ((r + θ²) dt + θ dB)`, for continuous Brownian
+paths. -/
+theorem hasItoDifferential_fractionWealth (hB : IsFilteredPreBrownian B ℱ μ)
+    (hBc : ∀ ω, Continuous fun t ↦ B t ω) {r m σ w : ℝ} {T : ℝ≥0} (hσ : σ ≠ 0) :
+    HasItoDifferential (.singleton hB) T
+      (fractionWealth r m σ 0 w B (mertonFraction r m σ 1))
+      (fun s ω ↦ fractionWealth r m σ 0 w B (mertonFraction r m σ 1) s ω
+        * (r + ∑ _j : Unit, ((m - r) / σ) ^ 2))
+      fun _ s ω ↦ fractionWealth r m σ 0 w B (mertonFraction r m σ 1) s ω * ((m - r) / σ) := by
+  have h1 : ∀ᵐ ω ∂μ, ∀ t : ℝ≥0, w * Real.exp ((r + ((m - r) / σ) ^ 2
+      - 1 / 2 * ∑ _j : Unit, ((m - r) / σ) ^ 2) * t + ∑ _j : Unit, (m - r) / σ * B t ω)
+      = fractionWealth r m σ 0 w B (mertonFraction r m σ 1) t ω := by
+    filter_upwards [(IsBrownianFamily.singleton hB).ae_zero_eq_zero] with ω hω t
+    rw [fractionWealth_mertonFraction_eq hσ, hω (), sub_zero, Fintype.sum_unique,
+      Fintype.sum_unique]
+    congr 3
+    ring
+  refine ((isScalarSDESolution_geometric (.singleton hB) (fun _ ↦ hBc) (ξ := fun _ ↦ w)
+    measurable_const (r + ((m - r) / σ) ^ 2) (fun _ ↦ (m - r) / σ) T).hasItoDifferential
+      (fun _ ↦ hBc) (measurable_snd.const_mul _)).congr (h1.mono fun ω h t _ ↦ h t)
+      (h1.mono fun ω h ↦ ae_of_all _ fun s ↦ ?_) fun _ ↦ h1.mono fun ω h ↦ ae_of_all _ fun s ↦ ?_
+  · rw [← h s, Fintype.sum_unique, mul_comm]
+  · rw [← h s, mul_comm]
+
 /-- **Every constant fraction is a strategy**: `fractionWealth` solves the wealth equation with the
 amount `π X` in the stock. No sign or bound is asked of the fraction, so that borrowing and short
 sales are covered. -/
@@ -551,8 +620,7 @@ theorem isWealth_fractionWealth (hB : IsFilteredPreBrownian B ℱ μ)
     have h1 := hBc ω
     have h2 : Continuous fun t ↦ B (min t t₀) ω := h1.comp (continuous_id.min continuous_const)
     exact (continuous_const.mul (by fun_prop)).add (continuous_const.mul (h1.sub h2))
-  have hXa : StronglyAdapted ℱ (fractionWealth r m σ t₀ w B π) := fun t ↦
-    (Real.continuous_exp.comp_stronglyMeasurable (hLa t)).const_mul w
+  have hXa := stronglyAdapted_fractionWealth hB r m σ t₀ w π
   have hXc (ω : Ω) : Continuous fun t ↦ fractionWealth r m σ t₀ w B π t ω :=
     continuous_const.mul (Real.continuous_exp.comp (hLc ω))
   have hXp : PathwiseSquareIntegrable ℱ T (fractionWealth r m σ t₀ w B π) :=

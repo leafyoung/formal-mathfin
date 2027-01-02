@@ -122,6 +122,7 @@ private theorem tilt_integral (Y : Ω → ℝ) (hY : Measurable[𝓕 T] Y) :
   simpa only [smul_eq_mul, ENNReal.toReal_ofReal (hu0 _),
     ENNReal.toReal_ofReal (hv0 _), mul_assoc] using he
 
+omit [IsProbabilityMeasure P] in
 /-- The tilt has unit mass and shifts the real-rate Brownian motion by `−ρ σ t`.
 Independence concerns the residual coordinate and the rate filtration only. -/
 theorem jyRealDriver_brownian :
@@ -165,6 +166,7 @@ theorem jyRealDriver_brownian :
     exact (e t ht).trans ((expBtheta_isQMartingale (𝓕 := 𝓕) (X := X) (-(ρ * σ)) a T
       hst ht ha).trans (e s (hst.trans ht)).symm)
 
+omit [IsProbabilityMeasure P] in
 /-- For any solution of the real-measure Hull–White equation driven by the shifted
 Brownian motion above, the nominal drift has the correction `−ρ σr σ` at every time.
 The SDE is assumed under the real measure and transported across equivalent measures. -/

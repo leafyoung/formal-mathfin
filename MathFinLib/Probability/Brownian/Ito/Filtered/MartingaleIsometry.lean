@@ -7,11 +7,11 @@ module
 
 public import MathFinLib.Probability.Analysis.LpIndicator
 public import MathFinLib.Probability.Analysis.LpMulIsometry
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonPredictable
+public import MathFinLib.Probability.Brownian.Ito.Filtered.PredictableKernel
 public import MathFinLib.Probability.Dependence.IndepLimit
 public import MathFinLib.Probability.Martingales.ContinuousMartingaleIntegral
 import MathFinLib.Probability.Analysis.ExtendOfNormIsometry
-import MathFinLib.Probability.Brownian.Ito.Filtered.CommonL2
+import MathFinLib.Probability.Brownian.Ito.Filtered.SimpleIntegralL2
 import MathFinLib.Probability.Brownian.Ito.Filtered.LocalItoGradient
 import MathFinLib.Probability.Martingales.ContinuousMartingaleLimit
 import MathFinLib.Probability.Martingales.MartingaleSetIntegral
@@ -77,7 +77,6 @@ open MathFinLib.ItoIntegralL2 (timeMeasure)
 open MathFinLib.ItoLocalMartingale (nullsAlg)
 open MathFinLib.LpMulIsometry (sqWeight sqWeight_congr_ae mulLI coeFn_mulLI sqDensity_ne_zero
   measurable_sqDensity)
-open MathFinLib.FilteredIto.CommonPredictable
 open scoped NNReal ENNReal InnerProductSpace
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} {𝓕 : Filtration ℝ≥0 mΩ}
@@ -153,10 +152,10 @@ theorem isL2Martingale_of_martingale [IsProbabilityMeasure P] {N : ℝ≥0 → �
     have hpull := condExp_mul_of_stronglyMeasurable_left hW.stronglyMeasurable_mk hint
       ((hN.integrable t).sub (hN.integrable s))
     calc ⟪W, b t - b s⟫_ℝ = ∫ ω, hW.mk W ω * (N t - N s) ω ∂P := by
-          rw [L2.inner_def]
+          rw [inner_eq_integral_mul]
           refine integral_congr_ae ?_
           filter_upwards [hW.ae_eq_mk, hsub] with ω h1 h2
-          rw [RCLike.inner_apply, conj_trivial, mul_comm, ← h1, h2]
+          rw [← h1, h2]
       _ = ∫ ω, P[fun ω ↦ hW.mk W ω * (N t - N s) ω | 𝓕 s] ω ∂P := (integral_condExp (𝓕.le s)).symm
       _ = 0 := by
           refine integral_eq_zero_of_ae ?_
@@ -559,10 +558,10 @@ theorem exists_continuous_version_le [IsProbabilityMeasure P] (h0 : nullsAlg mΩ
       simpa using this.pow 2)
     fun n m hnm ↦ by
       have : ∫ ω, (N n (min T T) ω - N m (min T T) ω) ^ 2 ∂P = ‖y n T - y m T‖ ^ 2 := by
-        rw [← real_inner_self_eq_norm_sq, L2.inner_def]
+        rw [lp_two_norm_sq]
         refine integral_congr_ae ?_
         filter_upwards [hy n T, hy m T, Lp.coeFn_sub (y n T) (y m T)] with ω h1 h2 h3
-        rw [h3, Pi.sub_apply, h1, h2, real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs]
+        rw [h3, Pi.sub_apply, h1, h2]
       rw [this]
       exact pow_le_pow_left₀ (norm_nonneg _) (hdist n m hnm) 2
   refine ⟨X, hX.stronglyAdapted, hXc, fun ω ↦ hX0 ω fun n ↦ ?_, fun t ht ↦ ?_⟩
@@ -591,7 +590,7 @@ theorem exists_continuous_version [IsProbabilityMeasure P] (h0 : nullsAlg mΩ P 
     {G : Lp E 2 (predMeasure 𝓕 P)} (hG : G ∈ predictableSpan S) :
     ∃ N : ℝ≥0 → Ω → ℝ, StronglyAdapted 𝓕 N ∧ (∀ ω, Continuous fun t ↦ N t ω) ∧
       (∀ ω, N 0 ω = 0) ∧ ∀ t, N t =ᵐ[P] J (cutTime 0 t G) :=
-  CommonIto.exists_continuous_version_of_forall h0 fun n ↦ hJ.exists_continuous_version_le h h0 hG n
+  exists_continuous_version_of_forall h0 fun n ↦ hJ.exists_continuous_version_le h h0 hG n
 
 end IsIntegralMap
 
@@ -738,7 +737,7 @@ theorem IsIntegralMap.map_eq_integralCLM (hJ : IsIntegralMap z S J)
     refine Lp.ext (EventuallyEq.trans ?_ (hA.integralCLM_simple hM hL2 T _).symm)
     have h1 : SimpleProcess.integral (ContinuousLinearMap.mul ℝ ℝ) (iocSPT 𝓕 hab hbT hF).val M T
         = F.indicator fun ω ↦ M b ω - M a ω := by
-      rw [← CommonL2.itoSimple_iocSPT 𝓕 hab hbT hF]
+      rw [← itoSimple_iocSPT 𝓕 hab hbT hF]
       exact funext fun ω ↦ simpleIntegral_horizon _ M ω
     rw [h1]
     filter_upwards [coeFn_indicatorLpTwoCLM (𝓕.le a F hF) (z i b - z i a),

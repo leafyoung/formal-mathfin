@@ -95,12 +95,9 @@ lemma jumpDiffusionIncrementLaw_zero (b σ : ℝ) (ν : Measure ℝ) [IsProbabil
     Filter.Eventually.mono hN fun ω (hω : ω.2.1 = 0) ↦ by
       simp only [jumpDiffusionLogReturn, hω, Finset.range_zero, Finset.sum_empty, add_zero]
   rw [Measure.map_congr hX,
-    (gaussianReal_const_add (gaussianReal_const_mul h.Z_law (σ * Real.sqrt τ)) (b * τ)).map_eq]
+    (hasLaw_const_add_mul_of_stdNormal h.Z_law (b * τ) (σ * Real.sqrt τ)).map_eq]
   congr 1
-  · ring
-  · ext
-    simp only [NNReal.coe_mul, NNReal.coe_mk, mul_one]
-    rw [mul_pow, Real.sq_sqrt (NNReal.coe_nonneg τ)]
+  exact NNReal.eq (by change (σ * √(τ : ℝ)) ^ 2 = σ ^ 2 * τ; simp [mul_pow])
 
 /-- With no jumps and the risk-neutral drift `r − σ²/2`, the log-return over `τ > 0`, standardized,
 is standard normal. -/

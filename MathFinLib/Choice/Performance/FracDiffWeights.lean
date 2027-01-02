@@ -6,6 +6,7 @@ Authors: Yang Ye, Raphael Coelho
 module
 
 public import MathFinLib.Probability.Laws.Estimation
+public import MathFinLib.Pricing.DCF.DiscountFactors
 public import Mathlib.Analysis.Analytic.Binomial
 
 /-!
@@ -45,6 +46,8 @@ built from these first differences telescopes to the endpoint estimator of
 * `fracDiffWeight_eq_prod`: `fracDiffWeight d k = (-1)^k * ∏ i ∈ range k, (d-i)/(i+1)`.
 * `fracDiffWeight_eq_choose`: `fracDiffWeight d k = (-1)^k * Ring.choose d k`.
 * `hasSum_fracDiffWeight_mul_pow`: `∑ₖ fracDiffWeight d k * x^k = (1 - x)^d` for `|x| < 1`.
+* `hasSum_fracDiffWeight_div_discountDenom`: the same weights summed with constant-rate DCF
+  discounting from date zero (including the unit weight at date zero).
 * `abs_fracDiffWeight_succ`: `|fracDiffWeight d (k+1)| = |fracDiffWeight d k| * |d-k| / (k+1)`,
   the per-step magnitude ratio between consecutive weights.
 * `fracDiffWeight_natCast`, `fracDiff_one_succ`: integer orders; `d = 1` is the first
@@ -136,6 +139,25 @@ theorem hasSum_fracDiffWeight_mul_pow (d : ℝ) {x : ℝ} (hx : |x| < 1) :
     ring
   rw [hfun, sub_eq_add_neg]
   exact h
+
+/-- The fractional-difference filter's response to geometric discounting at rate `r > 0`:
+the weights, divided by the constant-rate DCF denominators from date zero, sum to
+`(r / (1 + r)) ^ d`. This includes `w₀ = 1`; it is a sum of the weights, not a valuation
+equation for a firm or an application of the filter at integer order only. -/
+theorem hasSum_fracDiffWeight_div_discountDenom (d : ℝ) {r : ℝ} (hr : 0 < r) :
+    HasSum (fun k ↦ fracDiffWeight d k / DCF.discountDenom (fun _ ↦ r) 0 k)
+      ((r / (1 + r)) ^ d) := by
+  have hpos : 0 < (1 : ℝ) + r := add_pos zero_lt_one hr
+  have hx : |1 / (1 + r)| < 1 := by
+    rw [abs_of_nonneg (div_nonneg zero_le_one hpos.le), div_lt_iff₀ hpos, one_mul]
+    linarith
+  have hbase : 1 - 1 / (1 + r) = r / (1 + r) := by
+    rw [sub_div' hpos.ne', one_mul, add_sub_cancel_left]
+  have h := hasSum_fracDiffWeight_mul_pow d hx
+  rw [hbase] at h
+  convert h using 1
+  funext k
+  rw [DCF.discountDenom_zero_eq_pow (fun _ _ ↦ rfl), div_pow, one_pow, mul_one_div]
 
 /-- **Integer orders**: for `d = n ∈ ℕ` the weights are `(-1)^k C(n, k)`, so they vanish
 for `k > n` and `(1 - B)^n` is a finite difference. -/

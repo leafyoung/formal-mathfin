@@ -39,8 +39,8 @@ moves the map to that setting in two steps.
 * `MathFinLib.ReflectedProcess.reflectedProc_error`: the Skorokhod map is `2`-Lipschitz in the
   running supremum norm, at the level of `reflectedProc`.
 * `MathFinLib.ReflectedProcess.isRegulatorOn_runMax`,
-  `MathFinLib.ReflectedProcess.IsRegulatorOn.eq_runMax`: `runMax` solves the Skorokhod problem on
-  `[0, T]`, and nothing else does.
+  `MathFinLib.ReflectedProcess.IsRegulatorOn.eq_runMax`: if `y 0 ≥ 0`, `runMax` solves the
+  Skorokhod problem on `[0, T]`, and nothing else does.
 
 ## References
 

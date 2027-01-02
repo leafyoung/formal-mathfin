@@ -14,6 +14,7 @@ public import Mathlib.Basic.ENNReal.BigOperators
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Instances.Matrix
+import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # Empirical Longstaff-Schwartz regression at one decision date
@@ -261,11 +262,10 @@ theorem fitted_coefficientsP_eq_starProjection (hφ : ∀ i, MemLp (φ i) 2 P)
   have hinnerL2 : ∀ (f g : Ω → ℝ) (hf : MemLp f 2 P) (hg : MemLp g 2 P),
       inner ℝ (hf.toLp f) (hg.toLp g) = ∫ ω, f ω * g ω ∂P := by
     intro f g hf hg
-    rw [L2.inner_def]
+    rw [inner_eq_integral_mul]
     refine integral_congr_ae ?_
     filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with ω h1 h2
-    simp only [h1, h2, RCLike.inner_apply, starRingEnd_apply, star_trivial]
-    exact mul_comm (g ω) (f ω)
+    rw [h1, h2]
   have hmem : ∀ j : Fin d, ((hφ j).toLp (φ j)) ∈ basisSubmodule P φ hφ :=
     fun j ↦ Submodule.subset_span (Set.mem_range_self j)
   set W : Lp ℝ 2 P := ∑ j, (coefficientsP P φ u) j • ((hφ j).toLp (φ j)) with hW

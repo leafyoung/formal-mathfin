@@ -61,7 +61,8 @@ branches. This file proves the inverse at the butterfly-fixed parameters used in
 * `naturalOfRaw_rawOfNatural`, `rawOfNatural_naturalOfRaw`: the maps invert each other.
 * `varianceGate_rawOfNatural`, `butterflyFreeFormula_rawOfNatural`: the gate and the
   butterfly-free conditions translate to natural variables.
-* `exists_market_of_naturalVarianceGate`: an admissible natural slice is realized as a market.
+* `exists_market_of_naturalVarianceGate`: a natural slice with `ζ > 0` and `ρ² < 1` that passes
+  the gate, has a convex smiled call and satisfies `ωζ(1 + ρ)/2 < 2` is realized as a market.
 * `jw_v_eq_variance_zero`, `jw_psi_eq_slope`, `jw_psi_eq_deriv`: the SVI-JW at-the-money
   variance and skew.
 * `naturalVarianceGate_iff`: the natural gate, in its equivalent strict-polynomial form.
@@ -479,16 +480,7 @@ theorem variance_rawOfJWFix {χ : JWParams} (t : ℝ) (ht : 0 < t) (hv : 0 < χ.
 /-- The at-the-money variance of an SSVI slice is `θ`. -/
 private theorem variance_zero_ssviParams {θ φ ρ : ℝ} (hφ : 0 < φ) (hρ : ρ ^ 2 ≤ 1) :
     variance (ssviParams θ φ ρ) 0 = θ := by
-  have hsq : (Real.sqrt (1 - ρ ^ 2)) ^ 2 = 1 - ρ ^ 2 := Real.sq_sqrt (sub_nonneg.2 hρ)
-  have hsum : (0 - -ρ / φ) ^ 2 + (Real.sqrt (1 - ρ ^ 2) / φ) ^ 2 = 1 / φ ^ 2 := by
-    rw [div_pow, hsq]
-    field_simp [ne_of_gt hφ]
-    ring
-  simp only [variance, ssviParams]
-  rw [hsum, Real.sqrt_div' 1 (sq_nonneg φ), Real.sqrt_sq hφ.le]
-  simp only [Real.sqrt_one]
-  field_simp [ne_of_gt hφ]
-  ring
+  rw [ssviVariance_eq_variance hφ hρ, ssviVariance_zero]
 
 /-- The at-the-money slope of an SSVI slice is `θφρ`. -/
 private theorem slope_zero_ssviParams {θ φ ρ : ℝ} (hφ : 0 < φ) (hρ : ρ ^ 2 ≤ 1) :

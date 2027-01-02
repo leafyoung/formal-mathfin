@@ -62,7 +62,7 @@ formulas
 * `hasDerivAt_sabrX`, `hasDerivAt_deriv_sabrX` — the slope and second derivative of
   `x(z)`: `x'(z) = 1/√(1 - 2ρz + z²)`, `x''(z) = -(z - ρ)/(1 - 2ρz + z²)^{3/2}`
   (`|ρ| < 1`; not printed in the paper, derived here), with the sign fact
-  `sabrX_ne_zero` (`x(z)` has the sign of `z`).
+  `sabrX_ne_zero` (`x(z) ≠ 0` for `z ≠ 0`).
 * `differentiableAt_sabrImpliedVol_F` — the smile `f ↦ σ_B(K, f)` is differentiable in
   the forward at `S ≠ K` (`0 < K, 0 < S, |ρ| < 1`); at `S = K` its `z / x(z)` factor is
   not even continuous. `differentiableAt_sabrImpliedVol_alpha` — differentiable in `α`

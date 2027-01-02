@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import MathFinLib.Probability.Analysis.LpMulIsometry
 
 /-!
 # Truncation of real numbers
@@ -27,6 +28,7 @@ from some level on.
 * `MathFinLib.clampM_abs_le`, `MathFinLib.abs_clampM_le_abs`, `MathFinLib.clampM_eq_self`,
   `MathFinLib.tendsto_clampM`: the truncation is bounded by `M` and by `|x|`, is `x` for `|x| ≤ M`,
   and tends to `x`.
+* `MathFinLib.lipschitzWith_clampM`: the truncation is `1`-Lipschitz.
 * `MathFinLib.tendsto_Lp_clampM`: the truncations of an `L²` function converge to it in `L²`.
 
 ## Tags
@@ -73,6 +75,10 @@ lemma abs_clampM_sub_le (M x y : ℝ) : |clampM M x - clampM M y| ≤ |x - y| :=
   refine (abs_max_sub_max_le_max (-M) (min M x) (-M) (min M y)).trans (max_le (by simp) ?_)
   exact (abs_min_sub_min_le_max M x M y).trans (max_le (by simp) le_rfl)
 
+/-- The clamp map `clampM M` is `1`-Lipschitz. -/
+lemma lipschitzWith_clampM (M : ℝ) : LipschitzWith 1 (clampM M) :=
+  (LipschitzWith.id.const_min M).const_max (-M)
+
 /-- Truncation is a contraction toward any target in the range: for `|g| ≤ M`,
 `|clampM M x − g| ≤ |x − g|`. -/
 lemma clampM_dist_le {M g x : ℝ} (hg : |g| ≤ M) : |clampM M x - g| ≤ |x - g| := by
@@ -114,10 +120,10 @@ theorem tendsto_Lp_clampM {α : Type*} {m : MeasurableSpace α} {ν : MeasureThe
         simpa using ((tendsto_clampM (f z)).sub_const (f z)).pow 2)
     simpa using hD
   have hn (n : ℕ) : ‖fn n - f‖ ^ 2 = ∫ z, (clampM n (f z) - f z) ^ 2 ∂ν := by
-    rw [← real_inner_self_eq_norm_sq, MeasureTheory.L2.inner_def]
+    rw [lp_two_norm_sq]
     refine MeasureTheory.integral_congr_ae ?_
     filter_upwards [MeasureTheory.Lp.coeFn_sub (fn n) f, h n] with z h1 h2
-    rw [real_inner_self_eq_norm_sq, h1, Pi.sub_apply, h2, Real.norm_eq_abs, sq_abs]
+    rw [h1, Pi.sub_apply, h2]
   refine tendsto_iff_norm_sub_tendsto_zero.2 ?_
   have hsqrt := (Real.continuous_sqrt.tendsto 0).comp (key.congr fun n ↦ (hn n).symm)
   simpa [Function.comp_def, Real.sqrt_sq (norm_nonneg _)] using hsqrt

@@ -70,6 +70,19 @@ def test_textual_drift_skips_generated_names(tmp_path: Path) -> None:
     assert idx.textual_drift({"MathFinLib.a"}) == ({"MathFinLib.b"}, set())
 
 
+def test_textual_drift_skips_notation_auxiliaries(tmp_path: Path) -> None:
+    """A notation is written by its token. Lean stores a parser definition for the token
+    (`termγ` for `notation "γ" => …`; an infix stores `term_⊹_`, of type
+    `Lean.TrailingParserDescr`), and the textual index has no line to read it from."""
+    idx = _index(tmp_path, [_rec("MathFinLib.a"),
+                            _rec("MathFinLib.StandardNormal.termγ", kind="def",
+                                 typ="Lean.ParserDescr"),
+                            _rec("MathFinLib.N.«term_⊹_»", kind="def",
+                                 typ="Lean.TrailingParserDescr"),
+                            _rec("MathFinLib.b", h="2")])
+    assert idx.textual_drift({"MathFinLib.a"}) == ({"MathFinLib.b"}, set())
+
+
 def test_textual_index_reads_meta_declarations(tmp_path: Path) -> None:
     """`meta def` (a positivity extension) is a declaration like any other."""
     f = tmp_path / "X.lean"
@@ -98,6 +111,34 @@ def test_diff_separates_renames_from_statement_changes(tmp_path: Path) -> None:
     assert [n.name for _, n in changed] == ["MathFinLib.same"]
     assert [d.name for d in added] == ["MathFinLib.added"]
     assert [d.name for d in removed] == ["MathFinLib.gone"]
+
+
+def test_diff_leaves_out_the_parsers_a_notation_stores(tmp_path: Path) -> None:
+    """Every parser definition has the type `Lean.ParserDescr` or `Lean.TrailingParserDescr`.
+    Kept in, the ones a change removed pair with the ones it added, and the summary reports
+    renames nobody made."""
+    parser = {"kind": "def", "typ": "Lean.ParserDescr"}
+    trailing = {"kind": "def", "typ": "Lean.TrailingParserDescr"}
+    base = _index(tmp_path, [_rec("MathFinLib.a"), _rec("MathFinLib.termγ", **parser),
+                             _rec("MathFinLib.N.«term_⊹_»", **trailing)], "b.json")
+    head = _index(tmp_path, [_rec("MathFinLib.a"),
+                             _rec("MathFinLib.StandardNormal.termν", **parser),
+                             _rec("MathFinLib.N.«term_⊸_»", **trailing)], "h.json")
+    assert decl_diff.diff(base, head) == ([], [], [], [])
+
+
+def test_diff_leaves_parsers_out_when_comparing_public_names(tmp_path: Path, capsys) -> None:
+    """Across a toolchain change the report compares public names. The parser definition of a
+    scoped notation is public, and it is not a name a proof writes."""
+    parser = {"kind": "def", "typ": "Lean.ParserDescr"}
+    _index(tmp_path, [_rec("MathFinLib.old"), _rec("MathFinLib.termγ", **parser)], "base.json")
+    _index(tmp_path, [_rec("MathFinLib.new"),
+                      _rec("MathFinLib.StandardNormal.termν", **parser)], "head.json",
+           toolchain="v4.36.0")
+    args = [str(tmp_path / name) for name in ("base.json", "head.json")]
+    assert decl_diff.main([*args, "--names-on-toolchain-change"]) == 0
+    report = capsys.readouterr().out
+    assert "1 added, 1 removed" in report and "term" not in report
 
 
 def test_diff_gate_and_toolchain_guard(tmp_path: Path) -> None:
@@ -143,3 +184,16 @@ def test_migration_diff_checks_public_types_and_modules(tmp_path: Path) -> None:
         "changed module or kind for MathFinLib.s",
         "changed type for MathFinLib.s",
     ]
+
+
+def test_a_structure_field_is_not_an_unresolved_citation() -> None:
+    from tools.verify.mathfinlib_index import declaration_index, structure_fields, unresolved_short_names
+
+    index = declaration_index()
+    bundle = index["ProbabilityTheory.IsMeasurablePathPreBrownian"]
+    assert structure_fields(bundle) == {"measurable"}
+    snippet = ("open ProbabilityTheory\ntheorem t (h : {type} W μ) : True := by\n"
+               "  have := h.measurable\n  trivial\n")
+    # the bundle's own field is not a citation; the same name on another type still is one
+    assert not unresolved_short_names(snippet.format(type="IsMeasurablePathPreBrownian"), index)
+    assert unresolved_short_names(snippet.format(type="IsPreBrownianReal"), index) == {"h.measurable"}

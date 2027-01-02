@@ -36,6 +36,27 @@ def test_proof_calls_resolve_local_helpers_and_stop_at_library():
     assert ds.coverage(lib, used)["market"] == {APP}
 
 
+def test_imports_and_dead_helpers_cannot_supply_module_use():
+    consumer = "MathFinLib.Risk.Hedge"
+    lib = index(decl("hedge", module=MARKET), decl("dead", "hedge", private=True, module=consumer))
+    snippets = [f"import {MARKET}\nexample : True := by trivial -- hedge"]
+    modules = {MARKET, consumer}
+    used = {APP: {"client"}}
+    assert any(MARKET in e for e in ds.module_consumers(lib, {}, modules, snippets))
+    lib.decls["client"] = decl("client", "dead", module=consumer)
+    assert not ds.module_consumers(lib, used, modules, [])
+
+
+def test_corpus_proof_citation_is_not_mistaken_for_a_worked_client(capsys):
+    name = "MathFinLib.Contracts.Contract.value_pay"
+    lib = index(decl(name, module=MARKET))
+    assert ds.module_consumers(lib, {}, {MARKET}, [f"example : {name} := by trivial"])
+    assert not ds.module_consumers(lib, {}, {MARKET}, [f"example := {name}"])
+    assert f"Review `{MARKET}`" in capsys.readouterr().out
+    assert not ds.module_consumers(lib, {APP: {name}}, {MARKET}, [])
+    assert "Review `" not in capsys.readouterr().out
+
+
 def test_no_credit_for_private_or_copied_results_types_definitions_tour_or_api_checks():
     lib = index(decl("copied", module=MARKET), decl("api", module=MARKET),
                 decl("input", kind="def", module=MARKET),

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Raphael Coelho
 -/
 module
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonIntegral
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoIntegral
 /-! # Covariation of Itô integrals: the bilinear Itô isometry
 
 The Itô isometry `‖∫φ dB‖ = ‖φ‖` (`itoIntegralCLM_norm`) says
@@ -12,7 +12,7 @@ the Itô integral preserves L²-*norms*. A linear norm-isometry between real
 inner-product spaces automatically preserves the *inner product* — the
 polarization identity recovers `⟪x, y⟫` from norms — so the integral preserves
 L²-inner-products too: `⟪∫φ dB, ∫ψ dB⟫ = ⟪φ, ψ⟫`. Unfolding both Hilbert inner
-products as Bochner integrals (`L2.inner_def`; the real inner product on `ℝ` is
+products as Bochner integrals (`inner_eq_integral_mul`; the real inner product on `ℝ` is
 multiplication) this is the **covariation of two Itô integrals**
 
   `𝔼_μ[(∫φ dB)·(∫ψ dB)] = ∫ φ·ψ d(trim)`,
@@ -49,8 +49,7 @@ covariance, MSC 60H05, MSC 60G44
 
 @[expose] public section
 
-open MathFinLib.FilteredIto.CommonIntegral (itoIntegralCLM itoIntegralCLM_norm)
-open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT)
+open MathFinLib.FilteredIto (itoIntegralCLM itoIntegralCLM_norm trimMeasureT)
 namespace MathFinLib
 namespace ItoIntegralCovariation
 

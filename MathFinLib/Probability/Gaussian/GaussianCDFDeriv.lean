@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -10,7 +10,7 @@ public import MathFinLib.Probability.Gaussian.StandardNormal
 /-!
 # Derivative of the standard normal CDF: `Φ'(x) = ϕ(x)`
 
-The standard normal CDF `Phi x = (gaussianReal 0 1 (Iic x)).toReal` has
+The standard normal CDF `Phi x = cdf (gaussianReal 0 1) x` has
 derivative equal to the standard normal PDF at every point, by FTC.
 
 This is a foundational identity not present in Mathlib (no `Real.erf`, no
@@ -41,8 +41,7 @@ open MeasureTheory ProbabilityTheory Real
 lemma hasDerivAt_neg_gaussianPDFReal_zero_one (z : ℝ) :
     HasDerivAt (fun z' : ℝ ↦ -gaussianPDFReal 0 1 z')
       (z * gaussianPDFReal 0 1 z) z := by
-  unfold gaussianPDFReal
-  simp only [NNReal.coe_one, mul_one, sub_zero]
+  simp only [gaussianPDFReal_zero_one_apply]
   set c := (Real.sqrt (2 * π))⁻¹
   -- d/dz [-z²/2] = -z
   have h_sq : HasDerivAt (fun z' : ℝ ↦ -(z'^2)/2) (-z) z := by

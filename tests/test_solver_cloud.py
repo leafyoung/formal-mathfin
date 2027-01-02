@@ -1,5 +1,6 @@
 """The solver on GitHub's machine: the order of its judges, what goes back to the agent, and what it may not do."""
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -21,6 +22,7 @@ def drive(root, monkeypatch, words, gate=(), read=(), build=(), clash=(), draft=
     sent, log = [], []
 
     def turn(root, st, limit, seconds):
+        st.setdefault("call_limits", []).append(limit)
         sent.append(st["pending"])
         st.update(turns=st["turns"] + 1, usd=st["usd"] + 1)
         if draft:
@@ -39,6 +41,7 @@ def drive(root, monkeypatch, words, gate=(), read=(), build=(), clash=(), draft=
         def read_(root, st):
             log.append(who)
             st["readings"] += 1
+            st["reader_usd"] += kw.get("reader_cost", 0)
             return dict(claim="c", **dict(zip(("delivers", "gaps", "overstated"), next(read))))
         return read_
 
@@ -54,6 +57,9 @@ def drive(root, monkeypatch, words, gate=(), read=(), build=(), clash=(), draft=
     st = dict(issue=1, limit_usd=10.0, usd=0.0, reader_usd=0.0, turns=0, checks=0, readings=0, started=time.time(),
               author="claude-sonnet-5-6", pending="the brief")
     st.update((k, v) for k, v in kw.items() if k in st)
+    if kw.get("prepare"):
+        st.update(prepare=str(root / "proposal"), base="a" * 40)
+        monkeypatch.setattr(cloud.land, "words", lambda *a: ("title", "closes #1"))
     return cloud.work(root, st, kw.get("minutes", 60)), sent, log, st
 
 
@@ -61,6 +67,41 @@ def test_the_statement_is_read_before_the_proof_and_the_result_while_github_buil
     end, sent, log, _ = drive(tmp_path, monkeypatch, ["", "ready"], [(True, "")], [PART, FINE], [""])
     assert end == "ready" and log == ["statement", "gates", "draft", "reader", "build"]
     assert sent[0].startswith("the brief") and cloud.DRAFT in sent[0] and "the instance is missing" in sent[1]
+
+
+def test_ci_never_publishes_from_the_model_runner_and_waits_for_the_reader(tmp_path, monkeypatch):
+    end, _, log, _ = drive(tmp_path, monkeypatch, ["", "ready", "ready"], [(True, "")] * 2,
+                           [FINE, PART, FINE], prepare=True, reader_cost=0.5)
+    assert end == "ready" and "draft" not in log and "build" not in log
+    proposal = tmp_path / "proposal"
+    data = json.loads((proposal / "proposal.json").read_text())
+    assert data["spent"] == 4.5 and data["checks"] == 2 and data["readings"] == 3
+    assert {x.name for x in proposal.iterdir()} == {"proposal.json", "contribution.patch", "PULL.md", "REPORT.md"}
+    assert (proposal / "contribution.patch").read_text() == str(len(log) - 1)
+
+
+def test_repair_inherits_cost_and_checks_but_no_author_session_or_credential(tmp_path):
+    root, proposal = tmp_path / "job", tmp_path / "proposal"
+    src = root / "src"
+    src.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=src, check=True)
+    (src / "A.lean").write_text("before\n")
+    data = dict(base="b", issue=7, spent=8.25, checks=6, readings=4, moves=1,
+                session="untrusted", published_head="untrusted", limit_usd=1000)
+    solve.write(proposal / "proposal.json", json.dumps(data))
+    solve.write(proposal / "contribution.patch", "--- a/A.lean\n+++ b/A.lean\n@@ -1 +1 @@\n-before\n+after\n")
+    solve.write(proposal / "failure.txt", "CI found a problem")
+    for name in solve.LETTERS:
+        solve.write(proposal / name, "the letter")
+    state = dict(issue=7, base="b", session="fresh", usd=0.0, reader_usd=0.0, limit_usd=10.0, pending="brief")
+    cloud._repair(root, state, proposal)
+    assert solve.remaining_usd(state) == 1.75 and state["checks"] == 6 and state["readings"] == 4
+    assert state["session"] == "fresh" and "published_head" not in state
+    assert (src / "A.lean").read_text() == "after\n" and "CI found a problem" in state["pending"]
+    for invalid in (-1, float("nan")):
+        solve.write(proposal / "proposal.json", json.dumps(data | {"spent": invalid}))
+        with pytest.raises(ValueError, match="spend"):
+            cloud._repair(root, state, proposal)
 
 
 def test_a_missing_statement_is_asked_for_again(tmp_path, monkeypatch):
@@ -93,6 +134,14 @@ def test_time_and_money_end_in_a_handover(tmp_path, monkeypatch):
         assert end == "exhausted" and len(sent) == 1 and "whoever continues" in sent[0]
 
 
+def test_resumed_calls_use_only_the_remaining_shared_budget(tmp_path, monkeypatch):
+    end, _, _, st = drive(tmp_path, monkeypatch, ["", "", "ready"], [(True, "")], [FINE, FINE], [""],
+                          reader_cost=0.75, limit_usd=8)
+    assert end == "ready" and st["call_limits"] == [6.5, 4.75, 3.75]
+    end, sent, _, st = drive(tmp_path / "small", monkeypatch, [""], limit_usd=0.25)
+    assert end == "exhausted" and len(sent) == 1 and st["call_limits"] == [0.25]
+
+
 def test_a_client_that_never_starts_stops_the_run(tmp_path, monkeypatch):
     for n in range(1, 4):
         solve.write(tmp_path / f"turns/{n}.json", '{"commands": 0}')
@@ -102,7 +151,7 @@ def test_a_client_that_never_starts_stops_the_run(tmp_path, monkeypatch):
 
 def test_only_sonnet_runs():
     assert solve.MODEL == "claude-sonnet-5-6" and "opus" not in WORKFLOW.lower()
-    assert set(re.findall(r"claude-[a-z]+-\d[\d-]*", WORKFLOW)) == {solve.MODEL}
+    assert "claude -p " not in WORKFLOW  # all paid calls pass through the budgeted client
     done = dict(type="result", result="ok", total_cost_usd=1)
     said = dict(type="assistant", message=dict(content=[dict(type="tool_use", name="Read")]))
 
@@ -119,7 +168,10 @@ def test_the_solver_is_the_one_scheduled_agent_and_every_agent_is_sonnet():
         text = path.read_text()
         if "claude -p" in text or "CLAUDE_CODE_OAUTH_TOKEN" in text:
             scheduled += [path.name] * len(re.findall(r"(?m)^\s*- cron:", text))
-            assert set(re.findall(r"claude-([a-z]+)-\d", text)) == {"sonnet"}, path.name
+            if path.name == "solver.yml":
+                assert "tools.solver.cloud" in text
+            else:
+                assert set(re.findall(r"claude-([a-z]+)-\d", text)) == {"sonnet"}, path.name
     assert scheduled == ["solver.yml"]
     for path in (ROOT / ".claude/agents").glob("*.md"):
         assert re.search(r"(?m)^model: (.*)$", path.read_text())[1] == "sonnet", path.name
@@ -131,13 +183,40 @@ def test_the_schedule_is_one_issue_a_week():
 
 
 def test_the_solver_passes_over_what_it_tried_before(monkeypatch):
-    monkeypatch.setattr(pick, "free", lambda: [(SimpleNamespace(number=n), 0) for n in (5, 6)])
+    bi = cloud.bi
+    rows = [bi.Issue(n, "x", "open", frozenset({"type:proof"}), "Blueprint: thm:a", author=pick.MAINTAINER)
+            for n in (5, 6)]
+    monkeypatch.setattr(bi, "fetch_issues", lambda **kw: rows)
+    monkeypatch.setattr(bi, "load_nodes", lambda: {"thm:a": bi.Node("thm:a", "A", "frontier")})
+    monkeypatch.setattr(pick.rp, "load", lambda: [])
     monkeypatch.setattr(cloud.subprocess, "check_output", lambda cmd, **k: json.dumps(
         dict(comments=[dict(body=cloud.CLAIM if cmd[3] == "5" else "nice")])))
     assert cloud.choose(None) == 6
-    monkeypatch.setattr(solve, "settled", lambda n: "closed by #9")
+    assert cloud.choose(5) == 5
+    rows.append(bi.Issue(9, "pr", "open", frozenset(), "Closes #5, refs #6", is_pr=True))
     with pytest.raises(SystemExit, match="closed by #9"):
         cloud.choose(5)
+    assert cloud.choose(6) == 6
+    rows[1].state = "closed"
+    with pytest.raises(SystemExit, match="not an open issue"):
+        cloud.choose(6)
+
+
+def test_neither_schedule_nor_named_retry_can_take_chair_work(monkeypatch):
+    bi = cloud.bi
+    labels = (["type:proof", "type:research"], ["type:proof", "chair:builder"], ["type:proof", "chair:typo"],
+              ["type:proof", "open-problem"], ["type:proof"], ["type:proof", "status:research"],
+              ["frontier"], ["type:docs"], ["type:proof", "tracking"], ["type:proof", "status:ready"])
+    rows = [bi.Issue(n, "x", "open", frozenset(tags), "Blueprint: thm:a", author=pick.MAINTAINER)
+            for n, tags in enumerate(labels, 1)]
+    monkeypatch.setattr(bi, "fetch_issues", lambda **kw: rows)
+    monkeypatch.setattr(bi, "load_nodes", lambda: {"thm:a": bi.Node("thm:a", "A", "frontier")})
+    monkeypatch.setattr(pick.rp, "load", lambda: [{"issue_number": 5, "mathematical_status": "solved"}])
+    monkeypatch.setattr(cloud.subprocess, "check_output", lambda *a, **kw: '{"comments":[]}')
+    assert cloud.choose(None) == cloud.choose(10) == 10
+    for n in range(1, 10):
+        with pytest.raises(SystemExit, match="cátedra" if n <= 6 else "not a type:proof"):
+            cloud.choose(n)
 
 
 def test_the_claim_is_posted_once_and_with_the_operators_token(monkeypatch):
@@ -223,6 +302,61 @@ def test_a_conflict_with_main_is_seen_before_the_push(tmp_path, monkeypatch):
         assert cloud.clashes(tmp_path) is clash
 
 
+def test_draft_only_replaces_a_commit_published_by_this_run(tmp_path, monkeypatch):
+    tree, remote = tmp_path / "pull", tmp_path / "remote.git"
+    tree.mkdir()
+
+    def git(*args):
+        return subprocess.check_output(["git", "-c", "user.name=Tester", "-c", "user.email=test@example.org",
+                                        *args], cwd=tree, text=True).strip()
+
+    git("init", "--bare", "-q", str(remote))
+    git("init", "-q", "-b", "main")
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.{remote}.insteadOf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", f"https://github.com/{cloud.bi.REPO}.git")
+    monkeypatch.setenv("PUSH_TOKEN", "local-test")
+    solve.write(tmp_path / "bin/gh", "#!/bin/sh\necho https://example.org/pull/7\n", 0o755)
+    monkeypatch.setenv("PATH", str(tmp_path / "bin") + os.pathsep + os.environ["PATH"])
+    monkeypatch.setattr(cloud.land, "words", lambda *a: ("title", "body"))
+    state = {"branch": "solver/7", "phase": "ready"}
+    ref = "refs/heads/solver/7"
+
+    git("commit", "-q", "--allow-empty", "-m", "first draft")
+    assert cloud.draft(tmp_path, state) == state["published_head"] == git("--git-dir", str(remote), "rev-parse", ref)
+    git("commit", "-q", "--allow-empty", "-m", "new attempt")
+    with pytest.raises(subprocess.CalledProcessError):
+        cloud.draft(tmp_path, {"branch": "solver/7", "phase": "ready"})
+    own = cloud.draft(tmp_path, state)
+    git("commit", "-q", "--allow-empty", "-m", "maintainer edit")
+    git("push", "-q", str(remote), f"HEAD:{ref}")
+    theirs = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "solver retry")
+    with pytest.raises(subprocess.CalledProcessError):
+        cloud.draft(tmp_path, state)
+    assert state["published_head"] == own
+    assert git("--git-dir", str(remote), "rev-parse", ref) == theirs
+
+
+def test_clean_publisher_rejects_stale_or_redirected_solver_proposals(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    subprocess.run(["git", "init", "-q"], check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-qm", "base"], check=True)
+    base = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    monkeypatch.setattr(cloud.land, "newest", lambda: base)
+    proposal = tmp_path / "proposal"
+    data = dict(base=base, phase="ready", issue=12, title="a theorem", body="closes #12", branch="main")
+    for delta in ({"base": "0" * 40}, {"issue": 13}, {"body": "closes #14"}):
+        solve.write(proposal / "proposal.json", json.dumps(data | delta))
+        with pytest.raises(ValueError):
+            cloud.publish(proposal, 12)
+    solve.write(proposal / "proposal.json", json.dumps(data))
+    solve.write(proposal / "contribution.patch", "--- /dev/null\n+++ b/tools/verify/automation.py\n@@ -0,0 +1 @@\n+bad\n")
+    with pytest.raises(ValueError, match="cannot deliver"):
+        cloud.publish(proposal, 12)
+    assert not (tmp_path / "tools").exists()
+
+
 def test_a_failed_build_comes_back_with_its_log(monkeypatch):
     monkeypatch.setattr(cloud.time, "sleep", lambda s: None)
     rows = [[], [dict(databaseId=1, name="build", status="in_progress", conclusion="")],
@@ -234,6 +368,8 @@ def test_a_failed_build_comes_back_with_its_log(monkeypatch):
     assert cloud.built("s") == "build: failure\n\nerror: unused argument"
     answers = iter([[dict(databaseId=1, name=n, status="completed", conclusion="success") for n in ("comparator", "build")]])
     assert cloud.built("s") == ""
+    answers = iter([[dict(databaseId=1, name="build", status="completed", conclusion="skipped")]])
+    assert cloud.built("s").startswith("build: skipped")
 
 
 def test_the_summary_says_where_the_time_went(tmp_path):

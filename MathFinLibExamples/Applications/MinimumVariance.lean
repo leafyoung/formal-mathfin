@@ -26,7 +26,7 @@ their correlation. This file
 5. reads off the diversification benefit: the minimum variance is below that of either asset
    alone.
 
-`sample_checked` is the single statement the build certifies.
+`sample_checked` states the worked answer.
 
 ## What the library supplies
 

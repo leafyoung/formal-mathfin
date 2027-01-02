@@ -15,7 +15,8 @@ public import Mathlib.MeasureTheory.Group.Convolution
 
 For a finite measure `m` on `ℝ` and a kernel `g`, the function `k ↦ ∫ g(x − k) dm(x)` is the
 correlation of `m` with `g`. Its Fourier transform is the product of the characteristic function
-of `m` and the transform of `g`, so Fourier inversion recovers it at every `k`:
+of `m` and the transform of `g`, so, when `g` is continuous, bounded and integrable and
+`φ_m ĝ` is integrable, Fourier inversion recovers it at every `k`:
 
   `∫ g(x − k) dm(x) = (2π)⁻¹ ∫ e^{−ivk} φ_m(v) ĝ(v) dv`, with `ĝ(v) = ∫ e^{−ivy} g(y) dy`.
 

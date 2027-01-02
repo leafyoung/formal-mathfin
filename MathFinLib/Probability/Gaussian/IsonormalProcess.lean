@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 axknxla. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: axknxla
+Authors: axknxla, Yang Ye, Raphael Coelho
 -/
 module
 
@@ -54,6 +54,10 @@ exponentials of linear functionals, and it is closed under sums and products.
   σ-algebra of `W`, in a Hilbert space.
 * `IsIsonormal.of_isGaussianProcess`: an isometry that maps a family with dense span to a centred
   Gaussian process is isonormal.
+* `isGaussianProcess_of_forall_orthogonal`: variables in the closed linear span of a centred
+  Gaussian process form a Gaussian process.
+* `IsGaussianProcess.option_elim`: a Gaussian process and an independent Gaussian variable form a
+  Gaussian process.
 
 ## References
 
@@ -370,8 +374,7 @@ omit hW in
 /-- The isometry, for two values: `E[W g W h] = ⟪g, h⟫`. -/
 theorem integral_mul_eq (W : 𝓗 →ₗᵢ[ℝ] Lp ℝ 2 P) (g h : 𝓗) :
     ∫ ω, W g ω * W h ω ∂P = ⟪g, h⟫_ℝ := by
-  rw [← W.inner_map_map, L2.inner_def]
-  exact integral_congr_ae (ae_of_all _ fun ω ↦ by simp [mul_comm])
+  rw [← W.inner_map_map, inner_eq_integral_mul]
 
 /-- The covariance of two values. -/
 theorem covariance_eq (g h : 𝓗) : cov[W g, W h; P] = ⟪g, h⟫_ℝ := by
@@ -525,9 +528,6 @@ theorem setIntegral_eq_zero_of_orthogonal_exp {X : ι → Ω → ℝ} {k : ι �
     {A : Set Ω} (hA : MeasurableSet[⨆ i, MeasurableSpace.comap (X i) inferInstance] A) :
     ∫ ω in A, f ω ∂P = 0 := by
   have := hW.isProbabilityMeasure
-  have hfi : Integrable f P := hf.integrable one_le_two
-  have hle : ⨆ i, MeasurableSpace.comap (X i) inferInstance ≤ mΩ :=
-    iSup_le fun i ↦ (hXm i).comap_le
   -- the exponentials of finitely many of the variables
   have hexp (s : Finset ι) (a : s → ℝ) :
       (fun ω ↦ Real.exp (∑ i, a i * X i ω)) =ᵐ[P] fun ω ↦ Real.exp (W (∑ i, a i • k i) ω) := by
@@ -535,32 +535,13 @@ theorem setIntegral_eq_zero_of_orthogonal_exp {X : ι → Ω → ℝ} {k : ι �
       ae_all_iff.2 fun i : s ↦ hXk i] with ω h1 h2
     rw [h1]
     simp only [h2]
-  have hzero : ∫ ω, f ω ∂P = 0 := by
-    have h1 := hperp 0 (Submodule.zero_mem _)
-    rw [← h1]
-    refine integral_congr_ae ?_
-    have h0 : W (0 : 𝓗) =ᵐ[P] 0 := by rw [map_zero]; exact Lp.coeFn_zero _ _ _
-    filter_upwards [h0] with ω hω
-    rw [hω, Pi.zero_apply, Real.exp_zero, mul_one]
-  refine (setIntegral_eq_of_isPiSystem hle ?_
-    (isPiSystem_piiUnionInter _ (fun i ↦ @MeasurableSpace.isPiSystem_measurableSet Ω
-      (MeasurableSpace.comap (X i) inferInstance)) Set.univ) hfi (integrable_zero _ _ _)
-    (by simpa using hzero) (fun t ht ↦ ?_) hA).trans (by simp)
-  · rw [generateFrom_piiUnionInter_measurableSet
-      (fun i ↦ MeasurableSpace.comap (X i) inferInstance) Set.univ]
-    simp
-  obtain ⟨s, -, u, hu, rfl⟩ := ht
-  simp only [Pi.zero_apply, integral_zero]
-  refine setIntegral_eq_zero_of_orthogonal_exp_linear (X := fun i : s ↦ X i) (fun i ↦ hXm i)
-    (fun a ↦ ?_) hf (fun a ↦ ?_) ?_
+  refine setIntegral_eq_zero_of_orthogonal_exp_linear hXm (fun s a ↦ ?_) hf (fun s a ↦ ?_) hA
   · exact MemLp.ae_eq (hexp s a).symm (hW.memLp_comp (ι := Unit)
       (.exp_continuousLinearMap (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) ()))
       (fun _ ↦ ∑ i, a i • k i) ENNReal.ofNat_ne_top)
   · rw [← hperp (∑ i, a i • k i) (Submodule.sum_mem _ fun i _ ↦
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩))]
     exact integral_congr_ae ((hexp s a).mono fun ω hω ↦ by simp only [hω])
-  · refine Finset.measurableSet_biInter s fun i hi ↦ ?_
-    exact le_iSup (fun i : s ↦ MeasurableSpace.comap (X i) inferInstance) ⟨i, hi⟩ _ (hu i hi)
 
 end IsIsonormal
 
@@ -642,6 +623,67 @@ theorem IsIsonormal.of_isGaussianProcess {S : Type*} {X : S → Ω → ℝ} (hX 
   have h1 := integral_map (hm h) (f := id) aestronglyMeasurable_id
   rw [hlaw h] at h1
   exact h1.symm.trans integral_id_gaussianReal
+
+/-! ### Gaussian processes built from a Gaussian process -/
+
+/-- A Gaussian process and an independent Gaussian variable form a Gaussian process, with the
+variable at `none`. -/
+theorem _root_.ProbabilityTheory.IsGaussianProcess.option_elim {S : Type*} {X : S → Ω → ℝ}
+    {N : Ω → ℝ} (hX : IsGaussianProcess X P) (hN : HasGaussianLaw N P)
+    (hi : IndepFun (fun ω s ↦ X s ω) N P) :
+    IsGaussianProcess (fun o : Option S ↦ o.elim N X) P := by
+  refine ⟨fun I ↦ ?_⟩
+  let J : Finset S := I.eraseNone
+  have h1 : HasGaussianLaw (fun ω ↦ (J.restrict (X · ω), N ω)) P :=
+    IndepFun.hasGaussianLaw (hX.hasGaussianLaw J) hN
+      (hi.comp (φ := fun (w : S → ℝ) (u : J) ↦ w u) (by fun_prop) measurable_id)
+  let Λ : ((J → ℝ) × ℝ) →L[ℝ] (I → ℝ) := ContinuousLinearMap.pi fun i ↦
+    match i with
+    | ⟨none, _⟩ => ContinuousLinearMap.snd ℝ _ _
+    | ⟨some u, hu⟩ => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : J ↦ ℝ)
+        ⟨u, Finset.mem_eraseNone.2 hu⟩).comp (ContinuousLinearMap.fst ℝ _ _)
+  convert h1.map_fun Λ using 2 with ω
+  ext ⟨i, hi⟩
+  cases i <;> rfl
+
+/-- Square-integrable variables form a Gaussian process if each of them is orthogonal to every
+variable that is orthogonal to a given centred Gaussian process: they are in the closed linear span
+of the process. -/
+theorem isGaussianProcess_of_forall_orthogonal {S κ : Type*} {X : S → Ω → ℝ}
+    (hX : IsGaussianProcess X P) (h0 : ∀ s, ∫ ω, X s ω ∂P = 0) {D : κ → Ω → ℝ}
+    (hD : ∀ j, MemLp (D j) 2 P)
+    (h : ∀ V : Ω → ℝ, MemLp V 2 P → (∀ s, ∫ ω, V ω * X s ω ∂P = 0) → ∀ j, ∫ ω, V ω * D j ω ∂P = 0) :
+    IsGaussianProcess D P := by
+  have hXm (s : S) : MemLp (X s) 2 P := (hX.hasGaussianLaw_eval s).memLp_two
+  let k : S → Lp ℝ 2 P := fun s ↦ (hXm s).toLp
+  let K : Submodule ℝ (Lp ℝ 2 P) := (Submodule.span ℝ (Set.range k)).topologicalClosure
+  have hkK (s : S) : k s ∈ K :=
+    Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_range_self s))
+  let k' : S → K := fun s ↦ ⟨k s, hkK s⟩
+  have hdense : Dense (Submodule.span ℝ (Set.range k') : Set K) := by
+    have h1 : ((↑) : K → Lp ℝ 2 P) '' (Submodule.span ℝ (Set.range k') : Set K)
+        = (Submodule.span ℝ (Set.range k) : Set (Lp ℝ 2 P)) := by
+      rw [← Submodule.coe_subtype, ← Submodule.map_coe, Submodule.map_span, ← Set.range_comp]
+      rfl
+    exact Subtype.dense_iff.2 fun x hx ↦ (congrArg closure h1).ge hx
+  have hW : IsIsonormal K.subtypeₗᵢ :=
+    .of_isGaussianProcess hX h0 (k := k') hdense fun s ↦ (hXm s).coeFn_toLp
+  have hDK (j : κ) : (hD j).toLp ∈ K := by
+    rw [show K = (Submodule.span ℝ (Set.range k))ᗮᗮ from
+      (Submodule.orthogonal_orthogonal_eq_closure _).symm, Submodule.mem_orthogonal]
+    intro w hw
+    have hin {f : Ω → ℝ} (hf : MemLp f 2 P) : ⟪w, hf.toLp⟫_ℝ = ∫ ω, w ω * f ω ∂P := by
+      rw [L2.inner_def]
+      refine integral_congr_ae ?_
+      filter_upwards [hf.coeFn_toLp] with ω hω
+      simp [hω, mul_comm]
+    rw [hin]
+    refine h w (Lp.memLp w) (fun s ↦ ?_) j
+    rw [← hin (hXm s), real_inner_comm]
+    exact (Submodule.mem_orthogonal _ _).1 hw _ (Submodule.subset_span (Set.mem_range_self s))
+  refine ⟨fun I ↦ (hW.hasGaussianLaw_pi fun j : I ↦ (⟨_, hDK j⟩ : K)).congr ?_⟩
+  filter_upwards [ae_all_iff.2 fun j : I ↦ (hD j).coeFn_toLp] with ω hω
+  exact funext fun j ↦ hω j
 
 end Isonormal
 end MathFinLib

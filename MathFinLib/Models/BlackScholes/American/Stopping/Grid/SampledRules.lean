@@ -6,8 +6,7 @@ Authors: Robert Martin, Adam Kiezun
 module
 
 public import MathFinLib.Models.BlackScholes.American.Stopping.Grid.GridSampling
-public import MathFinLib.Pricing.ContinuousMarket
-public import MathFinLib.Probability.Martingales.StoppingRule
+public import MathFinLib.Pricing.SampledExerciseRule
 public import MathFinLib.Probability.Discrete.DiscreteStoppingValue
 
 /-!
@@ -22,9 +21,6 @@ increasing schedule.
 
 ## Main definitions
 
-* `StoppingRule.toSampledRule`: a discrete rule `η` for `ContinuousMarket.sampledFiltration 𝓕 hs`
-  read back in continuous time as `ω ↦ s (η.time ω)`, with horizon `s N`.
-* `sampleTimes`: a finite schedule `e : Fin (m + 1) → ℝ≥0` run out over `ℕ`, constant at `e m`.
 * `sampledRuleEquiv`: the rules for the sampled filtration with horizon `m` are the rules with
   values in the schedule, `e (Fin.last m) = T`.
 
@@ -50,43 +46,6 @@ times, MSC 60G40, MSC 91G20, JEL G13
 
 @[expose] public section
 
-namespace MathFinLib.BlackScholes.AmericanPut.Stopping
-
-open Set Filter MeasureTheory ProbabilityTheory
-open scoped NNReal
-
-variable {Ω : Type*} [MeasurableSpace Ω]
-
-/-- A discrete rule `η` for `ContinuousMarket.sampledFiltration 𝓕 hs` read back in continuous
-time as `ω ↦ s (η.time ω)`, with horizon `s N`. -/
-def _root_.MathFinLib.StoppingRule.toSampledRule {𝓕 : Filtration ℝ≥0 ‹MeasurableSpace Ω›}
-    {s : ℕ → ℝ≥0} {hs : Monotone s} {N : ℕ}
-    (η : StoppingRule (ContinuousMarket.sampledFiltration 𝓕 hs) N) : StoppingRule 𝓕 (s N) where
-  time := fun ω ↦ s (η.time ω)
-  stopping := by
-    intro t
-    have he : {ω | (s (η.time ω) : WithTop ℝ≥0) ≤ t} =
-        ⋃ i : ℕ, if s i ≤ t then {ω | (η.time ω : WithTop ℕ) ≤ i} else ∅ := by
-      ext ω
-      simp only [mem_ofPred_eq,WithTop.coe_le_coe,mem_iUnion]
-      constructor
-      · intro hω
-        refine ⟨η.time ω,?_⟩
-        simp [hω]
-      · rintro ⟨i,hi⟩
-        split_ifs at hi with hit
-        · exact (hs (by simpa using hi)).trans hit
-        · exact False.elim (notMem_empty ω hi)
-    rw [he]
-    apply MeasurableSet.iUnion
-    intro i
-    split_ifs with hit
-    · exact 𝓕.mono hit _ (η.stopping i)
-    · exact @MeasurableSet.empty Ω (𝓕 t)
-  le_horizon := fun ω ↦ hs (η.le_horizon ω)
-
-end MathFinLib.BlackScholes.AmericanPut.Stopping
-
 namespace MathFinLib
 
 open MeasureTheory
@@ -100,32 +59,6 @@ variable {Ω : Type*} [MeasurableSpace Ω]
   cases η
   simp only [StoppingRule.mk.injEq]
   exact funext h
-
-section Schedule
-
-variable {m : ℕ} (e : Fin (m + 1) → ℝ≥0)
-
-/-- A finite schedule `e 0, …, e m` run out over `ℕ`: `e n` for `n ≤ m`, constant at `e m` after. -/
-def sampleTimes (n : ℕ) : ℝ≥0 := e (Fin.clamp n m)
-
-variable {e}
-
-theorem monotone_sampleTimes (he : Monotone e) : Monotone (sampleTimes e) :=
-  fun _ _ hab ↦ he (Fin.le_def.2 (min_le_min_right m hab))
-
-theorem sampleTimes_last : sampleTimes e m = e (Fin.last m) :=
-  congrArg e (Fin.ext (min_self m))
-
-theorem sampleTimes_val (k : Fin (m + 1)) : sampleTimes e k = e k :=
-  congrArg e (Fin.ext (min_eq_left (Nat.le_of_lt_succ k.2)))
-
-/-- On a strictly increasing schedule, `e k ≤ e n` just when the index `k` is at most `n`. -/
-theorem le_sampleTimes_iff (he : StrictMono e) (k : Fin (m + 1)) (n : ℕ) :
-    e k ≤ sampleTimes e n ↔ k.val ≤ n := by
-  rw [sampleTimes, he.le_iff_le, Fin.le_def, Fin.coe_clamp, le_min_iff,
-    and_iff_left (Nat.le_of_lt_succ k.2)]
-
-end Schedule
 
 /-- **Rules on a finite schedule are discrete rules.** For a strictly increasing schedule
 `e 0 < ⋯ < e m = T`, the stopping rules for the filtration sampled along the schedule, with

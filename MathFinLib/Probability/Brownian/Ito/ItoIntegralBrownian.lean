@@ -6,12 +6,12 @@ Authors: Raphael Coelho
 module
 
 public import MathFinLib.Probability.Analysis.TimeClamp
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonIntegral
+public import MathFinLib.Probability.Brownian.Ito.Filtered.ItoIntegral
 public import MathFinLib.Probability.Brownian.Ito.ItoFormulaSquaredL2
 public import MathFinLib.Probability.Brownian.Ito.ItoRiemannSum
 public import Mathlib.Algebra.Ring.IsFormallyReal
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonL2
-public import MathFinLib.Probability.Brownian.Ito.Filtered.CommonLocality
+public import MathFinLib.Probability.Brownian.Ito.Filtered.SimpleIntegralL2
+public import MathFinLib.Probability.Brownian.Ito.Filtered.AdaptedMultiplier
 
 /-!
 # The Itô integral of Brownian motion: `∫₀ᵀ B dB = ½(B_T² − B₀² − T)`
@@ -59,9 +59,9 @@ truncation, MSC 60H05, MSC 60J65
 
 @[expose] public section
 
-open MathFinLib.FilteredIto.CommonIntegral
-  (itoIntegralCLM itoIntegralCLM_norm itoIntegralCLM_simpleAssembly)
-open MathFinLib.FilteredIto.CommonPredictable (trimMeasureT TBoundedSP simpleAssemblyT)
+open MathFinLib.FilteredIto (itoIntegralCLM itoIntegralCLM_norm itoIntegralCLM_simpleAssembly
+  trimMeasureT TBoundedSP simpleAssemblyT itoSimple itoSimpleLp itoSimple_add itoSimple_apply
+  stepSP coe_stepSP itoSimple_stepSP itoSimple_sum)
 open MeasureTheory ProbabilityTheory Filter Topology NNReal ENNReal MathFinLib.QuadraticVariationL2
 open scoped MeasureTheory NNReal ENNReal InnerProductSpace
 
@@ -69,8 +69,6 @@ namespace MathFinLib
 namespace ItoIntegralBrownian
 
 open ItoIntegralL2 ItoIsometryAdapted ItoIntegralRiemannBridge
-open MathFinLib.FilteredIto.CommonL2 (itoSimple itoSimpleLp itoSimple_add itoSimple_apply)
-open MathFinLib.FilteredIto.CommonLocality (stepSP coe_stepSP itoSimple_stepSP itoSimple_sum)
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
   {B : ℝ≥0 → Ω → ℝ} {ℱ : Filtration ℝ≥0 mΩ}
@@ -336,7 +334,7 @@ theorem itoIntegralCLM_brownian (T : ℝ≥0) :
   have hrito : Tendsto (fun n ↦ ∫ ω,
       (riemannσ (B := B) B T n ω - (1 / 2 : ℝ) * (B T ω ^ 2 - B 0 ω ^ 2 - (T : ℝ))) ^ 2 ∂μ)
       atTop (𝓝 0) := by
-    have key := itoSquared_L2_tendsto_div2 hB.toIsPreBrownianReal hB.measurable_eval T
+    have key := itoSquared_L2_tendsto_div2 hB.toIsMeasurablePathPreBrownian T
     simpa only [riemannσ] using key
   -- The CLM images `a n = ⟦riemannσ (clampPath B (M n)) T n⟧` converge to
   -- `c = ⟦½(B_T²−B₀²−T)⟧`.

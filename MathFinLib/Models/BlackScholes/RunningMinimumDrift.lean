@@ -80,13 +80,15 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ} {�
 
 /-- **The Girsanov driver is a Brownian motion.** Under the Girsanov measure of the constant
 price of risk `θ` at the horizon `H`, the driver `W_u + θ min(u, H)` has Brownian finite-dimensional
-laws (`isPreBrownianReal_girsanovDriver`) and continuous paths, the continuity passing from `μ` to
-the absolutely continuous `Q`. -/
+laws (`isMeasurablePathPreBrownian_girsanovDriver`) and continuous paths, the continuity passing
+from `μ` to the absolutely continuous `Q`. -/
 theorem isBrownianReal_girsanovDriver (hB : IsBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
     (θ : ℝ) (H : ℝ≥0) :
     IsBrownianReal (girsanovDriver W θ H)
-      (constGirsanovMeasure hB.toIsPreBrownianReal hWmeas θ H) where
-  toIsPreBrownianReal := isPreBrownianReal_girsanovDriver hB.toIsPreBrownianReal hWmeas θ H
+      (constGirsanovMeasure ⟨hB.toIsPreBrownianReal, hWmeas⟩ θ H) where
+  toIsPreBrownianReal :=
+    (isMeasurablePathPreBrownian_girsanovDriver ⟨hB.toIsPreBrownianReal, hWmeas⟩
+      θ H).toIsPreBrownianReal
   cont := (withDensity_absolutelyContinuous _ _).ae_le (by
     filter_upwards [hB.cont] with ω hω
     exact continuous_girsanovDriver hω θ H)
@@ -94,18 +96,19 @@ theorem isBrownianReal_girsanovDriver (hB : IsBrownianReal W μ) (hWmeas : ∀ t
 /-- **The original measure is the tilt of the Girsanov measure.** With `Y = W + θ min(·, T)` the
 driver, `Q = μ.withDensity (exp(−θ W_T − θ²T/2))` and `exp(θ Y_T − θ²T/2) = exp(θ W_T + θ²T/2)`
 are inverse densities, so `Q.withDensity (exp(θ Y_T − θ²T/2)) = μ`. -/
-theorem withDensity_exp_constGirsanovMeasure (hW : IsPreBrownianReal W μ)
-    (hWmeas : ∀ t, Measurable (W t)) (θ : ℝ) (T : ℝ≥0) :
-    (constGirsanovMeasure hW hWmeas θ T).withDensity
+theorem withDensity_exp_constGirsanovMeasure (hW : IsMeasurablePathPreBrownian W μ)
+    (θ : ℝ) (T : ℝ≥0) :
+    (constGirsanovMeasure hW θ T).withDensity
         (fun ω ↦ ENNReal.ofReal (Real.exp (θ * girsanovDriver W θ T T ω - θ ^ 2 * T / 2)))
       = μ := by
   have hf : Measurable fun ω ↦ ENNReal.ofReal (Real.exp (-θ * W T ω - θ ^ 2 * (T : ℝ) / 2)) :=
-    (Real.measurable_exp.comp ((measurable_const.mul (hWmeas T)).sub_const _)).ennreal_ofReal
+    (Real.measurable_exp.comp ((measurable_const.mul (hW.measurable T)).sub_const _)).ennreal_ofReal
   have hg : Measurable fun ω ↦
       ENNReal.ofReal (Real.exp (θ * girsanovDriver W θ T T ω - θ ^ 2 * T / 2)) :=
     (Real.measurable_exp.comp
-      ((measurable_const.mul (measurable_girsanovDriver hWmeas θ T T)).sub_const _)).ennreal_ofReal
-  rw [constGirsanovMeasure_eq_withDensity_wald hW hWmeas θ T, ← withDensity_mul _ hf hg]
+      ((measurable_const.mul (measurable_girsanovDriver hW.measurable θ T T)).sub_const
+      _)).ennreal_ofReal
+  rw [constGirsanovMeasure_eq_withDensity_wald hW θ T, ← withDensity_mul _ hf hg]
   have h1 : (fun ω ↦ ENNReal.ofReal (Real.exp (-θ * W T ω - θ ^ 2 * (T : ℝ) / 2)))
       * (fun ω ↦ ENNReal.ofReal
           (Real.exp (θ * girsanovDriver W θ T T ω - θ ^ 2 * T / 2))) = 1 := by
@@ -127,7 +130,7 @@ theorem integral_on_crossing_add_drift (hB : IsBrownianReal W μ) (hWmeas : ∀ 
       Real.exp (2 * ν * β) * ∫ z, f (2 * β - z) ∂(gaussianReal (-ν * T) T) := by
   have h := (isBrownianReal_girsanovDriver hB hWmeas ν T).integral_on_crossing_withDensity_exp
     (measurable_girsanovDriver hWmeas ν T) hT ν hβ hf hzero
-  rw [withDensity_exp_constGirsanovMeasure hB.toIsPreBrownianReal hWmeas ν T] at h
+  rw [withDensity_exp_constGirsanovMeasure ⟨hB.toIsPreBrownianReal, hWmeas⟩ ν T] at h
   have hset : {ω | ∃ s : ℝ≥0, s ≤ T ∧ β ≤ girsanovDriver W ν T s ω} =
       {ω | ∃ s : ℝ≥0, s ≤ T ∧ β ≤ W s ω + ν * s} := by
     ext ω
@@ -256,7 +259,7 @@ theorem map_restrict_exists_ge_add_drift (hB : IsBrownianReal W μ)
   let Y (ω : Ω) := W T ω - W t ω + ν * (T - t)
   have hY : Measurable Y := ((hWmeas T).sub (hWmeas t)).add_const _
   have hind : Indep (MeasurableSpace.comap Y inferInstance) (𝓕 t) μ := by
-    refine indep_of_indep_of_le_left (shift_indep_natural hB.toIsPreBrownianReal hWmeas t) ?_
+    refine indep_of_indep_of_le_left (shift_indep_natural ⟨hB.toIsPreBrownianReal, hWmeas⟩ t) ?_
     have hYc : Y = (fun w : ℝ≥0 → ℝ ↦ w (T - t) + ν * (T - t)) ∘
         fun ω (s : ℝ≥0) ↦ W (t + s) ω - W t ω := by
       ext ω
@@ -389,7 +392,7 @@ theorem measure_exists_ge_add_drift (hB : IsBrownianReal W μ) (hWmeas : ∀ t, 
           + Real.exp (2 * ν * β) * Phi ((-ν * T - β) / Real.sqrt T)) := by
   have h := (isBrownianReal_girsanovDriver hB hWmeas ν T).withDensity_exp_exists_ge
     (measurable_girsanovDriver hWmeas ν T) hT ν hβ
-  rw [withDensity_exp_constGirsanovMeasure hB.toIsPreBrownianReal hWmeas ν T] at h
+  rw [withDensity_exp_constGirsanovMeasure ⟨hB.toIsPreBrownianReal, hWmeas⟩ ν T] at h
   have hset : {ω | ∃ s : ℝ≥0, s ≤ T ∧ β ≤ W s ω + ν * s}
       = {ω | ∃ s : ℝ≥0, s ≤ T ∧ β ≤ girsanovDriver W ν T s ω} := by
     ext ω

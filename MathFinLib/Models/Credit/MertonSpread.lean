@@ -122,7 +122,7 @@ theorem mertonCreditSpread_nonneg {V₀ F : ℝ} (hV₀ : 0 < V₀) (hF : 0 < F)
 namespace Contracts.Merton
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {W : ℝ≥0 → Ω → ℝ} {μ : Measure Ω}
-  [IsProbabilityMeasure μ] (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+  [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
 
 include hW in
 /-- **The market price of the defaultable bond is the Merton debt value**: in the Black–Scholes
@@ -130,10 +130,10 @@ market of the firm, under the Girsanov pricing measure of the constant market pr
 defaultable zero-coupon bond of face `F` due at `T` is worth `mertonDebtValue V₀ F r σ T`. -/
 theorem price_defaultableZCB_eq_mertonDebtValue {V₀ F m r σ : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
     (hV₀ : 0 < V₀) (hF : 0 < F) (hσ : 0 < σ) (hT : 0 < (T : ℝ)) :
-    (BlackScholes.market μ hWmeas V₀ m r σ).price
-        (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (defaultableZCB F T)
+    (BlackScholes.market μ hW.measurable V₀ m r σ).price
+        (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (defaultableZCB F T)
       = mertonDebtValue V₀ F r σ T := by
-  rw [price_defaultableZCB_constGirsanovMeasure hW hWmeas hTH hV₀ hF hσ hT,
+  rw [price_defaultableZCB_constGirsanovMeasure hW hTH hV₀ hF hσ hT,
     mertonDebtValue_eq_sub_bsCallFormula]
   simp only [bsCallFormula, neg_mul]
 
@@ -144,15 +144,15 @@ include hW in
 `−(1/T) log (Φ(d₂) + (V₀ e^{rT} / F) Φ(−d₁))`, and is nonnegative. -/
 theorem creditSpread_defaultableZCB {V₀ F m r σ : ℝ} {T H : ℝ≥0} (hTH : T ≤ H)
     (hV₀ : 0 < V₀) (hF : 0 < F) (hσ : 0 < σ) (hT : 0 < (T : ℝ)) :
-    -(1 / (T : ℝ)) * log ((BlackScholes.market μ hWmeas V₀ m r σ).price
-        (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (defaultableZCB F T)
+    -(1 / (T : ℝ)) * log ((BlackScholes.market μ hW.measurable V₀ m r σ).price
+        (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (defaultableZCB F T)
           / (F * exp (-r * T)))
       = -(1 / (T : ℝ)) * log (Phi (bsd2 V₀ F r σ T)
           + V₀ * exp (r * T) / F * Phi (-bsd1 V₀ F r σ T)) ∧
-    0 ≤ -(1 / (T : ℝ)) * log ((BlackScholes.market μ hWmeas V₀ m r σ).price
-        (BlackScholes.constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (defaultableZCB F T)
+    0 ≤ -(1 / (T : ℝ)) * log ((BlackScholes.market μ hW.measurable V₀ m r σ).price
+        (BlackScholes.constGirsanovMeasure hW ((m - r) / σ) H) (defaultableZCB F T)
           / (F * exp (-r * T))) := by
-  rw [price_defaultableZCB_eq_mertonDebtValue hW hWmeas hTH hV₀ hF hσ hT]
+  rw [price_defaultableZCB_eq_mertonDebtValue hW hTH hV₀ hF hσ hT]
   exact ⟨mertonCreditSpread_eq hF r σ T, mertonCreditSpread_nonneg hV₀ hF hσ hT r⟩
 
 end Contracts.Merton

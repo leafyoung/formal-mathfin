@@ -11,7 +11,7 @@ from ..decl_index import DeclIndex, IndexedDecl
 from ..landmarks import LANDMARKS, load_landmarks
 from .model import Site, decl_url, transitive_reduction
 from .modules import worked_examples
-from .shell import REPO_URL, page, term
+from .shell import REPO_URL, icon, page
 from .statements import Linker
 from .text import _inline, breakable, esc, math_text
 
@@ -42,18 +42,18 @@ def landmark_path(idx: DeclIndex, decl: str, anchors: dict[str, str]) -> list[tu
     r = {a: reach(a) & nodes for a in nodes}
     kept = transitive_reduction(nodes, {(a, b) for a in nodes for b in r[a]})
     depth = {decl: 0}                       # longest chain from `decl`; foundations come last
-    for a in sorted(nodes, key=lambda a: -len(r[a])):
+    for a in sorted(nodes, key=lambda a: (-len(r[a]), a)):
         for x, y in kept:
             if x == a:
                 depth[y] = max(depth.get(y, 0), depth.get(a, 0) + 1)
-    order = sorted(below, key=lambda a: (depth.get(a, 0), anchors[a]))
+    order = sorted(below, key=lambda a: (depth.get(a, 0), anchors[a], a))
     return [(a, ", ".join(sorted(anchors[y] for x, y in kept if x == a))) for a in order]
 
 
 def _landmark_stmt(link: Linker, d: IndexedDecl) -> str:
-    src = f"{REPO_URL}/blob/main/{library.module_path(d.module)}#L{d.line}"
+    src = f'{REPO_URL}/blob/{esc(link.idx.revision or "main")}/{library.module_path(d.module)}#L{d.line}'
     ns, _, last = d.name.rpartition(".")
-    return (f'<article class="decl"><div class="decl-h"><span class="kind k-{d.kind}">{d.kind}</span>'
+    return (f'<article class="decl" data-lean="{esc(d.name)}"><div class="decl-h"><span class="kind k-{d.kind}">{d.kind}</span>'
             f'<span class="dname"><span class="ns">{breakable(ns)}.</span>{breakable(last)}</span>'
             f'<a class="src" href="{src}">source</a>'
             f' <a class="src" href="{decl_url(d)}">module page</a></div>'
@@ -68,10 +68,14 @@ def landmark_card(site: Site, link: Linker, e: dict, anchors: dict[str, str]) ->
                 f'<p class="muted">Not in this build: <code>{esc(e["decl"])}</code> is not in the '
                 f"declaration index this site was generated from.</p></section>")
     stmts = _landmark_stmt(link, d)
+    companions = ""
     for a in e.get("also", ()):
         c = site.idx.decls.get(a)
-        stmts += (_landmark_stmt(link, c) if c is not None and not c.private else
+        companions += (_landmark_stmt(link, c) if c is not None and not c.private else
                   f'<p class="muted">Companion <code>{esc(a)}</code> is not in this build.</p>')
+    if companions:
+        stmts += (f'<details><summary>Companion statements ({len(e["also"])})</summary>'
+                  f'{companions}</details>')
     path = [(a, via) for a, via in landmark_path(site.idx, e["decl"], anchors)
             if a in site.idx.decls and not site.idx.decls[a].private]
     chain = ""
@@ -80,13 +84,18 @@ def landmark_card(site: Site, link: Linker, e: dict, anchors: dict[str, str]) ->
             f'<li><a href="{decl_url(site.idx.decls[a])}">{esc(anchors[a])}</a>'
             + (f' <span class="muted">uses {esc(via)}</span>' if via else "") + "</li>"
             for a, via in path)
-        chain = ('<h3>Builds on</h3><p class="muted">Blueprint results and other landmarks this '
-                 "declaration uses, transitively, from the nearest to the foundations.</p>"
-                 f"<ol class='lm-path'>{items}</ol>")
-    return (f'<section class="landmark" id="{aid}"><h2>{esc(e["title"])}</h2>'
+        chain = (f'<details><summary>Dependencies ({len(path)})</summary>'
+                 '<p class="muted">Blueprint nodes and landmarks used directly or indirectly, '
+                 'from the nearest to the foundations.</p>'
+                 f'<ol class="lm-path">{items}</ol></details>')
+    search = esc(" ".join([e["title"], e["decl"], e["summary"], *e.get("also", [])]))
+    return (f'<details class="landmark result" id="{aid}" data-text="{search}">'
+            f'<summary><span>{esc(e["title"])}</span>{icon("down")}</summary>'
+            f'<div class="actions"><a href="#{aid}">Permalink</a>'
+            f'<a href="{decl_url(d)}">Module and uses</a></div>'
             f'<p class="lm-summary">{math_text(e["summary"])}</p>'
             f'<p class="lm-scope"><strong>Scope.</strong> {math_text(e["scope"])}</p>'
-            f'{worked_examples(site, d.name, "")}<h3>The Lean statement</h3>{stmts}{chain}</section>')
+            f'{worked_examples(site, d.name, "")}<h2 class="statement-title">Lean statement</h2>{stmts}{chain}</details>')
 
 
 def build_landmarks(site: Site, out: Path, landmarks: list[dict], nodes_json: list[dict],
@@ -94,12 +103,13 @@ def build_landmarks(site: Site, out: Path, landmarks: list[dict], nodes_json: li
     anchors = {n["name"]: n["title"] for n in nodes_json if n.get("name")}
     anchors.update({e["decl"]: e["title"] for e in landmarks})
     cards = "".join(landmark_card(site, link, e, anchors) for e in landmarks)
-    toc = "".join(f'<li><a href="#{esc(e["decl"])}">{esc(e["title"])}</a></li>' for e in landmarks)
     body = f"""<h1>Headline theorems</h1>
-<p class="lede ink2">The {term("landmark", "landmark")} results, the ones the README's main results summarise.
-Each shows the statement exactly as Lean elaborates it, with its scope next to it. The
-prose above a statement is a reading aid; the statement is the claim.</p>
-<ul class="toc">{toc}</ul>{cards}"""
+<p class="lede ink2">Open a result to read its scope, the Lean statement and a worked proof that uses it.
+Follow linked names to their definitions or open the source for the original notation.</p>
+<div class="filter-row js"><input class="filter" type="search" data-filter="#landmarks"
+ placeholder="Filter by topic or Lean name" aria-label="Filter headline theorems">
+<button class="button" data-search="theorem">{icon("search")} Search all theorems</button></div>
+<div id="landmarks">{cards}</div>"""
     (out / "landmarks.html").write_text(
         page("Headline theorems — MathFinLib", body, "", "landmarks.html",
              "The library's headline theorems with their exact Lean statements and scope."),
@@ -137,7 +147,7 @@ def load_talks(talks_dir: Path = TALKS, landmarks: list[dict] | None = None,
     return talks
 
 
-def problem_card(p: dict) -> str:
+def problem_card(p: dict, *, heading: bool = True) -> str:
     """One catalogue record: its question, its mathematical status and its Lean status, kept
     apart as the catalogue keeps them."""
     lean = p.get("formalization", {}).get("lean_statement", {}).get("status", "")
@@ -146,7 +156,10 @@ def problem_card(p: dict) -> str:
         f'{label}: <a href="{esc(c["url"])}">{esc(c["by"])}</a>'
         for label, c in research_problems.credit_items(p))
     credit = f'<p class="muted">{credit}</p>' if credit else ""
-    return (f'<section class="landmark" id="{esc(p["id"])}"><h2>{esc(p["id"])}: '
+    if not heading:
+        return (f'<p>{_inline(p["statement"])}</p><p>Lean statement · '
+                f'<strong>{esc(lean.replace("_", " ") or "none")}</strong>{issue}</p>{credit}')
+    return (f'<section class="landmark" data-math id="{esc(p["id"])}"><h2>{esc(p["id"])}: '
             f'{esc(p["title"])}</h2><p class="lm-summary">{_inline(p["statement"])}</p>'
             f'<p class="muted">Mathematical status: <strong>{esc(p["mathematical_status"].replace("_", " "))}</strong>'
             f' · Lean statement: {esc(lean.replace("_", " ") or "none")}{issue}</p>{credit}</section>')

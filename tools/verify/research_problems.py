@@ -8,6 +8,7 @@ ranks the missing objects by how many problems each one blocks.
 
     python3 -m tools.verify.research_problems check
     python3 -m tools.verify.research_problems needs
+    python3 -m tools.verify.research_problems render
 """
 
 from __future__ import annotations
@@ -116,13 +117,50 @@ def needs_ranking(records: list[dict]) -> list[tuple[str, list[str]]]:
     return [(k, by[k]) for k, _ in count.most_common()]
 
 
+README = PROBLEMS_JSON.with_name("README.md")
+_START = "<!-- BEGIN generated catalogue -->"
+_END = "<!-- END generated catalogue -->"
+
+
+def catalogue_readme(text: str, records: list[dict]) -> str:
+    """Regenerate the inventory, leaving the literature review and solution notes editorial."""
+    if text.count(_START) != 1 or text.count(_END) != 1 or text.index(_START) > text.index(_END):
+        raise ValueError("expected one delimited catalogue in the research README")
+    counts = Counter(r["mathematical_status"] for r in records)
+    rows = [
+        f"{len(records)} records: {counts['open']} open, "
+        f"{counts['resolution_reported']} with a reported resolution, {counts['solved']} solved.",
+        "",
+        "| Stable ID | Problem | Mathematics | Lean in this repository | Needs | Issue |",
+        "|---|---|---|---|---|---|",
+    ]
+    labels = {"stated": "stated (`sorry`)", "not_a_proposition": "not one proposition"}
+    for record in records:
+        statement = record["formalization"]["lean_statement"]
+        status = statement["status"]
+        needs = ", ".join(f"`{n}`" for n in statement.get("needs", [])) or "—"
+        title = " ".join(record["title"].splitlines()).replace("|", r"\|")
+        issue = f"[#{record['issue_number']}]({record['issue_url']})"
+        rows.append(f"| {record['id']} | {title} | {record['mathematical_status'].replace('_', ' ')} "
+                    f"| {labels.get(status, status)} | {needs} | {issue} |")
+    return "\n".join([text.partition(_START)[0] + _START, "", *rows, "", _END + text.partition(_END)[2]])
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="research_problems")
-    ap.add_argument("cmd", choices=["check", "needs"])
+    ap.add_argument("cmd", choices=["check", "needs", "render"])
     args = ap.parse_args(argv)
     records = load()
-    if args.cmd == "check":
+    if args.cmd in {"check", "render"}:
+        current = README.read_text(encoding="utf-8")
+        rendered = catalogue_readme(current, records)
+        if args.cmd == "render":
+            if current != rendered:
+                README.write_text(rendered, encoding="utf-8")
+            return 0
         errs = problems(records, bi.load_nodes())
+        if current != rendered:
+            errs.append(f"{README}: run python3 -m tools.verify.research_problems render")
         for e in errs:
             print(e)
         print(f"research problems ↔ blueprint: {len(records)} records, {len(errs)} problem(s)")

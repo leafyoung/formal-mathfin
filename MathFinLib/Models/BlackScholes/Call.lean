@@ -18,7 +18,7 @@ risk-neutral lognormal hypothesis:
   where
     d_1 = (log(S_0/K) + (r + σ²/2)T) / (σ√T)
     d_2 = d_1 − σ√T = (log(S_0/K) + (r − σ²/2)T) / (σ√T)
-    Φ(x) = standard normal CDF = (gaussianReal 0 1 (Set.Iic x)).toReal
+    Φ(x) = standard normal CDF = cdf (gaussianReal 0 1) x
 
   Hypothesis: under the risk-neutral measure Q, log(S_T/S_0) is Gaussian with
   mean (r − σ²/2)T and variance σ²T.
@@ -53,9 +53,9 @@ risk-neutral lognormal hypothesis:
   **Scope (honest):**
   - `t = 0` specialization (general `t` recovers via `T → T − t`)
   - European call (path-independent)
-  - The risk-neutral lognormal law is *assumed* via `HasLaw`; we don't
-    derive it from `dS = rS dt + σS dW` (that needs Itô on `log S`,
-    research-grade upstream).
+  - The risk-neutral lognormal law is *assumed* via `HasLaw`; this file does not derive it from
+    `dS = rS dt + σS dW`. `BlackScholesSDE.lean` proves that geometric Brownian motion solves that
+    equation.
 
   ## File contents
 

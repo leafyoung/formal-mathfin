@@ -4,7 +4,7 @@ The ledger does this for benchmark entries (``ledger.py``). This module does it 
 
 * ``comparator``: each entry the comparator judges, with a hash of its config, its Challenge and
   Solution, every module of this repository they reach, the toolchain, the dependency pins, the
-  lakefile and ``comparator.yml``. Comments are left out, as in the ledger.
+  lakefile and verifier. Use exact module bytes; even whitespace can affect literal contents.
 * ``tree``: every tracked file except ``verification_ledger.json``. When the bot commits the rows a
   build has just verified, the tree is the one that build accepted.
 * ``image``: the files ``docker/Dockerfile.verify`` copies.
@@ -35,7 +35,8 @@ IMAGE_PATHS = (
     "MathFinLib", "MathFinLib.lean", "MathFinLibExamples", "MathFinLibExamples.lean",
     "MathFinLibTest", "MathFinLibTest.lean", "MathFinLibFrontier", "MathFinLibFrontier.lean",
     "MathFinLibTools", "Palomar", "Catedra", "lakefile.lean", "lake-manifest.json",
-    "lean-toolchain", "docker/Dockerfile.verify", "pyproject.toml", "mathfinlib.toml",
+    "lean-toolchain", "docker/Dockerfile.verify", ".dockerignore", "pyproject.toml", "mathfinlib.toml",
+    "tools", "benchmarks", "requirements/verify.txt",
 )
 
 
@@ -51,18 +52,29 @@ def closure(roots: list[str], root: Path = REPO) -> dict[str, str]:
     while todo:
         name = todo.pop()
         path = library.module_path(name, root)
-        if name in seen or not path.is_file():
+        if name in seen:
             continue
-        text = path.read_text(encoding="utf-8")
-        seen[name] = ledger.module_digest(text)
-        todo.extend(library.imports(text))
+        if not path.is_file():
+            if name.partition(".")[0] in {"MathFinLib", "MathFinLibFrontier", "Palomar", "Catedra"}:
+                raise FileNotFoundError(f"missing local module {name}")
+            continue
+        data = path.read_bytes()
+        seen[name] = hashlib.sha256(data).hexdigest()
+        todo.extend(library.imports(data.decode()))
     return seen
 
 
 def comparator_entries(root: Path = REPO) -> list[dict[str, str]]:
     """The entries with a solution. One without is still open: it is named on stderr."""
     shared = [_sha((root / f).read_text(encoding="utf-8")) for f in COMPARATOR_FILES]
-    shared.append(hashlib.sha256(ledger._pin_bytes(root / "lake-manifest.json")).hexdigest())
+    shared.append(_sha((root / "lake-manifest.json").read_text(encoding="utf-8")))
+    # A change to the planner or the sandbox invalidates earlier acceptance.
+    for path in ("tools/verify/ci_inputs.py", "tools/verify/ci_evidence.py",
+                 "tools/verify/library.py", "tools/verify/ledger.py",
+                 "tools/verify/mathfinlib_index.py", ".github/actions/elan/action.yml",
+                 ".github/actions/lean-setup/action.yml", ".github/workflows/build.yml"):
+        if (root / path).is_file():
+            shared.append(_sha((root / path).read_text(encoding="utf-8")))
     out = []
     for path in [*sorted((root / "Palomar").glob("*/comparator.json")),
                  *sorted((root / "comparator").glob("*.json"))]:
@@ -70,6 +82,8 @@ def comparator_entries(root: Path = REPO) -> list[dict[str, str]]:
         cfg = json.loads(text)
         challenge, solution = cfg["challenge_module"], cfg["solution_module"]
         if not library.module_path(solution, root).is_file():
+            if not challenge.startswith("MathFinLibFrontier.") or not library.module_path(challenge, root).is_file():
+                raise FileNotFoundError(f"{path.relative_to(root)}: no solution module {solution}")
             print(f"{path.relative_to(root)}: no solution yet ({solution})", file=sys.stderr)
             continue
         modules = closure([challenge, solution], root)
@@ -91,7 +105,7 @@ def tree_key(lines: list[str]) -> str:
 
 
 def stale_count() -> int:
-    _, stale, missing = ledger.classify(ledger.InputHasher(), ledger.load_ledger())
+    _, stale, missing = ledger.classify(ledger.InputHasher(), ledger.load_ledger(), strict=True)
     return len(stale) + len(missing)
 
 

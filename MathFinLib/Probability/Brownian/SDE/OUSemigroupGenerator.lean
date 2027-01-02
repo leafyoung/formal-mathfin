@@ -6,6 +6,7 @@ Authors: Yang Ye
 module
 
 public import MathFinLib.Probability.Brownian.SDE.OUSemigroup
+public import MathFinLib.Probability.Gaussian.PolynomialStein
 public import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
@@ -181,61 +182,15 @@ private lemma integrable_dK_shift {f : ℝ → ℝ} (hfc : Continuous f) {C : �
 
 /-- **Space derivative of the heat flow for a bounded payoff.** For `h` continuous with
 `|h| ≤ C` and `t > 0`, `x' ↦ feynmanU h t x'` is differentiable with derivative
-`∫ z, h z·((z − x)/t)·K(t, z − x)`: the bounded-payoff counterpart of `hasDerivAt_feynmanU_x`,
-which assumes the one-sided bound `|h z| ≤ eᶻ`. The derivative falls on the kernel. -/
+`∫ z, h z·((z − x)/t)·K(t, z − x)`: the instance `A = |C|`, `B = 0` of
+`hasDerivAt_feynmanU_x_of_le_exp`, and the bounded-payoff counterpart of `hasDerivAt_feynmanU_x`,
+which assumes the one-sided bound `|h z| ≤ eᶻ`. -/
 private theorem hasDerivAt_feynmanU_x_bdd {t : ℝ} (ht : 0 < t) {h : ℝ → ℝ} (hhc : Continuous h)
     {C : ℝ} (hh : ∀ z, |h z| ≤ C) (x : ℝ) :
     HasDerivAt (fun x' ↦ feynmanU h t x')
-      (∫ z, h z * ((z - x) / t * heatKernel t (z - x)) ∂volume) x := by
-  change HasDerivAt (fun x' ↦ ∫ z, h z * heatKernel t (z - x') ∂volume)
-      (∫ z, h z * ((z - x) / t * heatKernel t (z - x)) ∂volume) x
-  have h2t : (0 : ℝ) < 2 * t := by positivity
-  have hC : (0 : ℝ) ≤ C := (abs_nonneg (h 0)).trans (hh 0)
-  refine hasDerivAt_integral_mul_kernelFamily (φ := fun x' z ↦ heatKernel t (z - x'))
-    (φ' := fun x' z ↦ (z - x') / t * heatKernel t (z - x'))
-    (p₀ := x) (r := 1) hhc (by norm_num)
-    (fun _ ↦ continuous_heatKernel_shift)
-    (((continuous_id.sub continuous_const).div_const t).mul continuous_heatKernel_shift)
-    (integrable_bdd_mul_shift hhc.measurable hh ht)
-    ((((integrable_sq_shift (x := x) h2t).add
-        (((integrable_heatKernel h2t).comp_sub_right x).const_mul 2)).const_mul C).const_mul
-      (Real.sqrt 2 * Real.exp (1 / (2 * t)) / t))
-    ?_ (fun z x' _ ↦ hasDerivAt_heatKernel_x ht z x')
-  · refine Filter.Eventually.of_forall fun z x' hx' ↦ ?_
-    rw [Metric.mem_ball, Real.dist_eq] at hx'
-    have hKsnn : 0 ≤ heatKernel t (z - x') := heatKernel_nonneg ht _
-    have hKshift : heatKernel t (z - x')
-        ≤ Real.sqrt 2 * Real.exp (1 / (2 * t)) * heatKernel (2 * t) (z - x) := by
-      simpa [one_pow] using heatKernel_shift_le ht hx' z
-    have htri : |z - x'| ≤ |z - x| + |x - x'| := by
-      have hsplit : z - x' = (z - x) + (x - x') := by ring
-      rw [hsplit]; exact abs_add_le _ _
-    have hxx : |x - x'| ≤ 1 := by rw [abs_sub_comm]; linarith [hx']
-    have habs2 : |z - x'| ≤ (z - x) ^ 2 + 2 := by
-      have hsq : |z - x| ≤ (z - x) ^ 2 + 1 := by
-        nlinarith [sq_nonneg (|z - x| - 1), sq_abs (z - x), abs_nonneg (z - x)]
-      linarith
-    have hsq : (0 : ℝ) ≤ (z - x) ^ 2 + 2 := by positivity
-    rw [show ‖h z * ((z - x') / t * heatKernel t (z - x'))‖
-        = 1 / t * (|h z| * (|z - x'| * heatKernel t (z - x'))) from by
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_div, abs_of_nonneg hKsnn, abs_of_nonneg ht.le]
-      ring]
-    calc 1 / t * (|h z| * (|z - x'| * heatKernel t (z - x')))
-        ≤ 1 / t * (C * (|z - x'| * heatKernel t (z - x'))) := by
-          refine mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_right (hh z) (mul_nonneg (abs_nonneg _) hKsnn)) (by positivity)
-      _ ≤ 1 / t * (C * (((z - x) ^ 2 + 2) * heatKernel t (z - x'))) := by
-          refine mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right habs2 hKsnn) hC)
-            (by positivity)
-      _ ≤ 1 / t * (C * (((z - x) ^ 2 + 2)
-          * (Real.sqrt 2 * Real.exp (1 / (2 * t)) * heatKernel (2 * t) (z - x)))) := by
-          refine mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hKshift hsq) hC)
-            (by positivity)
-      _ = (Real.sqrt 2 * Real.exp (1 / (2 * t)) / t)
-          * (C * ((z - x) ^ 2 * heatKernel (2 * t) (z - x)
-              + 2 * heatKernel (2 * t) (z - x))) := by ring
+      (∫ z, h z * ((z - x) / t * heatKernel t (z - x)) ∂volume) x :=
+  hasDerivAt_feynmanU_x_of_le_exp ht hhc (A := |C|) (B := 0)
+    (fun z ↦ (hh z).trans_eq (by simp [abs_of_nonneg ((abs_nonneg (h 0)).trans (hh 0))])) x
 
 /-- The time-derivative integrand `f z·K(v, z − w)·((z − w)² − v)/(2v²)` is integrable for a
 bounded payoff (`v > 0`). -/
@@ -820,39 +775,33 @@ private lemma ouVar_rate {σ κ t : ℝ} (hκ : κ ≠ 0) :
 
 /-- **Stein's identity for the shifted kernel.** For `g` differentiable with `g` and `g'`
 bounded and `g'` continuous, `∫ g'(y)·K(v, y − m) dy = ∫ g(y)·((y − m)/v)·K(v, y − m) dy`
-(`v > 0`): one integration by parts against the Gaussian kernel. -/
+(`v > 0`): `integral_sub_mul_gaussianReal` written with the kernel. -/
 private lemma stein_shift {g g' : ℝ → ℝ} (hg : ∀ y, HasDerivAt g (g' y) y) (hg'c : Continuous g')
     {Cg Cg' : ℝ} (hCg : ∀ y, |g y| ≤ Cg) (hCg' : ∀ y, |g' y| ≤ Cg') {v m : ℝ} (hv : 0 < v) :
     (∫ y, g' y * heatKernel v (y - m) ∂volume)
       = ∫ y, g y * ((y - m) / v * heatKernel v (y - m)) ∂volume := by
+  have hN : v.toNNReal ≠ 0 := (Real.toNNReal_pos.mpr hv).ne'
   have hgc : Continuous g := continuous_iff_continuousAt.2 fun y ↦ (hg y).continuousAt
-  have hv' : ∀ y, HasDerivAt (fun z ↦ heatKernel v (z - m))
-      (-((y - m) / v) * heatKernel v (y - m)) y := by
-    intro y
-    have h := (hasDerivAt_heatKernel_y hv (y - m)).comp y ((hasDerivAt_id y).sub_const m)
-    exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun z ↦ rfl) |>.congr_deriv
-      (by ring)
-  have hId : Integrable (fun y ↦ g y * ((y - m) / v * heatKernel v (y - m))) volume :=
-    integrable_dK_shift hgc hCg hv
-  have hI1 : Integrable (fun y ↦ g y * (-((y - m) / v) * heatKernel v (y - m))) volume :=
-    hId.neg.congr (Filter.Eventually.of_forall fun y ↦ by simp only [Pi.neg_apply]; ring)
-  have hI2 : Integrable (fun y ↦ g' y * heatKernel v (y - m)) volume :=
-    integrable_bdd_mul_shift hg'c.measurable hCg' hv
-  have hI3 : Integrable (fun y ↦ g y * heatKernel v (y - m)) volume :=
-    integrable_bdd_mul_shift hgc.measurable hCg hv
-  have h : (∫ y, g y * (-((y - m) / v) * heatKernel v (y - m)) ∂volume)
-      = -(∫ y, g' y * heatKernel v (y - m) ∂volume) :=
-    integral_mul_deriv_eq_deriv_mul_of_integrable (u := g) (u' := g')
-      (v := fun z ↦ heatKernel v (z - m)) (v' := fun y ↦ -((y - m) / v) * heatKernel v (y - m))
-      (fun y _ ↦ hg y) (fun y _ ↦ hv' y) hI1 hI2 hI3
-  have h1 : (∫ y, g y * ((y - m) / v * heatKernel v (y - m)) ∂volume)
-      = -(∫ y, g y * (-((y - m) / v) * heatKernel v (y - m)) ∂volume) := by
-    rw [← integral_neg (fun y ↦ g y * (-((y - m) / v) * heatKernel v (y - m)))]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
-    change g y * ((y - m) / v * heatKernel v (y - m))
-      = -(g y * (-((y - m) / v) * heatKernel v (y - m)))
-    ring
-  linarith [h, h1]
+  have hx : Integrable (fun y ↦ (y - m) * g y) (gaussianReal m v.toNNReal) :=
+    (((memLp_id_gaussianReal 1).integrable le_rfl).sub (integrable_const m)).mul_bdd
+      hgc.aestronglyMeasurable
+      (ae_of_all _ hCg)
+  have h := integral_sub_mul_gaussianReal (m := m) (v := v.toNNReal) hg
+    (Integrable.of_bound hgc.aestronglyMeasurable Cg (ae_of_all _ hCg))
+    (Integrable.of_bound hg'c.aestronglyMeasurable Cg' (ae_of_all _ hCg')) hx
+  rw [integral_gaussianReal_eq_integral_smul hN, integral_gaussianReal_eq_integral_smul hN,
+    Real.coe_toNNReal _ hv.le] at h
+  have e1 : (fun y ↦ gaussianPDFReal m v.toNNReal y • ((y - m) * g y))
+      = fun y ↦ v * (g y * ((y - m) / v * heatKernel v (y - m))) := by
+    funext y
+    rw [heatKernel_shift_eq_gaussianPDFReal hv m y, smul_eq_mul]
+    linear_combination (-(gaussianPDFReal m v.toNNReal y * (y - m) * g y)) * mul_inv_cancel₀ hv.ne'
+  have e2 : (fun y ↦ gaussianPDFReal m v.toNNReal y • g' y)
+      = fun y ↦ g' y * heatKernel v (y - m) := by
+    funext y
+    rw [heatKernel_shift_eq_gaussianPDFReal hv m y, smul_eq_mul, mul_comm]
+  rw [e1, e2, integral_const_mul] at h
+  exact (mul_left_cancel₀ hv.ne' h).symm
 
 /-- **The second integration by parts against the shifted kernel.** For `g ∈ C²_b`,
 `∫ g''(y)·K(v, y − m) dy = ∫ g(y)·K(v, y − m)·((y − m)² − v)/v² dy` (`v > 0`). -/

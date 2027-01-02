@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -195,8 +195,7 @@ theorem exists_exp_le_bsCallFormula_curve {S r T p β : ℝ} (hS : 0 < S) (hT : 
   have hD2 := sq_div_sub_eq hb0 (mul_pos hν0 hn0) hm2 hx0
   have hφ : gaussianPDFReal 0 1 (x / (ν * (σβ * √T)) - ν * (σβ * √T) / 2) =
       (√(2 * π))⁻¹ * Real.exp (-(x * E / 2)) := by
-    simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero]
-    rw [hD2, neg_div]
+    rw [gaussianPDFReal_zero_one_apply, hD2, neg_div]
   rw [hφ] at hlow
   have hsqrt : √β ≤ σβ * √T := by
     rw [← Real.sqrt_sq hn0.le, hn2]

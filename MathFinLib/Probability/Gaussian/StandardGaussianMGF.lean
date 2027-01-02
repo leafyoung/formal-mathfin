@@ -50,7 +50,8 @@ for re-use, and serves as a navigational guide to the structural unification.
 
 * `integrable_exp_mul_gaussianPDFReal`: `exp(c z)` is integrable against the standard normal
   density.
-* `integrable_exp_of_hasGaussianLaw`: a Gaussian variable has an integrable exponential.
+* `integrable_exp_of_hasGaussianLaw`, `memLp_exp_of_hasGaussianLaw`: a Gaussian variable has an
+  integrable and a square-integrable exponential.
 * `integral_exp_affine_gaussianPDFReal_univ`: the affine-shifted MGF
   `∫ exp(α + β · z) · pdf(0, 1, z) = exp(α + β²/2)`.
 
@@ -89,6 +90,15 @@ lemma integrable_exp_of_hasGaussianLaw {Ω : Type*} {m0 : MeasurableSpace Ω} {P
     simpa using integrable_exp_mul_gaussianReal (μ := P[X]) (v := Var[X; P].toNNReal) 1
   rw [← hX.map_eq_gaussianReal] at h
   exact h.comp_aemeasurable hX.aemeasurable
+
+/-- The exponential of a Gaussian variable is square-integrable. -/
+lemma memLp_exp_of_hasGaussianLaw {Ω : Type*} {m0 : MeasurableSpace Ω} {P : Measure Ω}
+    {X : Ω → ℝ} (hX : HasGaussianLaw X P) :
+    MemLp (fun ω ↦ Real.exp (X ω)) 2 P := by
+  refine (memLp_two_iff_integrable_sq
+    (integrable_exp_of_hasGaussianLaw hX).aestronglyMeasurable).2 ?_
+  simpa only [← Real.exp_nat_mul, smul_eq_mul, Nat.cast_ofNat] using
+    integrable_exp_of_hasGaussianLaw (hX.fun_smul (2 : ℝ))
 
 /-- **Affine-shifted standard-normal MGF** (Lebesgue form):
 `∫ exp(α + β · z) · pdf(0, 1, z) dz = exp(α + β²/2)`.

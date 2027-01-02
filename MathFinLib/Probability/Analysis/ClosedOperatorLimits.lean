@@ -33,7 +33,7 @@ collects what one needs to pass from smooth functions to larger classes with a c
 * `exists_tendsto_inner_of_norm_le`: weak limits of bounded families along an ultrafilter.
 * `LinearPMap.IsClosed.exists_mem_graph_of_norm_le`: bounded sequences in the graph of a closed
   operator.
-* `LipschitzWith.exists_contDiff_dist_le`: a Lipschitz function is a uniform limit of smooth
+* `LipschitzWith.exists_contDiff_dist_le`: a Lipschitz function is a uniform limit of `C¹`
   functions with the same Lipschitz constant.
 * `HasCompactSupport.exists_contDiff_dist_le`: a compactly supported `C¹` function is a uniform
   limit, with its derivative, of smooth compactly supported functions.

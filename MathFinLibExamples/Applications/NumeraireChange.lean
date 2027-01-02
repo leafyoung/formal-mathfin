@@ -47,8 +47,7 @@ numéraire, self-financing strategy, delta hedging, integrability, MSC 91G20, MS
 open MeasureTheory ProbabilityTheory Set
 open MathFinLib MathFinLib.Contracts.BlackScholes MathFinLib.ContinuousMarket
 open MathFinLib.ItoIntegralL2 (natFiltration)
-open MathFinLib.FilteredIto.CommonNoise (IsBrownianFamily isBrownianFamily_natFiltration)
-open MathFinLib.FilteredIto.CommonPredictable (timeMeasureT)
+open MathFinLib.FilteredIto (IsBrownianFamily isBrownianFamily_natFiltration timeMeasureT)
 open scoped NNReal
 
 namespace MathFinLib.Examples.NumeraireChange
@@ -57,8 +56,8 @@ namespace MathFinLib.Examples.NumeraireChange
 theorem driver : IsBrownianFamily (fun _ : Unit ↦ brownian)
     (ItoLocalMartingale.nullAugmentation (natFiltration measurable_brownian) gaussianLimit)
     gaussianLimit :=
-  (isBrownianFamily_natFiltration isBrownianReal_brownian.toIsPreBrownianReal
-    measurable_brownian).nullAugmentation
+  (isBrownianFamily_natFiltration
+    isMeasurablePathPreBrownian_brownian).nullAugmentation
 
 /-! ### The hedge of a call with the stock as numéraire -/
 
@@ -121,7 +120,8 @@ theorem callHedge_inShares :
       (ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl)
       fun _ ↦ ae_of_all _ fun _ ↦ ae_of_all _ fun _ ↦ rfl
   -- the change of numéraire
-  have hshares := (isSelfFinancingPortfolio_div_iff hBc h0 hS hpos').mpr callHedge_inCurrency
+  have hshares := (isSelfFinancingPortfolio_div_iff hBc h0 hS hpos').mpr
+    callHedge_inCurrency.toIsSelfFinancingPortfolio
   have hprice (k : Option Unit) : HasItoDifferential driver 1
       (fun t ω ↦ (k.elim callMarket.numeraire callMarket.asset : ℝ≥0 → (ℝ≥0 → ℝ) → ℝ) t ω
         / stock t ω)
@@ -170,6 +170,11 @@ theorem offsetting_isSelfFinancing (r : ℝ) :
   have hBc := fun _ : Unit ↦ continuous_brownian
   have hasset (t : ℝ≥0) (ω : ℝ≥0 → ℝ) : pathAssets 1 r 0 brownian () t ω = Real.exp (r * t) := by
     simp [pathAssets]
+  refine
+    { toIsSelfFinancingPortfolio := ?_
+      ac := Measure.AbsolutelyContinuous.rfl
+      ac' := Measure.AbsolutelyContinuous.rfl
+      le_filtration := fun _ ↦ le_sup_left }
   refine (isSelfFinancingPortfolio_pair_iff hBc (HasItoDifferential.exp_mul driver hBc 1 r)
     (hasItoDifferential_pathAssets (driver.filtered ()) continuous_brownian 1 1 r 0)).mpr
       ⟨⟨(predictable_shares _).neg, predictable_shares _⟩,

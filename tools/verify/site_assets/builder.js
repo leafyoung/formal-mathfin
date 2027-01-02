@@ -74,7 +74,12 @@
   };
   function readHash() {
     const h = location.hash;
-    if (!h) return;
+    if (!h) {
+      const id = new URLSearchParams(location.search).get("example");
+      const example = B.EXAMPLES.find(x => x.id === id);
+      if (example) state.product = clone(example.product);
+      return;
+    }
     try {
       if (!h.startsWith("#v1.") || h.length > 12000) throw new Error("not a version 1 link");
       const data = JSON.parse(unb64(h.slice(4)));
@@ -758,13 +763,19 @@
     const key = refocus || (active && rootEl.contains(active) ? active.dataset.key : null);
     const y = scrollY;
     const tab = (id, label) => el("button", { type: "button", role: "tab", "aria-selected": String(state.tab === id), "data-key": "tab/" + id,
+      id: "tab-" + id, "aria-controls": "builder-panel", tabindex: state.tab === id ? 0 : -1,
+      onkeydown: ev => {
+        const next = { ArrowLeft: id === "proof" ? "product" : "proof", ArrowRight: id === "product" ? "proof" : "product",
+          Home: "product", End: "proof" }[ev.key];
+        if (next) { ev.preventDefault(); document.getElementById("tab-" + next).click(); }
+      },
       onclick: () => { if (state.tab !== id) { state.tab = id; group = null; held = null; message = ""; writeHash(); render("tab/" + id); } } }, label);
     const examples = state.tab === "product" && el("select", { "aria-label": "start from an example", "data-key": "example", onchange: (ev) => {
       const x = B.EXAMPLES.find((e) => e.id === ev.target.value);
       if (x) { commit(() => { state.product = clone(x.product); }); path = new Map(); probe = null; render("example"); }
     } }, el("option", { value: "" }, "Examples…"), B.EXAMPLES.map((e) => el("option", { value: e.id }, e.title)));
     const bar = el("div", { class: "toolbar" },
-      el("div", { class: "tabs", role: "tablist" }, tab("product", "Product"), tab("proof", "Proof")),
+      el("div", { class: "tabs", role: "tablist", "aria-label": "Contract builder" }, tab("product", "Product"), tab("proof", "Proof")),
       examples,
       el("button", { type: "button", class: "btn", disabled: !past.length, "data-key": "undo", onclick: () => travel(past, future) }, "Undo"),
       el("button", { type: "button", class: "btn", disabled: !future.length, "data-key": "redo", onclick: () => travel(future, past) }, "Redo"),
@@ -778,7 +789,8 @@
     const work = state.tab === "product"
       ? [el("section", { class: "panel canvas" }, el("h2", {}, "Product"), tree(state.product, "contract", { root: "product", path: [] }, false, "start with a contract block")), ...productResults()]
       : proofTab();
-    rootEl.replaceChildren(bar, el("div", { class: "layout" }, palette(), el("div", { class: "work" }, msg, work)), hand);
+    rootEl.replaceChildren(bar, el("div", { class: "layout", role: "tabpanel", id: "builder-panel",
+      "aria-labelledby": "tab-" + state.tab }, palette(), el("div", { class: "work" }, msg, work)), hand);
     if (held) markTargets(held);
     scrollTo(scrollX, y);
     focusKey(key);

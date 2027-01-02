@@ -4,7 +4,7 @@ open Lake DSL
 package MathFinLib where
   -- What Reservoir (reservoir.lean-lang.org) shows for the package. `version` is the
   -- release in `CITATION.cff` (`tests/test_values.py` compares them).
-  version := v!"3.1.0"
+  version := v!"4.0.0"
   description := "The Lean Financial Mathematics Library"
   keywords := #["math", "finance", "probability", "stochastic-calculus"]
   homepage := "https://formal-applied-math.github.io/mathfinlib/"
@@ -93,6 +93,11 @@ lean_exe blueprint_export where
 -- See MathFinLibTools/Index.lean and docs/specs/2026-11-05-library-practices-design.md.
 lean_exe mathfinlib_index where
   root := `MathFinLibTools.Index
+  supportInterpreter := true
+
+-- Audit compiled declarations, including private proofs, using Lean's axiom collector.
+lean_exe mathfinlib_proof_integrity where
+  root := `MathFinLibTools.ProofIntegrity
   supportInterpreter := true
 
 -- `lake shake` without its indirect-use over-approximation (see MathFinLibTools/Shake.lean); the

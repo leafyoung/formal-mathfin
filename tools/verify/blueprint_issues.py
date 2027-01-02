@@ -18,7 +18,8 @@ The invariants, checked by ``check``:
    ``frontier`` names at least one node (``tracking`` umbrellas are exempt);
 2. every name in a ``Blueprint:`` line is a node. An open pull request may name a node it
    adds: that node exists only on its branch, so the pull request's own build checks the name
-   (``--pr``);
+   (``--pr``). An open issue may name a node that the frontier of an open pull request plans: the
+   node arrives when that pull request merges;
 3. every frontier node is named by at least one open issue — a frontier result nobody is
    working towards is not on the program, and one whose issues all closed has either been
    delivered (tag it in ``MathFinLib/Blueprint.lean`` and delete the frontier entry) or dropped;
@@ -34,6 +35,10 @@ The invariants, checked by ``check``:
    --apply`` (blueprint-sync, on every issue event) writes them. An issue an open pull request
    closes is skipped: delivering a frontier node can move its cell, and main relabels the issue
    from the merged tree.
+
+Anyone can open an issue, so a pull request's build (``--branch --pr N --base REV``) fails only on
+what its own tree did: a fault in somebody's issue is a note there, unless the tree dropped a node
+that the issue names. Main's sync still fails on it and comments on the issue.
 
     python3 -m tools.verify.blueprint_issues check            # all issues, via `gh api`
     python3 -m tools.verify.blueprint_issues check --issues issues.json
@@ -51,8 +56,11 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 from . import taxonomy
@@ -105,6 +113,8 @@ class Issue:
     body: str
     is_pr: bool = False
     nodes: list[str] = field(default_factory=list)
+    author: str = ""
+    assigned: bool = False
 
     def __post_init__(self) -> None:
         self.nodes = named_nodes(self.body)
@@ -113,6 +123,31 @@ class Issue:
     def must_name_node(self) -> bool:
         return (not self.is_pr and self.state == "open" and bool(self.labels & MATH_LABELS)
                 and not self.labels & EXEMPT_LABELS)
+
+
+def issue_labels(labels: Iterable[str | dict]) -> frozenset[str]:
+    """Read both `gh issue` label objects and the names in a tracker snapshot."""
+    return frozenset(x["name"] if isinstance(x, dict) else x for x in labels)
+
+
+def catalogue_issues(records: list[dict]) -> set[int]:
+    """A parked or solved record still owns its issue."""
+    return {r["issue_number"] for r in records if r.get("issue_number") is not None}
+
+
+def issue_owner(number: int, labels: frozenset[str], catalogue: set[int]) -> str | None:
+    """Who owns the work, not whether it is runnable. Even a mistyped chair reserves it."""
+    if (number in catalogue or "open-problem" in labels or "type:research" in labels
+            or "status:research" in labels or any(x.startswith("chair:") for x in labels)):
+        return "catedra"
+    if "type:proof" in labels and labels.isdisjoint(EXEMPT_LABELS):
+        return "solver"
+    return None
+
+
+def closes(body: str) -> set[int]:
+    """The issues that merging a pull request with this text closes."""
+    return {int(n) for n in _CLOSES.findall(body)}
 
 
 def named_nodes(body: str | None) -> list[str]:
@@ -270,20 +305,33 @@ def retired_problems(retired: dict[str, Retired], nodes: dict[str, Node]) -> lis
 
 # ------------------------------------------------------------------ issues
 
-def fetch_issues(repo: str = REPO) -> list[Issue]:
-    """Every issue and pull request, open and closed (the REST issues endpoint lists both)."""
-    raw = subprocess.run(
-        ["gh", "api", "--paginate", f"repos/{repo}/issues?state=all&per_page=100",
-         "--jq", ".[] | {number, title, state, body, labels: [.labels[].name], "
-                 "is_pr: (.pull_request != null)}"],
-        check=True, capture_output=True, text=True).stdout
-    return [_issue(json.loads(line)) for line in raw.splitlines() if line.strip()]
+def fetch_issues(repo: str = REPO, *, open_only: bool = False) -> list[Issue]:
+    """Issues and pull requests, including closed ones unless only the live queue is needed."""
+    state = "open" if open_only else "all"
+    return _fetch("--paginate", f"repos/{repo}/issues?state={state}&per_page=100",
+                  "--jq", f".[] | {_FIELDS}")
+
+
+def fetch_issue(repo: str, number: int) -> list[Issue]:
+    """One issue, by one request: what is wrong with an issue is read off that issue alone."""
+    return _fetch(f"repos/{repo}/issues/{number}", "--jq", _FIELDS)
+
+
+_FIELDS = ("{number, title, state, body, labels: [.labels[].name], "
+           "is_pr: (.pull_request != null), author: .user.login, assigned: (.assignees | length > 0)}")
+
+
+def _fetch(*args: str) -> list[Issue]:
+    got = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
+    if got.returncode:  # GitHub's reason (often its hourly request limit), not a bare traceback
+        raise SystemExit(f"gh api failed: {got.stderr.strip()}")
+    return [_issue(json.loads(line)) for line in got.stdout.splitlines() if line.strip()]
 
 
 def _issue(r: dict) -> Issue:
     return Issue(number=r["number"], title=r["title"], state=r["state"],
-                 labels=frozenset(r.get("labels", ())), body=r.get("body") or "",
-                 is_pr=r.get("is_pr", False))
+                 labels=issue_labels(r.get("labels", ())), body=r.get("body") or "",
+                 is_pr=r.get("is_pr", False), author=r.get("author") or "", assigned=r.get("assigned", False))
 
 
 def load_issues(path: str | Path) -> list[Issue]:
@@ -359,10 +407,12 @@ class Problem:
 def check(issues: list[Issue], nodes: dict[str, Node],
           corpus_status: dict[str, str] | None = None,
           retired: dict[str, Retired] | None = None,
-          connectors: set[str] | None = None, own_pr: int | None = None) -> list[Problem]:
+          connectors: set[str] | None = None, own_pr: int | None = None,
+          planned: set[str] = frozenset()) -> list[Problem]:
     """``connectors``: the theorems of the connector library (``connector_names()``); none when
     omitted, like ``retired``, so a fixture is not read against the repository's files.
-    ``own_pr``: the open pull request whose tree this is, so the names it uses are checked here."""
+    ``own_pr``: the open pull request whose tree this is, so the names it uses are checked here.
+    ``planned``: the frontier labels of the open pull requests (``planned_in_open_prs``)."""
     retired = retired or {}
     problems = [Problem(m) for m in frontier_problems(nodes, corpus_status)]
     problems += [Problem(m) for m in connector_problems(nodes, connectors or set())]
@@ -371,8 +421,7 @@ def check(issues: list[Issue], nodes: dict[str, Node],
     any_named: dict[str, list[int]] = {}
     # an issue an open pull request closes takes its labels from that branch's tree once it
     # merges (blueprint-sync relabels it from main), so its drift here is the branch's, not a fault
-    closing = {int(k) for i in issues if i.is_pr and i.state == "open"
-               for k in _CLOSES.findall(i.body)}
+    closing = {k for i in issues if i.is_pr and i.state == "open" for k in closes(i.body)}
     for i in issues:
         for label in i.nodes:
             if label in retired and label not in nodes:
@@ -385,6 +434,8 @@ def check(issues: list[Issue], nodes: dict[str, Node],
             if label not in nodes:
                 if i.is_pr and i.state == "open" and i.number != own_pr:
                     continue  # a node the PR itself adds: its own build checks it on its branch
+                if not i.is_pr and i.state == "open" and waits_for_pr(i, nodes, planned):
+                    continue  # the node reaches this tree when that pull request merges
                 problems.append(Problem(
                     f"#{i.number} names `{label}`, which is not a blueprint node", i.number))
                 continue
@@ -418,6 +469,16 @@ def check(issues: list[Issue], nodes: dict[str, Node],
     return problems
 
 
+def issue_fault(problem: Problem, issues: list[Issue], nodes: dict[str, Node],
+                base: set[str], own_pr: int | None) -> bool:
+    """Whether the problem lies in an issue, and not in the tree of the pull request being built.
+    It lies in the tree when that dropped a node the issue names (``base``: the labels before)."""
+    if problem.issue is None or problem.issue == own_pr:
+        return False
+    named = {label for i in issues if i.number == problem.issue for label in i.nodes}
+    return not any(label in base and label not in nodes for label in named)
+
+
 def issues_url(label: str, repo: str = REPO) -> str:
     """The live list of issues and pull requests naming a node (GitHub search, no snapshot)."""
     from urllib.parse import quote
@@ -439,6 +500,57 @@ def comment_body(issue: Issue, problems: list[Problem]) -> str:
               "if the result is not on the blueprint yet, add a frontier node to "
               "`docs/blueprint_frontier.toml` in the PR that starts the work."]
     return "\n".join(lines)
+
+
+def planned_in_open_prs(repo: str) -> set[str]:
+    """New frontier and proved labels in open PRs against main, relative to each merge base."""
+    def api(*args: str) -> str:
+        return subprocess.run(["gh", "api", *args], check=True, capture_output=True, text=True).stdout
+
+    @cache
+    def labels_at(revision: str) -> set[str]:
+        def raw(path: Path) -> str:
+            return api("-H", "Accept: application/vnd.github.raw+json",
+                       f"repos/{repo}/contents/{path}?ref={revision}")
+        compiled = json.loads(raw(NODES_JSON))
+        return {n["label"] for n in compiled} | frontier_labels(raw(FRONTIER_TOML))
+
+    refs = api("--paginate", f"repos/{repo}/pulls?state=open&base=main&per_page=100",
+               "--jq", ".[] | [.base.sha, .head.sha] | @tsv")
+    added: set[str] = set()
+    for row in refs.splitlines():
+        base, head = row.split("\t")
+        try:
+            common = api(f"repos/{repo}/compare/{base}...{head}?per_page=1",
+                         "--jq", ".merge_base_commit.sha").strip()
+            added.update(labels_at(head) - labels_at(common))
+        except (ValueError, KeyError, TypeError):
+            print(f"Ignoring incomplete blueprint data on the PR at {head}.", file=sys.stderr)
+        except subprocess.CalledProcessError as exc:
+            if "HTTP 404" not in (exc.stderr or ""):
+                raise
+            print(f"No comparable blueprint files on the PR at {head}.", file=sys.stderr)
+    return added
+
+
+def labels_before(revision: str) -> set[str]:
+    """The node labels in the files of a local revision."""
+    def raw(path: Path) -> str:
+        return subprocess.run(["git", "show", f"{revision}:{path.as_posix()}"], check=True,
+                              capture_output=True, text=True).stdout
+    return {n["label"] for n in json.loads(raw(NODES_JSON))} | frontier_labels(raw(FRONTIER_TOML))
+
+
+def frontier_labels(text: str) -> set[str]:
+    """The node labels in a comparable frontier snapshot."""
+    return {n["label"] for n in tomllib.loads(text).get("node", [])}
+
+
+def waits_for_pr(issue: Issue, nodes: dict[str, Node], planned: set[str]) -> bool:
+    """Every node the issue names is on this tree or planned by an open pull request, and at least
+    one is only planned there."""
+    missing = [label for label in issue.nodes if label not in nodes]
+    return bool(missing) and all(label in planned for label in missing)
 
 
 def _upsert_comment(repo: str, number: int, body: str, resolved: bool) -> None:
@@ -512,10 +624,18 @@ def main(argv: list[str] | None = None) -> int:
                          "(labels follow main's tree; blueprint-sync relabels at merge)")
     ap.add_argument("--pr", type=int,
                     help="check: the open pull request this tree belongs to; its names must be nodes")
+    ap.add_argument("--base",
+                    help="check --branch: the revision before the pull request; a fault in an issue "
+                         "is then a note, unless this tree dropped a node the issue names")
     args = ap.parse_args(argv)
 
     nodes = load_nodes()
-    issues = load_issues(args.issues) if args.issues else fetch_issues(args.repo)
+    if args.issues:
+        issues = load_issues(args.issues)
+    elif args.number is not None:
+        issues = fetch_issue(args.repo, args.number)
+    else:
+        issues = fetch_issues(args.repo)
 
     if args.cmd == "labels":
         if args.number is not None:
@@ -523,8 +643,12 @@ def main(argv: list[str] | None = None) -> int:
         apply_labels(args.repo, issues, nodes, dry_run=not args.apply)
         return 0
 
-    problems = check(issues, nodes, retired=load_retired(), connectors=connector_names(),
-                     own_pr=args.pr)
+    retired = load_retired()
+    unknown = any(label not in nodes and label not in retired
+                  for i in issues if i.state == "open" and not i.is_pr for label in i.nodes)
+    planned = planned_in_open_prs(args.repo) if unknown and not args.issues else set()
+    problems = check(issues, nodes, retired=retired, connectors=connector_names(),
+                     own_pr=args.pr, planned=planned)
 
     if args.cmd == "comment":
         if args.number is None:
@@ -533,6 +657,9 @@ def main(argv: list[str] | None = None) -> int:
         if issue is None or issue.is_pr:
             return 0
         mine = [p for p in problems if p.issue == issue.number]
+        if waits_for_pr(issue, nodes, planned):
+            print(f"#{issue.number} names a node that an open pull request adds")
+            return 0
         if issue.must_name_node or issue.nodes or mine:
             _upsert_comment(args.repo, issue.number, comment_body(issue, problems),
                             resolved=not mine)
@@ -544,6 +671,12 @@ def main(argv: list[str] | None = None) -> int:
         for p in (p for p in problems if p.drift):
             print(f"note (relabelled from main at merge): {p.message}")
         problems = [p for p in problems if not p.drift]
+        if args.base:
+            before = labels_before(args.base)
+            notes = [p for p in problems if issue_fault(p, issues, nodes, before, args.pr)]
+            for p in notes:
+                print(f"note (for the issue, not this pull request): {p.message}")
+            problems = [p for p in problems if p not in notes]
     for p in problems:
         print(p.message)
     n_frontier = sum(n.status == "frontier" for n in nodes.values())

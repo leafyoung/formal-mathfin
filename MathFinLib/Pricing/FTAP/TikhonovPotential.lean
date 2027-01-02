@@ -11,11 +11,11 @@ public import MathFinLib.Pricing.FTAP.FTAPOnePeriodVector
 # The Tikhonov-regularised softplus potential
 
 The one-period softplus potential `θ ↦ ∫ softplus ⟪θ, x⟫ ∂ρ` of `FTAPOnePeriodVector.lean`, here for
-a law `ρ` on a finite-dimensional space `F`, plus the quadratic term `ε/2 ‖θ‖²`. The quadratic term
-makes it coercive with no arbitrage hypothesis, so a minimiser `θ_ε` always exists, and it keeps
-`θ_ε` in the orthogonal complement of the redundant directions. The first-order condition is
-`∫ σ⟪θ_ε, x⟫ • x ∂ρ = -ε • θ_ε` with `σ` the logistic function, from which two bounds follow with
-no arbitrage:
+a law `ρ` with a finite first moment on a finite-dimensional space `F`, plus the quadratic term
+`ε/2 ‖θ‖²`. The quadratic term makes it coercive with no arbitrage hypothesis, so a minimiser `θ_ε`
+always exists, and it keeps `θ_ε` in the orthogonal complement of the redundant directions. The
+first-order condition is `∫ σ⟪θ_ε, x⟫ • x ∂ρ = -ε • θ_ε` with `σ` the logistic function, from which
+two bounds follow with no arbitrage:
 
 * `ε ‖θ_ε‖² ≤ 1`, so the right-hand side of the first-order condition tends to `0` with `ε`;
 * `∫ ⟪θ_ε, x⟫⁺ ∂ρ ≤ 2`, so a direction `θ_ε / ‖θ_ε‖` of an escaping minimiser has gain

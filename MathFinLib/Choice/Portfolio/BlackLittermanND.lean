@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
 public import MathFinLib.Choice.Portfolio.BlackLitterman
 public import MathFinLib.Choice.Portfolio.ConvexQPKKT
+public import MathFinLib.Probability.Gaussian.LinearGaussianKernel
 public import Mathlib.Logic.Equiv.PartialEquiv
 
 /-!
@@ -35,8 +36,11 @@ In the Gaussian prior/view model, the Bayesian-conjugate update gives
   `posterior_precision · μ_post = Sg_inv · π + Pᵀ · Om_inv · Q`. (normal equation)
 
 The matrix result takes the normal equation as the definition of the posterior mean
-(`IsBLPosteriorMean`). For one direct view, `isMinOn_blLoss_condExp` derives the
-conditional mean from the Gaussian model and proves its optimality.
+(`IsBLPosteriorMean`). For one asset and one direct view, `isMinOn_blLoss_condExp` derives the
+conditional mean from the Gaussian model and proves its optimality. For positive definite
+covariances, `isBLPosteriorMean_gaussianGain` and `gaussianUpdateCov_eq_inv` identify the
+solution and the inverse posterior precision with the conditional mean and covariance of
+`map_prod_multivariateGaussian_eq_compProd`, Bayes' rule for normal vectors.
 When posterior precision is invertible, the posterior mean has the explicit
 form
 
@@ -87,6 +91,8 @@ mixed-estimation minimum (`blackLitterman_one_dim_loss_le`).
 * `isMinOn_blLoss_condExp`: the conditional mean minimizes that loss almost surely for
   one centered Gaussian observation error uncorrelated with the Gaussian prior, under
   joint Gaussianity.
+* `isBLPosteriorMean_gaussianGain`, `gaussianUpdateCov_eq_inv`: the mean and covariance of Bayes'
+  rule in gain form are the Black-Litterman posterior mean and inverse posterior precision.
 
 ## References
 
@@ -281,6 +287,52 @@ theorem blackLitterman_one_dim_loss_le (π Q s0sq s1sq : ℝ) (h₀ : 0 < s0sq) 
     simp [blLoss, Matrix.mulVec, dotProduct, Matrix.cons_val_fin_one, Matrix.of_apply,
       div_eq_mul_inv] <;> ring
 
+section Gain
+
+variable {n m : ℕ} {Sg : Matrix (Fin n) (Fin n) ℝ} {Om : Matrix (Fin m) (Fin m) ℝ}
+
+private lemma blPosteriorPrecision_mul_gaussianGain (hS : Sg.PosDef) (hO : Om.PosDef)
+    (P : Matrix (Fin m) (Fin n) ℝ) :
+    blPosteriorPrecision Sg⁻¹ P Om⁻¹ * gaussianGain P Sg Om = Pᵀ * Om⁻¹ := by
+  have h : blPosteriorPrecision Sg⁻¹ P Om⁻¹ * (Sg * Pᵀ) = Pᵀ * Om⁻¹ * (P * Sg * Pᵀ + Om) := by
+    rw [blPosteriorPrecision, Matrix.add_mul, Matrix.mul_add,
+      nonsing_inv_mul_cancel_left _ _ hS.det_pos.ne'.isUnit,
+      nonsing_inv_mul_cancel_right _ _ hO.det_pos.ne'.isUnit, add_comm]
+    simp only [Matrix.mul_assoc]
+  rw [gaussianGain, ← Matrix.mul_assoc, h, mul_nonsing_inv_cancel_right _ _
+    (posDef_innovationCov hS.posSemidef hO P).det_pos.ne'.isUnit]
+
+/-- **The gain form of the posterior mean.** For positive definite prior covariance `Sg` and view
+covariance `Om`, `π + K (Q - P π)` with the gain `K = Sg Pᵀ (P Sg Pᵀ + Om)⁻¹` solves the
+Black-Litterman normal equation with precisions `Sg⁻¹` and `Om⁻¹`. -/
+theorem isBLPosteriorMean_gaussianGain (hS : Sg.PosDef) (hO : Om.PosDef)
+    (π : Fin n → ℝ) (Q : Fin m → ℝ) (P : Matrix (Fin m) (Fin n) ℝ) :
+    IsBLPosteriorMean (π + gaussianGain P Sg Om *ᵥ (Q - P *ᵥ π)) π Q Sg⁻¹ P Om⁻¹ := by
+  rw [IsBLPosteriorMean, mulVec_add, mulVec_mulVec, blPosteriorPrecision_mul_gaussianGain hS hO,
+    blPosteriorPrecision, blPrecisionWeightedMean, add_mulVec, mulVec_sub, mulVec_mulVec]
+  abel
+
+/-- **The gain form of the posterior covariance.** For positive definite prior covariance `Sg` and
+view covariance `Om`, the covariance `Sg - K (P Sg Pᵀ + Om) Kᵀ` left after the views is the inverse
+of the posterior precision `Sg⁻¹ + Pᵀ Om⁻¹ P`. This is the Woodbury identity,
+`Matrix.add_mul_mul_inv_eq_sub`. -/
+theorem gaussianUpdateCov_eq_inv (hS : Sg.PosDef) (hO : Om.PosDef)
+    (P : Matrix (Fin m) (Fin n) ℝ) :
+    gaussianUpdateCov P Sg Om = (blPosteriorPrecision Sg⁻¹ P Om⁻¹)⁻¹ := by
+  have hI := posDef_innovationCov hS.posSemidef hO P
+  have hOO : Om⁻¹⁻¹ = Om := nonsing_inv_nonsing_inv _ hO.det_pos.ne'.isUnit
+  have hSS : Sg⁻¹⁻¹ = Sg := nonsing_inv_nonsing_inv _ hS.det_pos.ne'.isUnit
+  have hSt : Sgᵀ = Sg := by simpa using hS.isHermitian.eq
+  have hIt : (P * Sg * Pᵀ + Om)ᵀ = P * Sg * Pᵀ + Om := by simpa using hI.isHermitian.eq
+  rw [blPosteriorPrecision, add_mul_mul_inv_eq_sub _ _ _ _ hS.inv.isUnit hO.inv.isUnit
+    (by rw [hOO, hSS, add_comm]; exact hI.isUnit), hOO, hSS, add_comm Om, gaussianUpdateCov,
+    gaussianGain, transpose_mul, transpose_nonsing_inv, hIt, transpose_mul, transpose_transpose,
+    hSt, Matrix.mul_assoc (Sg * Pᵀ * (P * Sg * Pᵀ + Om)⁻¹),
+    mul_nonsing_inv_cancel_left _ _ hI.det_pos.ne'.isUnit]
+  simp only [Matrix.mul_assoc]
+
+end Gain
+
 open MeasureTheory ProbabilityTheory
 
 /-- **A Gaussian view as mixed estimation.** Almost surely, the conditional mean of `X`
@@ -293,7 +345,7 @@ theorem isMinOn_blLoss_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Meas
     ∀ᵐ ω ∂P, IsMinOn (fun y : ℝ ↦ (1 / 2) *
       ((y - P[X]) ^ 2 / Var[X; P] + (y - (X ω + ε ω)) ^ 2 / Var[ε; P]))
       Set.univ (P[X | MeasurableSpace.comap (X + ε) inferInstance] ω) := by
-  filter_upwards [condExp_eq_posteriorMean1d h hX hε hm hc hx he] with ω hω
+  filter_upwards [condExp_eq_posteriorMean1d h hX hε hm hc (add_pos hx he).ne'] with ω hω
   rw [hω]
   exact isMinOn_iff.2 fun y _ ↦ blackLitterman_one_dim_loss_le _ _ _ _ hx he y
 

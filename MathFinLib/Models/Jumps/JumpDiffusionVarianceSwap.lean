@@ -11,6 +11,7 @@ public import MathFinLib.Models.ModelFree.VarianceSwap
 public import MathFinLib.Models.Jumps.JumpDiffusionMerton
 public import MathFinLib.Models.Jumps.JumpDiffusionBrownian
 public import MathFinLib.Models.Jumps.Market
+public import MathFinLib.Probability.Brownian.UnifPart
 
 /-!
 # Variance swaps with jumps: the log contract against the variance
@@ -18,9 +19,10 @@ public import MathFinLib.Models.Jumps.Market
 In the Black–Scholes model two functionals of the price give the variance swap's fair strike `σ²`:
 the log contract of Demeterfi, Derman, Kamal and Zou, `(2/τ)·𝔼[log(F/S_τ) + (S_τ − F)/F]` with the
 forward `F = Se^{rτ}` (`varianceSwap_fairStrike`), and the expected realized variance
-(`tendsto_expected_bsLogPrice_equipartition_sum`); `VarianceSwapEquivalence.lean` records that they
-agree. With jumps they differ by the jump bias `2Λ𝔼[e^J − 1 − J − J²/2]`, which vanishes without
-jumps and, for downward jumps, is `≤ 0`, and `< 0` once `Λ > 0` and `ν{J < 0} ≠ 0`.
+(`tendsto_expected_bsLogPrice_equipartition_sum`, in `VarianceSwapEquivalence.lean`, which builds
+on this module and records that they agree). With jumps they differ by the jump bias
+`2Λ𝔼[e^J − 1 − J − J²/2]`, which vanishes without jumps and, for downward jumps, is `≤ 0`, and
+`< 0` once `Λ > 0` and `ν{J < 0} ≠ 0`.
 
 At the compensated drift `b = r − σ²/2 − Λ(𝔼[e^J] − 1)`, for a jump law whose moment-generating
 function is finite near `0` and at `1`, `S > 0` and `τ > 0`:
@@ -37,7 +39,7 @@ function is finite near `0` and at `1`, `S > 0` and `τ > 0`:
   bias per unit of `2Λ`, is a fact about the jump law: `≤ 0` for jumps `≤ 0`, as
   `e^x ≤ 1 + x + x²/2` for `x ≤ 0`, and `< 0` if moreover the jumps are negative with positive
   probability and the moment-generating function is finite near `0`, as the inequality is strict
-  for `x < 0` (`Real.exp_le_quadratic_of_nonpos`, `Real.exp_lt_quadratic_of_neg`);
+  for `x < 0` (`MathFinLib.exp_le_quadratic_of_nonpos`, `MathFinLib.exp_lt_quadratic_of_neg`);
 * `jumpDiffusion_logContract_le_variance`, `jumpDiffusion_logContract_lt_variance`: so for jumps
   `≤ 0` the log contract is at most the variance, and strictly below it if `Λ > 0` and the jumps
   are negative with positive probability;
@@ -139,10 +141,12 @@ MSC 91G20, JEL G13
 open MeasureTheory ProbabilityTheory Real Filter Set
 open scoped NNReal Topology
 
+namespace MathFinLib
+
 /-- `eˣ < 1 + x + x²/2` for `x < 0`, the strict reverse of Mathlib's
 `Real.quadratic_le_exp_of_nonneg`: `eˣ − (1 + x + x²/2)` is strictly increasing on `(−∞, 0]`, its
 derivative `eˣ − (1 + x)` being positive off `0` (`Real.add_one_lt_exp`), and it vanishes at `0`. -/
-theorem Real.exp_lt_quadratic_of_neg {x : ℝ} (hx : x < 0) : rexp x < 1 + x + x ^ 2 / 2 := by
+theorem exp_lt_quadratic_of_neg {x : ℝ} (hx : x < 0) : rexp x < 1 + x + x ^ 2 / 2 := by
   have hsq (y : ℝ) : HasDerivAt (fun y : ℝ ↦ y ^ 2 / 2) y y := by
     simpa using (hasDerivAt_pow 2 y).div_const 2
   have hd (y : ℝ) : HasDerivAt (fun y ↦ rexp y - (1 + y + y ^ 2 / 2)) (rexp y - (1 + y)) y :=
@@ -156,13 +160,11 @@ theorem Real.exp_lt_quadratic_of_neg {x : ℝ} (hx : x < 0) : rexp x < 1 + x + x
   simpa using hmono (mem_Iic.2 hx.le) (mem_Iic.2 le_rfl) hx
 
 /-- `eˣ ≤ 1 + x + x²/2` for `x ≤ 0`, the reverse of Mathlib's `Real.quadratic_le_exp_of_nonneg`
-(`Real.exp_lt_quadratic_of_neg`, with equality at `0`). -/
-theorem Real.exp_le_quadratic_of_nonpos {x : ℝ} (hx : x ≤ 0) : rexp x ≤ 1 + x + x ^ 2 / 2 := by
+(`MathFinLib.exp_lt_quadratic_of_neg`, with equality at `0`). -/
+theorem exp_le_quadratic_of_nonpos {x : ℝ} (hx : x ≤ 0) : rexp x ≤ 1 + x + x ^ 2 / 2 := by
   rcases hx.lt_or_eq with hx | rfl
-  · exact (Real.exp_lt_quadratic_of_neg hx).le
+  · exact (MathFinLib.exp_lt_quadratic_of_neg hx).le
   · simp
-
-namespace MathFinLib
 
 /-- With jumps `≤ 0` almost surely, `e^J ≤ 1`, so the jump law has a finite exponential moment. -/
 lemma integrable_exp_of_ae_nonpos {ν : Measure ℝ} [IsFiniteMeasure ν] (hJ : ∀ᵐ x ∂ν, x ≤ 0) :
@@ -172,17 +174,17 @@ lemma integrable_exp_of_ae_nonpos {ν : Measure ℝ} [IsFiniteMeasure ν] (hJ : 
 
 /-- **The jump-bias integral is `≤ 0` for downward jumps**: if `J ≤ 0` almost surely,
 `𝔼[e^J − 1 − J − J²/2] ≤ 0`, since `e^x ≤ 1 + x + x²/2` for `x ≤ 0`
-(`Real.exp_le_quadratic_of_nonpos`). -/
+(`MathFinLib.exp_le_quadratic_of_nonpos`). -/
 lemma integral_jumpBias_nonpos {ν : Measure ℝ} (hJ : ∀ᵐ x ∂ν, x ≤ 0) :
     ∫ x, (rexp x - 1 - x - x ^ 2 / 2) ∂ν ≤ 0 := by
   have hle : ∀ᵐ x ∂ν, rexp x - 1 - x - x ^ 2 / 2 ≤ 0 :=
-    hJ.mono fun x hx ↦ by linarith [Real.exp_le_quadratic_of_nonpos hx]
+    hJ.mono fun x hx ↦ by linarith [MathFinLib.exp_le_quadratic_of_nonpos hx]
   exact integral_nonpos_of_ae hle
 
 /-- **The jump-bias integral is `< 0` for crash jumps**: if `J ≤ 0` almost surely and moreover
 the jumps are negative with positive probability, for a jump law with exponential moments near `0`
 (so that `J` and `J²` are integrable), `𝔼[e^J − 1 − J − J²/2] < 0`: the integrand is `< 0` where
-`J < 0` (`Real.exp_lt_quadratic_of_neg`). -/
+`J < 0` (`MathFinLib.exp_lt_quadratic_of_neg`). -/
 lemma integral_jumpBias_neg {ν : Measure ℝ} [IsFiniteMeasure ν]
     (hν : 0 ∈ interior (integrableExpSet id ν)) (hJ : ∀ᵐ x ∂ν, x ≤ 0) (hJ' : ν {x | x < 0} ≠ 0) :
     ∫ x, (rexp x - 1 - x - x ^ 2 / 2) ∂ν < 0 := by
@@ -192,12 +194,12 @@ lemma integral_jumpBias_neg {ν : Measure ℝ} [IsFiniteMeasure ν]
     ((((integrable_exp_of_ae_nonpos hJ).sub (integrable_const 1)).sub hJ1).sub
       (hJ2.div_const 2)).neg
   have hle : ∀ᵐ x ∂ν, 0 ≤ -(rexp x - 1 - x - x ^ 2 / 2) :=
-    hJ.mono fun x hx ↦ by linarith [Real.exp_le_quadratic_of_nonpos hx]
+    hJ.mono fun x hx ↦ by linarith [MathFinLib.exp_le_quadratic_of_nonpos hx]
   -- the negated integrand is positive where the jumps are negative
   have hpos : 0 < ∫ x, -(rexp x - 1 - x - x ^ 2 / 2) ∂ν := by
     refine (integral_pos_iff_support_of_nonneg_ae hle hg).2 (pos_iff_ne_zero.2 fun h0 ↦
       hJ' (measure_mono_null (fun x (hx : x < 0) ↦ ?_) h0))
-    exact Function.mem_support.2 (ne_of_gt (by linarith [Real.exp_lt_quadratic_of_neg hx]))
+    exact Function.mem_support.2 (ne_of_gt (by linarith [MathFinLib.exp_lt_quadratic_of_neg hx]))
   rwa [integral_neg, neg_pos] at hpos
 
 /-! ### The log contract -/
@@ -249,14 +251,13 @@ theorem varianceSwap_fairStrike {S_0 : ℝ} (hS : 0 < S_0) (r σ T : ℝ) (hT : 
   have hlaw : HasLaw (fun z ↦ (r - σ ^ 2 / 2) * (T.toNNReal : ℝ) + σ * Real.sqrt T.toNNReal * z)
       (gaussianReal ((r - σ ^ 2 / 2) * T.toNNReal) (.mk (σ ^ 2) (sq_nonneg _) * T.toNNReal))
       (gaussianReal 0 1) := by
-    have := gaussianReal_const_add (gaussianReal_const_mul (HasLaw.id : HasLaw id (gaussianReal 0 1)
-      (gaussianReal 0 1)) (σ * Real.sqrt T.toNNReal)) ((r - σ ^ 2 / 2) * T.toNNReal)
-    rw [show σ * Real.sqrt T.toNNReal * 0 + (r - σ ^ 2 / 2) * T.toNNReal
-        = (r - σ ^ 2 / 2) * T.toNNReal by ring,
-      show (NNReal.mk ((σ * Real.sqrt T.toNNReal) ^ 2) (sq_nonneg _) * 1)
-        = .mk (σ ^ 2) (sq_nonneg _) * T.toNNReal from NNReal.eq (by
-          simp [mul_pow])] at this
-    exact this
+    have hv : (.mk (σ ^ 2) (sq_nonneg _) * T.toNNReal : ℝ≥0)
+        = .mk ((σ * Real.sqrt T.toNNReal) ^ 2) (sq_nonneg _) := by
+      refine NNReal.eq ?_
+      change σ ^ 2 * (T.toNNReal : ℝ) = (σ * Real.sqrt T.toNNReal) ^ 2
+      rw [mul_pow, Real.sq_sqrt (NNReal.coe_nonneg _)]
+    rw [hv]
+    exact hasLaw_const_add_mul_of_stdNormal HasLaw.id _ _
   rw [jumpDiffusionIncrementLaw_zero, ← hlaw.map_eq, integral_map hlaw.aemeasurable (by fun_prop),
     Real.coe_toNNReal _ hT.le, NNReal.coe_zero, mul_zero, zero_mul, add_zero] at h
   exact h
@@ -366,21 +367,14 @@ theorem mertonJump_logContract_variance {S r b σ k δ : ℝ} (hS : 0 < S) (hk :
 
 /-- **The increments along an equipartition have the law of one step.** If each increment
 `X_t − X_s` (`s ≤ t`) has a law `μ (t − s)` that depends only on `t − s`, then each of the `n + 1`
-equal steps of `[0, T]` has the law `μ (T/(n + 1))`. -/
+equal steps of `[0, T]`, between nodes of `unifPart T (n + 1)`, has the law `μ (T/(n + 1))`. -/
 lemma hasLaw_increment_equipartition {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} {μ : ℝ≥0 → Measure ℝ}
     (hX : ∀ s t, s ≤ t → HasLaw (fun ω ↦ X t ω - X s ω) (μ (t - s)) P) (T : ℝ≥0) (n k : ℕ) :
-    HasLaw (fun ω ↦ X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω)
+    HasLaw (fun ω ↦ X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω)
       (μ (T / (n + 1))) P := by
-  have hstep : ((k + 1) * T / (n + 1) : ℝ≥0) = k * T / (n + 1) + T / (n + 1) := by
-    rw [add_mul, one_mul, add_div]
-  have hle : (k * T / (n + 1) : ℝ≥0) ≤ (k + 1) * T / (n + 1) := by
-    rw [hstep]
-    exact le_self_add
-  have hlen : ((k + 1) * T / (n + 1) - k * T / (n + 1) : ℝ≥0) = T / (n + 1) := by
-    rw [hstep, add_tsub_cancel_left]
-  rw [← hlen]
-  exact hX _ _ hle
+  rw [← Nat.cast_add_one, ← unifPart_succ_tsub T (n + 1) k]
+  exact hX _ _ (unifPart_mono _ _ k.le_succ)
 
 /-- **The expected sum of a function of the increments along an equipartition.** If each increment
 `X_t − X_s` (`s ≤ t`) has a law `μ (t − s)` that depends only on `t − s`, then along `n + 1` equal
@@ -390,16 +384,17 @@ theorem integral_sum_comp_increment_equipartition {Ω : Type*} {mΩ : Measurable
     {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} {μ : ℝ≥0 → Measure ℝ}
     (hX : ∀ s t, s ≤ t → HasLaw (fun ω ↦ X t ω - X s ω) (μ (t - s)) P) {f : ℝ → ℝ}
     (hf : ∀ τ, Integrable f (μ τ)) (T : ℝ≥0) (n : ℕ) :
-    ∫ ω, ∑ k ∈ Finset.range (n + 1), f (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω) ∂P
+    ∫ ω, ∑ k ∈ Finset.range (n + 1),
+        f (X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω) ∂P
       = (n + 1) * ∫ y, f y ∂(μ (T / (n + 1))) := by
   have hlaw (k : ℕ) := hasLaw_increment_equipartition hX T n k
   have hint (k : ℕ) :
-      Integrable (fun ω ↦ f (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω)) P := by
+      Integrable (fun ω ↦ f (X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω)) P := by
     refine Integrable.comp_aemeasurable (g := f) ?_ (hlaw k).aemeasurable
     rw [(hlaw k).map_eq]
     exact hf _
   have h_each : ∀ k ∈ Finset.range (n + 1),
-      ∫ ω, f (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω) ∂P
+      ∫ ω, f (X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω) ∂P
         = ∫ y, f y ∂(μ (T / (n + 1))) :=
     fun k _ ↦ (hlaw k).integral_comp (hf _).aestronglyMeasurable
   rw [integral_finsetSum _ fun k _ ↦ hint k, Finset.sum_congr rfl h_each, Finset.sum_const,
@@ -421,10 +416,12 @@ theorem integral_sum_sq_increment_equipartition (h : JumpDiffusionProcess P 𝓕
     ∫ ω, ∑ k ∈ Finset.range (n + 1),
         (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω) ^ 2 ∂P
       = (σ ^ 2 + Λ * ∫ x, x ^ 2 ∂ν) * T + (b + Λ * ∫ x, x ∂ν) ^ 2 * T ^ 2 / (n + 1) := by
-  rw [integral_sum_comp_increment_equipartition (μ := jumpDiffusionIncrementLaw b σ Λ ν) h.law
-      (f := fun y ↦ y ^ 2) (fun τ ↦ integrable_pow_of_mem_interior_integrableExpSet
-        (zero_mem_interior_integrableExpSet_jumpDiffusionIncrementLaw b σ Λ hν τ) 2) T n,
-    integral_sq_jumpDiffusionIncrementLaw b σ Λ hν]
+  have hsum := integral_sum_comp_increment_equipartition
+    (μ := jumpDiffusionIncrementLaw b σ Λ ν) h.law (f := fun y ↦ y ^ 2)
+    (fun τ ↦ integrable_pow_of_mem_interior_integrableExpSet
+      (zero_mem_interior_integrableExpSet_jumpDiffusionIncrementLaw b σ Λ hν τ) 2) T n
+  simp only [unifPart_eq_mul_div, Nat.cast_add_one] at hsum
+  rw [hsum, integral_sq_jumpDiffusionIncrementLaw b σ Λ hν]
   push_cast
   field_simp
 
@@ -455,34 +452,22 @@ theorem variance_sum_comp_increment_equipartition {Ω : Type*} {mΩ : Measurable
     (hind : HasIndepIncrements X P) {f : ℝ → ℝ} (hf : Measurable f) (T : ℝ≥0) (n : ℕ)
     (hL2 : MemLp f 2 (μ (T / (n + 1)))) :
     Var[fun ω ↦ ∑ k ∈ Finset.range (n + 1),
-        f (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω); P]
+        f (X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω); P]
       = (n + 1) * Var[f; μ (T / (n + 1))] := by
-  obtain ⟨t, htdef⟩ : ∃ t : Fin (n + 2) → ℝ≥0, ∀ i, t i = ((i : ℕ) : ℝ≥0) * T / (n + 1) :=
+  obtain ⟨t, htdef⟩ : ∃ t : Fin (n + 2) → ℝ≥0, ∀ i, t i = unifPart T (n + 1) i :=
     ⟨_, fun _ ↦ rfl⟩
   have ht : Monotone t := fun i j hij ↦ by
-    have : (i : ℕ) ≤ j := hij
     rw [htdef, htdef]
-    gcongr
-  have hsucc (i : Fin (n + 1)) : t i.succ = (((i : ℕ) : ℝ≥0) + 1) * T / (n + 1) := by
-    rw [htdef]
-    simp [Fin.val_succ]
-  have hcast (i : Fin (n + 1)) : t i.castSucc = ((i : ℕ) : ℝ≥0) * T / (n + 1) := by
-    rw [htdef]
-    simp
-  have hZ (i : Fin (n + 1)) : (fun ω ↦ X (t i.succ) ω - X (t i.castSucc) ω)
-      = fun ω ↦ X ((((i : ℕ) : ℝ≥0) + 1) * T / (n + 1)) ω
-          - X (((i : ℕ) : ℝ≥0) * T / (n + 1)) ω := by
-    rw [hsucc i, hcast i]
+    exact unifPart_mono _ _ hij
   have hlaw (i : Fin (n + 1)) : HasLaw (fun ω ↦ X (t i.succ) ω - X (t i.castSucc) ω)
       (μ (T / (n + 1))) P := by
-    rw [hZ i]
-    exact hasLaw_increment_equipartition hX T n i
+    simpa only [htdef, Fin.val_succ, Fin.val_castSucc] using
+      hasLaw_increment_equipartition hX T n i
   have hsum : (fun ω ↦ ∑ k ∈ Finset.range (n + 1),
-        f (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω))
+        f (X (unifPart T (n + 1) (k + 1)) ω - X (unifPart T (n + 1) k) ω))
       = ∑ i : Fin (n + 1), fun ω ↦ f (X (t i.succ) ω - X (t i.castSucc) ω) := by
     funext ω
-    rw [Finset.sum_range, Finset.sum_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ (congrArg f (congrFun (hZ i) ω)).symm
+    simp only [Finset.sum_range, Finset.sum_apply, htdef, Fin.val_succ, Fin.val_castSucc]
   have hv (i : Fin (n + 1)) :
       Var[fun ω ↦ f (X (t i.succ) ω - X (t i.castSucc) ω); P] = Var[f; μ (T / (n + 1))] := by
     rw [← (hlaw i).map_eq, variance_map hf.aemeasurable (hlaw i).aemeasurable]
@@ -498,19 +483,22 @@ theorem variance_sum_comp_increment_equipartition {Ω : Type*} {mΩ : Measurable
   simp
 
 /-- **The variance of the realized variance along an equipartition**: over `n + 1` equal steps of
-`[0, T]`, the increments of a jump-diffusion are independent with one law, so the variance of
-`∑ₖ (X_{(k+1)T/(n+1)} − X_{kT/(n+1)})²` is `n + 1` times the variance of the square of the
-log-return over one step (`variance_sq_jumpDiffusionIncrementLaw`, the sum of the variances of
-independent terms, `variance_sum_comp_increment_equipartition`). -/
+`[0, T]`, for a jump law with exponential moments near `0`, the increments of a jump-diffusion are
+independent with one law, so the variance of `∑ₖ (X_{(k+1)T/(n+1)} − X_{kT/(n+1)})²` is `n + 1`
+times the variance of the square of the log-return over one step
+(`variance_sq_jumpDiffusionIncrementLaw`, the sum of the variances of independent terms,
+`variance_sum_comp_increment_equipartition`). -/
 theorem variance_sum_sq_increment_equipartition (h : JumpDiffusionProcess P 𝓕 X b σ Λ ν)
     [IsProbabilityMeasure ν] (hν : 0 ∈ interior (integrableExpSet id ν)) (T : ℝ≥0) (n : ℕ) :
     Var[fun ω ↦ ∑ k ∈ Finset.range (n + 1),
         (X ((k + 1) * T / (n + 1)) ω - X (k * T / (n + 1)) ω) ^ 2; P]
       = (n + 1) * Var[fun y ↦ y ^ 2; jumpDiffusionIncrementLaw b σ Λ ν (T / (n + 1))] := by
   have := h.isProbabilityMeasure
-  exact variance_sum_comp_increment_equipartition (f := fun y : ℝ ↦ y ^ 2)
+  have hvar := variance_sum_comp_increment_equipartition (f := fun y : ℝ ↦ y ^ 2)
     (μ := jumpDiffusionIncrementLaw b σ Λ ν) h.law
     h.hasIndepIncrements (by fun_prop) T n (memLp_two_sq_jumpDiffusionIncrementLaw b σ Λ hν _)
+  simp only [unifPart_eq_mul_div, Nat.cast_add_one] at hvar
+  exact hvar
 
 /-- **The realized variance does not concentrate at the jump-diffusion rate**: along the
 equipartition of `[0, T]`, `Var[∑ₖ (X_{(k+1)T/(n+1)} − X_{kT/(n+1)})²] → Λ𝔼[J⁴]T`. It is
@@ -790,8 +778,8 @@ it is `−(r − σ²/2)²T/(n + 1)`: no jump bias, only the discrete-sampling t
 `Λ = 0` of `JumpDiffusionProcess.integral_logContract_of_martingale` and
 `JumpDiffusionProcess.logContract_sub_realizedVariance_of_martingale`, through
 `IsFilteredPreBrownian.jumpDiffusionProcess`. The expected realized variance it implies,
-`σ²T + (r − σ²/2)²T²/(n + 1)`, is the formula that `expected_bsLogPrice_equipartition_sum` proves
-separately on `ℝ` time. -/
+`σ²T + (r − σ²/2)²T²/(n + 1)`, is `expected_bsLogPrice_equipartition_sum`, which asks for no
+filtration. -/
 theorem logContract_realizedVariance {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     (𝓕 : Filtration ℝ≥0 mΩ) {B : ℝ≥0 → Ω → ℝ} [hB : IsFilteredPreBrownian B 𝓕 P] {S r σ : ℝ}
     (hS : 0 < S) {T : ℝ≥0} (hT : 0 < T) :

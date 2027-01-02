@@ -70,6 +70,7 @@ EXPECTED_OVERRIDES: dict[str, str] = {
     "MathFinLib.Contracts.exerciseSide": (
         "info: 'MathFinLib.Contracts.exerciseSide' does not depend on any axioms"
     ),
+    "MathFinLib.pastClaims": "info: 'MathFinLib.pastClaims' does not depend on any axioms",
 }
 
 # The upstream constants each `library_wrapper` entry's proof cites, fully

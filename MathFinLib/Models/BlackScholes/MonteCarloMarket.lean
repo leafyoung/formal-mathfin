@@ -52,7 +52,7 @@ namespace MathFinLib.Contracts.BlackScholes
 
 variable {Ω Ωs : Type*} [MeasurableSpace Ω] [MeasurableSpace Ωs]
   {μ : Measure Ω} [IsProbabilityMeasure μ] {W : ℝ≥0 → Ω → ℝ}
-  (hW : IsPreBrownianReal W μ) (hWmeas : ∀ t, Measurable (W t))
+  (hW : IsMeasurablePathPreBrownian W μ)
   {S₀ m r σ : ℝ} {T H : ℝ≥0}
 
 /-- The exact normal simulation of the terminal stock has the law of the physical market's
@@ -60,10 +60,10 @@ terminal asset under its Girsanov pricing measure. -/
 theorem identDistrib_bsTerminal_asset {ν : Measure Ωs} {Z : Ωs → ℝ}
     (hZ : HasLaw Z (gaussianReal 0 1) ν) (hσ : σ ≠ 0) (hT : 0 < (T : ℝ)) (hTH : T ≤ H) :
     IdentDistrib (fun ω ↦ bsTerminal S₀ r σ T (Z ω))
-      ((market μ hWmeas S₀ m r σ).asset () T)
-      ν (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) := by
+      ((market μ hW.measurable S₀ m r σ).asset () T)
+      ν (constGirsanovMeasure hW ((m - r) / σ) H) := by
   have hstd := scaled_isPreBrownian_eval_law _
-    (isPreBrownianReal_girsanovDriver hW hWmeas ((m - r) / σ) H) hT
+    (isMeasurablePathPreBrownian_girsanovDriver hW ((m - r) / σ) H).toIsPreBrownianReal hT
   simp only [Real.toNNReal_coe] at hstd
   have hsim := (hZ.identDistrib hstd).comp
     (show Measurable (bsTerminal S₀ r σ T) by unfold bsTerminal; fun_prop)
@@ -83,29 +83,29 @@ theorem monteCarlo_european_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
     (∀ᵐ ω ∂ν, Tendsto
       (fun n ↦ MonteCarlo.sampleMean (fun z ↦ Real.exp (-r * T) * g (bsTerminal S₀ r σ T z))
         Z n ω) atTop
-      (𝓝 ((market μ hWmeas S₀ m r σ).price
-        (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+      (𝓝 ((market μ hW.measurable S₀ m r σ).price
+        (constGirsanovMeasure hW ((m - r) / σ) H)
         (TerminalClaim.onAsset () T g hg)))) ∧
     TendstoInDistribution
       (fun (n : ℕ) ω ↦ Real.sqrt (n : ℝ) *
         (MonteCarlo.sampleMean (fun z ↦ Real.exp (-r * T) * g (bsTerminal S₀ r σ T z)) Z n ω -
-          (market μ hWmeas S₀ m r σ).price
-            (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+          (market μ hW.measurable S₀ m r σ).price
+            (constGirsanovMeasure hW ((m - r) / σ) H)
             (TerminalClaim.onAsset () T g hg)))
       atTop (id : ℝ → ℝ) (fun _ ↦ ν)
       (gaussianReal 0 (Var[fun ω ↦ Real.exp (-r * T) *
-        g ((market μ hWmeas S₀ m r σ).asset () T ω);
-        constGirsanovMeasure hW hWmeas ((m - r) / σ) H]).toNNReal) := by
-  have hterminal (j : ℕ) := identDistrib_bsTerminal_asset hW hWmeas
+        g ((market μ hW.measurable S₀ m r σ).asset () T ω);
+        constGirsanovMeasure hW ((m - r) / σ) H]).toNNReal) := by
+  have hterminal (j : ℕ) := identDistrib_bsTerminal_asset hW
     (S₀ := S₀) (m := m) (r := r) (hZ j) hσ hT hTH
-  have hmodel := identDistrib_bsTerminal_asset hW hWmeas (S₀ := S₀) (m := m) (r := r)
+  have hmodel := identDistrib_bsTerminal_asset hW (S₀ := S₀) (m := m) (r := r)
     (show HasLaw (id : ℝ → ℝ) (gaussianReal 0 1) (gaussianReal 0 1) from
       ⟨measurable_id.aemeasurable, Measure.map_id⟩) hσ hT hTH
-  have hstock : MemLp (g ∘ (market μ hWmeas S₀ m r σ).asset () T) 2
-      (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) :=
+  have hstock : MemLp (g ∘ (market μ hW.measurable S₀ m r σ).asset () T) 2
+      (constGirsanovMeasure hW ((m - r) / σ) H) :=
     (hmodel.comp hg).memLp_snd hL2
-  exact (isPricingMeasure_constGirsanovMeasure hW hWmeas hσ hTH).monteCarlo_european
-    (isMoneyMarket μ hWmeas S₀ m r σ) hg hstock hterminal
+  exact (isPricingMeasure_constGirsanovMeasure hW hσ hTH).monteCarlo_european
+    (isMoneyMarket μ hW.measurable S₀ m r σ) hg hstock hterminal
       (hindep.comp (fun _ ↦ bsTerminal S₀ r σ T) fun _ ↦ by unfold bsTerminal; fun_prop)
 
 /-- The existing European call contract is an instance of general Monte Carlo pricing.
@@ -115,16 +115,16 @@ theorem monteCarlo_call_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
     (hindep : iIndepFun Z ν) {K : ℝ} (hS₀ : 0 < S₀) (hK : 0 < K)
     (hσ : 0 < σ) (hT : 0 < (T : ℝ)) (hTH : T ≤ H) :
     (∀ᵐ ω ∂ν, Tendsto (fun n ↦ MonteCarlo.mcCallMean S₀ K r σ T Z n ω) atTop
-      (𝓝 ((market μ hWmeas S₀ m r σ).price
-        (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall K T)))) ∧
+      (𝓝 ((market μ hW.measurable S₀ m r σ).price
+        (constGirsanovMeasure hW ((m - r) / σ) H) (europeanCall K T)))) ∧
     TendstoInDistribution
       (fun (n : ℕ) ω ↦ Real.sqrt (n : ℝ) * (MonteCarlo.mcCallMean S₀ K r σ T Z n ω -
-        (market μ hWmeas S₀ m r σ).price
-          (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall K T)))
+        (market μ hW.measurable S₀ m r σ).price
+          (constGirsanovMeasure hW ((m - r) / σ) H) (europeanCall K T)))
       atTop (id : ℝ → ℝ) (fun _ ↦ ν)
       (gaussianReal 0 (Var[fun ω ↦ Real.exp (-r * T) *
-        max (((market μ hWmeas S₀ m r σ).asset () T ω) - K) 0;
-        constGirsanovMeasure hW hWmeas ((m - r) / σ) H]).toNNReal) := by
+        max (((market μ hW.measurable S₀ m r σ).asset () T ω) - K) 0;
+        constGirsanovMeasure hW ((m - r) / σ) H]).toNNReal) := by
   have hg : Measurable (fun x : ℝ ↦ max (x - K) 0) := by fun_prop
   have hbs : BSCallHyp (gaussianReal 0 1) S₀ K r σ T id :=
     ⟨⟨hS₀, hσ, hT, ⟨measurable_id.aemeasurable, Measure.map_id⟩⟩, hK⟩
@@ -134,14 +134,14 @@ theorem monteCarlo_call_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
       ← Real.exp_add, neg_mul,
       add_neg_cancel, Real.exp_zero, one_mul] using
       (MonteCarlo.memLp2_mcCallPayoff hbs).const_mul (Real.exp (r * T))
-  have hprice : (market μ hWmeas S₀ m r σ).price
-      (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+  have hprice : (market μ hW.measurable S₀ m r σ).price
+      (constGirsanovMeasure hW ((m - r) / σ) H)
       (TerminalClaim.onAsset () T (fun x : ℝ ↦ max (x - K) 0) hg) =
-      (market μ hWmeas S₀ m r σ).price
-        (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanCall K T) := by
+      (market μ hW.measurable S₀ m r σ).price
+        (constGirsanovMeasure hW ((m - r) / σ) H) (europeanCall K T) := by
     rw [Market.price_terminalClaim, Market.price_contract, europeanCall, Contract.value_pay]
     rfl
-  have h := monteCarlo_european_price hW hWmeas (m := m) hZ hindep hσ.ne' hT hTH hg hL2
+  have h := monteCarlo_european_price hW (m := m) hZ hindep hσ.ne' hT hTH hg hL2
   rw [hprice] at h
   simpa only [MonteCarlo.mcCallMean, MonteCarlo.sampleMean, MonteCarlo.mcCallPayoff] using h
 
@@ -152,16 +152,16 @@ theorem monteCarlo_put_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
     (hindep : iIndepFun Z ν) {K : ℝ} (hS₀ : 0 < S₀) (hK : 0 < K)
     (hσ : 0 < σ) (hT : 0 < (T : ℝ)) (hTH : T ≤ H) :
     (∀ᵐ ω ∂ν, Tendsto (fun n ↦ MonteCarlo.estimator S₀ K r σ T Z n ω) atTop
-      (𝓝 ((market μ hWmeas S₀ m r σ).price
-        (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanPut K T)))) ∧
+      (𝓝 ((market μ hW.measurable S₀ m r σ).price
+        (constGirsanovMeasure hW ((m - r) / σ) H) (europeanPut K T)))) ∧
     TendstoInDistribution
       (fun (n : ℕ) ω ↦ Real.sqrt (n : ℝ) * (MonteCarlo.estimator S₀ K r σ T Z n ω -
-        (market μ hWmeas S₀ m r σ).price
-          (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanPut K T)))
+        (market μ hW.measurable S₀ m r σ).price
+          (constGirsanovMeasure hW ((m - r) / σ) H) (europeanPut K T)))
       atTop (id : ℝ → ℝ) (fun _ ↦ ν)
       (gaussianReal 0 (Var[fun ω ↦ Real.exp (-r * T) *
-        max (K - ((market μ hWmeas S₀ m r σ).asset () T ω)) 0;
-        constGirsanovMeasure hW hWmeas ((m - r) / σ) H]).toNNReal) := by
+        max (K - ((market μ hW.measurable S₀ m r σ).asset () T ω)) 0;
+        constGirsanovMeasure hW ((m - r) / σ) H]).toNNReal) := by
   have hg : Measurable (fun x : ℝ ↦ max (K - x) 0) := by fun_prop
   have hbs : BSCallHyp (gaussianReal 0 1) S₀ K r σ T id :=
     ⟨⟨hS₀, hσ, hT, ⟨measurable_id.aemeasurable, Measure.map_id⟩⟩, hK⟩
@@ -171,14 +171,14 @@ theorem monteCarlo_put_price {ν : Measure Ωs} [IsProbabilityMeasure ν]
       ← Real.exp_add, neg_mul,
       add_neg_cancel, Real.exp_zero, one_mul] using
       (MonteCarlo.memLp2_payoff hbs).const_mul (Real.exp (r * T))
-  have hprice : (market μ hWmeas S₀ m r σ).price
-      (constGirsanovMeasure hW hWmeas ((m - r) / σ) H)
+  have hprice : (market μ hW.measurable S₀ m r σ).price
+      (constGirsanovMeasure hW ((m - r) / σ) H)
       (TerminalClaim.onAsset () T (fun x : ℝ ↦ max (K - x) 0) hg) =
-      (market μ hWmeas S₀ m r σ).price
-        (constGirsanovMeasure hW hWmeas ((m - r) / σ) H) (europeanPut K T) := by
+      (market μ hW.measurable S₀ m r σ).price
+        (constGirsanovMeasure hW ((m - r) / σ) H) (europeanPut K T) := by
     rw [Market.price_terminalClaim, Market.price_contract, europeanPut, Contract.value_pay]
     rfl
-  have h := monteCarlo_european_price hW hWmeas (m := m) hZ hindep hσ.ne' hT hTH hg hL2
+  have h := monteCarlo_european_price hW (m := m) hZ hindep hσ.ne' hT hTH hg hL2
   rw [hprice] at h
   simpa only [MonteCarlo.estimator, MonteCarlo.sampleMean, MonteCarlo.payoff] using h
 

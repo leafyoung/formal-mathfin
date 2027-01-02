@@ -26,8 +26,8 @@ definition of the stochastic integral against a martingale.
 The identity is **pathwise** (one `ω` at a time) and contains no
 probability; the probabilistic L² version requires the continuous-time
 Itô integral as a process plus the L² convergence of the partition QV
-to deterministic `t`. That bridge is deferred to a follow-up: see the
-"continuous Itô lemma" track in the resume plan.
+to deterministic `t`. That bridge is `itoSquared_L2_tendsto`, in
+`Probability/Brownian/Ito/ItoFormulaSquaredL2.lean`.
 
 ## Main results
 

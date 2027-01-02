@@ -69,9 +69,8 @@ forward measure, covariance rate, MSC 91G20, MSC 60H05, JEL G13
 namespace MathFinLib
 
 open MeasureTheory ProbabilityTheory Real WienerIntegralL2 WienerIntegralIto
-open FilteredIto.CommonIntegral (itoIntegralCLM)
 open scoped NNReal ENNReal InnerProductSpace
-open FilteredIto.CommonPredictable
+open FilteredIto
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
   {W : ℝ≥0 → Ω → ℝ}
@@ -298,7 +297,7 @@ theorem numeraireMeasure_wiener_isBrownianOn
     (fun _ ↦ (hcont.comp NNReal.continuous_coe).neg)
     (fun t _ ↦ by simp only [hθdef, abs_neg]; exact hbdd (t : ℝ)) T
   have hP := processToLp_eq_detEmbed_neg (μ := μ) hWmeas hcont hbdd hmem
-  have hbridge := wienerIntegralLp_eq_itoIntegralCLM hW T hWmeas
+  have hbridge := wienerIntegralLp_eq_itoIntegralCLM ⟨hW, hWmeas⟩ T
   have hsmul := wienerIntegralLp_smul_ae hW T (-1) (MemLp.toLp h hmem)
   have hint : ∀ ω : Ω, ∫ s in Set.Ioc (0 : ℝ≥0) T, (θ s ω) ^ 2
         ∂ItoIntegralL2.timeMeasure

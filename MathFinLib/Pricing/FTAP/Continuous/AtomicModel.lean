@@ -74,8 +74,8 @@ lemma exists_last_zero_before_pos {x : I → ℝ} (hx : Continuous x) (h₀ : x 
   exact h.ne (by rwa [le_antisymm hv.1 (hvs.trans hu)])
 
 omit [IsProbabilityMeasure P] in
-/-- With a stable process space, positive mass on a prescribed trajectory
-forces the entire trajectory of each gain to be zero. -/
+/-- With a stable process space whose terminal gains have no small loss (`NoSmallLoss`), positive
+mass on a prescribed trajectory forces the entire trajectory of each gain to be zero. -/
 theorem IsStableProcessSpace.eq_zero_of_path_mass (hg : IsStableProcessSpace 𝓕 G)
     (ht : MeasureTheory.Payoff.NoSmallLoss P (PointedCone.ofSubmodule (G.map (LinearMap.proj ⊤))))
     (hX : X ∈ G) {ω₀ : Ω} (h : P {ω | ∀ u, X u ω = X u ω₀} ≠ 0) (t : I) :

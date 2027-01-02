@@ -38,7 +38,8 @@ their joint law and is out of scope.
   the pointwise identity `(−x)⁺ = x⁺ − x`; `expectedNegativeExposure_gaussian` is its closed form
   for `V_s = a + b√s Z` with `Z ~ N(0, 1)`, `b > 0` and `s > 0`.
 * `dva_eq_integral_expectedNegativeExposure`: with the bank's default independent of the
-  exposure and a deterministic continuous hazard,
+  exposure, a deterministic continuous hazard `h ≥ 0`, `T ≥ 0` and an integrable discounted
+  exposure at default,
   `DVA = LGD_B · ∫₀ᵀ D(s) · ENE(s) · λ(s)Q(s) ds`, the integral of the expected negative exposure
   (`CVA.integral_exposure_eq` at `-V`).
 * `dva_gaussian`: the Gaussian closed form, from `CVA.cva_gaussian` at the mirrored exposure
@@ -109,7 +110,7 @@ expected exposure is `expectedNegativeExposure V`. -/
 theorem dva_eq_integral_expectedNegativeExposure [IsProbabilityMeasure ν]
     [IsProbabilityMeasure μ] {h : ℝ → ℝ} (hh : Continuous h) (hnn : ∀ s, 0 ≤ h s)
     {τBank : Ω₂ → ℝ} (hτ : Measurable τBank)
-    (hcdf : ∀ a, 0 ≤ a → μ {ω | τBank ω ≤ a} = 1 - ENNReal.ofReal (hazardSurvival h a))
+    (hcdf : ∀ a, 0 ≤ a → μ {ω | τBank ω ≤ a} = 1 - ENNReal.ofReal (survivalFromIntensity h a))
     {D : ℝ → ℝ} (hD : Measurable D) {V : ℝ → Ω₁ → ℝ} (hV : Measurable (Function.uncurry V))
     (LGDBank : ℝ) {T : ℝ} (hT : 0 ≤ T)
     (hint : Integrable (fun p : Ω₁ × Ω₂ ↦
@@ -129,7 +130,7 @@ standard normal. -/
 theorem dva_gaussian [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
     {h : ℝ → ℝ} (hh : Continuous h) (hnn : ∀ s, 0 ≤ h s) {τBank : Ω₂ → ℝ}
     (hτ : Measurable τBank)
-    (hcdf : ∀ a, 0 ≤ a → μ {ω | τBank ω ≤ a} = 1 - ENNReal.ofReal (hazardSurvival h a))
+    (hcdf : ∀ a, 0 ≤ a → μ {ω | τBank ω ≤ a} = 1 - ENNReal.ofReal (survivalFromIntensity h a))
     {D : ℝ → ℝ} (hD : Measurable D) {C : ℝ} (hDb : ∀ s, |D s| ≤ C) {m σ : ℝ → ℝ}
     (hm : Measurable m) (hσ : Measurable σ) {M S : ℝ} (hmb : ∀ s, |m s| ≤ M)
     (hσpos : ∀ s, 0 < σ s) (hσb : ∀ s, σ s ≤ S) {Z : Ω₁ → ℝ} (hZm : Measurable Z)

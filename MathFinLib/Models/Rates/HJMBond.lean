@@ -65,16 +65,16 @@ namespace MathFinLib.Contracts
 open ItoIntegralL2 HJM
 
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {B : ℝ≥0 → Ω → ℝ} {hB : IsPreBrownianReal B μ} {hBmeas : ∀ t, Measurable (B t)} {H : ℝ≥0}
+  {B : ℝ≥0 → Ω → ℝ} {hB : IsMeasurablePathPreBrownian B μ} {H : ℝ≥0}
 
 /-- **The stochastic discount factor of an HJM model**: `D t = exp(-∫₀ᵗ f(s,s) ds)`, the
 `shortRateDiscount` of the integrated short rate. -/
 noncomputable def _root_.MathFinLib.HJM.HJMModel.discount
-    (M : HJMModel μ hB hBmeas H) : ℝ≥0 → Ω → ℝ :=
+    (M : HJMModel μ hB H) : ℝ≥0 → Ω → ℝ :=
   shortRateDiscount M.integratedRate
 
 /-- The HJM discount factor is the inverse of the bank account. -/
-theorem _root_.MathFinLib.HJM.HJMModel.discount_eq_inv_bankAccount (M : HJMModel μ hB hBmeas H)
+theorem _root_.MathFinLib.HJM.HJMModel.discount_eq_inv_bankAccount (M : HJMModel μ hB H)
     (t : ℝ≥0) (ω : Ω) :
     M.discount t ω = (M.bankAccount t ω)⁻¹ := by
   rw [HJMModel.discount, shortRateDiscount, HJMModel.bankAccount, Real.exp_neg]
@@ -83,7 +83,7 @@ theorem _root_.MathFinLib.HJM.HJMModel.discount_eq_inv_bankAccount (M : HJMModel
 bond curve: `P(0, tᵢ) = bond 0 tᵢ` for every outcome (the time-`0` curve is deterministic). If the
 discount factor prices each bond at its curve value, `𝔼[D tᵢ] = P(0, tᵢ)` (`hprice`), then
 a schedule paying `cᵢ` at `tᵢ` is worth `∑ P(0, tᵢ) cᵢ`. -/
-theorem value_fixedFlows_hjm (M : HJMModel μ hB hBmeas H) (X : ι → ℝ≥0 → Ω → ℝ)
+theorem value_fixedFlows_hjm (M : HJMModel μ hB H) (X : ι → ℝ≥0 → Ω → ℝ)
     (t : ℕ → ℝ≥0) (c : ℕ → ℝ) (n : ℕ) {P : ℝ≥0 → ℝ}
     (hdet : ∀ i < n, ∀ ω, M.bond 0 (t i) ω = P (t i))
     (hprice : ∀ i < n, ∫ ω, M.discount (t i) ω ∂μ = P (t i)) :
@@ -98,7 +98,7 @@ theorem value_fixedFlows_hjm (M : HJMModel μ hB hBmeas H) (X : ι → ℝ≥0 �
 /-- A true martingale for each discounted bond stopped at its maturity suffices to
 price fixed cash flows. Its initial value is the deterministic curve and its final
 value is the discount factor, since the maturing bond pays one. -/
-theorem value_fixedFlows_hjm_of_martingale (M : HJMModel μ hB hBmeas H)
+theorem value_fixedFlows_hjm_of_martingale (M : HJMModel μ hB H)
     (X : ι → ℝ≥0 → Ω → ℝ) (t : ℕ → ℝ≥0) (c : ℕ → ℝ) (n : ℕ) {P : ℝ≥0 → ℝ}
     {𝓕 : Filtration ℝ≥0 mΩ}
     (hdet : ∀ i < n, ∀ ω, M.bond 0 (t i) ω = P (t i))
@@ -115,7 +115,7 @@ theorem value_fixedFlows_hjm_of_martingale (M : HJMModel μ hB hBmeas H)
 outcomes, the discount factor is the deterministic `zcbPrice r 0 t = exp(-r t)` and a schedule
 paying
 `cᵢ` at `tᵢ` is worth `∑ zcbPrice r 0 tᵢ · cᵢ`. Unconditional. -/
-theorem value_fixedFlows_hjm_flat (M : HJMModel μ hB hBmeas H) {r : ℝ}
+theorem value_fixedFlows_hjm_flat (M : HJMModel μ hB H) {r : ℝ}
     (hflat : ∀ s u ω, s ≤ u → M.fwd s u ω = r) (X : ι → ℝ≥0 → Ω → ℝ) (t : ℕ → ℝ≥0)
     (c : ℕ → ℝ) (n : ℕ) :
     (fixedFlows t c n : Contract ι).value μ M.discount X

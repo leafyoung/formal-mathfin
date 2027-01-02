@@ -26,7 +26,7 @@ quoted par bonds. A strip of annual par bonds is quoted, one per maturity. This 
    this file does not define, would be positive, and that every later factor is the previous one
    over `1.03` (`parBootstrap_succ_of_coupon_eq`), which determines the whole curve.
 
-`sample_checked` is the single statement the build certifies.
+`sample_checked` states the worked answer.
 
 ## What the library supplies
 
