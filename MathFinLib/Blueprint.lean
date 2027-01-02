@@ -4221,8 +4221,12 @@ attribute [blueprint "thm:time-dependent-vol-market"
   is a market, and the Girsanov measure of the constant price of risk $\theta$ at a horizon $H$
   is a pricing measure of it at every $T$ with $v(T) \le H$. Under it the European call is worth
   the Black–Scholes formula of the total variance $v(T)$ at the strike $Ke^{-rT}$ of the
-  deflated asset (`price_europeanCall_constGirsanovMeasure`). The asset is defined, not derived
-  from an SDE; a general $\sigma(t,S)$ and uniqueness of the pricing measure are not proved. -/)]
+  deflated asset (`price_europeanCall_constGirsanovMeasure`). When $W$ has continuous paths,
+  $S_0\neq0$ and $v$ is continuous on $[0,T]$ with $v(0)=0$, every pricing measure agrees with the
+  Girsanov measure on the information at $T$, with no condition on its density
+  (`trim_eq_of_isPricingMeasure`), so for $S_0,K,v(T)>0$ it gives the same call price
+  (`price_europeanCall_of_isPricingMeasure`). The asset is defined, not derived
+  from an SDE; a general $\sigma(t,S)$ is not covered. -/)]
   MathFinLib.Contracts.TimeDepVol.isPricingMeasure_constGirsanovMeasure
 
 attribute [blueprint "def:sabr-backbone"

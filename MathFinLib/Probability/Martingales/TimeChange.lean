@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Raphael Coelho. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Raphael Coelho
+Authors: Raphael Coelho, Yang Ye
 -/
 module
 
@@ -16,7 +16,8 @@ A filtration `𝓕` indexed by `ι` and a monotone map `φ : κ → ι` give a f
 `t ↦ 𝓕 (φ t)` (BrownianMotion's `Filtration.indexComap`). A martingale `f` for `𝓕` read along
 `φ`, `f ∘ φ`, is a martingale for it (`Martingale.indexComap`). When `φ` has a monotone right
 inverse `ψ` (`φ (ψ i) = i`), the converse holds: a process whose reading along `φ` is a martingale
-is one itself (`Martingale.of_indexComap`).
+is one itself (`Martingale.of_indexComap`). When `φ` is only known to reach every time up to
+`φ T`, the converse holds for the process frozen at `φ T` (`Martingale.of_indexComap_min`).
 
 The time change that matters here is the step count of a discrete market seen in continuous time:
 `t ↦ ⌊t⌋₊` for unit steps, `t ↦ ⌊t / h⌋₊` for steps of length `h`. The discrete market and the
@@ -32,6 +33,8 @@ binomial tree become markets indexed by `ℝ≥0` this way (`Pricing/DiscreteMar
 
 * `MeasureTheory.Martingale.of_indexComap`: the converse, along a time change with a monotone right
   inverse.
+* `MeasureTheory.Martingale.of_indexComap_min`: the converse up to a horizon, along a time change
+  that reaches every earlier time.
 * `monotone_floor_div`: the step count is a monotone time change.
 
 ## References
@@ -65,6 +68,35 @@ theorem Martingale.of_indexComap {𝓕 : Filtration ι m} {f : ι → Ω → E} 
       this i j (hφψ i) (hφψ j)
     rintro k l rfl rfl
     exact hf.2 (ψ i) (ψ j) (hψ hij)
+
+/-- **The converse up to a horizon**: let the time change `φ` reach every time up to `φ T` at a time
+up to `T`. If the process `f` frozen at `φ T` is a martingale when read along `φ`, it is a
+martingale. Nothing is asked of `φ` after `T`, and `φ` may be constant on intervals. -/
+theorem Martingale.of_indexComap_min {ι κ : Type*} [LinearOrder ι] [LinearOrder κ]
+    [CompleteSpace E] {𝓕 : Filtration ι m} [SigmaFiniteFiltration μ 𝓕] {f : ι → Ω → E} {φ : κ → ι}
+    (hφ : Monotone φ) {T : κ} (hsurj : Set.SurjOn φ (Set.Iic T) (Set.Iic (φ T)))
+    (hf : Martingale (fun k ↦ f (φ (min k T))) (𝓕.indexComap hφ) μ) :
+    Martingale (fun i ↦ f (min i (φ T))) 𝓕 μ := by
+  have hfT {k : κ} (hk : k ≤ T) : StronglyMeasurable[𝓕 (φ k)] (f (φ k)) := by
+    have h : StronglyMeasurable[𝓕 (φ k)] (f (φ (min k T))) := hf.1 k
+    rwa [min_eq_left hk] at h
+  refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
+  · obtain ⟨k, hk, hki⟩ := hsurj (min_le_right i (φ T))
+    have h := (hfT hk).mono (𝓕.mono (hki.trans_le (min_le_left i (φ T))))
+    rwa [hki] at h
+  · rcases le_total (φ T) i with hi | hi
+    · have hint : Integrable (f (φ (min T T))) μ := hf.integrable T
+      rw [min_self] at hint
+      simp only [min_eq_right hi, min_eq_right (hi.trans hij)]
+      rw [condExp_of_stronglyMeasurable (𝓕.le i) ((hfT le_rfl).mono (𝓕.mono hi)) hint]
+    · obtain ⟨a, ha, rfl⟩ := hsurj hi
+      obtain ⟨b, hb, hbj⟩ := hsurj (min_le_right j (φ T))
+      have hab : φ (max a b) = min j (φ T) := by
+        rw [hφ.map_max, hbj, max_eq_right (le_min hij hi)]
+      have h := hf.2 a (max a b) (le_max_left a b)
+      simp only [min_eq_left (max_le ha hb), min_eq_left (Set.mem_Iic.1 ha), hab] at h
+      simp only [min_eq_left hi]
+      exact h
 
 /-- **The two-step filtration** of `ℕ`: nothing is known at date `0`, everything from date `1`
 on. It is the information of a one-period market with trivial initial information. -/

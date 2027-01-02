@@ -4944,6 +4944,18 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Contracts.TimeDepVol.price_europeanCall_constGirsanovMeasure
 
+/-- info: 'MathFinLib.Contracts.TimeDepVol.trim_eq_of_isPricingMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Contracts.TimeDepVol.trim_eq_of_isPricingMeasure
+
+/-- info: 'MathFinLib.Contracts.TimeDepVol.price_eq_of_isPricingMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Contracts.TimeDepVol.price_eq_of_isPricingMeasure
+
+/-- info: 'MathFinLib.Contracts.TimeDepVol.price_europeanCall_of_isPricingMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathFinLib.Contracts.TimeDepVol.price_europeanCall_of_isPricingMeasure
+
 /-- info: 'MathFinLib.Market.isPricingMeasure_oneDate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathFinLib.Market.isPricingMeasure_oneDate

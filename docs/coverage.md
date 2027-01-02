@@ -746,6 +746,19 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
+### The pricing measure is unique under a deterministic volatility clock (2027-01-02)
+
+Entry `mf-time-dependent-vol-pricing-measure-unique` (`benchmarks/black_scholes.json`, `full`),
+module `MathFinLib/Models/LocalVol/TimeDependentVol.lean`. For a Brownian motion with continuous
+paths, `S₀ ≠ 0` and a clock `v` continuous on `[0, T]` from `0`, every pricing measure of the market
+agrees with the Girsanov measure on the information at `T` (`trim_eq_of_isPricingMeasure`), with no
+condition on its density. So every pricing measure gives one value to a contract settled by `T`
+(`price_eq_of_isPricingMeasure`) and the Black–Scholes formula of the total variance to the European
+call (`price_europeanCall_of_isPricingMeasure`). The step back to Brownian time is
+`Martingale.of_indexComap_min` (`MathFinLib/Probability/Martingales/TimeChange.lean`). Corpus
+1729 → 1730, full 1693 → 1694. Not proved: anything for a clock that jumps, a general `σ(t, S)`, or
+a price of risk that is not constant in the clock.
+
 ### The price of a jump diffusion has a density (2026-12-31)
 
 `mf-jump-diffusion-price-pdf` (`benchmarks/jumps_and_variance_swaps.json`, `full`). For a

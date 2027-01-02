@@ -5,6 +5,7 @@ Authors: Raphael Coelho, Yang Ye
 -/
 module
 
+public import MathFinLib.Models.BlackScholes.Completeness
 public import MathFinLib.Models.BlackScholes.Market
 public import MathFinLib.Pricing.Market
 public import MathFinLib.Probability.Martingales.TimeChange
@@ -25,7 +26,8 @@ When `v` has the derivative `σ²`, this is the diffusion `dS = S ((r + θ σ²)
 `B = ∫ σ⁻¹ dW_v`, a market price of risk `θ σ(t)` proportional to the volatility, and the
 Black–Scholes market is the clock `v(t) = σ² t`. That `S` solves this equation is not proved or
 used: the market is *defined* as the clocked exponential above, and `v` is only asked to be
-monotone (no differentiability, no `v 0 = 0`; with `v 0 = 0` the spot is `S₀`).
+monotone (no differentiability, no `v 0 = 0`; with `v 0 = 0` the spot is `S₀`), except for
+uniqueness below.
 
 The Girsanov measure of the constant price of risk `θ` of `W` at a horizon `H`
 (`BlackScholes.constGirsanovMeasure`) is a pricing measure at every horizon `T` with `v T ≤ H`
@@ -36,8 +38,14 @@ formula with the total
 variance `v(T)` in the place of `σ² T` (`price_europeanCall_constGirsanovMeasure`), the
 term-structure-of-volatility call price, at the strike `K e^{−rT}` of the deflated asset.
 
-Not covered: a general `σ(t, S)`, whose asset needs the existence of the SDE's solution, a
-non-constant price of risk in the clock, and the uniqueness of the pricing measure.
+The pricing measure is unique on `𝓕 (v T)` when `W` has continuous paths, `S₀ ≠ 0` and `v` is
+continuous on `[0, T]` with `v 0 = 0` (`trim_eq_of_isPricingMeasure`). Such a clock reaches every
+time of `[0, v T]`, so a pricing measure of the clocked market is one of the Black–Scholes market in
+clock time, where uniqueness holds. The clock may stand still, which is a period of zero volatility.
+A clock that jumps hides the times it skips, and uniqueness is not claimed for it.
+
+Not covered: a general `σ(t, S)`, whose asset needs the existence of the SDE's solution, and a
+non-constant price of risk in the clock.
 
 ## Main definitions
 
@@ -55,11 +63,20 @@ non-constant price of risk in the clock, and the uniqueness of the pricing measu
   at a horizon `H` is a pricing measure of the market at every `T` with `v T ≤ H`.
 * `MathFinLib.Contracts.TimeDepVol.price_europeanCall_constGirsanovMeasure`: under it the European
   call at `T` is worth `S₀ Φ(d₁) − K e^{−rT} Φ(d₂)` with `d₁, d₂` of the total variance `v(T)`.
+* `MathFinLib.Contracts.TimeDepVol.isPricingMeasure_blackScholes`: for a clock continuous on
+  `[0, T]` from `0`, a pricing measure of the market up to `T` is one of the Black–Scholes market
+  with `σ = 1`, rate `0` and drift `θ` up to `v T`.
+* `MathFinLib.Contracts.TimeDepVol.trim_eq_of_isPricingMeasure`: every pricing measure agrees on the
+  information at `T` with the Girsanov measure of `θ`.
+* `MathFinLib.Contracts.TimeDepVol.price_eq_of_isPricingMeasure`,
+  `price_europeanCall_of_isPricingMeasure`: so every pricing measure gives a contract settled by `T`
+  one value, and the European call the formula above.
 
 ## References
 
 * [F. Black and M. Scholes, *The pricing of options and corporate liabilities*][BlackScholes1973]
-* [S. E. Shreve, *Stochastic Calculus for Finance II: Continuous-Time Models*][ShreveSCFII], 5.2
+* [S. E. Shreve, *Stochastic Calculus for Finance II: Continuous-Time Models*][ShreveSCFII],
+  §5.2, §5.4
 * [J. Gatheral, *The Volatility Surface: A Practitioner's Guide*][Gatheral2006]
 
 ## Tags
@@ -114,6 +131,15 @@ theorem deflated_market (t : ℝ≥0) (ω : Ω) :
       = BlackScholes.pathAssets S_0 θ 1 W () (v t) ω :=
   mul_div_cancel_left₀ _ (Real.exp_ne_zero _)
 
+/-- The deflated asset of the clocked market at `t` is that of the Black–Scholes market with
+`σ = 1`, rate `0` and drift `θ` at `v t`. -/
+private lemma deflated_market_eq_blackScholes (t : ℝ≥0) :
+    (market μ hWmeas S_0 r θ hv).deflated () t
+      = (BlackScholes.market μ hWmeas S_0 θ 0 1).deflated () (v t) := by
+  funext ω
+  rw [deflated_market, BlackScholes.deflated_market]
+  simp only [BlackScholes.pathAssets, sub_zero]
+
 end Market
 
 variable {μ : Measure Ω} [IsProbabilityMeasure μ] (hW : IsMeasurablePathPreBrownian W μ)
@@ -134,9 +160,8 @@ theorem isPricingMeasure_constGirsanovMeasure {T H : ℝ≥0} (hTH : v T ≤ H) 
   refine ⟨h.isProb, h.ac, h.ac', fun _ ↦ ?_⟩
   have hf : (fun t ↦ (market μ hW.measurable S_0 r θ hv).deflated () (min t T)) =
       fun t ↦ (BlackScholes.market μ hW.measurable S_0 θ 0 1).deflated () (min (v t) (v T)) := by
-    funext t ω
-    rw [deflated_market, hv.map_min, BlackScholes.deflated_market]
-    simp only [BlackScholes.pathAssets, sub_zero]
+    funext t
+    rw [deflated_market_eq_blackScholes, hv.map_min]
   rw [hf]
   exact (h.martingale ()).indexComap hv
 
@@ -177,5 +202,75 @@ theorem price_europeanCall_constGirsanovMeasure {K : ℝ} {T H : ℝ≥0} (hTH :
   rw [Market.price_contract, europeanCall, Contract.value_pay]
   refine hint.trans (hBS.trans ?_)
   simp
+
+section Uniqueness
+
+variable (hWcont : ∀ ω, Continuous fun t ↦ W t ω) {T : ℝ≥0} {Q : Measure Ω}
+
+omit [IsProbabilityMeasure μ] in
+/-- **A pricing measure of the clocked market is one of the Black–Scholes market in clock time.**
+When `v` is continuous on `[0, T]` and starts at `0`, it reaches every time of `[0, v T]`, so a
+measure that prices the clocked market up to `T` prices up to `v T` the Black–Scholes market with
+`σ = 1`, rate `0` and drift `θ`, whose asset is the deflated asset of the clocked market
+(`Martingale.of_indexComap_min`). The clock may be constant on intervals. -/
+theorem isPricingMeasure_blackScholes (hv₀ : v 0 = 0) (hvc : ContinuousOn v (Set.Icc 0 T))
+    (hQ : (market μ hW.measurable S_0 r θ hv).IsPricingMeasure T Q) :
+    (BlackScholes.market μ hW.measurable S_0 θ 0 1).IsPricingMeasure (v T) Q := by
+  have := hQ.isProb
+  refine ⟨hQ.isProb, hQ.ac, hQ.ac', fun _ ↦ Martingale.of_indexComap_min hv (fun u hu ↦ ?_) ?_⟩
+  · obtain ⟨t, ht, rfl⟩ := intermediate_value_Icc zero_le hvc ⟨hv₀.trans_le zero_le, hu⟩
+    exact ⟨t, ht.2, rfl⟩
+  · have h := hQ.martingale ()
+    simp only [deflated_market_eq_blackScholes] at h
+    exact h
+
+include hWcont
+
+/-- **The pricing measure of the clocked market is unique on the information at `T`.** For a
+Brownian motion with continuous paths, `S₀ ≠ 0` and a clock that is continuous on `[0, T]` and
+starts at `0`, every pricing measure agrees on `𝓕 T` with the Girsanov measure of `θ` at any
+horizon `H ≥ v T`. Nothing is asked of its density. In clock time it is a pricing measure of a
+Black–Scholes market (`isPricingMeasure_blackScholes`), where
+`BlackScholes.trim_eq_of_isPricingMeasure` applies. -/
+theorem trim_eq_of_isPricingMeasure (hS₀ : S_0 ≠ 0) (hv₀ : v 0 = 0)
+    (hvc : ContinuousOn v (Set.Icc 0 T)) {H : ℝ≥0} (hTH : v T ≤ H)
+    (hQ : (market μ hW.measurable S_0 r θ hv).IsPricingMeasure T Q) :
+    Q.trim ((market μ hW.measurable S_0 r θ hv).𝓕.le T) =
+      (BlackScholes.constGirsanovMeasure hW θ H).trim
+        ((market μ hW.measurable S_0 r θ hv).𝓕.le T) := by
+  have h := BlackScholes.trim_eq_of_isPricingMeasure hW hWcont hS₀ one_ne_zero hTH
+    (isPricingMeasure_blackScholes hW hv hv₀ hvc hQ)
+  rwa [sub_zero, div_one] at h
+
+/-- Every pricing measure of the clocked market gives the same value to a fixed-dated contract
+whose observations and payments are known at `T`: its value under the Girsanov measure of `θ` at
+any horizon `H ≥ v T`. The value is a price for integrable discounted cash flows. -/
+theorem price_eq_of_isPricingMeasure (hS₀ : S_0 ≠ 0) (hv₀ : v 0 = 0)
+    (hvc : ContinuousOn v (Set.Icc 0 T)) {H : ℝ≥0} (hTH : v T ≤ H)
+    (hQ : (market μ hW.measurable S_0 r θ hv).IsPricingMeasure T Q)
+    {c : Contract Unit} (hfix : c.FixedDated) (hobs : ∀ p ∈ c.obsList, p.2 ≤ T)
+    (hdates : ∀ t ∈ c.dates, t ≤ T) :
+    (market μ hW.measurable S_0 r θ hv).price Q c =
+      (market μ hW.measurable S_0 r θ hv).price (BlackScholes.constGirsanovMeasure hW θ H) c :=
+  Market.price_contract_eq_of_trim_eq hfix hobs hdates _
+    (trim_eq_of_isPricingMeasure hW hv hWcont hS₀ hv₀ hvc hTH hQ)
+
+/-- **The European call under any pricing measure of the clocked market** is worth the
+Black–Scholes formula of the total variance `v(T)` at the deflated strike `K e^{−rT}`:
+`price_europeanCall_constGirsanovMeasure` without the choice of a measure. -/
+theorem price_europeanCall_of_isPricingMeasure {K : ℝ} (hS₀ : 0 < S_0) (hK : 0 < K)
+    (hv₀ : v 0 = 0) (hvc : ContinuousOn v (Set.Icc 0 T)) (hT : 0 < (v T : ℝ))
+    (hQ : (market μ hW.measurable S_0 r θ hv).IsPricingMeasure T Q) :
+    (market μ hW.measurable S_0 r θ hv).price Q (europeanCall K T)
+      = S_0 * Phi (bsd1 S_0 (K * Real.exp (-r * T)) 0 1 (v T))
+        - K * Real.exp (-r * T) * Phi (bsd2 S_0 (K * Real.exp (-r * T)) 0 1 (v T)) := by
+  refine (price_eq_of_isPricingMeasure hW hv hWcont hS₀.ne' hv₀ hvc le_rfl hQ
+    (c := europeanCall K T) ?_ ?_ ?_).trans
+      (price_europeanCall_constGirsanovMeasure hW hv le_rfl hS₀ hK hT)
+  · simp [europeanCall, Contract.FixedDated]
+  · simp [BlackScholes.obsList_europeanCall]
+  · simp [europeanCall, Contract.dates]
+
+end Uniqueness
 
 end MathFinLib.Contracts.TimeDepVol
