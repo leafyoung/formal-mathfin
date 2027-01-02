@@ -1017,40 +1017,34 @@ time-dependent two-factor Itô result has its own entry, `sc-thm-7.5.2`.
 
 ## Current Audit
 
-### crvUSD LLAMMA band identities (2026-12-25)
+### crvUSD LLAMMA band identities (2027-01-02)
 
 One `full` entry, `mf-llamma-band-identities` in `benchmarks/defi.json`, in
-[LlamaBands](../MathFinLib/Markets/DeFi/LlamaBands.lean). All formulas are transcribed from
-Egorov's crvUSD whitepaper (2022), eq. (1)–(13). The band lattice: the two edge prices of band
-`n` are `((A−1)/A)^n·p_base` and `((A−1)/A)^(n+1)·p_base` (eq. (11)), in the constant ratio
-`(A−1)/A` (eq. (2), `bandEdges_ratio`); for `A > 1` and `p_base > 0` the top edge price is
-positive (`bandUpperPrice_pos`) and strictly decreases in the band index
-(`bandUpperPrice_lt_of_lt`), and adjacent
-bands share an edge (`bandUpperPrice_succ_eq_bandLowerPrice`), which makes the current up
-price of one band equal the current down price of the next — the no-gap condition of
-eq. (12)/(13) in the `n+1` form (`currentUp_eq_currentDown_succ`). The band invariant: the
-virtual balances of eq. (3) multiply to `p_o·A·(A−1)·y₀²` (`virtualF_mul_virtualG`), and at
-the band top, where the band holds only collateral (`x = 0`, `y = y₀`, `p_o = p_up`), the
-amplified invariant of eq. (1) is `p_o·A²·y₀²` (eq. (4), `llammaInvariant_at_top`). With the
-invariant at that value, the pool's price is `p_o³/p_up²` when the band holds only collateral and
-`p_o³/p_down²` when it holds only stablecoin (eq. (8), `internalPrice_all_collateral`,
-`internalPrice_all_stablecoin`).
+[LlamaBands](../MathFinLib/Markets/DeFi/LlamaBands.lean), transcribed from Egorov's crvUSD
+whitepaper (2022), eq. (1)–(5), (8) and (11)–(13). Band `n` has edge prices `((A−1)/A)^n·p_base`
+and `((A−1)/A)^(n+1)·p_base`. For `A > 1` and `p_base > 0` their ratio is `(A−1)/A`
+(`bandEdges_ratio`), and the top edge price is positive (`bandUpperPrice_pos`) and strictly
+decreases in `n` (`bandUpperPrice_lt_of_lt`). Adjacent bands share an edge
+(`bandUpperPrice_succ_eq_bandLowerPrice`), so at one oracle price the current up price of a band is
+the current down price of the next (`currentUp_eq_currentDown_succ`). For `p_up ≠ 0` the virtual
+balances multiply to `p_o·A·(A−1)·y₀²` (`virtualF_mul_virtualG`), and at the band top (`x = 0`,
+`y = y₀`, `p_o = p_up`) the invariant is `p_o·A²·y₀²` (`llammaInvariant_at_top`). With the invariant
+at that value and `p_o`, `p_up`, `y₀` nonzero, the pool's price is `p_o³/p_up²` at `x = 0` for
+`A ≠ 0` (`internalPrice_all_collateral`), and `p_o³/p_down²` at `y = 0` for `A > 1` and
+`p_down/p_up = (A−1)/A` (`internalPrice_all_stablecoin`).
 
-The per-band reduction: at a fixed oracle price the band is the library's constant-product pool
-at the shifted reserves `(x + f, y + g)` — the squared two-token equal-weight constant-mean
-invariant there is the amplified invariant (`bandInvariantSq_eq`), a swap of stablecoin has the
-constant-product out-amount at those reserves (`bandSwapOut_eq`), trading preserves the
-amplified invariant (`bandSwap_preserves_invariant`), and the band's price is the pool's
-internal price (`bandSpotPrice_eq`). The reduction is the tagged two-token specialisations of
-`thm:balancer-invariant` applied at the shifted reserves. The whitepaper's eq. (5) prints the
-band price as `p = (f + x)/(g + y)`, the cost in stablecoin of one unit of collateral; the
-library's `spotPrice` and `internalPrice` are the same ratio reciprocated, and the
-spot-price theorem states the library-internal direction. The theorems on eq. (8) use the printed
-direction.
+With the oracle price fixed, the band is reduced to the constant-product pool at the shifted reserves
+`(x + f, y + g)`: for positive shifted reserves the invariant is the squared two-token equal-weight
+constant-mean invariant (`bandInvariantSq_eq`), the out-amount is the constant-product one
+(`bandSwapOut_eq`), a swap preserves the invariant (`bandSwap_preserves_invariant`), and the spot
+price is the pool's internal price (`bandSpotPrice_eq`), the reciprocal of the printed eq. (5). The
+band can settle a swap only when the out-amount is at most the collateral `y` it holds; the
+identities do not assume this.
 
-Not proved: the quadratic that solves for `y₀` (eq. (6)/(7), the `get_y0` computation; the
-theorems on eq. (8) take the value of the invariant as a hypothesis), and the adiabatic end-state formulas (eq. (9)/(10), reported as numeric computations
-without a closed form) and the liquidation dynamic.
+Not proved: the quadratic that determines `y₀` (eq. (6) and (7)), so the theorems on eq. (8) take
+the value of the invariant as a hypothesis; the adiabatic end states (eq. (9) and (10)), closed forms
+the whitepaper supports by numeric computation; fees; trades across several bands; and the
+liquidation dynamic.
 
 ### The price of a jump diffusion has a density (2026-12-31)
 
