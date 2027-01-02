@@ -543,6 +543,7 @@ graph TD
   universalPortfolioArbitrageFree["The best constant mix in a market without arbitrage"]:::proved
   varDualBound["The dual bound for value at risk under dependence uncertainty"]:::proved
   varNotSubadditive["Value-at-risk is not subadditive"]:::proved
+  varianceGammaCall["Variance-gamma European call"]:::proved
   varianceOptimalHedging["Variance-optimal hedging in a finite-state market"]:::proved
   vasicekMarket["The Vasicek bond market"]:::proved
   vasicekPriceSolvesPde["The Vasicek market price solves the Vasicek PDE"]:::proved
@@ -1506,7 +1507,6 @@ graph TD
     exponentialLevyFtap["No arbitrage in an exponential Lévy market"]:::frontier
     kouJumpDiffusion["Kou double-exponential jump-diffusion"]:::frontier
     shortMaturityLevyJumps["Short-maturity out-of-the-money prices with jumps"]:::frontier
-    varianceGammaCall["Variance-gamma European call"]:::frontier
   end
   subgraph frontier_valuationModelFree["⏳ frontier · Valuation · Static replication and model-free bounds"]
     bassFunctional["The Bass functional of two marginals"]:::frontier
@@ -2549,6 +2549,12 @@ graph TD
   valueAtRisk --> varDualBound
   quantile --> varNotSubadditive
   valueAtRisk --> varNotSubadditive
+  blackScholesLaw --> varianceGammaCall
+  contract --> varianceGammaCall
+  contractValue --> varianceGammaCall
+  market --> varianceGammaCall
+  pricingFunctional --> varianceGammaCall
+  standardNormalCdf --> varianceGammaCall
   emm --> varianceOptimalHedging
   martingale --> varianceOptimalHedging
   brownianMotion --> vasicekMarket
@@ -8182,7 +8188,6 @@ graph TD
   valueAtRisk --> varHeavyTailSum
   varNotSubadditive --> varHeavyTailSum
   freidlinWentzell --> varadhanShortTimeDensity
-  bsCall --> varianceGammaCall
   controlledIntensity --> verificationControlledJumps
   bichtelerDellacherie --> viabilityForcesSemimartingale
   modelFreeVariance --> vixFutureBounds
@@ -8698,6 +8703,7 @@ graph TD
 | `thm:universal-portfolio-arbitrage-free` The best constant mix in a market without arbitrage | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Auniversal-portfolio-arbitrage-free%22%20in%3Abody) |
 | `thm:var-dual-bound` The dual bound for value at risk under dependence uncertainty | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Avar-dual-bound%22%20in%3Abody) |
 | `thm:var-not-subadditive` Value-at-risk is not subadditive | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Avar-not-subadditive%22%20in%3Abody) |
+| `thm:variance-gamma-call` Variance-gamma European call | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Avariance-gamma-call%22%20in%3Abody) |
 | `thm:variance-optimal-hedging` Variance-optimal hedging in a finite-state market | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Avariance-optimal-hedging%22%20in%3Abody) |
 | `thm:vasicek-market` The Vasicek bond market | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Avasicek-market%22%20in%3Abody) |
 | `thm:vasicek-price-solves-pde` The Vasicek market price solves the Vasicek PDE | ✅ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Avasicek-price-solves-pde%22%20in%3Abody) |
@@ -9679,7 +9685,6 @@ graph TD
 | `thm:utility-shortfall-constraint` Optimal terminal wealth under a shortfall constraint | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Autility-shortfall-constraint%22%20in%3Abody) |
 | `thm:var-heavy-tail-sum` Value at risk of a heavy-tailed sum at high levels | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Avar-heavy-tail-sum%22%20in%3Abody) |
 | `thm:varadhan-short-time-density` Varadhan's formula for the short-time density of a diffusion | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Avaradhan-short-time-density%22%20in%3Abody) |
-| `thm:variance-gamma-call` Variance-gamma European call | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Avariance-gamma-call%22%20in%3Abody) |
 | `thm:verification-controlled-jumps` Verification for the control of intensities with finitely many states | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Averification-controlled-jumps%22%20in%3Abody) |
 | `thm:viability-forces-semimartingale` No arbitrage of the first kind with long-only simple trading forces semimartingale prices | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Aviability-forces-semimartingale%22%20in%3Abody) |
 | `thm:vix-future-bounds` VIX futures lie between forward volatility and forward variance | ⏳ | [issues](https://github.com/formal-applied-math/mathfinlib/issues?q=%22thm%3Avix-future-bounds%22%20in%3Abody) |
